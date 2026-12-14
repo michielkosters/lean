@@ -15,18 +15,18 @@ All 39 open `@[category research open]` theorems below (43 total matching upstre
 
 | # | Problem / File | Upstream Target | Base (`openai/math`) | Lean 4 Proof |
 |---:|---|---|---|---|
-| 1 | [Schanuel Transcendence (13 theorems: $\pi^\pi, \pi^e, \pi^{\sqrt{2}}, e^{\pi^2}, \pi^{\pi^{\pi^\pi}} \notin \mathbb{Z}, \log\pi, \log\log 2, \sin e, \dots$)](#schanuel-transcendence--irrationality) | [`Wikipedia/Transcendental.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/Transcendental.lean) | `schanuel` | [`Transcendental.lean`](FormalConjecturesProofs/Transcendental.lean) |
-| 2 | [Schanuel Irrationality (7 theorems: $e+\pi, e\pi, e^e, \pi^e, \pi^\pi, \ln\pi$)](#schanuel-transcendence--irrationality) | [`Wikipedia/Irrational.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/Irrational.lean) | `schanuel` | [`Irrational.lean`](FormalConjecturesProofs/Irrational.lean) |
-| 3 | [Transcendence of $\Gamma(1/n)$ for all $n \ge 2$ (and all $\Gamma(a)$, $a \in (0,1)\cap\mathbb{Q}$)](#transcendence-of-gamma1n) | [`Wikipedia/Transcendental.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/Transcendental.lean) | `CMTheory` + `GammaLabels` (via `Rohrlich`) | [`GammaTranscendence.lean`](FormalConjecturesProofs/GammaTranscendence.lean) |
+| 1 | [Schanuel Transcendence (13 theorems: π^π, π^e, π^√2, e^(π²), π^(π^(π^π)) ∉ ℤ, log π, log log 2, sin e, …)](#schanuel-transcendence--irrationality) | [`Wikipedia/Transcendental.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/Transcendental.lean) | `schanuel` | [`Transcendental.lean`](FormalConjecturesProofs/Transcendental.lean) |
+| 2 | [Schanuel Irrationality (7 theorems: e+π, eπ, e^e, π^e, π^π, ln π)](#schanuel-transcendence--irrationality) | [`Wikipedia/Irrational.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/Irrational.lean) | `schanuel` | [`Irrational.lean`](FormalConjecturesProofs/Irrational.lean) |
+| 3 | [Transcendence of Γ(1/n) for all n ≥ 2 (and all Γ(a), a ∈ (0,1) ∩ ℚ)](#transcendence-of-gamma-values) | [`Wikipedia/Transcendental.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/Transcendental.lean) | `CMTheory` + `GammaLabels` (via `Rohrlich`) | [`GammaTranscendence.lean`](FormalConjecturesProofs/GammaTranscendence.lean) |
 | 4 | [Fermat–Catalan Conjecture](#fermatcatalan-pillai-and-weak-hall-conjectures) | [`Wikipedia/FermatCatalanConjecture.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/FermatCatalanConjecture.lean) | `explicit_abc_bound` | [`FermatCatalan.lean`](FormalConjecturesProofs/FermatCatalan.lean) |
 | 5 | [Pillai's Conjecture](#fermatcatalan-pillai-and-weak-hall-conjectures) | [`Wikipedia/Catalan.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/Catalan.lean) | `explicit_abc_bound` | [`Pillai.lean`](FormalConjecturesProofs/Pillai.lean) |
 | 6 | [Weak Hall's Conjecture](#fermatcatalan-pillai-and-weak-hall-conjectures) | [`Wikipedia/Hall.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/Hall.lean) | `explicit_abc_bound` | [`WeakHall.lean`](FormalConjecturesProofs/WeakHall.lean) |
-| 7 | [Erdős Problem #936 ($2^n \pm 1, n! \pm 1$ eventually not powerful)](#erdős-problems-936-935-977-and-393) | [`ErdosProblems/936.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/936.lean) | `explicit_abc_bound` | [`Erdos936.lean`](FormalConjecturesProofs/Erdos936.lean) |
+| 7 | [Erdős Problem #936 (2^n ± 1, n! ± 1 eventually not powerful)](#erdős-problems-936-935-977-and-393) | [`ErdosProblems/936.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/936.lean) | `explicit_abc_bound` | [`Erdos936.lean`](FormalConjecturesProofs/Erdos936.lean) |
 | 8 | [Erdős Problem #935 Part (iii) (2-full part of consecutive products)](#erdős-problems-936-935-977-and-393) | [`ErdosProblems/935.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/935.lean) | `explicit_abc_bound` | [`Erdos935.lean`](FormalConjecturesProofs/Erdos935.lean) |
-| 9 | [Erdős Problem #977 ($P(n! + 1)/n \to \infty$)](#erdős-problems-936-935-977-and-393) | [`ErdosProblems/977.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/977.lean) | `explicit_abc_bound` | [`Erdos977.lean`](FormalConjecturesProofs/Erdos977.lean) |
-| 10 | [Erdős Problem #393 (minimal span of factors of $n!$ tends to $\infty$)](#erdős-problems-936-935-977-and-393) | [`ErdosProblems/393.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/393.lean) | `explicit_abc_bound` | [`Erdos393.lean`](FormalConjecturesProofs/Erdos393.lean) |
-| 11 | [OEIS A114362 ($\zeta(2n)/\zeta(n)^2$ irrational) & Odd Zeta Values](#odd-zeta-values--alaogluerdős) | [`OEIS/114362.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/OEIS/114362.lean), [`Wikipedia/RiemannZetaValues.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/RiemannZetaValues.lean) | `algebraicIndependent_pi_oddZeta` | [`OddZetaConsequences.lean`](FormalConjecturesProofs/OddZetaConsequences.lean) |
-| 12 | [Alaoglu–Erdős Conjecture & $2^t, 3^t$ Transcendence](#odd-zeta-values--alaogluerdős) | [`Wikipedia/ColossallyAbundantNumber.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/ColossallyAbundantNumber.lean), [`Wikipedia/Exponentials.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/Exponentials.lean) | `four_exponentials_conjecture` | [`AlaogluErdos.lean`](FormalConjecturesProofs/AlaogluErdos.lean) |
+| 9 | [Erdős Problem #977 (P(n! + 1)/n → ∞)](#erdős-problems-936-935-977-and-393) | [`ErdosProblems/977.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/977.lean) | `explicit_abc_bound` | [`Erdos977.lean`](FormalConjecturesProofs/Erdos977.lean) |
+| 10 | [Erdős Problem #393 (minimal span of factors of n! tends to ∞)](#erdős-problems-936-935-977-and-393) | [`ErdosProblems/393.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/393.lean) | `explicit_abc_bound` | [`Erdos393.lean`](FormalConjecturesProofs/Erdos393.lean) |
+| 11 | [OEIS A114362 (ζ(2n)/ζ(n)² irrational) & Odd Zeta Values](#odd-zeta-values--alaogluerdős) | [`OEIS/114362.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/OEIS/114362.lean), [`Wikipedia/RiemannZetaValues.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/RiemannZetaValues.lean) | `algebraicIndependent_pi_oddZeta` | [`OddZetaConsequences.lean`](FormalConjecturesProofs/OddZetaConsequences.lean) |
+| 12 | [Alaoglu–Erdős Conjecture & 2^t, 3^t Transcendence](#odd-zeta-values--alaogluerdős) | [`Wikipedia/ColossallyAbundantNumber.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/ColossallyAbundantNumber.lean), [`Wikipedia/Exponentials.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/Exponentials.lean) | `four_exponentials_conjecture` | [`AlaogluErdos.lean`](FormalConjecturesProofs/AlaogluErdos.lean) |
 
 ---
 
@@ -41,7 +41,11 @@ A **zero-`sorry`**, warning-free Lean 4 formalization proving the **Effective Ro
 #### Mathematical Statement
 
 > **Theorem (Effective Roth from Effective `abc`).** Assuming OpenAI's explicit `abc` bound over $\mathbb{Q}$, there is an explicit, executable algorithm $Q(f, L, U, \varepsilon) \in \mathbb{Z}_{\ge 1}$ such that for every polynomial $f \in \mathbb{Z}[X]$ of degree $\ge 2$, every real root $\alpha \in [L, U]$ ($L, U \in \mathbb{Q}$), and every rational $\varepsilon > 0$, every reduced fraction $p/q$ ($p \in \mathbb{Z}$, $q \ge 1$, $\gcd(|p|, q) = 1$) satisfying
-> $$\left|\alpha - \frac{p}{q}\right| < \frac{1}{q^{2+\varepsilon}}$$
+>
+> $$
+> \left|\alpha - \frac{p}{q}\right| < \frac{1}{q^{2+\varepsilon}}
+> $$
+>
 > obeys $q \le Q(f, L, U, \varepsilon)$.
 
 *(In particular, this holds for every real algebraic irrational $\alpha$ given by its integer minimal polynomial $f$ and rational isolating interval $[L, U]$.)*
@@ -71,7 +75,11 @@ Running the executable Belyi & radical pipeline (`EffectiveRoth.Computable`) in 
 | $\sqrt[3]{2}$ | `[-2, 0, 0, 1]` | $1 - \frac{1}{4}x^6$ | 6 | 4 | 7 | 30 | 11,943,936 | 5,107 |
 
 For any rational $\varepsilon > 0$, setting $\varepsilon' = \min(\varepsilon, 2N)$ and $\delta = \varepsilon' / (2N)$, the resulting denominator bound is:
-$$Q(f, L, U, \varepsilon) = \max\!\left(|a_N|,\, 1,\, \left\lceil |a_N|^N \cdot \mathrm{cutoff}(\delta) \cdot (C_0 D_K M_1)^2 \right\rceil^{\lceil 2/\varepsilon' \rceil}\right)$$
+
+$$
+Q(f, L, U, \varepsilon) = \max\!\left(|a_N|,\, 1,\, \left\lceil |a_N|^N \cdot \mathrm{cutoff}(\delta) \cdot (C_0 D_K M_1)^2 \right\rceil^{\lceil 2/\varepsilon' \rceil}\right)
+$$
+
 where $a_N$ is the leading coefficient of the cleared-denominator integer polynomial $A(x) = C_0 P(x)$ ($|a_N| = 1$ in both examples above), and $\mathrm{cutoff}(\delta) = 3^{2^{(2^{(2^{\lceil 64000(1+2\delta)/\delta \rceil})^{50}})^3}}$ is OpenAI's explicit `abc` threshold (which numerically dominates the bound, while all polynomial/Belyi constants above are computed directly by `#eval`).
 
 #### Highlights & Architecture
@@ -86,7 +94,7 @@ where $a_N$ is the leading coefficient of the cleared-denominator integer polyno
 - **Standard axioms only:** `#print axioms EffectiveRoth.Computable.effective_roth_executable` depends strictly on `[propext, Classical.choice, Quot.sound]`.
 
 #### Context & Credits
-- The mathematical implication **$abc \implies \text{Roth}$** via Belyi maps goes back to **Enrico Bombieri (1994)** and **Machiel van Frankenhuysen (1999)**.
+- The mathematical implication $abc \implies \text{Roth}$ via Belyi maps goes back to **Enrico Bombieri (1994)** and **Machiel van Frankenhuysen (1999)**.
 - **Levent Alpöge** previously announced a claim for Effective Roth in his December 7, 2026 statements-only release (and a Dec 10 Hexagon preprint also addressed Schmidt/Roth effectivity).
 - **OpenAI** released a Lean 4 formalization of Effective `abc` (`OAI.NumberTheory.ABC.Effective.explicit_abc_bound`) on December 12, 2026 (`openai/math`, Family 383), which directly discharges `hABC`.
 - This formalization was authored and verified using **Gemini Neon**.
@@ -102,15 +110,26 @@ A **zero-`sorry`**, warning-free Lean 4 formalization of **Rohrlich's Conjecture
 #### Mathematical Statements
 
 > **Theorem 1 (Saturated Rohrlich Theorem, `Rohrlich.rohrlich_saturated_theorem`).** Assuming OpenAI's `CMTheory` + `GammaLabels` interface (`OAIGammaLabels`), for every integer $b$ and finitely supported integers $m_a$ ($0 < a < 1$, $a \in \mathbb{Q}$) such that
-> $$\pi^{b/2} \prod_a \Gamma(a)^{m_a} \in \overline{\mathbb{Q}}^\times,$$
+>
+> $$
+> \pi^{b/2} \prod_a \Gamma(a)^{m_a} \in \overline{\mathbb{Q}}^\times,
+> $$
+>
 > there exists a positive integer $k \ge 1$ such that the $k$-th power of this relation lies in the $\mathbb{Z}$-span of the standard reflection and Gauss multiplication formulas (modulo translation $\Gamma(a+1) = a\,\Gamma(a)$ and $\overline{\mathbb{Q}}^\times$).
 
 > **Theorem 2 (Unconditional Disproof of the Literal Unsaturated Wording, `Rohrlich.rohrlich_unsaturated_false`).** Unconditionally (no `openai/math` assumptions), the Koblitz–Ogus $N = 12$ element
-> $$X = \frac{\Gamma(2/3)\,\Gamma(3/4)}{\Gamma(11/12)\,\sqrt{\pi}}$$
-> satisfies $3 X^8 + 24 X^4 - 16 = 0$ (hence $X \in \overline{\mathbb{Q}}^\times$), yet its formal exponent vector does **not** lie in the $\mathbb{Z}$-span of all reflection and Gauss multiplication relations (for any $n \ge 2$ and any $a \in (0, 1) \cap \mathbb{Q}$), obstructed by the universal parity invariant $\phi : \Gamma\text{-vectors} \to \mathbb{Z}/2\mathbb{Z}$ sending $\pi^{1/2} \mapsto 1$ and $\Gamma(a) \mapsto \mathbf{1}_{2 \mid \operatorname{den}(a)}$.
+>
+> $$
+> X = \frac{\Gamma(2/3)\,\Gamma(3/4)}{\Gamma(11/12)\,\sqrt{\pi}}
+> $$
+>
+> satisfies $3 X^8 + 24 X^4 - 16 = 0$ (hence $X \in \overline{\mathbb{Q}}^\times$), yet its formal exponent vector does **not** lie in the $\mathbb{Z}$-span of all reflection and Gauss multiplication relations (for any $n \ge 2$ and any $a \in (0, 1) \cap \mathbb{Q}$), obstructed by the universal parity invariant $`\phi : \Gamma\text{-vectors} \to \mathbb{Z}/2\mathbb{Z}`$ sending $\pi^{1/2} \mapsto 1$ and $`\Gamma(a) \mapsto \mathbf{1}_{2 \mid \operatorname{den}(a)}`$.
 
 > **Theorem 3 (Rohrlich–Lang Transcendence Degree, `Rohrlich.rohrlich_lang_trdeg`).** Assuming OpenAI's `EP.Labels.trdeg_eq` (`OAIGammaLabelsWithTrdeg`), for every integer $N \ge 3$,
-> $$\operatorname{trdeg}_{\overline{\mathbb{Q}}}\,\overline{\mathbb{Q}}\!\left(\pi,\, \Gamma\!\left(\frac{1}{N}\right),\, \dots,\, \Gamma\!\left(\frac{N-1}{N}\right)\right) = 1 + \frac{\varphi(N)}{2}.$$
+>
+> $$
+> \operatorname{trdeg}_{\overline{\mathbb{Q}}}\,\overline{\mathbb{Q}}\!\left(\pi,\, \Gamma\!\left(\frac{1}{N}\right),\, \dots,\, \Gamma\!\left(\frac{N-1}{N}\right)\right) = 1 + \frac{\varphi(N)}{2}.
+> $$
 
 #### Lean 4 Statements (`Rohrlich/Main.lean`)
 
@@ -162,7 +181,7 @@ A **zero-`sorry`**, warning-free Lean 4 suite closing 39 open `@[category resear
 - **Files:** [`SchanuelInterface.lean`](FormalConjecturesProofs/SchanuelInterface.lean), [`Transcendental.lean`](FormalConjecturesProofs/Transcendental.lean), [`Irrational.lean`](FormalConjecturesProofs/Irrational.lean)
 - **Results (20 theorems):** Transcendence of $e + \pi$, $e\pi$, $e^{\pi^2}$, $e^e$, $\pi^e$, $\pi^{\sqrt{2}}$, $\pi^\pi$, $\pi^{\pi^\pi}$, $\pi^{\pi^{\pi^\pi}}$, $\log\pi$, $\log\log 2$, and $\sin(e)$; non-integrality $\pi^{\pi^{\pi^\pi}} \notin \mathbb{Z}$; algebraic independence of $e$ and $\pi$; and irrationality of $e+\pi$, $e\pi$, $e^e$, $\pi^e$, $\pi^\pi$, and $\ln\pi$.
 
-### Transcendence of $\Gamma(1/n)$
+### Transcendence of Gamma Values
 - **Upstream:** [`Wikipedia/Transcendental.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/Transcendental.lean) (`transcendental_gamma_one_div` and Chudnovsky special cases `1/2, 1/3, 1/4, 1/6`)
 - **File:** [`GammaTranscendence.lean`](FormalConjecturesProofs/GammaTranscendence.lean)
 - **Method:** Direct corollary of [`Rohrlich.rohrlich_saturated_theorem`](Rohrlich/Main.lean) via the exponent-weight homomorphism `weightHom : GammaVec →+ ℤ` vanishing on all reflection and Gauss multiplication relations (`-2 + 2 = 0`, `-(n - 1) + (n - 1) = 0`), proving $\Gamma(a)$ is transcendental for every $a \in (0, 1) \cap \mathbb{Q}$.
@@ -177,7 +196,7 @@ A **zero-`sorry`**, warning-free Lean 4 suite closing 39 open `@[category resear
 - **Files:** [`Erdos936.lean`](FormalConjecturesProofs/Erdos936.lean), [`Erdos935.lean`](FormalConjecturesProofs/Erdos935.lean), [`Erdos977.lean`](FormalConjecturesProofs/Erdos977.lean), [`Erdos393.lean`](FormalConjecturesProofs/Erdos393.lean)
 - **Results:**
   - **#936:** $2^n + 1$, $2^n - 1$, $n! + 1$, and $n! - 1$ are all eventually not powerful (using `explicit_abc_bound (1/3)` and Chebyshev's `primorial n ≤ 4^n`).
-  - **#935 (iii):** $B_2(\prod_{m=n}^{n+\ell} m) / n^{\ell+1} \to 0$ for every $\ell \ge 2$ (`explicit_abc_bound (1/5)` on $1 + n(n+2) = (n+1)^2$).
+  - **#935 (iii):** $`B_2(\prod_{m=n}^{n+\ell} m) / n^{\ell+1} \to 0`$ for every $\ell \ge 2$ (`explicit_abc_bound (1/5)` on $1 + n(n+2) = (n+1)^2$).
   - **#977:** $P(n! + 1) / n \to \infty$ (`explicit_abc_bound 1` + `primorial n ≤ 4^n`).
   - **#393:** Minimal width $f(n)$ of a subset of $[a, a+m]$ multiplying to $n!$ satisfies $f(n) \to \infty$.
 
