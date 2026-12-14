@@ -2,10 +2,15 @@ module
 
 public import TensorConsequences.MatrixRigidity
 public import TensorConsequences.DepthDLinearCircuits
+public import TensorConsequences.SystematicDataStructures
+public import TensorConsequences.PolyMultLowerBound
 public import TensorConsequences.OddCompleteGraphRank
 public import TensorConsequences.TuckerExponent
 public import TensorConsequences.DetNotInVF
 public import TensorConsequences.MahlerClassificationPi
 public import TensorConsequences.MultiplicativeLittlewood
+public import TensorConsequences.LangWaldschmidt
+public import TensorConsequences.FiveExponentials
 public import TensorConsequences.PadicLindemannBaker
 public import TensorConsequences.NumberFieldFLTAndVojta
+public import TensorConsequences.EffectiveSzpiro
