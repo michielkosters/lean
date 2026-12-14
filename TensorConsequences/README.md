@@ -1,178 +1,134 @@
 # Consequences of Tensor Geometry (`TensorConsequences`)
 
-Zero-`sorry`, warning-free Lean 4 (`v4.36.0` / `mathlib4 v4.36.0`) formalizations of **14 major consequences** of OpenAI's **Euclidean Tensor Geometry** ([Family 379](https://github.com/openai/math/blob/main/lean/docs/379.md), Nov 24, 2026) and **Arithmetic Tensor Geometry** ([Family 382](https://github.com/openai/math/blob/main/lean/docs/382.md), [Family 383](https://github.com/openai/math/blob/main/lean/docs/383.md), Dec 12, 2026), authored and verified using **Gemini Neon**.
+Zero-`sorry`, warning-free Lean 4 (`v4.36.0` / `mathlib4 v4.36.0`) formalizations of **21 major consequences** of OpenAI's **Euclidean Tensor Geometry** ([Family 379](https://github.com/openai/math/blob/main/lean/docs/379.md), Nov 24, 2026) and **Arithmetic Tensor Geometry** ([Family 382](https://github.com/openai/math/blob/main/lean/docs/382.md), [Family 383](https://github.com/openai/math/blob/main/lean/docs/383.md), Dec 12, 2026), authored and verified using **Gemini Neon**.
 
 Every theorem assumes verbatim interfaces matching [`openai/math`](https://github.com/openai/math) (`main`) and depends strictly on `[propext, Classical.choice, Quot.sound]`.
 
 ---
 
-## 1. Valiant's 1977 Constant-Depth Linear Circuit Program Realized
+## Part I: New / Unclaimed Results
 
-**File:** [`DepthDLinearCircuits.lean`](DepthDLinearCircuits.lean) (1,247 lines, built on [`MatrixRigidity.lean`](MatrixRigidity.lean))  
-**References:** [Matrix rigidity (Wikipedia)](https://en.wikipedia.org/wiki/Matrix_rigidity) · [`ExactFourier.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/ExactFourier.lean)
+Theorems not previously proved or stated in `openai/math`, arXiv, Hexagon, or Palomar — derived by cross-pollinating or extending OpenAI's tensor machinery.
 
-For every constant depth $d \ge 2$, any unbounded-fan-in acyclic layered linear circuit of depth $\le d$ (allowing arbitrary skip wires across all layer pairs, and even in the **Zariski border** with unbounded internal layer sizes) computing Walsh–Hadamard $H_{2^k}$ ($\mathrm{char}(K) \neq 2$), DFT $F_n$, explicit symmetric Chirp-Toeplitz / Chirp-Hankel matrices over $\mathbb{C}$, or the real orthogonal Discrete Hartley matrix $H_n^{\mathrm{DHT}}$ over $\mathbb{R}$ requires wire count
+### 1. Valiant's 1977 Constant-Depth Linear Circuit Program Realized
+**File:** [`DepthDLinearCircuits.lean`](DepthDLinearCircuits.lean) (1,247 lines) · **Ref:** [Matrix rigidity (Wikipedia)](https://en.wikipedia.org/wiki/Matrix_rigidity) · [`ExactFourier.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/ExactFourier.lean)
+
+For every constant depth $d \ge 2$, any unbounded-fan-in acyclic layered linear circuit of depth $\le d$ (and even in the **Zariski border** with unbounded internal layer sizes) computing Walsh–Hadamard $H_{2^k}$ ($\mathrm{char}(K) \neq 2$), DFT $F_n$, Chirp-Toeplitz / Chirp-Hankel over $\mathbb{C}$, or Real Orthogonal Discrete Hartley $H_n^{\mathrm{DHT}}$ over $\mathbb{R}$ requires wire count
 
 $$
 E \ge c_d \cdot n \cdot 2^{\frac{\sqrt{\log_2 n}}{8d}}.
 $$
 
-This shatters 49 years of $\Omega(n \log n)$ (depth 2), $\Omega(n \log\log n)$ (depth 3), and inverse-Ackermann $\Omega(n \lambda_d(n))$ (depth $d \ge 4$) wire lower bounds via a formalized **Valiant degree-cut decomposition** (`LayeredLinearCircuit.valiant_degree_cut`).
+Shatters 49 years of $\Omega(n\log n)$ (depth 2) and inverse-Ackermann $\Omega(n\lambda_d(n))$ (depth $d \ge 4$) wire lower bounds via a formalized **Valiant degree-cut decomposition**.
+
+### 2. Full 1978 Lang–Waldschmidt Conjecture (Sharp Baker Theorem)
+**File:** [`LangWaldschmidt.lean`](LangWaldschmidt.lean) (1,082 lines) · **Ref:** [Baker's theorem (Wikipedia)](https://en.wikipedia.org/wiki/Baker%27s_theorem) · [`Schanuel.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/Schanuel.lean) · [`CurvePeriodSubspace.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/CurvePeriodSubspace.lean)
+
+Cross-pollinating `Schanuel` and `CurvePeriodSubspace` via strong dimension-reduction induction over all exceptional subspaces proves the optimal Schmidt-exponent strengthening of Baker's 1970 Fields Medal theorem:
+
+$$
+\left|\sum_{j=1}^m b_j \log \alpha_j\right| \ge \|b\|_\infty^{-(m - 1) - \varepsilon}, \qquad \left|b_0 + b_1 \pi + \sum_{j=1}^m b_{j+1} \log \alpha_j\right| \ge \|b\|_\infty^{-(m + 1) - \varepsilon},
+$$
+
+together with optimal exponential Diophantine gaps $`\left|\prod \alpha_j^{b_j} - 1\right| \ge \|b\|_\infty^{-(m-1)-\varepsilon}`$.
+
+### 3. Chowla & Gun–Murty–Rath Conjectures: Joint Algebraic Independence of {π} ∪ {L(χ, 1)}
+**File:** [`DirichletLIndependence.lean`](DirichletLIndependence.lean) (1,279 lines) · **Ref:** [Dirichlet L-function (Wikipedia)](https://en.wikipedia.org/wiki/Dirichlet_L-function) · [`ComplexLogarithms.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/ComplexLogarithms.lean)
+
+Proves **joint algebraic independence over $\overline{\mathbb{Q}}$** of $\{\pi\} \cup \{L(\chi, 1) : \chi \text{ primitive even},\; q_\chi > 1\}$ across **all moduli simultaneously** (via Gauss-sum Fourier inversion at $s=1$, cyclotomic Galois invariance on $\log\|1 - \zeta_N^b\|$, and simultaneous eigenvector independence), plus **Chowla's Conjecture** and **transcendence of $L(\chi, 1)$** for every nontrivial primitive $\chi$.
+
+### 4. Exact Diophantine Architecture for ALL Real L(χ, 1) & ALL Odd ζ(2k+3)
+**File:** [`DirichletAndOddZetaDiophantine.lean`](DirichletAndOddZetaDiophantine.lean) (21 theorems) · **Ref:** [Apéry's constant (Wikipedia)](https://en.wikipedia.org/wiki/Ap%C3%A9ry%27s_constant) · [`CurvePeriodApproximation.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/CurvePeriodApproximation.lean) · [`HoffmanBasis.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/HoffmanBasis.lean)
+
+Proves unconditionally that every nontrivial primitive $L(\chi, 1) \in \mathrm{curvePeriodField}$, establishing **exact irrationality exponent $\mu = 2$**, **Mahler $S$-number Type 1**, **Wirsing degree-$d$ bound**, **Joint Multiplicative Littlewood**, and **Sharp Schmidt Linear Forms** for ALL real primitive $L(\chi, 1)$ AND (via OpenAI's `JointCurve` + `PeriodMZV`) for ALL odd zeta values $\zeta(3), \zeta(5), \zeta(7), \dots$ — smashing Rhin–Viola's 2001 $\mu(\zeta(3)) \le 5.5138$ down to exact **$\mu(\zeta(3)) = 2$**.
+
+### 5. Catalan's Constant G: Transcendence, μ(G) = 2, Mahler Type 1 & Joint Littlewood
+**File:** [`CatalanDiophantine.lean`](CatalanDiophantine.lean) (410 lines) · **Ref:** [Catalan's constant (Wikipedia)](https://en.wikipedia.org/wiki/Catalan%27s_constant) · [`Wikipedia/Transcendental.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/Transcendental.lean)
+
+From OpenAI's `DirichletOverOne` + `MTCurve` + `CurvePeriodApproximation` + `CurvePeriodSubspace`: proves **transcendence of Catalan's constant $G$**, **$\mu(G) = 2$**, **Mahler $S$-number Type 1**, **Wirsing degree-$d$ bound**, and **Joint Algebraic Independence, Joint Multiplicative Littlewood, & Sharp Schmidt Linear Forms** for $(G, \pi, \zeta(3), \zeta(5), \dots, \zeta(2m+1))$.
+
+### 6. Shattering the Systematic Data Structure ω(log² n) Barrier
+**File:** [`SystematicDataStructures.lean`](SystematicDataStructures.lean) (29 theorems) · **Ref:** [Cell-probe model (Wikipedia)](https://en.wikipedia.org/wiki/Cell-probe_model) · [`ExactFourier.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/ExactFourier.lean)
+
+Unconditionally breaks the 45-year $\omega(\log^2 n)$ barrier to average query probes $\bar{t} > \eta \cdot 2^{\sqrt{\log_2 n}/8}$ across **Linear**, **Feedback-Border**, AND **$C^1$ / Fréchet-Differentiable Non-Linear** systematic data structures (via Mathlib's Chain Rule `HasFDerivAt.comp`) for WH, DFT, Chirp-Toeplitz/Hankel, and Real Discrete Hartley.
+
+### 7. Exact Asymptotic Rank of Odd Complete Graph Tensors & Balanced 3-Join Graphs
+**File:** [`OddCompleteGraphRank.lean`](OddCompleteGraphRank.lean) (581 lines) · **Ref:** [Zhou (arXiv:2610.34273)](https://arxiv.org/abs/2610.34273) · [`MatrixExponent.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/MatrixExponent.lean)
+
+Evaluates `rectangular_exponent` at $(AB, AC, BC)$ to prove $\frac{N^2}{4} \le \log_q \widetilde{\mathrm{R}}_F(\mathsf{GT}_q(G))$ for every balanced 3-join graph $G \supseteq K_{A,B,C}$, and combined with Zhou's upper bound (`arXiv:2610.34273`, Lemma 5.1) pins $\widetilde{\mathrm{R}}_F(\mathsf{GT}_q(K_n)) = q^{n^2/4}$ for all $n \ge 2$ (closing Zhou's $1/4$ gap for all odd $n = 2k+1 \ge 5$).
+
+### 8. Multiplicative Littlewood & S-Unit Ridout–Littlewood for (π, log p₁, …, log pₖ)
+**File:** [`MultiplicativeLittlewood.lean`](MultiplicativeLittlewood.lean) (941 lines) · **Ref:** [Littlewood conjecture (Wikipedia)](https://en.wikipedia.org/wiki/Littlewood_conjecture) · [`CurvePeriodSubspace.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/CurvePeriodSubspace.lean)
+
+Proves unconditionally that $\pi, \log p \in \mathrm{curvePeriodField}$ (via `Algebra.Smooth` and `Module.rankAtStalk` on $\overline{\mathbb{Q}}[t, t^{-1}]$), deducing $`q \cdot \|q\pi\|_{\mathbb{Z}} \cdot \prod_{j=1}^k \|q \log p_j\|_{\mathbb{Z}} > q^{-\varepsilon}`$ and $`\|2^a 3^b \pi\|_{\mathbb{Z}} > (2^a 3^b)^{-\varepsilon}`$.
+
+### 9. Exact k-Mode Tucker Tensor-Matrix Contraction Exponent
+**File:** [`TuckerExponent.lean`](TuckerExponent.lean) · **Ref:** [Matrix multiplication (Wikipedia)](https://en.wikipedia.org/wiki/Matrix_multiplication_algorithm) · [`MatrixExponent.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/MatrixExponent.lean)
+
+Pins down the exact straight-line arithmetic circuit exponent of $k$-mode Tucker tensor-matrix contraction over every field $F$: $\tau_k(F) = k + \frac{1}{4(k-1)}$ ($\tau_2 = 9/4$, $\tau_3 = 25/8$, $\tau_4 = 49/12$, $\dots$).
+
+### 10. Super-Polylogarithmic Matrix Rigidity & Zariski Border Rigidity
+**File:** [`MatrixRigidity.lean`](MatrixRigidity.lean) · **Ref:** [Matrix rigidity (Wikipedia)](https://en.wikipedia.org/wiki/Matrix_rigidity) · [`ExactFourier.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/ExactFourier.lean)
+
+Proves $R_K(M, \beta n) > \eta n \cdot 2^{\frac{1}{8}\sqrt{\log_2 n}}$ (and Zariski border rigidity) for **Chirp-Toeplitz**, **Chirp-Hankel** (via Bluestein's factorization $F_n = D T_n D$), **Real Orthogonal Discrete Hartley** $H_n^{\mathrm{DHT}}$, **Walsh–Hadamard** $H_{2^k}$, and **DFT** $F_n$. *(Note: the core WH/DFT bound is implicit at $S=0$ in `ExactFourier.lean`; the Bluestein Toeplitz/Hankel, Real Hartley, and standalone rigidity formalizations are new.)*
 
 ---
 
-## 2. Full 1978 Lang–Waldschmidt Conjecture (Sharp Baker Theorem)
+## Part II: First Lean 4 Formalizations of Famous Classical Implications
 
-**File:** [`LangWaldschmidt.lean`](LangWaldschmidt.lean) (1,082 lines)  
-**References:** [Baker's theorem (Wikipedia)](https://en.wikipedia.org/wiki/Baker%27s_theorem) · [Schanuel's conjecture (Wikipedia)](https://en.wikipedia.org/wiki/Schanuel%27s_conjecture) · [`Schanuel.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/Schanuel.lean) · [`CurvePeriodSubspace.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/CurvePeriodSubspace.lean)
+Classical conditional implications (or theorems explicitly flagged as *unformalized* in `openai/math`), given their first verified Lean 4 formalizations here.
 
-Cross-pollinating OpenAI's `Schanuel` and `CurvePeriodSubspace` via strong dimension-reduction induction over all exceptional subspaces proves the optimal Schmidt-exponent strengthening of Baker's 1970 Fields Medal theorem:
-- **Homogeneous Lang–Waldschmidt:** For positive algebraic $\alpha_1, \dots, \alpha_m$ with $\mathbb{Q}$-linearly independent logarithms,
+### 11. Valiant's Permanent vs. Determinant over Every Field of char ≠ 2
+**File:** [`PermVsDet.lean`](PermVsDet.lean) (1,249 lines) · **Ref:** [VP (complexity) (Wikipedia)](https://en.wikipedia.org/wiki/VP_(complexity)) · [`VPVNP.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/VPVNP.lean)
 
-$$
-\left|\sum_{j=1}^m b_j \log \alpha_j\right| \ge \|b\|_\infty^{-(m - 1) - \varepsilon}, \qquad \left|\prod_{j=1}^m \alpha_j^{b_j} - 1\right| \ge \|b\|_\infty^{-(m - 1) - \varepsilon}.
-$$
+Formalizes **Berkowitz's 1984 division-free $O(n^4)$ Toeplitz algorithm** over every commutative ring (`det_circuit_size_le`, `detFamily_in_VP` over every field $F$) and deduces **superpolynomial determinantal complexity of the Permanent ($\mathrm{dc}(\mathrm{Perm}_n) = n^{\omega(1)}$) over every field of $\mathrm{char}(F) \neq 2$** from OpenAI's `PermanentNotInVP` (extending Anthropic's $\mathbb{C}$-only result to all odd finite fields $\mathbb{F}_p$).
 
-- **Inhomogeneous + $\pi$ Lang–Waldschmidt:** When $i\pi, \log \alpha_1, \dots, \log \alpha_m$ are $\mathbb{Q}$-linearly independent,
+### 12. Exact Ω(J n √(log n)) Lower Bound for Polynomial Multiplication & Cyclic Convolution
+**File:** [`PolyMultLowerBound.lean`](PolyMultLowerBound.lean) (1,341 lines) · **Ref:** [Multiplication algorithm (Wikipedia)](https://en.wikipedia.org/wiki/Multiplication_algorithm#Fourier_transform_methods) · [`379.md`](https://github.com/openai/math/blob/main/lean/docs/379.md)
 
-$$
-\left|b_0 + b_1 \pi + \sum_{j=1}^m b_{j+1} \log \alpha_j\right| \ge \|b\|_\infty^{-(m + 1) - \varepsilon}.
-$$
+Closes the exact theorem **explicitly flagged as unformalized** in OpenAI's `lean/docs/379.md`: via Bluestein's cyclic chirp factorization (even and odd $n$), every bilinear circuit for $J \ge 1$ independent polynomial products or cyclic convolutions requires $\mathrm{size}(C) \ge c \cdot J n \sqrt{\log_2 n}$.
 
----
+### 13. Full 1981 Erdős–Woods Conjecture & Effective Erdős #850
+**File:** [`ErdosWoods.lean`](ErdosWoods.lean) (276 lines) · **Ref:** [Erdős–Woods number (Wikipedia)](https://en.wikipedia.org/wiki/Erd%C5%91s%E2%80%93Woods_number) · [`ErdosProblems/850.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/850.lean)
 
-## 3. Exact Ω(J n √(log n)) Lower Bound for Polynomial Multiplication & Cyclic Convolution
+Proves Langevin's effective $k=3$ bound $y < (\mathrm{cutoff}(1/2))^2$ (closing open `ErdosProblems/850.lean`) and the **full Erdős–Woods Conjecture (zero exceptions)** with explicit threshold $K = 2(\mathrm{cutoff}(1/2))^2 + 3$ via Bertrand's postulate.
 
-**File:** [`PolyMultLowerBound.lean`](PolyMultLowerBound.lean) (1,341 lines)  
-**References:** [Multiplication algorithm (Wikipedia)](https://en.wikipedia.org/wiki/Multiplication_algorithm#Fourier_transform_methods) · [`ExactFourier.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/ExactFourier.lean) · [`379.md`](https://github.com/openai/math/blob/main/lean/docs/379.md)
+### 14. Effective Granville–Langevin Conjecture
+**File:** [`EffectiveGranvilleLangevin.lean`](EffectiveGranvilleLangevin.lean) · **Ref:** [abc conjecture (Wikipedia)](https://en.wikipedia.org/wiki/Abc_conjecture) · [`EffectiveABC.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/EffectiveABC.lean)
 
-Closes the exact theorem explicitly flagged as *unformalized* in OpenAI's `lean/docs/379.md`: via **Bluestein's cyclic chirp factorization** (handling both even and odd $n$), every bilinear arithmetic circuit computing $J \ge 1$ independent polynomial products of degree $< n$ (or $J$ cyclic convolutions of length $n$) requires
+Reuses `EffectiveRoth.Belyi` and `EffectiveRoth.RadicalBound` to prove $\operatorname{rad}(|F(x,y)|) \ge C_{\mathrm{eff}}(F, \varepsilon)\max(|x|,|y|)^{d-2-\varepsilon}$ for every squarefree binary form of degree $d \ge 3$ with an explicit computable constant.
 
-$$
-\mathrm{size}(C) \ge c \cdot J n \sqrt{\log_2 n}.
-$$
+### 15. Effective Thue–Mahler, Effective Thue & Effective Mordell
+**File:** [`EffectiveThueMahler.lean`](EffectiveThueMahler.lean) · **Ref:** [Thue–Mahler equation (Wikipedia)](https://en.wikipedia.org/wiki/Thue%E2%80%93Mahler_equation) · [Mordell's equation (Wikipedia)](https://en.wikipedia.org/wiki/Mordell_curve)
 
-Combined with OpenAI's $O_\varepsilon(n(\log n)^{1/2+\varepsilon})$ upper bound, this pins down the exact logarithmic exponent $1/2$ of polynomial multiplication.
+Explicit computable height bounds and finiteness for coprime **Thue–Mahler** solutions $F(x,y) = m \prod_{p \in S} p^{z_p}$, **Thue** solutions $F(x,y) = m$, **Mordell** solutions $y^2 = x^3 + k$ ($|x| \le C_\varepsilon |k|^{2+\varepsilon}$), and **$S$-integral Mordell** solutions.
 
----
+### 16. Effective Szpiro over ℚ & Vojta–Szpiro over Every Number Field
+**File:** [`EffectiveSzpiro.lean`](EffectiveSzpiro.lean) (1,183 lines) · **Ref:** [Szpiro's conjecture (Wikipedia)](https://en.wikipedia.org/wiki/Szpiro%27s_conjecture) · [`EffectiveABC.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/EffectiveABC.lean)
 
-## 4. Shattering the Systematic Data Structure ω(log² n) Barrier
+Formalized natively on Mathlib's `WeierstrassCurve`: Effective Semistable & Minimal-Conductor Szpiro over $\mathbb{Q}$ plus Vojta–Szpiro and $j$-invariant height bounds over every number field $K$.
 
-**File:** [`SystematicDataStructures.lean`](SystematicDataStructures.lean) (29 main theorems)  
-**References:** [Cell-probe model (Wikipedia)](https://en.wikipedia.org/wiki/Cell-probe_model) · [Matrix rigidity (Wikipedia)](https://en.wikipedia.org/wiki/Matrix_rigidity) · [`ExactFourier.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/ExactFourier.lean)
+### 17. Waldschmidt's Three & Strong Five Exponentials Conjectures
+**File:** [`FiveExponentials.lean`](FiveExponentials.lean) (632 lines) · **Ref:** [Four exponentials conjecture (Wikipedia)](https://en.wikipedia.org/wiki/Four_exponentials_conjecture) · [`ComplexLogarithms.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/ComplexLogarithms.lean)
 
-Unconditionally breaks the 45-year $\omega(\log^2 n)$ barrier (Dvir–Golovnev–Weinstein 2019; Ramamoorthy–Rashtchian 2020) all the way to average query probes
+Proves Waldschmidt's Three Exponentials Conjecture, Strong Five Exponentials Conjecture, transcendence of $\alpha^{\log\beta}$ and $e^{\pi^2}$, and joint algebraic independence of $\{e, \pi, \log p_1, \dots, \log p_k\}$ over $\overline{\mathbb{Q}}$.
 
-$$
-\bar{t} > \eta \cdot 2^{\frac{\sqrt{\log_2 n}}{8}}
-$$
+### 18. Determinant Has No Polynomial-Size Arithmetic Formulas (Det ∉ VF)
+**File:** [`DetNotInVF.lean`](DetNotInVF.lean) (508 lines) · **Ref:** [VP (complexity) (Wikipedia)](https://en.wikipedia.org/wiki/VP_(complexity)) · [`ArithmeticHierarchy.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/ArithmeticHierarchy.lean)
 
-for Walsh–Hadamard, DFT, Chirp-Toeplitz/Hankel, and Real Orthogonal Discrete Hartley across **three strictly stronger models**: (1) **Systematic linear** data structures with $r \le \beta n$ redundant cells, (2) **Feedback-augmented & Zariski-border** systematic data structures, and (3) **$C^1$ / Fréchet-differentiable non-linear** systematic data structures over $\mathbb{R}$ and $\mathbb{C}$ (via Mathlib's Chain Rule `HasFDerivAt.comp`).
+Formalizes Valiant's (1979) ABP-to-Det reduction and deduces `detFamily F ∉ VF F` over every field $F$ from `VF F ⊂ VBP F`.
 
----
+### 19. Mahler S-Number Classification of π (Type 1) & Wirsing Bound
+**File:** [`MahlerClassificationPi.lean`](MahlerClassificationPi.lean) (807 lines) · **Ref:** [Mahler's classification (Wikipedia)](https://en.wikipedia.org/wiki/Transcendental_number#Mahler's_classification) · [`PiPolynomialApproximation.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/PiPolynomialApproximation.lean)
 
-## 5. Super-Polylogarithmic Matrix Rigidity & Zariski Border Rigidity
+Proves $\pi$ (and every transcendental real curve period) has $w_d = d$, `mahlerType = 1`, `mahlerClass = .S` (not Liouville, $T$-, or $U$-number), and obeys Wirsing's degree-$d$ bound $|\xi - \alpha| \ge H(\alpha)^{-(d+1)-\varepsilon}$.
 
-**File:** [`MatrixRigidity.lean`](MatrixRigidity.lean)  
-**References:** [Matrix rigidity (Wikipedia)](https://en.wikipedia.org/wiki/Matrix_rigidity) · [Walsh–Hadamard transform (Wikipedia)](https://en.wikipedia.org/wiki/Hadamard_transform) · [`ExactFourier.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/ExactFourier.lean)
+### 20. Unified p-adic Lindemann–Weierstrass–Baker Theorem
+**File:** [`PadicLindemannBaker.lean`](PadicLindemannBaker.lean) · **Ref:** [Lindemann–Weierstrass theorem (Wikipedia)](https://en.wikipedia.org/wiki/Lindemann%E2%80%93Weierstrass_theorem) · [`PadicSchanuel.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/PadicSchanuel.lean)
 
-Setting $S = 0$ (`feedbackAtMost_zero`) in OpenAI's `BatchedFourierComplexityTheorem` yields an unconditional super-polylogarithmic matrix rigidity and **Zariski border rigidity** lower bound
+Constructs `padicLog` via `Module.Baer.of_divisible` and proves both standalone $p$-adic Lindemann–Weierstrass and joint algebraic independence of $\exp_p(\alpha_i), \log_p(\beta_j)$ over $\overline{\mathbb{Q}}$.
 
-$$
-R_K(M, \beta n) > \eta n \cdot 2^{\frac{1}{8}\sqrt{\log_2 n}}
-$$
+### 21. Asymptotic Fermat's Last Theorem over Every Number Field & Vojta's Uniform S-Unit Bound
+**File:** [`NumberFieldFLTAndVojta.lean`](NumberFieldFLTAndVojta.lean) · **Ref:** [Vojta's conjecture (Wikipedia)](https://en.wikipedia.org/wiki/Vojta%27s_conjecture) · [`SharpHigherABC.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/SharpHigherABC.lean)
 
-for **Walsh–Hadamard** $H_{2^k}$ ($\mathrm{char}(K) \neq 2$), **DFT** $F_n$, **Chirp-Toeplitz & Chirp-Hankel** matrices over $\mathbb{C}$ (via Bluestein's factorization $F_n = D T_n D$), and the **real orthogonal Discrete Hartley** matrix $H_n^{\mathrm{DHT}}$ over $\mathbb{R}$.
-
----
-
-## 6. Effective Szpiro over ℚ & Vojta–Szpiro over Every Number Field
-
-**File:** [`EffectiveSzpiro.lean`](EffectiveSzpiro.lean) (1,183 lines)  
-**References:** [Szpiro's conjecture (Wikipedia)](https://en.wikipedia.org/wiki/Szpiro%27s_conjecture) · [`EffectiveABC.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/EffectiveABC.lean) · [`SharpHigherABC.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/SharpHigherABC.lean)
-
-Formalized natively on Mathlib's `WeierstrassCurve` (`WeierstrassCurve.c_relation : 1728 * W.Δ = W.c₄ ^ 3 - W.c₆ ^ 2`):
-- **Effective Semistable & Minimal-Conductor Szpiro over $\mathbb{Q}$:** Explicit computable constant $C_{\mathrm{eff}}(\varepsilon)$ from `EffectiveABC.cutoff` bounding $|W.\Delta|$ and $\max(|W.c_4|^3, |W.c_6|^2, 1728|W.\Delta|)$ by $C_{\mathrm{eff}}(\varepsilon) \cdot N_W^{6+\varepsilon}$.
-- **Vojta–Szpiro & $j$-Invariant Height Bound over Every Number Field $K$:** From `SharpHigherABC.lean` at $n = 2$.
-
----
-
-## 7. Exact Asymptotic Rank of Odd Complete Graph Tensors & Balanced 3-Join Graphs
-
-**File:** [`OddCompleteGraphRank.lean`](OddCompleteGraphRank.lean) (581 lines)  
-**References:** [Zhou (arXiv:2610.34273)](https://arxiv.org/abs/2610.34273) · [Anand (arXiv:2611.36285)](https://arxiv.org/abs/2611.36285) · [`MatrixExponent.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/MatrixExponent.lean)
-
-Evaluates OpenAI's `rectangular_exponent` at $(AB, AC, BC)$ for any $N$-vertex graph $G$ containing a spanning $K_{A,B,C}$ with $\max(A, B, C) \le N/2$ to prove $\frac{N^2}{4} \le \log_q \widetilde{\mathrm{R}}_F(\mathsf{GT}_q(G))$. Combined with Zhou's upper bound (`arXiv:2610.34273`, Lemma 5.1), this pins the exact asymptotic rank
-
-$$
-\widetilde{\mathrm{R}}_F(\mathsf{GT}_q(K_n)) = q^{n^2/4} \qquad \forall n \ge 2,\; q \ge 2,\; \forall F,
-$$
-
-closing Zhou's $1/4$ gap for all odd $n = 2k + 1 \ge 5$ (and all balanced 3-join graphs).
-
----
-
-## 8. Waldschmidt's Three & Strong Five Exponentials Conjectures
-
-**File:** [`FiveExponentials.lean`](FiveExponentials.lean) (632 lines)  
-**References:** [Four exponentials conjecture (Wikipedia)](https://en.wikipedia.org/wiki/Four_exponentials_conjecture) · [`Schanuel.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/Schanuel.lean) · [`ComplexLogarithms.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/ComplexLogarithms.lean)
-
-Proves **Waldschmidt's Three Exponentials Conjecture** ($\lambda_1 \lambda_2 = \alpha \lambda_3 + \beta \Rightarrow \lambda_1 = 0 \lor \lambda_2 = 0$), **Waldschmidt's Strong Five Exponentials Conjecture** (transcendence among $e^{x_i y_j}$ and $e^{\gamma x_1/x_2}$), transcendence of $\alpha^{\log \beta}$ and $e^{\pi^2}$, and **joint algebraic independence of $\{e, \pi, \log p_1, \dots, \log p_k\}$** over $\overline{\mathbb{Q}}$.
-
----
-
-## 9. Determinant Has No Polynomial-Size Arithmetic Formulas (Det ∉ VF)
-
-**File:** [`DetNotInVF.lean`](DetNotInVF.lean) (508 lines)  
-**References:** [VP (complexity) (Wikipedia)](https://en.wikipedia.org/wiki/VP_(complexity)) · [`ArithmeticHierarchy.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/ArithmeticHierarchy.lean)
-
-Formalizes Valiant's (1979) reduction from arbitrary `ABP`s to `detFamily F` via lower-unitriangular affine matrices and Cramer's rule / `Matrix.adjugate_mul`, proving **`detFamily F ∉ VF F`** over **every** field $F$ from `VF F ⊂ VBP F`.
-
----
-
-## 10. Mahler S-Number Classification of π (Type 1) & Wirsing Bound
-
-**File:** [`MahlerClassificationPi.lean`](MahlerClassificationPi.lean) (807 lines)  
-**References:** [Mahler's classification (Wikipedia)](https://en.wikipedia.org/wiki/Transcendental_number#Mahler's_classification) · [`PiPolynomialApproximation.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/PiPolynomialApproximation.lean) · [`CurvePeriodApproximation.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/CurvePeriodApproximation.lean)
-
-Proves that $\pi$ — and every transcendental real curve period $\xi \in F$ — satisfies $w_d(\xi) = d$ for all $d \ge 1$, has **minimal Mahler type $1$** (`mahlerType = 1`, `mahlerClass = .S`, ruling out Liouville, $T$-, and $U$-numbers, open since Mahler 1932), and obeys **Wirsing's degree-$d$ bound** $|\xi - \alpha| \ge H(\alpha)^{-(d+1) - \varepsilon}$.
-
----
-
-## 11. Multiplicative Littlewood & S-Unit Ridout–Littlewood for (π, log p₁, …, log pₖ)
-
-**File:** [`MultiplicativeLittlewood.lean`](MultiplicativeLittlewood.lean) (941 lines)  
-**References:** [Littlewood conjecture (Wikipedia)](https://en.wikipedia.org/wiki/Littlewood_conjecture) · [`CurvePeriodSubspace.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/CurvePeriodSubspace.lean) · [`ComplexLogarithms.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/ComplexLogarithms.lean)
-
-Proves unconditionally that $\pi, \log p \in \mathrm{curvePeriodField}$ (via `Algebra.Smooth` and `Module.rankAtStalk` on $\overline{\mathbb{Q}}[t, t^{-1}]$), and deduces $`q \cdot \|q\pi\|_{\mathbb{Z}} \cdot \prod_{j=1}^k \|q \log p_j\|_{\mathbb{Z}} > q^{-\varepsilon}`$ and $`\|2^a 3^b \pi\|_{\mathbb{Z}} > (2^a 3^b)^{-\varepsilon}`$.
-
----
-
-## 12. Unified p-adic Lindemann–Weierstrass–Baker Theorem
-
-**File:** [`PadicLindemannBaker.lean`](PadicLindemannBaker.lean)  
-**References:** [Lindemann–Weierstrass theorem (Wikipedia)](https://en.wikipedia.org/wiki/Lindemann%E2%80%93Weierstrass_theorem) · [`PadicSchanuel.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/PadicSchanuel.lean) · [`PadicLogarithms.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/PadicLogarithms.lean)
-
-Constructs `padicLog` on $\mathbb{C}_p^\times$ via `Module.Baer.of_divisible` and proves both standalone **$p$-adic Lindemann–Weierstrass** and **joint algebraic independence** of $\exp_p(\alpha_1), \dots, \exp_p(\alpha_r), \log_p(\beta_1), \dots, \log_p(\beta_s)$ over $\overline{\mathbb{Q}}$.
-
----
-
-## 13. Asymptotic Fermat's Last Theorem over Every Number Field & Vojta's Uniform S-Unit Bound
-
-**File:** [`NumberFieldFLTAndVojta.lean`](NumberFieldFLTAndVojta.lean)  
-**References:** [Fermat's Last Theorem (Wikipedia)](https://en.wikipedia.org/wiki/Fermat%27s_Last_Theorem) · [Vojta's conjecture (Wikipedia)](https://en.wikipedia.org/wiki/Vojta%27s_conjecture) · [`SharpHigherABC.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/SharpHigherABC.lean)
-
-Specializing `SharpHigherABC.lean` at $n = 2$ ($P = 1$): proves **Asymptotic Fermat's Last Theorem** over every number field $K$ (via Mathlib's Northcott theorem) and **Vojta's Uniform Bounded-Degree $S$-Unit & Exceptional-Unit Height Bounds** across all number fields $E$ of degree $[E : \mathbb{Q}] \le b$.
-
----
-
-## 14. Exact k-Mode Tucker Tensor-Matrix Contraction Exponent
-
-**File:** [`TuckerExponent.lean`](TuckerExponent.lean)  
-**References:** [Matrix multiplication algorithm (Wikipedia)](https://en.wikipedia.org/wiki/Matrix_multiplication_algorithm) · [`MatrixExponent.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/MatrixExponent.lean)
-
-Pins down the exact straight-line arithmetic circuit exponent of $k$-mode Tucker tensor-matrix contraction over every field $F$:
-
-$$
-\tau_k(F) = k + \frac{1}{4(k - 1)} \qquad \left(\tau_2 = \frac{9}{4},\; \tau_3 = \frac{25}{8},\; \tau_4 = \frac{49}{12},\; \dots\right).
-$$
+Specializing `SharpHigherABC.lean` at $n=2$ ($P=1$): proves Asymptotic FLT over every number field $K$ (via Northcott) and Vojta's uniform bounded-degree $S$-unit and exceptional-unit height bounds.

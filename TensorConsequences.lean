@@ -7,10 +7,17 @@ public import TensorConsequences.PolyMultLowerBound
 public import TensorConsequences.OddCompleteGraphRank
 public import TensorConsequences.TuckerExponent
 public import TensorConsequences.DetNotInVF
+public import TensorConsequences.PermVsDet
 public import TensorConsequences.MahlerClassificationPi
 public import TensorConsequences.MultiplicativeLittlewood
 public import TensorConsequences.LangWaldschmidt
 public import TensorConsequences.FiveExponentials
+public import TensorConsequences.DirichletLIndependence
+public import TensorConsequences.DirichletAndOddZetaDiophantine
+public import TensorConsequences.CatalanDiophantine
 public import TensorConsequences.PadicLindemannBaker
 public import TensorConsequences.NumberFieldFLTAndVojta
 public import TensorConsequences.EffectiveSzpiro
+public import TensorConsequences.ErdosWoods
+public import TensorConsequences.EffectiveGranvilleLangevin
+public import TensorConsequences.EffectiveThueMahler
