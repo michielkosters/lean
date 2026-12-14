@@ -1,0 +1,128 @@
+{
+  "repository": "openai/math",
+  "commit": "0a7d702ba75db81ba09de7600adeefcd637588c1",
+  "lean_toolchain": "leanprover/lean4:v4.34.1",
+  "target_toolchain": "leanprover/lean4:v4.36.0",
+  "files": [
+    {
+      "name": "EffectiveABC.lean",
+      "module": "ComparatorChallenges.EffectiveABC",
+      "url": "https://raw.githubusercontent.com/openai/math/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/ComparatorChallenges/EffectiveABC.lean",
+      "sha256": "6a2d2b454bceeb687029a981fb7bbbaa9acbdcc2249794799e371364b87cdc87",
+      "compiles_on_v4_36_0": true
+    },
+    {
+      "name": "SharpHigherABC.lean",
+      "module": "ComparatorChallenges.SharpHigherABC",
+      "url": "https://raw.githubusercontent.com/openai/math/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/ComparatorChallenges/SharpHigherABC.lean",
+      "sha256": "7be493e05e8b2224ef672cb71fcb61e55343137a2ecf2f648333ece9fe5c5eef",
+      "compiles_on_v4_36_0": true
+    },
+    {
+      "name": "Schanuel.lean",
+      "module": "ComparatorChallenges.Schanuel",
+      "url": "https://raw.githubusercontent.com/openai/math/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/ComparatorChallenges/Schanuel.lean",
+      "sha256": "8c13d781e51f1052637a8c7a3eacef8adbdd811e61fa0444917916dd98484be3",
+      "compiles_on_v4_36_0": true
+    },
+    {
+      "name": "SchanuelDiscrepancies.lean",
+      "module": "ComparatorChallenges.SchanuelDiscrepancies",
+      "url": "https://raw.githubusercontent.com/openai/math/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/ComparatorChallenges/SchanuelDiscrepancies.lean",
+      "sha256": "284ef61f5606df681c94d374f217269059ae4e274991955bbc479620d5da9589",
+      "compiles_on_v4_36_0": true
+    },
+    {
+      "name": "ComplexLogarithms.lean",
+      "module": "ComparatorChallenges.ComplexLogarithms",
+      "url": "https://raw.githubusercontent.com/openai/math/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/ComparatorChallenges/ComplexLogarithms.lean",
+      "sha256": "833b519843124728dca3f0da7ea33a0a4bdb1bee8e9f6289890cf461a36da50e",
+      "compiles_on_v4_36_0": true
+    },
+    {
+      "name": "ComplexFourExponentials.lean",
+      "module": "ComparatorChallenges.ComplexFourExponentials",
+      "url": "https://raw.githubusercontent.com/openai/math/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/ComparatorChallenges/ComplexFourExponentials.lean",
+      "sha256": "1aa92dcbfe319bfceb020a3f933742dd549d5a5b07dfc6e44c6bc7d66bd5c4f9",
+      "compiles_on_v4_36_0": true
+    },
+    {
+      "name": "HoffmanBasis.lean",
+      "module": "ComparatorChallenges.HoffmanBasis",
+      "url": "https://raw.githubusercontent.com/openai/math/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/ComparatorChallenges/HoffmanBasis.lean",
+      "sha256": "6b7926aae5863267924f8ab942b7a37a538c4cfe85c7a902220cf6286aec5cdf",
+      "compiles_on_v4_36_0": true
+    },
+    {
+      "name": "CurvePeriodApproximation.lean",
+      "module": "ComparatorChallenges.CurvePeriodApproximation",
+      "url": "https://raw.githubusercontent.com/openai/math/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/ComparatorChallenges/CurvePeriodApproximation.lean",
+      "sha256": "62fc4b79af849382de733b71a71a886f20b5e3db374b82abf28936c59dc7f312",
+      "compiles_on_v4_36_0": true
+    },
+    {
+      "name": "CurvePeriodSubspace.lean",
+      "module": "ComparatorChallenges.CurvePeriodSubspace",
+      "url": "https://raw.githubusercontent.com/openai/math/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/ComparatorChallenges/CurvePeriodSubspace.lean",
+      "sha256": "51594693e8dcbf6b3ec6891168808bbf76c6f478e3d147fbe3da129a91746a97",
+      "compiles_on_v4_36_0": true
+    },
+    {
+      "name": "PiPolynomialApproximation.lean",
+      "module": "ComparatorChallenges.PiPolynomialApproximation",
+      "url": "https://raw.githubusercontent.com/openai/math/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/ComparatorChallenges/PiPolynomialApproximation.lean",
+      "sha256": "9ff9c1ad011353395031cbb6417214e92a7a8c1149f69bb567d52fffb0608382",
+      "compiles_on_v4_36_0": true
+    },
+    {
+      "name": "PadicSchanuel.lean",
+      "module": "ComparatorChallenges.PadicSchanuel",
+      "url": "https://raw.githubusercontent.com/openai/math/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/ComparatorChallenges/PadicSchanuel.lean",
+      "sha256": "42ee503cdfb93bc915a788d469492e0797703842a7a0ef0ccdc8f9892b764541",
+      "compiles_on_v4_36_0": true
+    },
+    {
+      "name": "PadicLogarithms.lean",
+      "module": "ComparatorChallenges.PadicLogarithms",
+      "url": "https://raw.githubusercontent.com/openai/math/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/ComparatorChallenges/PadicLogarithms.lean",
+      "sha256": "a13385c5dca992b4dcf4bdff8e803bdf0f0262f6098a60e2687491e110d75ae9",
+      "compiles_on_v4_36_0": true
+    },
+    {
+      "name": "ExactFourier.lean",
+      "module": "ComparatorChallenges.ExactFourier",
+      "url": "https://raw.githubusercontent.com/openai/math/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/ComparatorChallenges/ExactFourier.lean",
+      "sha256": "5647dfdad6071be05e6445534ad417f88aec0c9cdbe2ec7dd029eabd708571d4",
+      "compiles_on_v4_36_0": true
+    },
+    {
+      "name": "MatrixExponent.lean",
+      "module": "ComparatorChallenges.MatrixExponent",
+      "url": "https://raw.githubusercontent.com/openai/math/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/ComparatorChallenges/MatrixExponent.lean",
+      "sha256": "a56cd2267e261903bb62e18eaa4f4663c81dfea83510f20eb19617a42e640534",
+      "compiles_on_v4_36_0": true
+    },
+    {
+      "name": "ArithmeticHierarchy.lean",
+      "module": "ComparatorChallenges.ArithmeticHierarchy",
+      "url": "https://raw.githubusercontent.com/openai/math/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/ComparatorChallenges/ArithmeticHierarchy.lean",
+      "sha256": "a46e9ed6ef817bc3b0a0b1a6fd2c7354546947eb09e30abca71e9a8cb25dfcf9",
+      "compiles_on_v4_36_0": true
+    },
+    {
+      "name": "ExtendedRiemannHypothesis.lean",
+      "module": "ComparatorChallenges.ExtendedRiemannHypothesis",
+      "url": "https://raw.githubusercontent.com/openai/math/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/ComparatorChallenges/ExtendedRiemannHypothesis.lean",
+      "sha256": "871202bd1c397cdce9d8c8a1621c0d3e3414fc2abf8db4759e1e708ee209ef3d",
+      "compiles_on_v4_36_0": false,
+      "note": "Fails untouched on Lean/Mathlib v4.36.0 at `def trivialZeros` (missing `noncomputable` under `Classical.propDecidable`)."
+    },
+    {
+      "name": "Sunflower.lean",
+      "module": "ComparatorChallenges.Sunflower",
+      "url": "https://raw.githubusercontent.com/openai/math/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/ComparatorChallenges/Sunflower.lean",
+      "sha256": "43317822d09ffe789c5596b3a0fa29c277cb4151a12bbdc274958f5ac9452589",
+      "compiles_on_v4_36_0": true
+    }
+  ]
+}

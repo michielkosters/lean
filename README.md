@@ -97,9 +97,22 @@ First Lean 4 formalizations closing **39 open** `@[category research open]` theo
 
 ---
 
-## Building
+## Building (Layer 1 — Standalone, ~2 min)
 
 ```bash
 lake exe cache get
 lake build EffectiveRoth Rohrlich FormalConjecturesProofs TensorConsequences
 ```
+
+## Mechanical `openai/math` Verification (Layer 2 — Optional [`bridge/`](bridge/README.md))
+
+To verify with Lean's kernel that our `OAI.*` hypotheses match the **exact untouched `ComparatorChallenges/*.lean` files** from [`openai/math@0a7d702b`](https://github.com/openai/math/tree/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/ComparatorChallenges) — without downloading or building `openai/math`'s 30+ patched dependencies — run:
+
+```bash
+cd bridge
+python fetch_challenges.py   # downloads SHA-256-verified ComparatorChallenges/*.lean into gitignored bridge/ComparatorChallenges/
+lake exe cache get
+lake build Bridge            # kernel-verifies 62 headline theorems across 29 TensorConsequences modules, EffectiveRoth & FormalConjecturesProofs
+```
+
+Full bridge table and `v4.34.1 → v4.36.0` compatibility notes: **[`bridge/README.md`](bridge/README.md)**.

@@ -1,0 +1,19 @@
+name = "bridge"
+version = "0.1.0"
+defaultTargets = ["Bridge"]
+
+[[require]]
+name = "lean"
+path = ".."
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "ComparatorChallenges"
+
+[[lean_lib]]
+name = "Bridge"
+globs = ["Bridge.*"]

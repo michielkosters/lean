@@ -1,0 +1,7 @@
+ComparatorChallenges/
+.lake/
+*.olean
+*.ilean
+*.c
+*.o
+.DS_Store
