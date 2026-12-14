@@ -2,6 +2,11 @@
 
 Formalized mathematics in Lean 4 (`v4.36.0` / `mathlib4 v4.36.0`), built with **Gemini Neon**.
 
+| # | Problem | ProofAtlas | Lean 4 Module | Status |
+|---:|---|---|---|---|
+| 1 | [Effective Roth Theorem](#effective-roth-theorem-proofatlas-top-500-178) | [Top 500 `#178`](https://www.proofatlas.ai/open-problems/?problem=problem.effective-roth-theorem) | `EffectiveRoth` | 0 `sorry`s, executable bound |
+| 2 | [Rohrlich's Conjecture on Gamma Values](#rohrlichs-conjecture-on-gamma-values-proofatlas-top-500-414) | [Top 500 `#414`](https://www.proofatlas.ai/open-problems/?problem=problem.top500-omission-w050054-rohrlich-conjecture-on-multiplicative-relations-among-gamma-values-at-rational-points) | `Rohrlich` | 0 `sorry`s, saturated + $N=12$ counterexample + trdeg |
+
 ---
 
 ## Included Results
