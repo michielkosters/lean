@@ -21,3 +21,7 @@ public import TensorConsequences.EffectiveSzpiro
 public import TensorConsequences.ErdosWoods
 public import TensorConsequences.EffectiveGranvilleLangevin
 public import TensorConsequences.EffectiveThueMahler
+public import TensorConsequences.BaurStrassenDetInv
+public import TensorConsequences.SilvermanNonWieferich
+public import TensorConsequences.MillerAnkenyLinnik
+public import TensorConsequences.LittlewoodGaussClassNumber
