@@ -2,10 +2,31 @@
 
 Formalized mathematics in Lean 4 (`v4.36.0` / `mathlib4 v4.36.0`), built with **Gemini Neon**.
 
-| # | Problem | ProofAtlas | Lean 4 Module | Status |
+### ProofAtlas Top 500
+
+| # | Problem | Source | Lean 4 Module | Status |
 |---:|---|---|---|---|
-| 1 | [Effective Roth Theorem](#effective-roth-theorem-proofatlas-top-500-178) | [Top 500 `#178`](https://www.proofatlas.ai/open-problems/?problem=problem.effective-roth-theorem) | `EffectiveRoth` | 0 `sorry`s, executable bound |
-| 2 | [Rohrlich's Conjecture on Gamma Values](#rohrlichs-conjecture-on-gamma-values-proofatlas-top-500-414) | [Top 500 `#414`](https://www.proofatlas.ai/open-problems/?problem=problem.top500-omission-w050054-rohrlich-conjecture-on-multiplicative-relations-among-gamma-values-at-rational-points) | `Rohrlich` | 0 `sorry`s, saturated + $N=12$ counterexample + trdeg |
+| 1 | [Effective Roth Theorem](#effective-roth-theorem-proofatlas-top-500-178) | [ProofAtlas `#178`](https://www.proofatlas.ai/open-problems/?problem=problem.effective-roth-theorem) | [`EffectiveRoth`](EffectiveRoth.lean) | 0 `sorry`s, executable bound |
+| 2 | [Rohrlich's Conjecture on Gamma Values](#rohrlichs-conjecture-on-gamma-values-proofatlas-top-500-414) | [ProofAtlas `#414`](https://www.proofatlas.ai/open-problems/?problem=problem.top500-omission-w050054-rohrlich-conjecture-on-multiplicative-relations-among-gamma-values-at-rational-points) | [`Rohrlich`](Rohrlich.lean) | 0 `sorry`s, saturated + $N=12$ counterexample + trdeg |
+
+### Google DeepMind `formal-conjectures`
+
+All 36 statements below match the open `@[category research open]` theorems in [`google-deepmind/formal-conjectures`](https://github.com/google-deepmind/formal-conjectures) (`main`), formalized in Lean 4 with 0 `sorry`s, 0 warnings, and standard axioms only, conditional on OpenAI's December 12, 2026 `openai/math` theorems.
+
+| # | Problem / File | Upstream Target | Base (`openai/math`) | Lean 4 Proof |
+|---:|---|---|---|---|
+| 1 | [Schanuel Transcendence (13 theorems: $\pi^\pi, \pi^e, \pi^{\sqrt{2}}, e^{\pi^2}, \pi^{\pi^{\pi^\pi}} \notin \mathbb{Z}, \log\pi, \log\log 2, \sin e, \dots$)](#schanuel-transcendence--irrationality) | [`Wikipedia/Transcendental.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/Transcendental.lean) | `schanuel` | [`Transcendental.lean`](FormalConjecturesProofs/Transcendental.lean) |
+| 2 | [Schanuel Irrationality (7 theorems: $e+\pi, e\pi, e^e, \pi^e, \pi^\pi, \ln\pi$)](#schanuel-transcendence--irrationality) | [`Wikipedia/Irrational.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/Irrational.lean) | `schanuel` | [`Irrational.lean`](FormalConjecturesProofs/Irrational.lean) |
+| 3 | [Transcendence of $\Gamma(1/n)$ for all $n \ge 2$ (and all $\Gamma(a)$, $a \in (0,1)\cap\mathbb{Q}$)](#transcendence-of-gamma1n) | [`Wikipedia/Transcendental.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/Transcendental.lean) | `CMTheory` + `GammaLabels` (via `Rohrlich`) | [`GammaTranscendence.lean`](FormalConjecturesProofs/GammaTranscendence.lean) |
+| 4 | [Fermat–Catalan Conjecture](#fermatcatalan-pillai-and-weak-hall-conjectures) | [`Wikipedia/FermatCatalanConjecture.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/FermatCatalanConjecture.lean) | `explicit_abc_bound` | [`FermatCatalan.lean`](FormalConjecturesProofs/FermatCatalan.lean) |
+| 5 | [Pillai's Conjecture](#fermatcatalan-pillai-and-weak-hall-conjectures) | [`Wikipedia/Catalan.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/Catalan.lean) | `explicit_abc_bound` | [`Pillai.lean`](FormalConjecturesProofs/Pillai.lean) |
+| 6 | [Weak Hall's Conjecture](#fermatcatalan-pillai-and-weak-hall-conjectures) | [`Wikipedia/Hall.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/Hall.lean) | `explicit_abc_bound` | [`WeakHall.lean`](FormalConjecturesProofs/WeakHall.lean) |
+| 7 | [Erdős Problem #936 ($2^n \pm 1, n! \pm 1$ eventually not powerful)](#erdős-problems-936-935-977-and-393) | [`ErdosProblems/936.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/936.lean) | `explicit_abc_bound` | [`Erdos936.lean`](FormalConjecturesProofs/Erdos936.lean) |
+| 8 | [Erdős Problem #935 Part (iii) (2-full part of consecutive products)](#erdős-problems-936-935-977-and-393) | [`ErdosProblems/935.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/935.lean) | `explicit_abc_bound` | [`Erdos935.lean`](FormalConjecturesProofs/Erdos935.lean) |
+| 9 | [Erdős Problem #977 ($P(n! + 1)/n \to \infty$)](#erdős-problems-936-935-977-and-393) | [`ErdosProblems/977.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/977.lean) | `explicit_abc_bound` | [`Erdos977.lean`](FormalConjecturesProofs/Erdos977.lean) |
+| 10 | [Erdős Problem #393 (minimal span of factors of $n!$ tends to $\infty$)](#erdős-problems-936-935-977-and-393) | [`ErdosProblems/393.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/393.lean) | `explicit_abc_bound` | [`Erdos393.lean`](FormalConjecturesProofs/Erdos393.lean) |
+| 11 | [OEIS A114362 ($\zeta(2n)/\zeta(n)^2$ irrational) & Odd Zeta Values](#odd-zeta-values--alaogluerdős) | [`OEIS/114362.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/OEIS/114362.lean), [`Wikipedia/RiemannZetaValues.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/RiemannZetaValues.lean) | `algebraicIndependent_pi_oddZeta` | [`OddZetaConsequences.lean`](FormalConjecturesProofs/OddZetaConsequences.lean) |
+| 12 | [Alaoglu–Erdős Conjecture & $2^t, 3^t$ Transcendence](#odd-zeta-values--alaogluerdős) | [`Wikipedia/ColossallyAbundantNumber.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/ColossallyAbundantNumber.lean), [`Wikipedia/Exponentials.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/Exponentials.lean) | `four_exponentials_conjecture` | [`AlaogluErdos.lean`](FormalConjecturesProofs/AlaogluErdos.lean) |
 
 ---
 
@@ -128,9 +149,48 @@ theorem rohrlich_lang_trdeg (hOAI : OAIGammaLabelsWithTrdeg) (N : ℕ) (hN : 3 �
 
 ---
 
+## Google DeepMind `formal-conjectures` Suite (`FormalConjecturesProofs`)
+
+**Path:** [`FormalConjecturesProofs.lean`](FormalConjecturesProofs.lean), [`FormalConjecturesProofs/`](FormalConjecturesProofs/)
+
+A **zero-`sorry`**, warning-free Lean 4 suite closing 36 open `@[category research open]` theorems across 12 files of [`google-deepmind/formal-conjectures`](https://github.com/google-deepmind/formal-conjectures) (`main`), assuming verbatim interfaces to OpenAI's December 12, 2026 `openai/math` theorems. Every theorem depends strictly on `[propext, Classical.choice, Quot.sound]`.
+
+*(Note: The conditional implications below are classical consequences of Schanuel, `abc`, Four Exponentials, Odd Zeta independence, and Rohrlich; two of the 36 statements — `algebraicIndependent_e_pi` and `two_pow_three_pow_transcendental` — also appeared directly in `openai/math/lean/ComparatorChallenges/`.)*
+
+### Schanuel Transcendence & Irrationality
+- **Upstream:** [`Wikipedia/Transcendental.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/Transcendental.lean), [`Wikipedia/Irrational.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/Irrational.lean)
+- **Files:** [`SchanuelInterface.lean`](FormalConjecturesProofs/SchanuelInterface.lean), [`Transcendental.lean`](FormalConjecturesProofs/Transcendental.lean), [`Irrational.lean`](FormalConjecturesProofs/Irrational.lean)
+- **Results (20 theorems):** Transcendence of $e + \pi$, $e\pi$, $e^{\pi^2}$, $e^e$, $\pi^e$, $\pi^{\sqrt{2}}$, $\pi^\pi$, $\pi^{\pi^\pi}$, $\pi^{\pi^{\pi^\pi}}$, $\log\pi$, $\log\log 2$, and $\sin(e)$; non-integrality $\pi^{\pi^{\pi^\pi}} \notin \mathbb{Z}$; algebraic independence of $e$ and $\pi$; and irrationality of $e+\pi$, $e\pi$, $e^e$, $\pi^e$, $\pi^\pi$, and $\ln\pi$.
+
+### Transcendence of $\Gamma(1/n)$
+- **Upstream:** [`Wikipedia/Transcendental.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/Transcendental.lean) (`transcendental_gamma_one_div` and Chudnovsky special cases `1/2, 1/3, 1/4, 1/6`)
+- **File:** [`GammaTranscendence.lean`](FormalConjecturesProofs/GammaTranscendence.lean)
+- **Method:** Direct corollary of [`Rohrlich.rohrlich_saturated_theorem`](Rohrlich/Main.lean) via the exponent-weight homomorphism `weightHom : GammaVec →+ ℤ` vanishing on all reflection and Gauss multiplication relations (`-2 + 2 = 0`, `-(n - 1) + (n - 1) = 0`), proving $\Gamma(a)$ is transcendental for every $a \in (0, 1) \cap \mathbb{Q}$.
+
+### Fermat–Catalan, Pillai, and Weak Hall Conjectures
+- **Upstream:** [`Wikipedia/FermatCatalanConjecture.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/FermatCatalanConjecture.lean), [`Wikipedia/Catalan.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/Catalan.lean), [`Wikipedia/Hall.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/Hall.lean)
+- **Files:** [`FermatCatalan.lean`](FormalConjecturesProofs/FermatCatalan.lean), [`Pillai.lean`](FormalConjecturesProofs/Pillai.lean), [`WeakHall.lean`](FormalConjecturesProofs/WeakHall.lean)
+- **Results:** Finiteness of coprime solutions to $a^m + b^n = c^k$ with $\frac{1}{m}+\frac{1}{n}+\frac{1}{k}<1$ (using $\le \frac{41}{42}$ and `explicit_abc_bound (1/83)`); finiteness of Pillai's equation $a x^n - b y^m = c$ with $(m, n) \neq (2, 2)$ (`1/m + 1/n ≤ 5/6` and `explicit_abc_bound (1/11)`); and Weak Hall's Conjecture $|y^2 - x^3| > C |x|^{1/2 - \varepsilon}$ for every $\varepsilon > 0$.
+
+### Erdős Problems #936, #935, #977, and #393
+- **Upstream:** [`ErdosProblems/936.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/936.lean), [`ErdosProblems/935.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/935.lean), [`ErdosProblems/977.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/977.lean), [`ErdosProblems/393.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/393.lean)
+- **Files:** [`Erdos936.lean`](FormalConjecturesProofs/Erdos936.lean), [`Erdos935.lean`](FormalConjecturesProofs/Erdos935.lean), [`Erdos977.lean`](FormalConjecturesProofs/Erdos977.lean), [`Erdos393.lean`](FormalConjecturesProofs/Erdos393.lean)
+- **Results:**
+  - **#936:** $2^n + 1$, $2^n - 1$, $n! + 1$, and $n! - 1$ are all eventually not powerful (using `explicit_abc_bound (1/3)` and Chebyshev's `primorial n ≤ 4^n`).
+  - **#935 (iii):** $B_2(\prod_{m=n}^{n+\ell} m) / n^{\ell+1} \to 0$ for every $\ell \ge 2$ (`explicit_abc_bound (1/5)` on $1 + n(n+2) = (n+1)^2$).
+  - **#977:** $P(n! + 1) / n \to \infty$ (`explicit_abc_bound 1` + `primorial n ≤ 4^n`).
+  - **#393:** Minimal width $f(n)$ of a subset of $[a, a+m]$ multiplying to $n!$ satisfies $f(n) \to \infty$.
+
+### Odd Zeta Values & Alaoglu–Erdős
+- **Upstream:** [`OEIS/114362.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/OEIS/114362.lean), [`Wikipedia/RiemannZetaValues.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/RiemannZetaValues.lean), [`Wikipedia/ColossallyAbundantNumber.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/ColossallyAbundantNumber.lean), [`Wikipedia/Exponentials.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/Exponentials.lean)
+- **Files:** [`OddZetaConsequences.lean`](FormalConjecturesProofs/OddZetaConsequences.lean), [`AlaogluErdos.lean`](FormalConjecturesProofs/AlaogluErdos.lean)
+- **Results:** Irrationality of $\zeta(2n)/\zeta(n)^2$ for all odd $n > 1$ (OEIS A114362), transcendence of $\zeta(3)$ and irrationality of all odd $\zeta(2n+1)$ from `algebraicIndependent_pi_oddZeta`; and the Alaoglu–Erdős prime-powers conjecture ($p^x, q^x \in \mathbb{Q} \Rightarrow x \in \mathbb{Z}$) plus transcendence of $2^t$ or $3^t$ from `four_exponentials_conjecture`.
+
+---
+
 ## Building
 
 ```bash
 lake exe cache get
-lake build EffectiveRoth Rohrlich
+lake build EffectiveRoth Rohrlich FormalConjecturesProofs
 ```

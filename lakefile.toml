@@ -1,6 +1,6 @@
 name = "lean"
 version = "0.1.0"
-defaultTargets = ["EffectiveRoth", "Rohrlich"]
+defaultTargets = ["EffectiveRoth", "Rohrlich", "FormalConjecturesProofs"]
 
 [[require]]
 name = "mathlib"
@@ -12,3 +12,6 @@ name = "EffectiveRoth"
 
 [[lean_lib]]
 name = "Rohrlich"
+
+[[lean_lib]]
+name = "FormalConjecturesProofs"

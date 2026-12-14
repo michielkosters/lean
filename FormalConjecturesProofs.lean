@@ -1,0 +1,15 @@
+module
+
+public import FormalConjecturesProofs.SchanuelInterface
+public import FormalConjecturesProofs.Transcendental
+public import FormalConjecturesProofs.Irrational
+public import FormalConjecturesProofs.GammaTranscendence
+public import FormalConjecturesProofs.FermatCatalan
+public import FormalConjecturesProofs.Pillai
+public import FormalConjecturesProofs.WeakHall
+public import FormalConjecturesProofs.Erdos936
+public import FormalConjecturesProofs.Erdos935
+public import FormalConjecturesProofs.OddZetaConsequences
+public import FormalConjecturesProofs.AlaogluErdos
+public import FormalConjecturesProofs.Erdos977
+public import FormalConjecturesProofs.Erdos393
