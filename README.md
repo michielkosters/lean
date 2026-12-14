@@ -77,7 +77,7 @@ Running the executable Belyi & radical pipeline (`EffectiveRoth.Computable`) in 
 For any rational $\varepsilon > 0$, setting $\varepsilon' = \min(\varepsilon, 2N)$ and $\delta = \varepsilon' / (2N)$, the resulting denominator bound is:
 
 $$
-Q(f, L, U, \varepsilon) = \max\!\left(|a_N|,\, 1,\, \left\lceil |a_N|^N \cdot \mathrm{cutoff}(\delta) \cdot (C_0 D_K M_1)^2 \right\rceil^{\lceil 2/\varepsilon' \rceil}\right)
+Q(f, L, U, \varepsilon) = \max\left(|a_N|, 1, \left\lceil |a_N|^N \cdot \mathrm{cutoff}(\delta) \cdot (C_0 D_K M_1)^2 \right\rceil^{\lceil 2/\varepsilon' \rceil}\right)
 $$
 
 where $a_N$ is the leading coefficient of the cleared-denominator integer polynomial $A(x) = C_0 P(x)$ ($|a_N| = 1$ in both examples above), and $\mathrm{cutoff}(\delta) = 3^{2^{(2^{(2^{\lceil 64000(1+2\delta)/\delta \rceil})^{50}})^3}}$ is OpenAI's explicit `abc` threshold (which numerically dominates the bound, while all polynomial/Belyi constants above are computed directly by `#eval`).
@@ -115,20 +115,20 @@ A **zero-`sorry`**, warning-free Lean 4 formalization of **Rohrlich's Conjecture
 > \pi^{b/2} \prod_a \Gamma(a)^{m_a} \in \overline{\mathbb{Q}}^\times,
 > $$
 >
-> there exists a positive integer $k \ge 1$ such that the $k$-th power of this relation lies in the $\mathbb{Z}$-span of the standard reflection and Gauss multiplication formulas (modulo translation $\Gamma(a+1) = a\,\Gamma(a)$ and $\overline{\mathbb{Q}}^\times$).
+> there exists a positive integer $k \ge 1$ such that the $k$-th power of this relation lies in the $\mathbb{Z}$-span of the standard reflection and Gauss multiplication formulas (modulo translation $\Gamma(a+1) = a \Gamma(a)$ and $\overline{\mathbb{Q}}^\times$).
 
 > **Theorem 2 (Unconditional Disproof of the Literal Unsaturated Wording, `Rohrlich.rohrlich_unsaturated_false`).** Unconditionally (no `openai/math` assumptions), the Koblitz–Ogus $N = 12$ element
 >
 > $$
-> X = \frac{\Gamma(2/3)\,\Gamma(3/4)}{\Gamma(11/12)\,\sqrt{\pi}}
+> X = \frac{\Gamma(2/3) \Gamma(3/4)}{\Gamma(11/12) \sqrt{\pi}}
 > $$
 >
-> satisfies $3 X^8 + 24 X^4 - 16 = 0$ (hence $X \in \overline{\mathbb{Q}}^\times$), yet its formal exponent vector does **not** lie in the $\mathbb{Z}$-span of all reflection and Gauss multiplication relations (for any $n \ge 2$ and any $a \in (0, 1) \cap \mathbb{Q}$), obstructed by the universal parity invariant $`\phi : \Gamma\text{-vectors} \to \mathbb{Z}/2\mathbb{Z}`$ sending $\pi^{1/2} \mapsto 1$ and $`\Gamma(a) \mapsto \mathbf{1}_{2 \mid \operatorname{den}(a)}`$.
+> satisfies $3 X^8 + 24 X^4 - 16 = 0$ (hence $X \in \overline{\mathbb{Q}}^\times$), yet its formal exponent vector does **not** lie in the $\mathbb{Z}$-span of all reflection and Gauss multiplication relations (for any $n \ge 2$ and any $a \in (0, 1) \cap \mathbb{Q}$), obstructed by the universal parity invariant $`\phi : \Gamma\text{-vectors} \to \mathbb{Z}/2\mathbb{Z}`$ sending $\pi^{1/2} \mapsto 1$ and $`\Gamma(a) \mapsto \mathbf{1}_{2 \mid \mathrm{den}(a)}`$.
 
 > **Theorem 3 (Rohrlich–Lang Transcendence Degree, `Rohrlich.rohrlich_lang_trdeg`).** Assuming OpenAI's `EP.Labels.trdeg_eq` (`OAIGammaLabelsWithTrdeg`), for every integer $N \ge 3$,
 >
 > $$
-> \operatorname{trdeg}_{\overline{\mathbb{Q}}}\,\overline{\mathbb{Q}}\!\left(\pi,\, \Gamma\!\left(\frac{1}{N}\right),\, \dots,\, \Gamma\!\left(\frac{N-1}{N}\right)\right) = 1 + \frac{\varphi(N)}{2}.
+> \mathrm{trdeg}_{\overline{\mathbb{Q}}} \overline{\mathbb{Q}}\left(\pi, \Gamma\left(\frac{1}{N}\right), \dots, \Gamma\left(\frac{N-1}{N}\right)\right) = 1 + \frac{\varphi(N)}{2}.
 > $$
 
 #### Lean 4 Statements (`Rohrlich/Main.lean`)
