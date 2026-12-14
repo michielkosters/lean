@@ -11,7 +11,7 @@ Formalized mathematics in Lean 4 (`v4.36.0` / `mathlib4 v4.36.0`), built with **
 
 ### Google DeepMind `formal-conjectures`
 
-All 36 statements below match the open `@[category research open]` theorems in [`google-deepmind/formal-conjectures`](https://github.com/google-deepmind/formal-conjectures) (`main`), formalized in Lean 4 with 0 `sorry`s, 0 warnings, and standard axioms only, conditional on OpenAI's December 12, 2026 `openai/math` theorems.
+All 39 open `@[category research open]` theorems below (43 total matching upstream statements, including 4 Chudnovsky $\Gamma$ special cases) match [`google-deepmind/formal-conjectures`](https://github.com/google-deepmind/formal-conjectures) (`main`), formalized in Lean 4 with 0 `sorry`s, 0 warnings, and standard axioms only, conditional on OpenAI's December 12, 2026 `openai/math` theorems.
 
 | # | Problem / File | Upstream Target | Base (`openai/math`) | Lean 4 Proof |
 |---:|---|---|---|---|
@@ -153,9 +153,9 @@ theorem rohrlich_lang_trdeg (hOAI : OAIGammaLabelsWithTrdeg) (N : ℕ) (hN : 3 �
 
 **Path:** [`FormalConjecturesProofs.lean`](FormalConjecturesProofs.lean), [`FormalConjecturesProofs/`](FormalConjecturesProofs/)
 
-A **zero-`sorry`**, warning-free Lean 4 suite closing 36 open `@[category research open]` theorems across 12 files of [`google-deepmind/formal-conjectures`](https://github.com/google-deepmind/formal-conjectures) (`main`), assuming verbatim interfaces to OpenAI's December 12, 2026 `openai/math` theorems. Every theorem depends strictly on `[propext, Classical.choice, Quot.sound]`.
+A **zero-`sorry`**, warning-free Lean 4 suite closing 39 open `@[category research open]` theorems (43 total matching upstream statements) across 12 files of [`google-deepmind/formal-conjectures`](https://github.com/google-deepmind/formal-conjectures) (`main`), assuming verbatim interfaces to OpenAI's December 12, 2026 `openai/math` theorems. Every theorem depends strictly on `[propext, Classical.choice, Quot.sound]`.
 
-*(Note: The conditional implications below are classical consequences of Schanuel, `abc`, Four Exponentials, Odd Zeta independence, and Rohrlich; two of the 36 statements — `algebraicIndependent_e_pi` and `two_pow_three_pow_transcendental` — also appeared directly in `openai/math/lean/ComparatorChallenges/`.)*
+*(Note: The conditional implications below are classical consequences of Schanuel, `abc`, Four Exponentials, Odd Zeta independence, and Rohrlich; two of the 39 open statements — `algebraicIndependent_e_pi` and `two_pow_three_pow_transcendental` — also appeared directly in `openai/math/lean/ComparatorChallenges/`.)*
 
 ### Schanuel Transcendence & Irrationality
 - **Upstream:** [`Wikipedia/Transcendental.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/Transcendental.lean), [`Wikipedia/Irrational.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/Irrational.lean)
