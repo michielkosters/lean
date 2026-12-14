@@ -35,3 +35,6 @@ public import TensorConsequences.SunflowerKernelization
 public import TensorConsequences.ExpPolySimpleRoots
 public import TensorConsequences.ShannonEntropyIndependence
 public import TensorConsequences.BestABCConstant
+public import TensorConsequences.IrreducibleMZVWeight8
+public import TensorConsequences.LogAndEllipticCurvePeriods
+public import TensorConsequences.RealHartleyAndHadamardComplexity

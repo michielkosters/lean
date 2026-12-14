@@ -70,7 +70,8 @@ def expDiscrepancy (z : ℂ) : Ω[ℂ⁄ℚ] :=
   KaehlerDifferential.D ℚ ℂ z -
     (Complex.exp z)⁻¹ • KaehlerDifferential.D ℚ ℂ (Complex.exp z)
 
-/-- Verbatim statement of `SchanuelDiscrepancies.finrank_span_discrepancy`. -/
+/-- `Fin n` + `LinearIndependent ℚ z` specialization of
+`SchanuelDiscrepancies.finrank_span_discrepancy` (mathematically equivalent). -/
 def FinrankSpanDiscrepancy : Prop :=
   ∀ (n : ℕ) (z : Fin n → ℂ), LinearIndependent ℚ z →
     Module.finrank ℂ (Submodule.span ℂ (Set.range (expDiscrepancy ∘ z))) = n
@@ -101,7 +102,9 @@ def padicExpDiscrepancy (p : ℕ) [Fact p.Prime] (w : ℂ_[p]) : Ω[ℂ_[p]⁄�
   KaehlerDifferential.D ℚ ℂ_[p] w -
     (padicExp w)⁻¹ • KaehlerDifferential.D ℚ ℂ_[p] (padicExp w)
 
-/-- Verbatim statement of `PadicSchanuel.finrank_span_discrepancy`. -/
+/-- `Fin n` + `LinearIndependent ℚ z` specialization of
+`PadicSchanuel.finrank_span_discrepancy` (using negated `padicExpDiscrepancy` sign,
+which preserves `ℂ_[p]`-span and is mathematically equivalent). -/
 def PadicFinrankSpanDiscrepancy : Prop :=
   ∀ (p : ℕ) [Fact p.Prime] (n : ℕ) (z : Fin n → ℂ_[p]),
     (∀ i, ‖z i‖ < expRadius p) →
