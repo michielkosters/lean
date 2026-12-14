@@ -539,8 +539,8 @@ lemma toPoly_pMonicDeriv (P : List ℚ) :
 def pCritPoly (P : List ℚ) : List ℚ :=
   let g := pMonicDeriv P
   let m := pDeg g
-  let M : Fin m → Fin m → ℚ := fun i j =>
-    (pMod (pMul P (pMonomial j.val 1)) g).getD i.val 0
+  let cols : Array (List ℚ) := Array.ofFn (fun j : Fin m => pMod (pMul P (pMonomial j.val 1)) g)
+  let M : Fin m → Fin m → ℚ := fun i j => (cols[j.val]!).getD i.val 0
   detPoly (fun i j => if i = j then [-M i j, 1] else [-M i j])
 
 lemma toPoly_pCritPoly {P : List ℚ} (hP : 1 ≤ (toPoly P).natDegree) :
@@ -553,10 +553,14 @@ lemma toPoly_pCritPoly {P : List ℚ} (hP : 1 ≤ (toPoly P).natDegree) :
     rw [pDeg_eq_natDegree, hg_eq]
   rw [toPoly_detPoly, Matrix.charpoly]
   have hM_eq : ∀ (i j : Fin (pDeg g)),
-      (pMod (pMul P (pMonomial j.val 1)) g).getD i.val 0 =
+      ((Array.ofFn (fun j : Fin (pDeg g) => pMod (pMul P (pMonomial j.val 1)) g))[j.val]!).getD i.val 0 =
         ((toPoly P * X ^ (j : ℕ)) %ₘ monicDeriv (toPoly P)).coeff i.val := by
     intro i j
-    rw [← coeff_toPoly, toPoly_pMod_monic _ _ hg_monic, toPoly_pMul, toPoly_pMonomial,
+    have hget : (Array.ofFn (fun j : Fin (pDeg g) => pMod (pMul P (pMonomial j.val 1)) g))[j.val]! =
+        pMod (pMul P (pMonomial j.val 1)) g := by
+      rw [getElem!_pos _ _ (by simp)]
+      simp
+    rw [hget, ← coeff_toPoly, toPoly_pMod_monic _ _ hg_monic, toPoly_pMul, toPoly_pMonomial,
       map_one, one_mul, hg_eq]
   let e : Fin (pDeg g) ≃ Fin (monicDeriv (toPoly P)).natDegree := finCongr hm_eq
   rw [← Matrix.det_reindex_self e]
@@ -741,8 +745,8 @@ lemma toPoly_pSqfreePartQ {P : List ℚ} (hP : 2 ≤ (toPoly P).natDegree) :
 
 def pPolyLipschitzClear (R_Q : List ℚ) (B : ℚ) : ℚ :=
   let D := pClearDenomNat R_Q
-  (∑ i ∈ Finset.range (pDeg R_Q + 1),
-    ((((D : ℚ) * R_Q.getD i 0).num).natAbs : ℚ) * (i : ℚ) * (|B| + 1) ^ (i - 1)) + 1
+  max (∑ i ∈ Finset.range (pDeg R_Q + 1),
+    ((((D : ℚ) * R_Q.getD i 0).num).natAbs : ℚ) * (i : ℚ) * (|B| + 1) ^ (i - 1)) 1
 
 lemma pPolyLipschitzClear_eq (R_Q : List ℚ) (B : ℚ) :
     pPolyLipschitzClear R_Q B = polyLipschitz (clearDenomPoly (toPoly R_Q)) B := by
@@ -756,13 +760,7 @@ lemma pPolyLipschitzClear_eq (R_Q : List ℚ) (B : ℚ) :
   have hcoeff : (clearDenomPoly (toPoly R_Q)).coeff i =
       ((clearDenomNat (toPoly R_Q) : ℚ) * (toPoly R_Q).coeff i).num := by
     unfold clearDenomPoly
-    have hsum_coeff : ∀ (s : Finset ℕ) (g : ℕ → Polynomial ℤ),
-        (∑ j ∈ s, g j).coeff i = ∑ j ∈ s, (g j).coeff i := by
-      intro s g
-      induction s using Finset.induction_on with
-      | empty => simp
-      | insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, Polynomial.coeff_add, ih]
-    rw [hsum_coeff]
+    rw [coeff_finset_sum_poly]
     simp only [coeff_C_mul, coeff_X_pow, mul_ite, mul_one, mul_zero]
     rw [Finset.sum_eq_single i]
     · simp
@@ -778,14 +776,14 @@ def effectiveRothBoundList (f : List ℤ) (L U ε : ℚ) : ℕ :=
   let A_lc : ℕ := (((C₀ : ℚ) * pLead P).num).natAbs
   let R_Q := pSqfreePartQ P
   let Q_poly := pMul P (pSub [1] P)
-  let K_Q := pDiv (pPow R_Q (2 * N)) Q_poly
+  let K_Q := pDiv (pPow R_Q N) Q_poly
   let D_K := pClearDenomNat K_Q
   let B_int := max |L| |U|
   let M₁ := pPolyLipschitzClear R_Q B_int
-  let ε' := min ε 1
+  let ε' := min ε (2 * (N : ℚ))
   let δ : ℚ := ε' / (2 * (N : ℚ))
   let K_nat : ℕ := ⌈(((A_lc ^ N : ℕ) : ℚ) * (cutoffQ δ : ℚ) *
-      ((C₀ : ℚ) * (D_K : ℚ) * M₁) ^ 2)⌉₊ + 1
+      ((C₀ : ℚ) * (D_K : ℚ) * M₁) ^ 2)⌉₊
   let k_exp : ℕ := ⌈(2 : ℚ) / ε'⌉₊
   max (max A_lc 1) (K_nat ^ k_exp)
 
@@ -823,13 +821,13 @@ lemma effectiveRothBoundList_eq (f : List ℤ) (hf : 2 ≤ (toPolyZ f).natDegree
     have hdeg_P : 2 ≤ (belyiPolyQ (toPolyZ f)).natDegree := hP_eq ▸ hP_deg
     have hd := Q_natDegree hdeg_P
     intro h; rw [h, Polynomial.natDegree_zero] at hd; omega
-  have hKQ : toPoly (pDiv (pPow (pSqfreePartQ P) (2 * pDeg P)) (pMul P (pSub [1] P))) =
-      sqfreePartQ (belyiPolyQ (toPolyZ f)) ^ (2 * (belyiPolyQ (toPolyZ f)).natDegree) /
+  have hKQ : toPoly (pDiv (pPow (pSqfreePartQ P) (pDeg P)) (pMul P (pSub [1] P))) =
+      sqfreePartQ (belyiPolyQ (toPolyZ f)) ^ (belyiPolyQ (toPolyZ f)).natDegree /
         (belyiPolyQ (toPolyZ f) * (1 - belyiPolyQ (toPolyZ f))) := by
     rw [(toPoly_pDiv_pMod _ _ hQ0).1, toPoly_pPow, hRQ, hN, hQ]
-  have hDK : pClearDenomNat (pDiv (pPow (pSqfreePartQ P) (2 * pDeg P)) (pMul P (pSub [1] P))) =
+  have hDK : pClearDenomNat (pDiv (pPow (pSqfreePartQ P) (pDeg P)) (pMul P (pSub [1] P))) =
       clearDenomNat (sqfreePartQ (belyiPolyQ (toPolyZ f)) ^
-        (2 * (belyiPolyQ (toPolyZ f)).natDegree) /
+        (belyiPolyQ (toPolyZ f)).natDegree /
         (belyiPolyQ (toPolyZ f) * (1 - belyiPolyQ (toPolyZ f)))) := by
     rw [pClearDenomNat_eq, hKQ]
   have hM₁ : pPolyLipschitzClear (pSqfreePartQ P) (max |L| |U|) =

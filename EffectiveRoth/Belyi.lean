@@ -27,7 +27,8 @@ private lemma aeval_ratCast (r : ℚ) (P : Polynomial ℚ) :
   | add p q ihp ihq => simp [ihp, ihq]
   | monomial n a => simp [Polynomial.aeval_monomial, Polynomial.eval_monomial]
 
-private lemma coeff_finset_sum_poly {ι : Type*} (s : Finset ι) (f : ι → Polynomial ℚ) (k : ℕ) :
+lemma coeff_finset_sum_poly {R ι : Type*} [Semiring R]
+    (s : Finset ι) (f : ι → Polynomial R) (k : ℕ) :
     (∑ i ∈ s, f i).coeff k = ∑ i ∈ s, (f i).coeff k := by
   classical
   induction s using Finset.induction_on with

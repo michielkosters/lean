@@ -49,15 +49,11 @@ private lemma radical_dvd_of_dvd {a b : ℕ} (hb : 0 < b) (h : a ∣ b) :
 
 /-- Explicit Lipschitz constant for an integer polynomial `R` on `[-|B|-1, |B|+1]`. -/
 def polyLipschitz (R : Polynomial ℤ) (B : ℚ) : ℚ :=
-  (∑ i ∈ Finset.range (R.natDegree + 1),
-    ((R.coeff i).natAbs : ℚ) * (i : ℚ) * (|B| + 1) ^ (i - 1)) + 1
+  max (∑ i ∈ Finset.range (R.natDegree + 1),
+    ((R.coeff i).natAbs : ℚ) * (i : ℚ) * (|B| + 1) ^ (i - 1)) 1
 
-lemma one_le_polyLipschitz (R : Polynomial ℤ) (B : ℚ) : (1 : ℚ) ≤ polyLipschitz R B := by
-  unfold polyLipschitz
-  have hsum : (0 : ℚ) ≤ ∑ i ∈ Finset.range (R.natDegree + 1),
-      ((R.coeff i).natAbs : ℚ) * (i : ℚ) * (|B| + 1) ^ (i - 1) :=
-    Finset.sum_nonneg (fun i _ => by positivity)
-  linarith
+lemma one_le_polyLipschitz (R : Polynomial ℤ) (B : ℚ) : (1 : ℚ) ≤ polyLipschitz R B :=
+  le_max_right _ _
 
 lemma polyLipschitz_pos (R : Polynomial ℤ) (B : ℚ) : (0 : ℝ) < (polyLipschitz R B : ℝ) := by
   have h1 : (1 : ℝ) ≤ (polyLipschitz R B : ℝ) := by exact_mod_cast one_le_polyLipschitz R B
@@ -124,9 +120,10 @@ lemma abs_aeval_le_polyLipschitz {R : Polynomial ℤ} {α t : ℝ} {B : ℚ}
         have hsum_le : (∑ i ∈ Finset.range (R.natDegree + 1),
             ((R.coeff i).natAbs : ℝ) * (i : ℝ) * ((|B| : ℝ) + 1) ^ (i - 1)) ≤
             (polyLipschitz R B : ℝ) := by
-          unfold polyLipschitz
-          push_cast
-          linarith
+          have hq : (∑ i ∈ Finset.range (R.natDegree + 1),
+              ((R.coeff i).natAbs : ℚ) * (i : ℚ) * (|B| + 1) ^ (i - 1)) ≤
+              polyLipschitz R B := le_max_left _ _
+          exact_mod_cast hq
         gcongr
 
 /-! ## GCD bound for `homog A N p q` and `q^N` -/
@@ -291,7 +288,7 @@ lemma abc_signed_bound (hABC : OAI.ExplicitABCBound) {δ : ℝ} (hδ : 0 < δ)
 /-! ## Final exponent cancellation helper -/
 
 private lemma roth_exponent_finish {q N K_nat : ℕ} {ε' : ℚ} {C_rad K_abc : ℝ}
-    (hq1 : 1 ≤ q) (hN2 : 2 ≤ N) (hε'_pos : (0 : ℚ) < ε') (hε'_le_1 : ε' ≤ 1)
+    (hq1 : 1 ≤ q) (hN2 : 2 ≤ N) (hε'_pos : (0 : ℚ) < ε') (hε'_le : ε' ≤ 2 * (N : ℚ))
     (hC_rad : (1 : ℝ) ≤ C_rad) (hK_abc : 0 ≤ K_abc)
     (hK_le : K_abc * C_rad ^ 2 ≤ (K_nat : ℝ))
     (hqN : (q : ℝ) ^ N ≤ K_abc * (C_rad * (q : ℝ) ^ ((N : ℝ) - (ε' : ℝ))) ^
@@ -301,13 +298,12 @@ private lemma roth_exponent_finish {q N K_nat : ℕ} {ε' : ℚ} {C_rad K_abc : 
   have hqR_ge1 : (1 : ℝ) ≤ (q : ℝ) := by exact_mod_cast hq1
   have hNR_pos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (show 0 < N by omega)
   have hε'R_pos : (0 : ℝ) < (ε' : ℝ) := by exact_mod_cast hε'_pos
-  have hε'R_le1 : (ε' : ℝ) ≤ 1 := by exact_mod_cast hε'_le_1
+  have hε'R_le : (ε' : ℝ) ≤ 2 * (N : ℝ) := by exact_mod_cast hε'_le
   set δR : ℝ := (ε' : ℝ) / (2 * (N : ℝ))
   have hδ_pos : 0 < δR := div_pos hε'R_pos (by positivity)
   have hδ_le1 : δR ≤ 1 := by
     rw [div_le_one (by positivity)]
-    have hN2R : (2 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN2
-    linarith
+    exact hε'R_le
   have hC_pow : C_rad ^ (1 + δR) ≤ C_rad ^ 2 := by
     rw [← Real.rpow_natCast C_rad 2]
     exact Real.rpow_le_rpow_of_exponent_le hC_rad (by push_cast; linarith)
@@ -367,14 +363,14 @@ def effectiveRothBound (f : Polynomial ℤ) (L U ε : ℚ) : ℕ :=
   let R_Q := sqfreePartQ P
   let R₀ := clearDenomPoly R_Q
   let Q_poly := P * (1 - P)
-  let K_Q := (R_Q ^ (2 * N)) / Q_poly
+  let K_Q := (R_Q ^ N) / Q_poly
   let D_K := clearDenomNat K_Q
   let B_int := max |L| |U|
   let M₁ := polyLipschitz R₀ B_int
-  let ε' := min ε 1
+  let ε' := min ε (2 * (N : ℚ))
   let δ : ℚ := ε' / (2 * (N : ℚ))
   let K_nat : ℕ := ⌈(((A.leadingCoeff.natAbs ^ N : ℕ) : ℚ) * (cutoffQ δ : ℚ) *
-      ((C₀ : ℚ) * (D_K : ℚ) * M₁) ^ 2)⌉₊ + 1
+      ((C₀ : ℚ) * (D_K : ℚ) * M₁) ^ 2)⌉₊
   let k_exp : ℕ := ⌈(2 : ℚ) / ε'⌉₊
   max (max A.leadingCoeff.natAbs 1) (K_nat ^ k_exp)
 
@@ -407,16 +403,16 @@ theorem effective_roth_theorem
   set R_Q := sqfreePartQ P
   set R₀ := clearDenomPoly R_Q
   set Q_poly := P * (1 - P)
-  set K_Q := (R_Q ^ (2 * N)) / Q_poly
+  set K_Q := (R_Q ^ N) / Q_poly
   set D_K := clearDenomNat K_Q
   set K_Z := clearDenomPoly K_Q
   set D_0 := clearDenomNat R_Q
   set B_int := max |L| |U|
   set M₁ := polyLipschitz R₀ B_int
-  set ε' := min ε 1
+  set ε' := min ε (2 * (N : ℚ))
   set δ : ℚ := ε' / (2 * (N : ℚ))
   set K_nat : ℕ := ⌈(((A.leadingCoeff.natAbs ^ N : ℕ) : ℚ) * (cutoffQ δ : ℚ) *
-      ((C₀ : ℚ) * (D_K : ℚ) * M₁) ^ 2)⌉₊ + 1
+      ((C₀ : ℚ) * (D_K : ℚ) * M₁) ^ 2)⌉₊
   set k_exp : ℕ := ⌈(2 : ℚ) / ε'⌉₊
   -- Short-circuit if `q ≤ max A.leadingCoeff.natAbs 1`
   by_cases hq_small : q ≤ max A.leadingCoeff.natAbs 1
@@ -454,7 +450,7 @@ theorem effective_roth_theorem
   obtain ⟨hRQ_deg, hRQ_ne, hRQ_root, hQdvd⟩ := hSq
   change R_Q.natDegree ≤ N + 1 at hRQ_deg
   change R_Q ≠ 0 at hRQ_ne
-  change Q_poly ∣ R_Q ^ (2 * N) at hQdvd
+  change Q_poly ∣ R_Q ^ N at hQdvd
   have hR₀_deg : R₀.natDegree ≤ N + 1 := by
     rw [clearDenomPoly_natDegree]; exact hRQ_deg
   have hαC_root : aeval (α : ℂ) f = 0 := by
@@ -506,22 +502,23 @@ theorem effective_roth_theorem
   -- Polynomial divisibility identity in `ℤ[X]` giving the radical bound
   have hQ_deg : Q_poly.natDegree = 2 * N := Q_natDegree hN2
   have hQ_ne : Q_poly ≠ 0 := by intro h; rw [h, Polynomial.natDegree_zero] at hQ_deg; omega
-  have hKQ_mul : Q_poly * K_Q = R_Q ^ (2 * N) :=
+  have hKQ_mul : Q_poly * K_Q = R_Q ^ N :=
     EuclideanDomain.mul_div_cancel' hQ_ne hQdvd
-  have hKZ_deg : K_Z.natDegree ≤ 2 * N * N := by
+  have hKZ_deg : K_Z.natDegree ≤ N * (N - 1) := by
     rw [clearDenomPoly_natDegree]
-    have hdeg_eq : (Q_poly * K_Q).natDegree = (R_Q ^ (2 * N)).natDegree :=
+    have hdeg_eq : (Q_poly * K_Q).natDegree = (R_Q ^ N).natDegree :=
       congr_arg Polynomial.natDegree hKQ_mul
     have hKQ_ne : K_Q ≠ 0 := by
       intro h; rw [h, mul_zero] at hKQ_mul
-      exact pow_ne_zero (2 * N) hRQ_ne hKQ_mul.symm
+      exact pow_ne_zero N hRQ_ne hKQ_mul.symm
     rw [Polynomial.natDegree_mul hQ_ne hKQ_ne, hQ_deg] at hdeg_eq
-    have hRpow_le : (R_Q ^ (2 * N)).natDegree ≤ 2 * N * (N + 1) :=
-      (Polynomial.natDegree_pow_le).trans (Nat.mul_le_mul_left (2 * N) hRQ_deg)
-    have hmul_id : 2 * N * (N + 1) = 2 * N + 2 * N * N := by ring
+    have hRpow_le : (R_Q ^ N).natDegree ≤ N * (N + 1) :=
+      (Polynomial.natDegree_pow_le).trans (Nat.mul_le_mul_left N hRQ_deg)
+    have hmul_id : N * (N + 1) = 2 * N + N * (N - 1) := by
+      zify [show 1 ≤ N by omega]; ring
     omega
-  have hpoly_id : C ((C₀ ^ 2 * D_K : ℕ) : ℤ) * R₀ ^ (2 * N) =
-      C ((D_0 ^ (2 * N) : ℕ) : ℤ) * (A * B) * K_Z := by
+  have hpoly_id : C ((C₀ ^ 2 * D_K : ℕ) : ℤ) * R₀ ^ N =
+      C ((D_0 ^ N : ℕ) : ℤ) * (A * B) * K_Z := by
     apply Polynomial.map_injective (Int.castRingHom ℚ) Int.cast_injective
     have hA_map : A.map (Int.castRingHom ℚ) = C (C₀ : ℚ) * P := clearDenomPoly_map P
     have hB_map : B.map (Int.castRingHom ℚ) = C (C₀ : ℚ) * (1 - P) := by
@@ -534,30 +531,31 @@ theorem effective_roth_theorem
     rw [mul_pow, ← map_pow, ← hKQ_mul]
     simp only [Q_poly, map_mul, map_pow]
     ring
-  -- Homogenize `hpoly_id` at `(p, q)` of degree `2 * N * (N + 1)`
-  have hhomog_id : ((C₀ ^ 2 * D_K : ℕ) : ℤ) * (homog R₀ (N + 1) p q) ^ (2 * N) =
-      ((D_0 ^ (2 * N) : ℕ) : ℤ) * x * y * homog K_Z (2 * N * N) p q := by
-    have hdeg_Rpow : (R₀ ^ (2 * N)).natDegree ≤ 2 * N * (N + 1) :=
-      (Polynomial.natDegree_pow_le).trans (Nat.mul_le_mul_left (2 * N) hR₀_deg)
+  -- Homogenize `hpoly_id` at `(p, q)` of degree `N * (N + 1)`
+  have hhomog_id : ((C₀ ^ 2 * D_K : ℕ) : ℤ) * (homog R₀ (N + 1) p q) ^ N =
+      ((D_0 ^ N : ℕ) : ℤ) * x * y * homog K_Z (N * (N - 1)) p q := by
+    have hdeg_Rpow : (R₀ ^ N).natDegree ≤ N * (N + 1) :=
+      (Polynomial.natDegree_pow_le).trans (Nat.mul_le_mul_left N hR₀_deg)
     have hdeg_AB : (A * B).natDegree ≤ N + N :=
       (Polynomial.natDegree_mul_le).trans (Nat.add_le_add hA_deg.le hB_deg.le)
-    have hdeg_sum : N + N + 2 * N * N = 2 * N * (N + 1) := by ring
-    have hLHS : homog (C ((C₀ ^ 2 * D_K : ℕ) : ℤ) * R₀ ^ (2 * N)) (2 * N * (N + 1)) p q =
-        ((C₀ ^ 2 * D_K : ℕ) : ℤ) * (homog R₀ (N + 1) p q) ^ (2 * N) := by
-      have := homog_mul (C ((C₀ ^ 2 * D_K : ℕ) : ℤ)) (R₀ ^ (2 * N))
+    have hdeg_sum : N + N + N * (N - 1) = N * (N + 1) := by
+      zify [show 1 ≤ N by omega]; ring
+    have hLHS : homog (C ((C₀ ^ 2 * D_K : ℕ) : ℤ) * R₀ ^ N) (N * (N + 1)) p q =
+        ((C₀ ^ 2 * D_K : ℕ) : ℤ) * (homog R₀ (N + 1) p q) ^ N := by
+      have := homog_mul (C ((C₀ ^ 2 * D_K : ℕ) : ℤ)) (R₀ ^ N)
         (Polynomial.natDegree_C _).le hdeg_Rpow p hq_pos
-      rw [zero_add, homog_C, pow_zero, mul_one, homog_pow R₀ hR₀_deg (2 * N) p hq_pos] at this
+      rw [zero_add, homog_C, pow_zero, mul_one, homog_pow R₀ hR₀_deg N p hq_pos] at this
       exact this
-    have hRHS : homog (C ((D_0 ^ (2 * N) : ℕ) : ℤ) * (A * B) * K_Z) (2 * N * (N + 1)) p q =
-        ((D_0 ^ (2 * N) : ℕ) : ℤ) * x * y * homog K_Z (2 * N * N) p q := by
-      have hdeg_CAB : (C ((D_0 ^ (2 * N) : ℕ) : ℤ) * (A * B)).natDegree ≤ N + N := by
-        calc (C ((D_0 ^ (2 * N) : ℕ) : ℤ) * (A * B)).natDegree
-            ≤ (C ((D_0 ^ (2 * N) : ℕ) : ℤ)).natDegree + (A * B).natDegree :=
+    have hRHS : homog (C ((D_0 ^ N : ℕ) : ℤ) * (A * B) * K_Z) (N * (N + 1)) p q =
+        ((D_0 ^ N : ℕ) : ℤ) * x * y * homog K_Z (N * (N - 1)) p q := by
+      have hdeg_CAB : (C ((D_0 ^ N : ℕ) : ℤ) * (A * B)).natDegree ≤ N + N := by
+        calc (C ((D_0 ^ N : ℕ) : ℤ) * (A * B)).natDegree
+            ≤ (C ((D_0 ^ N : ℕ) : ℤ)).natDegree + (A * B).natDegree :=
               Polynomial.natDegree_mul_le
           _ ≤ 0 + (N + N) := Nat.add_le_add (Polynomial.natDegree_C _).le hdeg_AB
           _ = N + N := zero_add _
-      have h1 := homog_mul (C ((D_0 ^ (2 * N) : ℕ) : ℤ) * (A * B)) K_Z hdeg_CAB hKZ_deg p hq_pos
-      have h2 := homog_mul (C ((D_0 ^ (2 * N) : ℕ) : ℤ)) (A * B)
+      have h1 := homog_mul (C ((D_0 ^ N : ℕ) : ℤ) * (A * B)) K_Z hdeg_CAB hKZ_deg p hq_pos
+      have h2 := homog_mul (C ((D_0 ^ N : ℕ) : ℤ)) (A * B)
         (Polynomial.natDegree_C _).le hdeg_AB p hq_pos
       have h3 := homog_mul A B hA_deg.le hB_deg.le p hq_pos
       rw [hdeg_sum] at h1
@@ -628,13 +626,13 @@ theorem effective_roth_theorem
     intro ℓ hℓ hdvd
     rw [hℓ.dvd_mul] at hdvd
     rcases hdvd with hxy | hz'
-    · have hdiv_lhs : ℓ ∣ (C₀ ^ 2 * D_K) * (homog R₀ (N + 1) p q).natAbs ^ (2 * N) := by
-        have hnat : (C₀ ^ 2 * D_K) * (homog R₀ (N + 1) p q).natAbs ^ (2 * N) =
-            (D_0 ^ (2 * N)) * (x.natAbs * y.natAbs) * (homog K_Z (2 * N * N) p q).natAbs := by
+    · have hdiv_lhs : ℓ ∣ (C₀ ^ 2 * D_K) * (homog R₀ (N + 1) p q).natAbs ^ N := by
+        have hnat : (C₀ ^ 2 * D_K) * (homog R₀ (N + 1) p q).natAbs ^ N =
+            (D_0 ^ N) * (x.natAbs * y.natAbs) * (homog K_Z (N * (N - 1)) p q).natAbs := by
           have h := congr_arg Int.natAbs hhomog_id
           simp only [Int.natAbs_mul, Int.natAbs_pow, Int.natAbs_natCast] at h
-          linarith [show D_0 ^ (2 * N) * x.natAbs * y.natAbs * (homog K_Z (2 * N * N) p q).natAbs =
-              D_0 ^ (2 * N) * (x.natAbs * y.natAbs) * (homog K_Z (2 * N * N) p q).natAbs by ring]
+          linarith [show D_0 ^ N * x.natAbs * y.natAbs * (homog K_Z (N * (N - 1)) p q).natAbs =
+              D_0 ^ N * (x.natAbs * y.natAbs) * (homog K_Z (N * (N - 1)) p q).natAbs by ring]
         rw [hnat]
         exact dvd_mul_of_dvd_left (dvd_mul_of_dvd_right hxy _) _
       rw [hℓ.dvd_mul] at hdiv_lhs
@@ -649,9 +647,12 @@ theorem effective_roth_theorem
       · exact dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left hC0 _) _) _
       · exact dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (hℓ.dvd_of_dvd_pow hqN) _) _
   -- Apply `abc_signed_bound` with `δ = ε' / (2 * N)`
-  have hε'_pos : (0 : ℚ) < ε' := lt_min hε zero_lt_one
-  have hε'_le_ε : ε' ≤ ε := min_le_left ε 1
-  have hε'_le_1 : ε' ≤ 1 := min_le_right ε 1
+  have h2N_pos : (0 : ℚ) < 2 * (N : ℚ) := by
+    have : (2 : ℚ) ≤ (N : ℚ) := by exact_mod_cast hN2
+    linarith
+  have hε'_pos : (0 : ℚ) < ε' := lt_min hε h2N_pos
+  have hε'_le_ε : ε' ≤ ε := min_le_left ε _
+  have hε'_le_2N : ε' ≤ 2 * (N : ℚ) := min_le_right ε _
   have hδ_pos : (0 : ℝ) < (δ : ℝ) := by
     have : (0 : ℚ) < δ := div_pos hε'_pos (by positivity)
     exact_mod_cast this
@@ -731,18 +732,8 @@ theorem effective_roth_theorem
   have hK_le : (((A.leadingCoeff.natAbs ^ N : ℕ) : ℝ) * (cutoffQ δ : ℝ)) *
       ((C₀ : ℝ) * (D_K : ℝ) * (M₁ : ℝ)) ^ 2 ≤ (K_nat : ℝ) := by
     have hceil : (((A.leadingCoeff.natAbs ^ N : ℕ) : ℚ) * (cutoffQ δ : ℚ) *
-        ((C₀ : ℚ) * (D_K : ℚ) * M₁) ^ 2) ≤
-        (⌈(((A.leadingCoeff.natAbs ^ N : ℕ) : ℚ) * (cutoffQ δ : ℚ) *
-          ((C₀ : ℚ) * (D_K : ℚ) * M₁) ^ 2)⌉₊ : ℚ) := Nat.le_ceil _
-    have hceilR : ((A.leadingCoeff.natAbs ^ N : ℕ) : ℝ) * (cutoffQ δ : ℝ) *
-        ((C₀ : ℝ) * (D_K : ℝ) * (M₁ : ℝ)) ^ 2 ≤
-        (⌈(((A.leadingCoeff.natAbs ^ N : ℕ) : ℚ) * (cutoffQ δ : ℚ) *
-          ((C₀ : ℚ) * (D_K : ℚ) * M₁) ^ 2)⌉₊ : ℝ) := by exact_mod_cast hceil
-    have hK_eq : (K_nat : ℝ) =
-        (⌈(((A.leadingCoeff.natAbs ^ N : ℕ) : ℚ) * (cutoffQ δ : ℚ) *
-          ((C₀ : ℚ) * (D_K : ℚ) * M₁) ^ 2)⌉₊ : ℝ) + 1 := by
-      unfold K_nat; push_cast; rfl
-    linarith
+        ((C₀ : ℚ) * (D_K : ℚ) * M₁) ^ 2) ≤ (K_nat : ℚ) := Nat.le_ceil _
+    exact_mod_cast hceil
   have hqN_ineq : (q : ℝ) ^ N ≤ (((A.leadingCoeff.natAbs ^ N : ℕ) : ℝ) * (cutoffQ δ : ℝ)) *
       (((C₀ : ℝ) * (D_K : ℝ) * (M₁ : ℝ)) * (q : ℝ) ^ ((N : ℝ) - (ε' : ℝ))) ^
         (1 + ((ε' : ℝ) / (2 * (N : ℝ)))) := by
@@ -762,7 +753,7 @@ theorem effective_roth_theorem
             (radical (x.natAbs * y.natAbs * z) : ℝ) ^ (1 + (δ : ℝ)) := by ring
       _ ≤ _ := by gcongr
   have hq_le_Kpow : q ≤ K_nat ^ k_exp :=
-    roth_exponent_finish hq1 hN2 hε'_pos hε'_le_1 hCDM_ge1 hK_abc_nonneg hK_le hqN_ineq
+    roth_exponent_finish hq1 hN2 hε'_pos hε'_le_2N hCDM_ge1 hK_abc_nonneg hK_le hqN_ineq
   exact hq_le_Kpow.trans (le_max_right _ _)
 
 end EffectiveRoth

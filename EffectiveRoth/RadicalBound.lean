@@ -13,7 +13,8 @@ critical values lie in `{0, 1}`:
 2. We compute the squarefree part `R_Q` of `P * (1 - P)` via
    `EuclideanDomain.gcd (P * (1 - P)) (P * (1 - P)).derivative`.
 3. We prove `R_Q.natDegree ≤ N + 1` (the derivative degree identity).
-4. We prove `P * (1 - P) ∣ R_Q ^ (2 * N)` in `ℚ[X]`.
+4. We prove `P * (1 - P) ∣ R_Q ^ N` in `ℚ[X]` (since `P` and `1 - P` are coprime,
+   every root of `P * (1 - P)` has multiplicity at most `N = P.natDegree`).
 -/
 
 @[expose] public section
@@ -22,16 +23,7 @@ noncomputable section
 
 namespace EffectiveRoth.RadicalBound
 
-open Polynomial
-
-private lemma coeff_finset_sum_poly {R ι : Type*} [Semiring R]
-    (s : Finset ι) (f : ι → Polynomial R) (k : ℕ) :
-    (∑ i ∈ s, f i).coeff k = ∑ i ∈ s, (f i).coeff k := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finset.sum_insert ha, Polynomial.coeff_add, ih]
+open Polynomial EffectiveRoth.Belyi
 
 /-! ## Clearing denominators of a rational polynomial -/
 
@@ -260,7 +252,7 @@ lemma sqfreePartQ_spec {P : Polynomial ℚ} (hP : 2 ≤ P.natDegree)
     R.natDegree ≤ P.natDegree + 1 ∧
     R ≠ 0 ∧
     (∀ α : ℂ, aeval α P = 0 → aeval α R = 0) ∧
-    Q ∣ R ^ (2 * P.natDegree) := by
+    Q ∣ R ^ P.natDegree := by
   set Q := P * (1 - P)
   set G := EuclideanDomain.gcd Q Q.derivative
   set R := Q / G
@@ -432,28 +424,51 @@ lemma sqfreePartQ_spec {P : Polynomial ℚ} (hP : 2 ≤ P.natDegree)
       (Polynomial.rootMultiplicity_pos hRc0).mp (by omega)
     rw [← eval_map_rat_eq_aeval]
     exact hRcα
-  have hQdvd : Q ∣ R ^ (2 * P.natDegree) := by
-    have hQc_dvd : Qc ∣ Rc ^ (2 * P.natDegree) := by
+  have hQdvd : Q ∣ R ^ P.natDegree := by
+    have hQc_dvd : Qc ∣ Rc ^ P.natDegree := by
       have hsplit_Qc : Qc.Splits := IsAlgClosed.splits Qc
-      have hsplit_Rpow : (Rc ^ (2 * P.natDegree)).Splits := IsAlgClosed.splits _
+      have hsplit_Rpow : (Rc ^ P.natDegree).Splits := IsAlgClosed.splits _
       have hQc_prod := Polynomial.C_leadingCoeff_mul_prod_multiset_X_sub_C
         hsplit_Qc.natDegree_eq_card_roots.symm
       have hRpow_prod := Polynomial.C_leadingCoeff_mul_prod_multiset_X_sub_C
         hsplit_Rpow.natDegree_eq_card_roots.symm
-      have hroots_le : Qc.roots ≤ (Rc ^ (2 * P.natDegree)).roots := by
+      have hroots_le : Qc.roots ≤ (Rc ^ P.natDegree).roots := by
         rw [Multiset.le_iff_count]
         intro z
         rw [Polynomial.roots_pow, Multiset.count_nsmul, Polynomial.count_roots, Polynomial.count_roots]
         by_cases h0 : Qc.rootMultiplicity z = 0
         · omega
-        · rw [(hmult_Rc z).2 (by omega), mul_one, ← hQc_deg, ← Polynomial.count_roots]
-          exact (Multiset.count_le_card z Qc.roots).trans (Polynomial.card_roots' Qc)
+        · rw [(hmult_Rc z).2 (by omega), mul_one]
+          -- Since `Pc` and `1 - Pc` are coprime, any root `z` of `Qc = Pc * (1 - Pc)` has
+          -- multiplicity at most `P.natDegree`!
+          have hQz : Qc.eval z = 0 := (Polynomial.rootMultiplicity_pos hQc0).mp (by omega)
+          rw [hQc_eq, eval_mul, mul_eq_zero] at hQz
+          rcases hQz with hPz | h1Pz
+          · have h1P_ne : (1 - Pc).eval z ≠ 0 := by simp [hPz]
+            have hm1 : (1 - Pc).rootMultiplicity z = 0 :=
+              Polynomial.rootMultiplicity_eq_zero_iff.mpr (fun h => absurd h h1P_ne)
+            rw [hQc_eq, Polynomial.rootMultiplicity_mul (hQc_eq ▸ hQc0), hm1, add_zero,
+              ← hPc_deg, ← Polynomial.count_roots]
+            exact (Multiset.count_le_card z Pc.roots).trans (Polynomial.card_roots' Pc)
+          · have hP_ne : Pc.eval z ≠ 0 := by
+              have : Pc.eval z = 1 := (sub_eq_zero.mp (by simpa using h1Pz)).symm
+              simp [this]
+            have hmP : Pc.rootMultiplicity z = 0 :=
+              Polynomial.rootMultiplicity_eq_zero_iff.mpr (fun h => absurd h hP_ne)
+            have h1P_deg : (1 - Pc).natDegree = P.natDegree := by
+              have h1 : (1 : Polynomial ℂ).natDegree < (-Pc).natDegree := by
+                rw [Polynomial.natDegree_one, Polynomial.natDegree_neg, hPc_deg]; omega
+              rw [sub_eq_add_neg, Polynomial.natDegree_add_eq_right_of_natDegree_lt h1,
+                Polynomial.natDegree_neg, hPc_deg]
+            rw [hQc_eq, Polynomial.rootMultiplicity_mul (hQc_eq ▸ hQc0), hmP, zero_add,
+              ← h1P_deg, ← Polynomial.count_roots]
+            exact (Multiset.count_le_card z (1 - Pc).roots).trans (Polynomial.card_roots' (1 - Pc))
       have hprod_dvd : (Qc.roots.map (fun a => X - C a)).prod ∣
-          ((Rc ^ (2 * P.natDegree)).roots.map (fun a => X - C a)).prod :=
+          ((Rc ^ P.natDegree).roots.map (fun a => X - C a)).prod :=
         Multiset.prod_dvd_prod_of_le (Multiset.map_le_map hroots_le)
       rw [← hQc_prod, ← hRpow_prod]
-      have hC_dvd : C Qc.leadingCoeff ∣ C (Rc ^ (2 * P.natDegree)).leadingCoeff := by
-        refine ⟨C ((Rc ^ (2 * P.natDegree)).leadingCoeff / Qc.leadingCoeff), ?_⟩
+      have hC_dvd : C Qc.leadingCoeff ∣ C (Rc ^ P.natDegree).leadingCoeff := by
+        refine ⟨C ((Rc ^ P.natDegree).leadingCoeff / Qc.leadingCoeff), ?_⟩
         rw [← map_mul, mul_div_cancel₀ _ (Polynomial.leadingCoeff_ne_zero.mpr hQc0)]
       exact mul_dvd_mul hC_dvd hprod_dvd
     rw [← EuclideanDomain.mod_eq_zero]
