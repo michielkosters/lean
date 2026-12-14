@@ -1,0 +1,11 @@
+module
+
+public import TensorConsequences.MatrixRigidity
+public import TensorConsequences.DepthDLinearCircuits
+public import TensorConsequences.OddCompleteGraphRank
+public import TensorConsequences.TuckerExponent
+public import TensorConsequences.DetNotInVF
+public import TensorConsequences.MahlerClassificationPi
+public import TensorConsequences.MultiplicativeLittlewood
+public import TensorConsequences.PadicLindemannBaker
+public import TensorConsequences.NumberFieldFLTAndVojta
