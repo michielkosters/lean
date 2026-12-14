@@ -38,20 +38,21 @@ open FormalConjecturesProofs TensorConsequences.DirichletAndOddZetaDiophantine
 
 local notation "ℚ̄" => algebraicClosure ℚ ℂ
 
-/-! ## Catalan's Constant & Verbatim OpenAI Interfaces -/
+/-! ## Catalan's Constant & OpenAI Interfaces -/
 
 /-- Catalan's constant $G = \sum_{m=0}^\infty \frac{(-1)^m}{(2m+1)^2}$. -/
 def catalanConstant : ℝ :=
   ∑' m : ℕ, (-1 : ℝ) ^ m / (2 * (m : ℝ) + 1) ^ 2
 
-/-- Verbatim OpenAI interface (`MixedTate/Dirichlet/Over.lean` `DirichletOverOne.assembled` +
-`CommonPeriodFields.lean` `MTCurve.assembled`): Catalan's constant lies in `curvePeriodField`. -/
+/-- Synthesized OpenAI interface (implied by `PeriodDirichlet.assembled` + `MTCurve.assembled`
+in `CommonPeriodFields.lean` and `DLIndex.catalan_val_eq` in `Dirichlet/Index.lean`):
+Catalan's constant lies in `curvePeriodField`. -/
 def CatalanInCurvePeriodField : Prop :=
   (catalanConstant : ℂ) ∈ MultiplicativeLittlewood.OAI.curvePeriodField
 
-/-- Verbatim OpenAI interface (`MixedTate/Dirichlet/Over.lean` `DirichletOverOne.assembled` +
-`HoffmanBasis.algebraicIndependent_pi_oddZeta`): $(G, \pi, \zeta(3), \zeta(5), \dots)$ are
-algebraically independent over $\overline{\mathbb{Q}}$. -/
+/-- Synthesized OpenAI interface (implied by `DirichletOverOne.assembled` / `WithDirichlet.assembled`
+in `JointPeriods.lean`, `HoffmanBasis.algebraicIndependent_pi_oddZeta`, and `tatePeriod ∈ F1`):
+$(G, \pi, \zeta(3), \zeta(5), \dots)$ are algebraically independent over $\overline{\mathbb{Q}}$. -/
 def CatalanAlgIndepOverPiOddZeta : Prop :=
   AlgebraicIndependent (algebraicClosure ℚ ℂ) (fun
     | (none : Option (Option ℕ)) => (catalanConstant : ℂ)
