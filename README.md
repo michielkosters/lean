@@ -46,11 +46,11 @@ Running the executable Belyi & radical pipeline (`EffectiveRoth.Computable`) in 
 
 For any rational $\varepsilon > 0$, setting $\varepsilon' = \min(\varepsilon, 2N)$ and $\delta = \varepsilon' / (2N)$, the resulting denominator bound is:
 $$Q(f, L, U, \varepsilon) = \max\!\left(|a_N|,\, 1,\, \left\lceil |a_N|^N \cdot \mathrm{cutoff}(\delta) \cdot (C_0 D_K M_1)^2 \right\rceil^{\lceil 2/\varepsilon' \rceil}\right)$$
-where $\mathrm{cutoff}(\delta) = 3^{2^{(2^{(2^{\lceil 64000(1+2\delta)/\delta \rceil})^{50}})^3}}$ is OpenAI's explicit `abc` threshold (which numerically dominates the bound, while all polynomial/Belyi constants above are computed directly by `#eval`).
+where $a_N$ is the leading coefficient of the cleared-denominator integer polynomial $A(x) = C_0 P(x)$ ($|a_N| = 1$ in both examples above), and $\mathrm{cutoff}(\delta) = 3^{2^{(2^{(2^{\lceil 64000(1+2\delta)/\delta \rceil})^{50}})^3}}$ is OpenAI's explicit `abc` threshold (which numerically dominates the bound, while all polynomial/Belyi constants above are computed directly by `#eval`).
 
 #### Highlights & Architecture
 - **Completely scheme-free & number-field-free:** Uses only $\mathbb{Q}[X]$ polynomial algebra + OpenAI's Effective `abc` over $\mathbb{Q}$ (no `EffectiveVojta` scheme theory or number fields).
-- **Executable algorithm (`effectiveRothBoundList`):** Implemented on dense Horner `List ℚ` polynomials (with `lcm` denominator clearing, trailing-zero trimming, Euclidean division/GCD, and memoized Laplace determinant `charpoly`), compiling directly to native Lean IR / C.
+- **Executable algorithm (`effectiveRothBoundList`):** Implemented on dense Horner `List ℚ` polynomials (with `lcm` denominator clearing, trailing-zero trimming, Euclidean division/GCD, and memoized multiplication matrix and Laplace determinant `charpoly`), compiling directly to native Lean IR / C.
 - **Files:**
   - `EffectiveRoth/ABCInterface.lean` — verbatim interface matching `OAI.NumberTheory.ABC.Effective.explicit_abc_bound` + computable `cutoffQ`.
   - `EffectiveRoth/Belyi.lean` — explicit 2-step Belyi polynomial over $\mathbb{Q}$ (Cayley–Hamilton on $\mathbb{Q}[X]/(P')$, then $\varphi_{m,n}(t) = \frac{(m+n)^{m+n}}{m^m n^n} t^m (1-t)^n$).
