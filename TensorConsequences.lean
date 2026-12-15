@@ -50,3 +50,4 @@ public import TensorConsequences.PolytopeAndConicInvariance
 public import TensorConsequences.UniformNumberFieldDiophantine
 public import TensorConsequences.TranscendentalFieldCurves
 public import TensorConsequences.LinearDynamicsLTLModelChecking
+public import TensorConsequences.ReciprocalBealAndQuadratics

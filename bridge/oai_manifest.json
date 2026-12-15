@@ -137,6 +137,13 @@
       "url": "https://raw.githubusercontent.com/openai/math/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/ComparatorChallenges/MinimalFourTermException.lean",
       "sha256": "68a3673755704ca3de4a75974bc3e280611e449dc0d38e986a3a938ab15e50d4",
       "compiles_on_v4_36_0": true
+    },
+    {
+      "name": "Beal.lean",
+      "module": "ComparatorChallenges.Beal",
+      "url": "https://raw.githubusercontent.com/openai/math/d8a83e95f2784780115951f4e26343f0de305676/lean/ComparatorChallenges/Beal.lean",
+      "sha256": "2e4ed8b5901ee6ae39be335874d5e455a0984dd2009f9e2dc7e397e3d90424a9",
+      "compiles_on_v4_36_0": true
     }
   ]
 }
