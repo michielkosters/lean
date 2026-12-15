@@ -53,6 +53,20 @@
       "url": "https://raw.githubusercontent.com/Deicyde/alpoge-dec14/e4d4ff2f8631c051f6ddfc27bb8e47996bd4ff92/Arithmetic/project-12/src/Statements/FourTermEquation.lean",
       "sha256": "083dabec93e7c5b02b258669873897ffcc756e77b6258faadb56eee3f4f62606",
       "compiles_on_v4_36_0": true
+    },
+    {
+      "name": "AbcInequalityRelative.lean",
+      "module": "AlpogeStatements.AbcInequalityRelative",
+      "url": "https://raw.githubusercontent.com/Deicyde/alpoge-dec14/e4d4ff2f8631c051f6ddfc27bb8e47996bd4ff92/Arithmetic/project-02/src/Statements/AbcInequalityRelative.lean",
+      "sha256": "a9f6bb7f69af92add5a317752577157f4497b800b4da7f4266a2df6ead8f84d6",
+      "compiles_on_v4_36_0": true
+    },
+    {
+      "name": "UniformBombieriLang.lean",
+      "module": "AlpogeStatements.UniformBombieriLang",
+      "url": "https://raw.githubusercontent.com/Deicyde/alpoge-dec14/e4d4ff2f8631c051f6ddfc27bb8e47996bd4ff92/Arithmetic/project-04/src/Statements/UniformBombieriLang.lean",
+      "sha256": "012e92e73d3e873298f4305af80a7bc5dc625330d974bb9219aaf308b637a0a7",
+      "compiles_on_v4_36_0": true
     }
   ]
 }

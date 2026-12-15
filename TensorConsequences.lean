@@ -47,3 +47,6 @@ public import TensorConsequences.SolvableTorsionObstruction
 public import TensorConsequences.EffectiveDigitalComplexity
 public import TensorConsequences.EulerAndTaxicabFiniteness
 public import TensorConsequences.PolytopeAndConicInvariance
+public import TensorConsequences.UniformNumberFieldDiophantine
+public import TensorConsequences.TranscendentalFieldCurves
+public import TensorConsequences.LinearDynamicsLTLModelChecking

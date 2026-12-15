@@ -1,8 +1,8 @@
 # Consequences of Tensor Geometry (`TensorConsequences`)
 
-Zero-`sorry`, warning-free Lean 4 (`v4.36.0` / `mathlib4 v4.36.0`) formalizations of **47 consequences** of OpenAI's **Euclidean Tensor Geometry** ([Family 379](https://github.com/openai/math/blob/main/lean/docs/379.md), Nov 24, 2026), **LP & Polytope Diameter** ([Family 380](https://github.com/openai/math/blob/main/lean/docs/380.md), Nov 24, 2026), **Arithmetic Tensor Geometry** ([Family 382](https://github.com/openai/math/blob/main/lean/docs/382.md), [Family 383](https://github.com/openai/math/blob/main/lean/docs/383.md), [Family 384](https://github.com/openai/math/blob/main/lean/docs/384.md), Dec 12, 2026), and **Alpöge–Anonymous–Claude** ([`Deicyde/alpoge-dec14`](https://github.com/Deicyde/alpoge-dec14), Dec 14, 2026), authored and verified using **Gemini Neon**.
+Zero-`sorry`, warning-free Lean 4 (`v4.36.0` / `mathlib4 v4.36.0`) formalizations of **50 consequences** of OpenAI's **Euclidean Tensor Geometry** ([Family 379](https://github.com/openai/math/blob/main/lean/docs/379.md), Nov 24, 2026), **LP & Polytope Diameter** ([Family 380](https://github.com/openai/math/blob/main/lean/docs/380.md), Nov 24, 2026), **Arithmetic Tensor Geometry** ([Family 382](https://github.com/openai/math/blob/main/lean/docs/382.md), [Family 383](https://github.com/openai/math/blob/main/lean/docs/383.md), [Family 384](https://github.com/openai/math/blob/main/lean/docs/384.md), Dec 12, 2026), and **Alpöge–Anonymous–Claude** ([`Deicyde/alpoge-dec14`](https://github.com/Deicyde/alpoge-dec14), Dec 14, 2026), authored and verified using **Gemini Neon**.
 
-Every theorem depends strictly on `[propext, Classical.choice, Quot.sound]`. Each module is self-contained on Mathlib `v4.36.0` and takes its [`openai/math`](https://github.com/openai/math) or [`Deicyde/alpoge-dec14`](https://github.com/Deicyde/alpoge-dec14) hypothesis explicitly as a `Prop` parameter (**35 Verbatim** interfaces, **6 Implied / Strictly Weaker** specializations, and **6 Synthesized / Abstracted** wrappers — explicitly noted in every entry below).
+Every theorem depends strictly on `[propext, Classical.choice, Quot.sound]`. Each module is self-contained on Mathlib `v4.36.0` and takes its [`openai/math`](https://github.com/openai/math) or [`Deicyde/alpoge-dec14`](https://github.com/Deicyde/alpoge-dec14) hypothesis explicitly as a `Prop` parameter (**38 Verbatim** interfaces, **6 Implied / Strictly Weaker** specializations, and **6 Synthesized / Abstracted** wrappers — explicitly noted in every entry below).
 
 ---
 
@@ -184,28 +184,43 @@ Proves unconditionally Kronecker's characterization (`logHeight_eq_zero_iff_root
 
 Assuming verbatim `Alpoge.SkolemPositivity` and `Alpoge.SkolemProblem`: (1) constructs a computable (`Primrec`) squarefree-LCM recurrence difference preserving `IsSimpleList` even with shared eigenvalues, proving decidability of **Simple Recurrence Dominance** (`∀ k, u_k ≤ v_k` and `∀ᶠ k, u_k ≤ v_k`); (2) for every $M \in \mathrm{GL}_n(\mathbb{Q})$ with separable characteristic polynomial and every rational convex polytope $\mathcal{P} = \{A y \ge b\}$, proves decidability of **Polytope Invariance**, **Ultimate Trapping**, **Escape**, and **Infinite Escape**, plus an explicit computable trapping time (`polytope_explicit_trapping_time`); and (3) for **every** $M \in \mathrm{GL}_2(\mathbb{Q})$ (**including non-diagonalizable Jordan blocks!**) and every **centered** quadratic form $q(y) = c_0 y_0^2 + c_1 y_0 y_1 + c_2 y_1^2 + c_3$, constructs $\mathrm{Sym}^2(M)$ (degree-$4 \le 5$ recurrence) to prove decidability of **2D Conic / Ellipsoid Invariance, Trapping & Escape** via `PositivityOrderFive`.
 
+### 31. Uniform Effective FLT (Zero Exceptions), Rational Catalan & All-Degree Hall over All Number Fields
+**File:** [`UniformNumberFieldDiophantine.lean`](UniformNumberFieldDiophantine.lean) (1,373 lines) · **Interface:** Verbatim (`AbcInequalityRelative.AllDegrees`) · **Ref:** [Fermat's Last Theorem (Wikipedia)](https://en.wikipedia.org/wiki/Fermat%27s_Last_Theorem) · [Hall's conjecture (Wikipedia)](https://en.wikipedia.org/wiki/Hall%27s_conjecture)
+
+Proves unconditionally the totally real height gap $h(\alpha) \ge \frac{1}{4}\log\frac{3\sqrt{3}}{2} > 0$ for every $\alpha \notin \{0, \pm 1\}$ in every totally real number field (`totallyReal_absoluteLogHeight_ge`), the power-radical bound $\mathrm{rad}_F(x) \le 2 h(u) + 2 h(v)$ (`logarithmicRadical_pow_le`), and Eisenstein non-realness excluding $v^n = 2$ ($n \ge 3$) in totally real fields. Assuming verbatim `Alpoge.AllDegrees` (`project-02/AbcInequalityRelative.lean`), proves: (1) **Uniform Effective Fermat's Last Theorem** over all totally real number fields simultaneously with **zero exceptions**: $n \le C_1 \frac{\log |D_F|}{[F:\mathbb{Q}]} + C_2 (1 + \log[F:\mathbb{Q}])^E$ (`uniform_effective_flt_totallyReal`); (2) **Uniform Effective Rational Catalan** $u^p + v^q = 1$ ($\frac{1}{p} + \frac{1}{q} < \frac{1}{2}$, $u, v \notin \{0, \pm 1\}$) with $\max(p, q) \le C_1 \frac{\log |D_F|}{[F:\mathbb{Q}]} + C_2 (1 + \log[F:\mathbb{Q}])^E$ (`uniform_effective_rational_catalan_totallyReal`); and (3) **Uniform All-Degree Effective Hall's Conjecture** $h(x) \le (5 + \varepsilon) h(x^3 - y^2) + B_\varepsilon \frac{\log |D_F|}{[F:\mathbb{Q}]} + C_\varepsilon (1 + \log[F:\mathbb{Q}])^{E_\varepsilon}$ for all algebraic integers $x, y \in \mathcal{O}_F$ ($x^3 \ne y^2$) across **every** number field $F$ (`uniform_effective_hall_allNumberFields`).
+
+### 32. Uniform Finiteness of Fermat & Hyperelliptic Curves over Infinite-Transcendence-Degree MZV, Prime-Log & Exponential Fields
+**File:** [`TranscendentalFieldCurves.lean`](TranscendentalFieldCurves.lean) (1,881 lines) · **Interface:** Verbatim (`UniformBombieriLang.Count` × `openai/math` `HoffmanBasis`, `ComplexLogarithms`, `Schanuel`) · **Ref:** [Bombieri–Lang conjecture (Wikipedia)](https://en.wikipedia.org/wiki/Bombieri%E2%80%93Lang_conjecture)
+
+Proves **unconditionally** via `ValuationSubring` analysis and Bézout/separability at finite ramification that every Fermat curve $x^n + y^n = 1$ ($n \ge 4$, `fermatCurve_generalType`) and every hyperelliptic curve $y^2 = f(x)$ ($\deg f \ge 5$, squarefree, including arbitrary transcendental complex coefficients, `hyperellipticCurve_generalType`) satisfies `BirationalTypes.GeneralType ℂ K` and `CutOutInWeight`. Cross-pollinating verbatim `Alpoge.UniformBombieriLangCount` (`project-04/UniformBombieriLang.lean`) with `openai/math`'s `AlgebraicIndependentPiOddZeta`, `AlgebraicIndependentPiPrimeLogs`, and `SchanuelConjecture`, proves a **uniform finite point bound** $\le \mathrm{ack}(23, \sigma + 1)$ over every degree-$\le d$ extension of the infinite-transcendence-degree MZV field $\mathbb{Q}(\pi, \zeta(3), \zeta(5), \dots)$, prime-log field $\mathbb{Q}(\pi, \log 2, \log 3, \dots)$, and exponential field $\mathbb{Q}(\{e^\beta : \beta \in B\})$ (`fermat_uniform_bound_oddZeta_field`, `hyperelliptic_uniform_bound_oddZeta_field`, `fermat_uniform_bound_primeLog_field`, `hyperelliptic_uniform_bound_primeLog_field`, `fermat_uniform_bound_exp_field`, `hyperelliptic_uniform_bound_exp_field`).
+
+### 33. Decidability of Full LTL & Büchi ω-Regular Model Checking for Linear Dynamical Systems
+**File:** [`LinearDynamicsLTLModelChecking.lean`](LinearDynamicsLTLModelChecking.lean) (2,342 lines) · **Interface:** Verbatim (`SkolemProblem.SkolemZeroSet`) · **Ref:** [Linear temporal logic (Wikipedia)](https://en.wikipedia.org/wiki/Linear_temporal_logic) · [Büchi automaton (Wikipedia)](https://en.wikipedia.org/wiki/B%C3%BCchi_automaton)
+
+Reuses `EffectiveDynamicalMordellLang`'s verified Skolem semilinear engine to build a `Computable` ultimately-periodic lasso compiler (`orbitTrace_lasso_computable`) for the infinite constructible-predicate trace $k \mapsto [M^k x_0 \in p_0, \dots, M^k x_0 \in p_{m-1}]$ of **every** rational linear dynamical system $(M, x_0)$ ($M \in M_n(\mathbb{Q})$, arbitrary Jordan structure). Formalizes standard full **Linear Temporal Logic** (`LTLFormula`: `atom, tt, neg, and, next, until` + derived `ff, or, imp, eventually, globally, release`, `Holds`) and **Nondeterministic Büchi Automata** (`BuchiAutomaton`, `Accepts`), proving exact `Primrec` lasso evaluators (`evalLTLLasso_eq_true_iff`, `acceptsBuchiLasso_eq_true_iff` via finite product-graph reachability + infinite pigeonhole) and deducing full `ComputablePred` / `Computable` decidability of **LTL Model Checking** (`ltlModelChecking_decidable`, `decideLTL_computable`) and **Büchi $\omega$-Regular Model Checking** (`buchiModelChecking_decidable`, `decideBuchi_computable`).
+
 ---
 
 ## Part III: First Lean 4 Formalizations of Famous Classical Implications
 
 Classical conditional implications (or theorems explicitly flagged as *unformalized* in `openai/math`), ordered **most important first**, given their first verified Lean 4 formalizations here.
 
-### 31. Valiant's Permanent vs. Determinant over Every Field of char ≠ 2
+### 34. Valiant's Permanent vs. Determinant over Every Field of char ≠ 2
 **File:** [`PermVsDet.lean`](PermVsDet.lean) (1,249 lines) · **Interface:** Implied (`Separation.corollary12`) · **Ref:** [VP (complexity) (Wikipedia)](https://en.wikipedia.org/wiki/VP_(complexity)) · [`Separation.lean`](https://github.com/openai/math/blob/main/lean/OAI/Computability/VPVNP/Separation.lean)
 
 Formalizes **Berkowitz's 1984 division-free $O(n^4)$ Toeplitz algorithm** over every commutative ring (`det_circuit_size_le`, `detFamily_in_VP` over every field $F$) and deduces `¬ HasPolyDetComplexity F` (no polynomial-size affine determinantal representation of $\mathrm{Perm}_n$ for all $n$) over every field of $\mathrm{char}(F) \neq 2$ from `PermanentNotInVP` (implied by OpenAI's `Separation.corollary12`).
 
-### 32. Exact Two-Sided Exponent ω_det = ω_inv = ω_solve = 9/4 over Every Field
+### 35. Exact Two-Sided Exponent ω_det = ω_inv = ω_solve = 9/4 over Every Field
 **File:** [`BaurStrassenDetInv.lean`](BaurStrassenDetInv.lean) (8,432 lines) · **Interface:** Verbatim (`MatrixExponent`) · **Ref:** [Baur–Strassen theorem (Wikipedia)](https://en.wikipedia.org/wiki/Baur%E2%80%93Strassen_theorem) · [`MatrixExponent.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/MatrixExponent.lean)
 
 Over **every field $F$** (including all finite fields and $\mathrm{char}(F) = 2$), proves **unconditionally** the two-sided asymptotic complexity equivalences `omega_eq_omegaInv`, `omega_eq_omegaSolve`, and `omega_eq_omegaDet` ($\omega_{\mathrm{inv}}(F) = \omega_{\mathrm{solve}}(F) = \omega_{\det}(F) = \omega(F)$) by formalizing Strassen's (1969) block Schur-complement recursion (upper bounds), Baur–Strassen's (1983) reverse-mode differentiation ($\nabla \det(X) = \det(X)(X^{-1})^T$), and Strassen's (1973) degree-2 division elimination over finite extensions (`AlgebraicClosure F` + descent). Assuming OpenAI's `SquareExponentFormula` or `RectangularExponentFormula`, deduces $\omega_{\det}(F) = \omega_{\mathrm{inv}}(F) = \omega_{\mathrm{solve}}(F) = 9/4$. *(Scope note: `DivProgram` counts total arithmetic gates `{+, -, *, /}` at cost 1 matching `OAI.MatrixAlgorithm.cost`, and `NoDivZero` / `FormalCorrect` are formulated over the rational function field $F(X)$ at generic points.)*
 
-### 33. Exact Ω(J n √(log n)) Lower Bound for Bilinear Polynomial Multiplication over ℂ
+### 36. Exact Ω(J n √(log n)) Lower Bound for Bilinear Polynomial Multiplication over ℂ
 **File:** [`PolyMultLowerBound.lean`](PolyMultLowerBound.lean) (1,341 lines) · **Interface:** Verbatim (`BatchedFourierComplexityTheorem`) · **Ref:** [Multiplication algorithm (Wikipedia)](https://en.wikipedia.org/wiki/Multiplication_algorithm#Fourier_transform_methods) · [`379.md`](https://github.com/openai/math/blob/main/lean/docs/379.md)
 
 Formalizes the lower bound **explicitly flagged as unformalized** in OpenAI's `lean/docs/379.md`: assuming `BatchedFourierComplexityTheorem`, via Bluestein's cyclic chirp factorization (even and odd $n$), every structured `BilinearCircuit` over $\mathbb{C}$ computing $J \ge 1$ independent polynomial products or cyclic convolutions requires $\mathrm{size}(C) \ge c \cdot J n \sqrt{\log_2 n}$.
 
-### 34. Littlewood's L(1, χ) Bounds, Dirichlet Class Number Formula & Gauss's h(-D) ≫ √D / log log D
+### 37. Littlewood's L(1, χ) Bounds, Dirichlet Class Number Formula & Gauss's h(-D) ≫ √D / log log D
 **File:** [`LittlewoodGaussClassNumber.lean`](LittlewoodGaussClassNumber.lean) (4,130 lines) · **Interface:** Implied (strip nonvanishing `GRH` strictly weaker than `OAI.GeneralizedRiemannHypothesis`) · **Ref:** [Class number problem (Wikipedia)](https://en.wikipedia.org/wiki/Class_number_problem) · [`ExtendedRiemannHypothesis.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/ExtendedRiemannHypothesis.lean)
 
 Assuming strip nonvanishing `GRH` (`DirichletCharacter.LFunction χ s ≠ 0` on $1/2 < \mathrm{Re}(s) < 1$ for primitive $\chi$), proves from scratch:
@@ -213,7 +228,7 @@ Assuming strip nonvanishing `GRH` (`DirichletCharacter.LFunction χ s ≠ 0` on 
 - **Dedekind zeta factorization & Dirichlet class number formula**: $\zeta_K(s) = \zeta(s) L(s, \chi_{-D})$ (via Kummer–Dedekind splitting) and $\frac{2\pi h(K)}{w_K \sqrt{D}} = \|L(1, \chi_{-D})\|$ for every imaginary quadratic number field $K$.
 - **Gauss's effective class number lower bound & effective class number problem**: $h(K) \ge c \frac{\sqrt{D}}{\log\log D}$ over all imaginary quadratic fields $K$ (instantiated on `NumberField.classNumber` and `NumberField.discr`), with an explicit closed-form cutoff $D_0(h_0)$ (`noncomputable` in Lean due to real arithmetic).
 
-### 35. Miller's Deterministic Primality Test, Ankeny–Montgomery & Titchmarsh–Linnik under GRH
+### 38. Miller's Deterministic Primality Test, Ankeny–Montgomery & Titchmarsh–Linnik under GRH
 **File:** [`MillerAnkenyLinnik.lean`](MillerAnkenyLinnik.lean) (2,940 lines) · **Interface:** Verbatim (`OAI.GeneralizedRiemannHypothesis`) · **Ref:** [Miller–Rabin primality test (Wikipedia)](https://en.wikipedia.org/wiki/Miller%E2%80%93Rabin_primality_test) · [`ExtendedRiemannHypothesis.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/ExtendedRiemannHypothesis.lean)
 
 Assuming the verbatim `OAI.GeneralizedRiemannHypothesis` from `ExtendedRiemannHypothesis.lean`, proves:
@@ -221,62 +236,62 @@ Assuming the verbatim `OAI.GeneralizedRiemannHypothesis` from `ExtendedRiemannHy
 - **Miller's (1976) deterministic primality test**: defines a genuinely computable `millerTest` (verified by `#eval`), proving `miller_test_iff_prime : millerTest (2^60) n = true ↔ Nat.Prime n` for all $n \in \mathbb{N}$ alongside the unconditional poly-log base bound `millerBound_le` *(note: formalizes an explicit computable poly-time decision procedure rather than a formal Turing-machine `PRIMES ∈ P` predicate, with certified constant $2^{60}$)*.
 - **Titchmarsh–Linnik under GRH**: for every $q \ge 2$ and $\gcd(a, q) = 1$, there exists a prime $p \equiv a \pmod q$ with $p \le 2^{64} \varphi(q)^2 (\log q)^6$.
 
-### 36. Chowla & Gun–Murty–Rath Conjectures: Joint Algebraic Independence of {π} ∪ {L(χ, 1)}
+### 39. Chowla & Gun–Murty–Rath Conjectures: Joint Algebraic Independence of {π} ∪ {L(χ, 1)}
 **File:** [`DirichletLIndependence.lean`](DirichletLIndependence.lean) (1,279 lines) · **Interface:** Verbatim (`ComplexLogarithms`) · **Ref:** [Dirichlet L-function (Wikipedia)](https://en.wikipedia.org/wiki/Dirichlet_L-function) · [`ComplexLogarithms.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/ComplexLogarithms.lean)
 
 Assuming `ComplexLogarithms.algebraicIndependent_logarithms`, proves **joint algebraic independence over $\overline{\mathbb{Q}}$** of $\{\pi\} \cup \{L(\chi, 1) : \chi \text{ primitive even},\; q_\chi > 1\}$ across all moduli simultaneously (Gun–Murty–Rath 2011), **Chowla's Conjecture** (Baker–Birch–Wirsing 1973), and **transcendence of $L(\chi, 1)$** for every nontrivial primitive $\chi$ (unconditionally known since Baker 1966).
 
-### 37. Asymptotic Fermat's Last Theorem over Every Number Field & Vojta's Uniform S-Unit Bound
+### 40. Asymptotic Fermat's Last Theorem over Every Number Field & Vojta's Uniform S-Unit Bound
 **File:** [`NumberFieldFLTAndVojta.lean`](NumberFieldFLTAndVojta.lean) (772 lines) · **Interface:** Verbatim (`SharpHigherABCStatement`) · **Ref:** [Vojta's conjecture (Wikipedia)](https://en.wikipedia.org/wiki/Vojta%27s_conjecture) · [`SharpHigherABC.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/SharpHigherABC.lean)
 
 Assuming `SharpHigherABCStatement` at $n=2$ ($P=1$), proves Asymptotic FLT over every number field $K$ (excluding solutions where both $x/z$ and $y/z$ are roots of unity, via Northcott) and Vojta's uniform bounded-degree $S$-unit and exceptional-unit height bounds.
 
-### 38. Effective Semistable Szpiro over ℚ
+### 41. Effective Semistable Szpiro over ℚ
 **File:** [`EffectiveSzpiro.lean`](EffectiveSzpiro.lean) (1,183 lines) · **Interface:** Verbatim (`EffectiveABC`, `SharpHigherABC`) · **Ref:** [Szpiro's conjecture (Wikipedia)](https://en.wikipedia.org/wiki/Szpiro%27s_conjecture) · [`EffectiveABC.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/EffectiveABC.lean)
 
 Formalized natively on Mathlib's `WeierstrassCurve`: assuming `ExplicitABCBound`, proves **Effective Semistable Szpiro over $\mathbb{Q}$** ($|\Delta|$ and $\max(|c_4|^3, |c_6|^2, 1728|\Delta|) \le C_\varepsilon \mathrm{rad}(|\Delta|)^{6+\varepsilon}$ when $\gcd(c_4, \Delta) = 1$), plus a $p \ge 5$-minimal conductor version (retaining an explicit `{2,3}`-primary factor `gcdTwoThreePart W`) and a direct `number_field_abc` specialization to $c_4^3 - c_6^2 = 1728\Delta$ over number fields $K$ (which retains $c_4, c_6$ inside `OAI.radical`).
 
-### 39. Effective Thue–Mahler, Coprime Effective Thue & Effective Mordell
+### 42. Effective Thue–Mahler, Coprime Effective Thue & Effective Mordell
 **File:** [`EffectiveThueMahler.lean`](EffectiveThueMahler.lean) (483 lines) · **Interface:** Verbatim (`EffectiveABC`) · **Ref:** [Thue–Mahler equation (Wikipedia)](https://en.wikipedia.org/wiki/Thue%E2%80%93Mahler_equation) · [Mordell's equation (Wikipedia)](https://en.wikipedia.org/wiki/Mordell_curve)
 
 Assuming `ExplicitABCBound`, proves explicit (real-valued, `noncomputable` in Lean) bounds and finiteness for coprime **Thue–Mahler** solutions $F(x,y) = m \prod_{p \in S} p^{z_p}$, coprime **Thue** solutions $F(x,y) = m$, **Mordell** solutions $y^2 = x^3 + k$ ($|x| \le C_\varepsilon |k|^{2+\varepsilon}$, no coprimality required), and coprime integer solutions to $y^2 = x^3 + k u$ ($u > 0$ an $S$-unit, bounding $|x|$).
 
-### 40. Effective Granville–Langevin Conjecture
+### 43. Effective Granville–Langevin Conjecture
 **File:** [`EffectiveGranvilleLangevin.lean`](EffectiveGranvilleLangevin.lean) (1,211 lines) · **Interface:** Verbatim (`EffectiveABC`) · **Ref:** [abc conjecture (Wikipedia)](https://en.wikipedia.org/wiki/Abc_conjecture) · [`EffectiveABC.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/EffectiveABC.lean)
 
 Assuming `ExplicitABCBound`, reuses `EffectiveRoth.Belyi` and `EffectiveRoth.RadicalBound` to prove $\mathrm{rad}(|F(x,y)|) \ge C_{\mathrm{eff}}(F, \varepsilon)\max(|x|,|y|)^{d-2-\varepsilon}$ for every squarefree binary form of degree $d \ge 3$ with an explicit positive constant (defined over $\mathbb{R}$, `noncomputable` in Lean).
 
-### 41. Silverman's Quantitative Non-Wieferich & Non-Wall–Sun–Sun Primes
+### 44. Silverman's Quantitative Non-Wieferich & Non-Wall–Sun–Sun Primes
 **File:** [`SilvermanNonWieferich.lean`](SilvermanNonWieferich.lean) (2,018 lines) · **Interface:** Verbatim (`EffectiveRoth.OAI.ExplicitABCBound`) · **Ref:** [Wieferich prime (Wikipedia)](https://en.wikipedia.org/wiki/Wieferich_prime) · [Wall–Sun–Sun prime (Wikipedia)](https://en.wikipedia.org/wiki/Wall%E2%80%93Sun%E2%80%93Sun_prime) · [`EffectiveABC.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/EffectiveABC.lean)
 
 Directly importing `EffectiveRoth.OAI.ExplicitABCBound`, proves Silverman's (1988) quantitative non-Wieferich prime bound $\pi_{\mathrm{NW}}(a; X) \ge c(a) \log X$ for every integer $a \ge 2$ (and infinitude of non-Wieferich primes base $a$), and the quantitative non-Wall–Sun–Sun (Fibonacci–Wieferich) prime bound $\pi_{\mathrm{NWSS}}(X) \ge c \log X$ via $L_n^2 + 4 = 5 F_n^2$ (using the exact standard definitions `¬ p ∣ a ∧ ¬ p^2 ∣ a^(p-1) - 1` and `p ≠ 2, 5 ∧ ¬ p^2 ∣ F_{p - (p/5)}`). *(Note: theorem signatures existentially quantify $c > 0$ and $X_0$, constructed explicitly inside the proofs from `OAI.cutoff (1/7)` and `OAI.cutoff (1/15)`.)*
 
-### 42. Full 1981 Erdős–Woods Conjecture & Finiteness of Erdős #850
+### 45. Full 1981 Erdős–Woods Conjecture & Finiteness of Erdős #850
 **File:** [`ErdosWoods.lean`](ErdosWoods.lean) (276 lines) · **Interface:** Verbatim (`EffectiveABC`) · **Ref:** [Erdős–Woods number (Wikipedia)](https://en.wikipedia.org/wiki/Erd%C5%91s%E2%80%93Woods_number) · [`EffectiveABC.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/EffectiveABC.lean)
 
 Assuming `ExplicitABCBound`, proves Langevin's effective $k=3$ bound $y < (\mathrm{cutoff}(1/2))^2$ (finiteness of the set in Erdős #850; note upstream `ErdosProblems/850.lean` asks for existence, not finiteness) and the **full 1981 Erdős–Woods Conjecture (zero exceptions)** with explicit threshold $K = 2(\mathrm{cutoff}(1/2))^2 + 3$ via Bertrand's postulate.
 
-### 43. Waldschmidt's Three & Strong Five Exponentials Conjectures
+### 46. Waldschmidt's Three & Strong Five Exponentials Conjectures
 **File:** [`FiveExponentials.lean`](FiveExponentials.lean) (632 lines) · **Interface:** Verbatim (`Schanuel`, `ComplexLogarithms`) · **Ref:** [Four exponentials conjecture (Wikipedia)](https://en.wikipedia.org/wiki/Four_exponentials_conjecture) · [`ComplexLogarithms.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/ComplexLogarithms.lean)
 
 Assuming `ComplexLogarithms.algebraicIndependent_logarithms` (and `SchanuelConjecture`), proves Waldschmidt's Three Exponentials Conjecture, Strong Five Exponentials Conjecture, transcendence of $\alpha^{\log\beta}$ and $e^{\pi^2}$, and joint algebraic independence of $\{e, \pi, \log p_1, \dots, \log p_k\}$ over $\overline{\mathbb{Q}}$.
 
-### 44. Unified p-adic Lindemann–Weierstrass–Baker Theorem
+### 47. Unified p-adic Lindemann–Weierstrass–Baker Theorem
 **File:** [`PadicLindemannBaker.lean`](PadicLindemannBaker.lean) (2,075 lines) · **Interface:** Verbatim (`PadicSchanuel`, `PadicLogarithms`) · **Ref:** [Lindemann–Weierstrass theorem (Wikipedia)](https://en.wikipedia.org/wiki/Lindemann%E2%80%93Weierstrass_theorem) · [`PadicSchanuel.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/PadicSchanuel.lean)
 
 Proves `isLog_exists` via `Module.Baer.of_divisible` and, assuming `PadicSchanuel` + `PadicLogarithms`, proves standalone $p$-adic Lindemann–Weierstrass and joint algebraic independence of $\exp_p(\alpha_i), \log_p(\beta_j)$ over $\overline{\mathbb{Q}}$.
 
-### 45. Mahler S-Number Classification of π (Type 1) & Wirsing Bound
+### 48. Mahler S-Number Classification of π (Type 1) & Wirsing Bound
 **File:** [`MahlerClassificationPi.lean`](MahlerClassificationPi.lean) (807 lines) · **Interface:** Verbatim (`PiPolynomialApproximation`, `CurvePeriodApproximation`) · **Ref:** [Mahler's classification (Wikipedia)](https://en.wikipedia.org/wiki/Transcendental_number#Mahler's_classification) · [`PiPolynomialApproximation.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/PiPolynomialApproximation.lean)
 
 Assuming `PiPolynomialApproximation` / `CurvePeriodApproximation`, proves $\pi$ (and every transcendental real curve period) has $w_d = d$, `mahlerType = 1`, `mahlerClass = .S` (not Liouville, $T$-, or $U$-number), and obeys Wirsing's degree-$d$ bound $|\xi - \alpha| \ge H(\alpha)^{-(d+1)-\varepsilon}$.
 
-### 46. Determinant Has No Polynomial-Size Arithmetic Formulas (Det ∉ VF)
+### 49. Determinant Has No Polynomial-Size Arithmetic Formulas (Det ∉ VF)
 **File:** [`DetNotInVF.lean`](DetNotInVF.lean) (625 lines) · **Interface:** Verbatim (`ArithmeticHierarchy`) · **Ref:** [VP (complexity) (Wikipedia)](https://en.wikipedia.org/wiki/VP_(complexity)) · [`ArithmeticHierarchy.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/ArithmeticHierarchy.lean)
 
 Formalizes Valiant's (1979) ABP-to-Det reduction and deduces `detFamily F ∉ VF F` over every field $F$ from `VF F ⊂ VBP F`.
 
-### 47. Constant-Base C_b^k Exact k-Hitting-Set Kernelization, Minimal-Transversal Support & Monotone k-DNF Compression
+### 50. Constant-Base C_b^k Exact k-Hitting-Set Kernelization, Minimal-Transversal Support & Monotone k-DNF Compression
 **File:** [`SunflowerKernelization.lean`](SunflowerKernelization.lean) (1,191 lines) · **Interface:** Verbatim (`OAI.ErdosRadoSunflower`) · **Ref:** [Sunflower (mathematics) (Wikipedia)](https://en.wikipedia.org/wiki/Sunflower_(mathematics)) · [`Sunflower.lean`](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/Sunflower.lean)
 
 Assuming verbatim `OAI.ErdosRadoSunflower`, upgrades three classical sunflower reductions from $k! b^k$ to constant-base $C_b^k$ (unstated in `openai/math`, first Lean 4 formalizations here): (1) combinatorial existence of an exact $b$-hitting-set kernel $H^* \subseteq H$ of size $\le C_b^k$ for every $k$-uniform hypergraph (`exact_hittingSet_kernel_const_base`); (2) universal minimal-transversal vertex support $\le k C_b^k$ and LYM enumeration bound $\le \binom{k C_b^k}{b} \le (k C_b^k)^b$ (`minimal_hittingSet_union_card_le`, `minimal_hittingSet_count_le`); and (3) constant-base one-sided monotone $(\le k)$-DNF compression (`monotone_kDNF_const_base_compression_biased`, `monotone_kDNF_const_base_compression`) with `Bernoulli(p)^n` false-positive bound $\le \frac{|F|}{r-1}(1 - p^k)^r$. *(Scope note: proves combinatorial kernel existence rather than a poly-time algorithm, and the DNF base $B = 2C(r)$ depends on $r$.)*
