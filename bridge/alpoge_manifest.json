@@ -1,0 +1,58 @@
+{
+  "repository": "Deicyde/alpoge-dec14",
+  "commit": "e4d4ff2f8631c051f6ddfc27bb8e47996bd4ff92",
+  "lean_toolchain": "leanprover/lean4:v4.34.1",
+  "target_toolchain": "leanprover/lean4:v4.36.0",
+  "files": [
+    {
+      "name": "ErdosSzemeredi.lean",
+      "module": "AlpogeStatements.ErdosSzemeredi",
+      "url": "https://raw.githubusercontent.com/Deicyde/alpoge-dec14/e4d4ff2f8631c051f6ddfc27bb8e47996bd4ff92/Arithmetic/project-03/src/Statements/ErdosSzemeredi.lean",
+      "sha256": "aadb864451f04a7d04a98e2f737ed1236ce45f9510011e7b17e64eb3cbb601d1",
+      "compiles_on_v4_36_0": true
+    },
+    {
+      "name": "SkolemProblem.lean",
+      "module": "AlpogeStatements.SkolemProblem",
+      "url": "https://raw.githubusercontent.com/Deicyde/alpoge-dec14/e4d4ff2f8631c051f6ddfc27bb8e47996bd4ff92/Arithmetic/project-03/src/Statements/SkolemProblem.lean",
+      "sha256": "a6129f5e032ea4e0d456ee70db67b50896deaf8ff5703fb401af9c9a1199fb78",
+      "compiles_on_v4_36_0": true
+    },
+    {
+      "name": "SkolemPositivity.lean",
+      "module": "AlpogeStatements.SkolemPositivity",
+      "url": "https://raw.githubusercontent.com/Deicyde/alpoge-dec14/e4d4ff2f8631c051f6ddfc27bb8e47996bd4ff92/Arithmetic/project-03/src/Statements/SkolemPositivity.lean",
+      "sha256": "81198e45d88ba7124ff78f35018035e5aa0554adc67bca82a9a98e748c63ec98",
+      "compiles_on_v4_36_0": true
+    },
+    {
+      "name": "EffectiveRidout.lean",
+      "module": "AlpogeStatements.EffectiveRidout",
+      "url": "https://raw.githubusercontent.com/Deicyde/alpoge-dec14/e4d4ff2f8631c051f6ddfc27bb8e47996bd4ff92/Arithmetic/project-03/src/Statements/EffectiveRidout.lean",
+      "sha256": "b754ca7b2b94a2292dbea193cbce5dfb8653b3b9904891b15db35569aa1d13d7",
+      "compiles_on_v4_36_0": true
+    },
+    {
+      "name": "SerreUniformityQuestion.lean",
+      "module": "AlpogeStatements.SerreUniformityQuestion",
+      "url": "https://raw.githubusercontent.com/Deicyde/alpoge-dec14/e4d4ff2f8631c051f6ddfc27bb8e47996bd4ff92/Arithmetic/project-04/src/Statements/SerreUniformityQuestion.lean",
+      "sha256": "482f8bf24fceef93d43298f100d2a44a14ab2fe3e55834c8e6d0b1fbea9680f6",
+      "compiles_on_v4_36_0": true
+    },
+    {
+      "name": "EffectiveSubspace.lean",
+      "module": "AlpogeStatements.EffectiveSubspace",
+      "url": "https://raw.githubusercontent.com/Deicyde/alpoge-dec14/e4d4ff2f8631c051f6ddfc27bb8e47996bd4ff92/Arithmetic/project-11/src/Statements/EffectiveSubspace.lean",
+      "sha256": "4d03a73bf635831b2a191e82162abf4976eee215ce9fc6486e90610d45351678",
+      "compiles_on_v4_36_0": true,
+      "note": "Compiles untouched on v4.36.0, but declares `_root_.EffectiveSubspace.*`, colliding on simultaneous import with `TensorConsequences.EffectiveSUnitEquation` (which also defines `_root_.EffectiveSubspace.*` identically)."
+    },
+    {
+      "name": "FourTermEquation.lean",
+      "module": "AlpogeStatements.FourTermEquation",
+      "url": "https://raw.githubusercontent.com/Deicyde/alpoge-dec14/e4d4ff2f8631c051f6ddfc27bb8e47996bd4ff92/Arithmetic/project-12/src/Statements/FourTermEquation.lean",
+      "sha256": "083dabec93e7c5b02b258669873897ffcc756e77b6258faadb56eee3f4f62606",
+      "compiles_on_v4_36_0": true
+    }
+  ]
+}

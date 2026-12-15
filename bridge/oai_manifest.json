@@ -123,6 +123,20 @@
       "url": "https://raw.githubusercontent.com/openai/math/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/ComparatorChallenges/Sunflower.lean",
       "sha256": "43317822d09ffe789c5596b3a0fa29c277cb4151a12bbdc274958f5ac9452589",
       "compiles_on_v4_36_0": true
+    },
+    {
+      "name": "MultitapeWeakETH.lean",
+      "module": "ComparatorChallenges.MultitapeWeakETH",
+      "url": "https://raw.githubusercontent.com/openai/math/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/ComparatorChallenges/MultitapeWeakETH.lean",
+      "sha256": "b7725b815629c3b275a85988081beb1810016e9334e92b689af5c36e9f3267a3",
+      "compiles_on_v4_36_0": true
+    },
+    {
+      "name": "MinimalFourTermException.lean",
+      "module": "ComparatorChallenges.MinimalFourTermException",
+      "url": "https://raw.githubusercontent.com/openai/math/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/ComparatorChallenges/MinimalFourTermException.lean",
+      "sha256": "68a3673755704ca3de4a75974bc3e280611e449dc0d38e986a3a938ab15e50d4",
+      "compiles_on_v4_36_0": true
     }
   ]
 }

@@ -15,5 +15,8 @@ rev = "v4.36.0"
 name = "ComparatorChallenges"
 
 [[lean_lib]]
+name = "AlpogeStatements"
+
+[[lean_lib]]
 name = "Bridge"
 globs = ["Bridge.*"]

@@ -124,15 +124,15 @@ lake exe cache get
 lake build EffectiveRoth Rohrlich FormalConjecturesProofs TensorConsequences
 ```
 
-## Mechanical `openai/math` Verification (Layer 2 — Optional [`bridge/`](bridge/README.md))
+## Mechanical `openai/math` & `alpoge-dec14` Verification (Layer 2 — Optional [`bridge/`](bridge/README.md))
 
-To verify with Lean's kernel that our `OAI.*` hypotheses match the **exact untouched `ComparatorChallenges/*.lean` files** from [`openai/math@0a7d702b`](https://github.com/openai/math/tree/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/ComparatorChallenges) — without downloading or building `openai/math`'s 30+ patched dependencies — run:
+To verify with Lean's kernel that our `OAI.*` and `Alpoge.*` hypotheses match the **exact untouched upstream files** from [`openai/math@0a7d702b`](https://github.com/openai/math/tree/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/ComparatorChallenges) (19 `ComparatorChallenges/*.lean` files) and [`Deicyde/alpoge-dec14@e4d4ff2f`](https://github.com/Deicyde/alpoge-dec14/tree/e4d4ff2f8631c051f6ddfc27bb8e47996bd4ff92) (7 `src/Statements/*.lean` files) — without downloading or building their patched dependencies — run:
 
 ```bash
 cd bridge
-python fetch_challenges.py   # downloads SHA-256-verified ComparatorChallenges/*.lean into gitignored bridge/ComparatorChallenges/
+python fetch_challenges.py   # downloads SHA-256-verified upstream files into gitignored ComparatorChallenges/ & AlpogeStatements/
 lake exe cache get
-lake build Bridge            # kernel-verifies 62 headline theorems across 29 TensorConsequences modules, EffectiveRoth & FormalConjecturesProofs
+lake build Bridge            # kernel-verifies 24 untouched upstream interfaces (18 openai/math + 6 alpoge-dec14) across 37 TensorConsequences modules, EffectiveRoth & FormalConjecturesProofs
 ```
 
-Full bridge table and `v4.34.1 → v4.36.0` compatibility notes: **[`bridge/README.md`](bridge/README.md)**.
+Full bridge tables and `v4.34.1 → v4.36.0` compatibility notes: **[`bridge/README.md`](bridge/README.md)**.
