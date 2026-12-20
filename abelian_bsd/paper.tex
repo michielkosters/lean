@@ -326,6 +326,10 @@ To independently verify key algebraic, group-theoretic, and combinatorial compon
 }
 \emph{Scope note:} This Lean library mechanizes the new algebraic, group-theoretic, and combinatorial cores together with the unrestricted top-level assembly and \texttt{WeakBSD} compatibility interface; the upstream synthetic intersection machinery of~\cite{OAI-RH,OAI-BSD}, Newton--Thorne~\cite{NT21}, and Chebotarev's density theorem are treated as paper-level inputs rather than re-imported from \texttt{openai/math}'s $14{,}571$-file monorepo.
 
+\section*{AI Disclosure}
+
+This preprint and the accompanying Lean~4 verification library were developed collaboratively by Michiel Kosters and Google's Gemini models (used for literature mining of~\cite{OAI-RH,OAI-BSD}, proof discovery, adversarial line-by-line refereeing, LaTeX drafting, and Lean~4 formalization). All Lean~4 modules were machine-checked by the Lean~4 kernel (\texttt{v4.34.1}) with zero \texttt{sorry}s and zero custom axioms, and the paper-level analytic and synthetic arguments were audited against the source LaTeX of~\cite{OAI-RH,OAI-BSD}. The human author takes responsibility for the submission and for the accuracy of the claims and scope notes herein.
+
 \begin{thebibliography}{9}
 \bibitem{Elk87} N.~D.~Elkies, \emph{The existence of infinitely many supersingular primes for every elliptic curve over $\Q$}, Invent. Math. \textbf{89} (1987), 561--567.
 \bibitem{JS76} H.~Jacquet and J.~A.~Shalika, \emph{A non-vanishing theorem for zeta functions of $\mathrm{GL}_n$}, Invent. Math. \textbf{38} (1976), 1--16.
