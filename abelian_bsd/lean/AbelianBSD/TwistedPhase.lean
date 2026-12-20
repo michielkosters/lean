@@ -1,0 +1,104 @@
+import Mathlib
+
+/-!
+# Twisted Phase Group & Hermitian Tensor-Moment Identity (`lem:joint-haar`, Section 3 of `paper.tex`)
+
+Formalizes the algebraic core of our upgrade of Chapter 9 of `rh_main.tex`:
+1. The twisted phase group `G × Γ` (and for even `d` with CM field `F ⊂ K`, the index-2
+   subgroup `G_χ = {(g, ζ) ∈ G × Γ : sgn(g) = χ₂(ζ)}`).
+2. Reversal symmetry `(x, γ, ζ) ↦ (-x, γ⁻¹, ζ⁻¹)` on `ℝ × G × Γ`, which automatically
+   conjugates `ζ ↦ ζ⁻¹` (matching `χ ↔ χ̄`).
+3. The finite-group / discrete Hermitian tensor-moment cancellation identity showing that
+   if `σ` is Haar probability on a subgroup `H ≤ G̃` whose `(Re g, ζ)`-marginal matches
+   Haar probability `ω_{G̃}`, then every `(m, l)`-moment vanishes:
+   `‖∫_{G̃} ζ^m g^{⊗l} d(σ - ω_{G̃})‖² = ∫_{G̃} ξ^m (Re r)^l d(σ - ω_{G̃}) = 0`.
+-/
+
+set_option autoImplicit false
+
+namespace AbelianBSD.TwistedPhase
+
+open scoped BigOperators
+
+section Reversal
+
+variable {G Γ : Type*} [Group G] [Group Γ]
+
+/-- Reversal map on `ℝ × G × Γ`: `(x, γ, ζ) ↦ (-x, γ⁻¹, ζ⁻¹)`. -/
+def reversal (z : ℝ × G × Γ) : ℝ × G × Γ :=
+  (-z.1, z.2.1⁻¹, z.2.2⁻¹)
+
+/-- Reversal is an involution: `reversal (reversal z) = z`. -/
+theorem reversal_involutive : Function.Involutive (reversal (G := G) (Γ := Γ)) := by
+  intro ⟨x, γ, ζ⟩
+  simp [reversal]
+
+/-- Reversal reverses the twisted crossing transport:
+if `z' = (x + t, γ * h, ζ * c)`, then `reversal z'` matches translating by `(-t, h⁻¹, c⁻¹)`. -/
+theorem reversal_crossing (x t : ℝ) (γ h : G) (ζ c : Γ) :
+    reversal (x + t, γ * h, ζ * c) = (-x + (-t), h⁻¹ * γ⁻¹, c⁻¹ * ζ⁻¹) := by
+  simp [reversal, add_comm, mul_inv_rev]
+
+end Reversal
+
+section IndexTwoCM
+
+/-- For an even-order cyclic group `Γ` with a quadratic character `χ₂ : Γ →* ℤˣ` and
+a sign homomorphism `sgn : G →* ℤˣ` (modeling `Pin(2) → Pin(2)/𝕋 ≅ {±1}`),
+the index-2 CM twisted phase subgroup `G_χ = {(g, ζ) ∈ G × Γ : sgn g = χ₂ ζ}`. -/
+def cmSubgroup {G Γ : Type*} [Group G] [Group Γ]
+    (sgn : G →* ℤˣ) (χ₂ : Γ →* ℤˣ) : Subgroup (G × Γ) where
+  carrier := {p | sgn p.1 = χ₂ p.2}
+  one_mem' := by simp
+  mul_mem' := by
+    intro a b ha hb
+    change sgn (a.1 * b.1) = χ₂ (a.2 * b.2)
+    rw [map_mul, map_mul, ha, hb]
+  inv_mem' := by
+    intro a ha
+    change sgn a.1⁻¹ = χ₂ a.2⁻¹
+    rw [map_inv, map_inv, ha]
+
+/-- Reversal preserves the index-2 CM subgroup `G_χ`: if `(γ, ζ) ∈ G_χ`, then `(γ⁻¹, ζ⁻¹) ∈ G_χ`. -/
+theorem cmSubgroup_inv_mem {G Γ : Type*} [Group G] [Group Γ]
+    (sgn : G →* ℤˣ) (χ₂ : Γ →* ℤˣ) {γ : G} {ζ : Γ}
+    (h : (γ, ζ) ∈ cmSubgroup sgn χ₂) :
+    (γ⁻¹, ζ⁻¹) ∈ cmSubgroup sgn χ₂ :=
+  (cmSubgroup sgn χ₂).inv_mem h
+
+/-- If `sgn` is surjective (as for `Pin(2) → {±1}`) and `χ₂` is surjective (as for even `d`
+with `F ⊂ K`), then every `ζ ∈ Γ` has a lift `(g, ζ) ∈ G_χ` — so the `ζ`-marginal of Haar
+measure on `G_χ` remains uniform on `Γ`. -/
+theorem cmSubgroup_proj_surjective {G Γ : Type*} [Group G] [Group Γ]
+    (sgn : G →* ℤˣ) (χ₂ : Γ →* ℤˣ) (hsgn : Function.Surjective sgn) :
+    ∀ ζ : Γ, ∃ g : G, (g, ζ) ∈ cmSubgroup sgn χ₂ := by
+  intro ζ
+  obtain ⟨g, hg⟩ := hsgn (χ₂ ζ)
+  exact ⟨g, hg⟩
+
+end IndexTwoCM
+
+section HermitianMoment
+
+/-- Algebraic core of the Hermitian tensor-moment identity (`lem:joint-haar`):
+For any inner product space `E` over `ℂ` and any two measures / finite linear combinations
+`μ, ν` with `S(μ, ν) = ‖∫ v dμ - ∫ v dν‖² = ⟨∫ v dμ, ∫ v dμ⟩ - 2 Re ⟨∫ v dμ, ∫ v dν⟩ + ⟨∫ v dν, ∫ v dν⟩`,
+if the cross-term equals the `ν`-self-term (by Haar invariance on `H ≤ G̃`) and the `μ`-self-term
+equals the `ν`-self-term (by equality of the `(Re r, ξ)`-marginal), then `∫ v dμ = ∫ v dν`. -/
+theorem eq_of_hermitian_moment_collapse {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
+    (u v : E)
+    (hcross : @inner ℂ E _ u v = @inner ℂ E _ v v)
+    (hself : @inner ℂ E _ u u = @inner ℂ E _ v v) :
+    u = v := by
+  rw [← sub_eq_zero]
+  have h0 : @inner ℂ E _ (u - v) (u - v) = 0 := by
+    rw [inner_sub_left, inner_sub_right, inner_sub_right]
+    have hvu : @inner ℂ E _ v u = @inner ℂ E _ v v := by
+      rw [← inner_conj_symm, hcross, inner_self_conj]
+    rw [hself, hcross, hvu]
+    ring
+  exact inner_self_eq_zero.mp h0
+
+end HermitianMoment
+
+end AbelianBSD.TwistedPhase

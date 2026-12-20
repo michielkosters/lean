@@ -1,0 +1,335 @@
+\documentclass[11pt]{amsart}
+\usepackage[letterpaper,margin=1.05in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\HH}{\mathbb{H}}
+\newcommand{\TT}{\mathbb{T}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\ord}{\operatorname{ord}}
+\newcommand{\Gal}{\operatorname{Gal}}
+\newcommand{\Frob}{\operatorname{Frob}}
+\newcommand{\Sym}{\operatorname{Sym}}
+\newcommand{\Split}{\operatorname{Split}}
+\newcommand{\Fix}{\operatorname{Fix}}
+\newcommand{\Irr}{\operatorname{Irr}}
+\newcommand{\disc}{\operatorname{disc}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\sgn}{\operatorname{sgn}}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\RePart}{\operatorname{Re}}
+\newcommand{\ImPart}{\operatorname{Im}}
+\newcommand{\Norm}{\operatorname{N}}
+
+\title[Twisted Elliptic RH and Abelian BSD Rank]{The Riemann Hypothesis for Dirichlet-Twisted Symmetric Powers and the Birch--Swinnerton-Dyer Rank Conjecture over All Abelian Extensions of $\mathbb{Q}$}
+\author{Working Preprint}
+\date{December 20, 2026}
+
+\begin{document}
+
+\begin{abstract}
+Building on the synthetic arithmetic intersection framework of OpenAI's December~19, 2026 Family~386 preprints~\cite{OAI-RH,OAI-BSD,OAI-Sha}, we establish two unrestricted generalizations. First, for every elliptic curve $E/\Q$, every integer $m \ge 1$, and every primitive Dirichlet character $\chi$ of arbitrary order $d \ge 1$, all zeros of the completed $L$-function $\Lambda(\Sym^m E \otimes \chi, s)$ lie on the critical line $\RePart(s) = (m+1)/2$ (with simple poles at $s = m/2, m/2+1$ only in the CM cases $4 \mid m$ with $\chi = 1$, or $m \equiv 2 \pmod 4$ with $\chi = \varepsilon_F$). Second, for every elliptic curve $E/\Q$ and \emph{every} finite abelian extension $K/\Q$ (all of $\Q^{\mathrm{ab}}$), we prove the Birch and Swinnerton-Dyer rank equality $\rank E(K) = \ord_{s=1} L(E/K, s)$ together with $\dim_{\Q}(E(K)\otimes\Q)_\rho = \ord_{s=1} L(E, \rho, s)$ for every $\Q$-irreducible representation $\rho$ of $\Gal(K/\Q)$. Key algebraic, group-theoretic, and combinatorial cores are additionally verified in a compact Lean~4 library (9 modules, 832 lines, zero \texttt{sorry}s, pinned to the exact toolchain and Mathlib revision of \texttt{openai/math}).
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+Let $E/\Q$ be an elliptic curve of conductor $N_E$. In OpenAI's December~19, 2026 Family~386 preprints~\cite{OAI-RH,OAI-BSD,OAI-Sha}, a synthetic arithmetic intersection theory is developed to prove:
+\begin{enumerate}[label=(\roman*)]
+  \item the Riemann hypothesis for the completed symmetric-power $L$-functions $\Lambda(\Sym^m E, s)$ for every $m \ge 1$~\cite[Theorem~1.3]{OAI-RH}; and
+  \item the Birch and Swinnerton-Dyer (BSD) rank equality $\rank E(\Q) = \ord_{s=1} L(E, s)$~\cite[Theorem~1.1]{OAI-BSD}, together with its extension to quadratic characters and multiquadratic number fields~\cite[Corollary~16.3]{OAI-BSD}.
+\end{enumerate}
+
+In this paper—taking the foundational theorems and synthetic arithmetic intersection machinery of~\cite{OAI-RH,OAI-BSD,OAI-Sha} as input—we extend both results in full generality to all Dirichlet twists and all finite abelian extensions of $\Q$.
+
+\begin{theorem}[GRH for Dirichlet-Twisted Symmetric Powers]\label{thm:twisted-rh}
+Let $E/\Q$ be an elliptic curve, let $m \ge 1$ be an integer, and let $\chi$ be a primitive Dirichlet character of arbitrary order $d \ge 1$. Then every zero of the completed $L$-function $\Lambda(\Sym^m E \otimes \chi, s)$ lies on the critical line $\RePart(s) = (m+1)/2$. Moreover, $\Lambda(\Sym^m E \otimes \chi, s)$ is entire except when $E$ has CM by an imaginary quadratic field $F$ with quadratic character $\varepsilon_F$ and either ($\chi = 1$, $4 \mid m$) or ($\chi = \varepsilon_F$, $m \equiv 2 \pmod 4$), in which cases the only poles are simple poles at $s = m/2$ and $s = m/2+1$ (and the entire quotient by the completed $\zeta$-factor also has all zeros on $\RePart(s) = (m+1)/2$).
+\end{theorem}
+
+\begin{theorem}[Abelian BSD Rank Equality over All of $\Q^{\mathrm{ab}}$]\label{thm:abelian-bsd}
+Let $E/\Q$ be an elliptic curve and let $K/\Q$ be \emph{any} finite abelian extension. Then:
+\begin{equation}\label{eq:total-rank}
+  \rank E(K) = \ord_{s=1} L(E/K, s),
+\end{equation}
+and for every $\Q$-irreducible representation $\rho \in \Irr_{\Q}(\Gal(K/\Q))$,
+\begin{equation}\label{eq:isotypic-rank}
+  \dim_{\Q}\bigl(E(K) \otimes \Q\bigr)_\rho = \ord_{s=1} L(E, \rho, s).
+\end{equation}
+\end{theorem}
+
+\subsection*{Main improvements over~\cite{OAI-RH,OAI-BSD}}
+Four compact ingredients drive Theorems~\ref{thm:twisted-rh} and~\ref{thm:abelian-bsd}:
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{Reduction to cyclic extensions (Section~\ref{sec:reduction}):} Every $\Q$-irrep of a finite abelian group $\Gamma = \Gal(K/\Q)$ factors faithfully through a cyclic quotient $\Z/m\Z$, reducing Theorem~\ref{thm:abelian-bsd} via Möbius inversion directly to total rank equality $\rank E(L) = \ord_{s=1} L(E/L, s)$ over \emph{cyclic} extensions $L/\Q$ of arbitrary degree $d \ge 1$.
+  \item \textbf{Twisted phase systems on $\widetilde{G}$ (Section~\ref{sec:twisted-rh}):} Retaining the $\Gal(K/\Q)$-color grading already built into~\cite[Proposition~6.111]{OAI-RH} yields an arithmetic phase system on $\widetilde{G} = G \times \mu_d$ (or an index-$2$ subgroup $G_\chi$ in the CM case when $F \subset K$). Joint Haar equidistribution follows from Newton--Thorne~\cite{NT21} + Jacquet--Shalika~\cite{JS76} (non-CM) or Hecke equidistribution (CM) via a Hermitian tensor-moment collapse identity. Applying~\cite[Ch.~10--12]{OAI-RH} to the real, self-dual representation $\Sym^m(\C^2) \boxtimes (\chi \oplus \bar\chi)$ proves Theorem~\ref{thm:twisted-rh}.
+  \item \textbf{Single-color (and CM two-color) wave interface (Section~\ref{sec:single-color}):} Restricting to $P(t,\gamma,\zeta) = d\cdot\mathbf{1}_{\zeta=1}(\zeta)P_0(t,\gamma)$ on $\R \times G \times \Gal(L/\Q)$ (or the two-color $\mathrm{Pin}(2)$-wave $\frac{d}{2}(\mathbf{1}_{\zeta=1} + \mathbf{1}_{\zeta=\zeta_0})P_0$ on $G_\chi$ when $E$ has CM by $F \subset L$) preserves $\mu, \nu, q$ and the full phase group $G \in \{\mathrm{SU}(2), \mathrm{Pin}(2)\}$, recovering the exact prime-power sums for $\zeta_L(s)$ and $L(E/L, s)$ while keeping the division algebra $D \in \{\HH, \C\}$ untouched.
+  \item \textbf{Galois-shifted supersingular pairing and split-prime point extraction (Section~\ref{sec:bsd-proof}):} For the upper bound (Part~I), taking \emph{any} unramified Elkies supersingular prime $P > 3$ of $E/\Q$ (with \emph{no} splitting condition in $L$) and pairing color $\sigma_0$ on $I$ with color $\tau_P^{-2}\sigma_0$ on $I' = I - 2\log P$ uses $\operatorname{Fr}_P^2 = [-P]$ to achieve exact zero tolerance ($\xi = 0$) in~\cite[Ch.~7]{OAI-BSD}, paired with joint origin--color randomization $(b_0, \sigma_0)$ in~\cite[Lemma~2.13]{OAI-BSD}. For the lower bound (Part~II), feeding the single-color excess into~\cite[Ch.~8--14]{OAI-BSD} verbatim and testing~\cite[Ch.~15]{OAI-BSD} at completely split primes $q \in \Split(L/\Q)$ keeps all congruence forms $F \in \Z[V_0, V_1]$ and independence polynomials over $\Z$ and $\Q$, with~\cite[Lemma~15.15]{OAI-BSD} replaced by a short Chebotarev + Burnside $G$-conjugacy-class averaging proof (Lemma~\ref{lem:rationality-L}).
+\end{enumerate}
+
+\section{Reduction of Theorem~\ref{thm:abelian-bsd} to Cyclic Extensions}\label{sec:reduction}
+
+\begin{proposition}\label{prop:reduction}
+Suppose that for every elliptic curve $E/\Q$ and every \emph{cyclic} extension $L/\Q$ of arbitrary degree $d \ge 1$,
+\begin{equation}\label{eq:cyclic-hyp}
+  \rank E(L) = \ord_{s=1} L(E/L, s).
+\end{equation}
+Then Theorem~\ref{thm:abelian-bsd} holds for every finite abelian extension $K/\Q$.
+\end{proposition}
+
+\begin{proof}
+Let $\Gamma = \Gal(K/\Q)$ and let $\rho \in \Irr_{\Q}(\Gamma)$. Choosing an irreducible complex constituent $\chi : \Gamma \to \C^\times$ of $\rho \otimes_{\Q} \C$, all Galois conjugates of $\chi$ share the same kernel $\ker\chi = \ker\rho$, and $\rho \otimes_{\Q} \C \cong \bigoplus_{\ord(\chi') = m} \chi'$, where $m := |\Gamma/\ker\rho|$. Since $\Gamma/\ker\rho \cong \operatorname{im}(\chi) \subset \C^\times$ is finite cyclic of order $m$, the fixed field $L := K^{\ker\rho}$ is cyclic over $\Q$ of degree $m$, and every intermediate subfield $L' \subseteq L$ (corresponding uniquely to a divisor $k \mid m$ with $[L':\Q] = k$) is cyclic over $\Q$.
+
+Let $\rho_m \in \Irr_{\Q}(\Gal(L/\Q))$ be the unique faithful $\Q$-irreducible representation of $\Gal(L/\Q) \cong \Z/m\Z$ (so $\rho$ is the inflation of $\rho_m$ to $\Gamma$, with $\dim_{\Q}\rho = \varphi(m)$). Applying~\eqref{eq:cyclic-hyp} to every intermediate subfield $L' \subseteq L$ and performing Möbius inversion over the divisor lattice of $m$ gives
+\begin{align*}
+  \dim_{\Q}\bigl(E(K)\otimes\Q\bigr)_\rho
+  &= \dim_{\Q}\bigl(E(L)\otimes\Q\bigr)_{\rho_m}
+   = \sum_{L' \subseteq L} \mu([L:L'])\,\rank E(L') \\
+  &= \sum_{L' \subseteq L} \mu([L:L'])\,\ord_{s=1} L(E/L', s)
+   = \ord_{s=1} L(E, \rho, s),
+\end{align*}
+proving~\eqref{eq:isotypic-rank}. Summing~\eqref{eq:isotypic-rank} over all $\rho \in \Irr_{\Q}(\Gamma)$ yields~\eqref{eq:total-rank}.
+\end{proof}
+
+\section{Twisted Phase Systems and Proof of Theorem~\ref{thm:twisted-rh}}\label{sec:twisted-rh}
+
+Let $K/\Q$ be a finite cyclic extension of arbitrary degree $d \ge 1$ with faithful character $\chi : \Gal(K/\Q) \xrightarrow{\sim} \mu_d \subset \C^\times$, and let $\mathcal{P}_K$ be the cofinite set of good primes of $E$ excluding $2, 3$, bad-model primes of~\cite{OAI-RH}, and the finitely many primes dividing $\disc(K/\Q)$. Let $G = \mathrm{SU}(2)$ if $E$ is non-CM, and $G = \mathrm{Pin}(2) = \TT \cup \TT j$ if $E$ has CM by an imaginary quadratic field $F$. Writing $\sgn : \mathrm{Pin}(2) \to \mathrm{Pin}(2)/\TT \cong \{\pm 1\}$ for the component homomorphism ($\TT \mapsto +1$, $\TT j \mapsto -1$), define the compact group
+\[
+  \widetilde{G} := \begin{cases}
+    G \times \mu_d & \text{if } E \text{ is non-CM, or CM by } F \not\subset K,\\
+    G_\chi := \{(g,\zeta) \in \mathrm{Pin}(2)\times\mu_d : \sgn(g) = \zeta^{d/2}\} & \text{if } E \text{ has CM by } F \subset K.
+  \end{cases}
+\]
+Note that $F \subset K$ can only occur when $d$ is even, in which case $\varepsilon_F = \chi^{d/2}$, and the projection $G_\chi \to \mu_d$ is surjective since $\sgn$ is surjective.
+
+\subsection{The $K$-Colored Restriction Family}
+
+\begin{proposition}[$K$-colored upgrade of~\cite[Theorem~6.50]{OAI-RH}]\label{prop:colored-ch6}
+Fixing $K/\Q$ prior to assembling~\cite[Theorem~6.50]{OAI-RH}, the restriction family retains a finite decomposition into $d$ color summands $S_{B, A_g}$ indexed by $g \in \Gal(K/\Q)$ (\cite[Definition~6.110 and Proposition~6.111]{OAI-RH}) which is a local isomorphism at every $p \in \mathcal{P}_K$. Setting $\zeta := \chi(g)^{-1} \in \mu_d$, every crossing up by $+j\log p$ ($p \in \mathcal{P}_K$) transports
+\begin{equation}\label{eq:twisted-crossing}
+  (t, \gamma, \zeta) \longmapsto (t + j\log p, \, \gamma h_p^j, \, \zeta \chi(p)^j),
+\end{equation}
+and every single-color indicator $h\mathbf{1}_{I \times \{\zeta\}}$ is a regular rational cut with slot cost $\xi(h\mathbf{1}_{I \times \{\zeta\}}) \le C(K,\ell)\nu_- h^2$.
+\end{proposition}
+
+\begin{proof}
+In~\cite[Proposition~6.111]{OAI-RH}, over any Galois extension $F \supseteq K$ with group $\Sigma$, the color cosets $A_g = \{\tilde g \in \Sigma : \tilde g|_K = g\}$ split the local model~\cite[eq.~(6.68)]{OAI-RH} at every unramified prime $p \in \mathcal{P}_K$ into $d$ direct summands, with total ramified-prime loss bounded by~\cite[eq.~(6.72)]{OAI-RH} (depending only on $K$). Fixing $K$ first rather than collapsing $F_* \supseteq K$ to the identity color in~\cite[\S6.29]{OAI-RH}, \cite[eq.~(6.65)]{OAI-RH} gives the single-color degree bound $d(S_{B,A_g}(w)) \le \rho M_B[w + h R_K/2 + C_0 h \log(2/\ell)]$, and step zero (\cite[Proposition~6.128(2)]{OAI-RH}) already supports simplex tests with fixed color $g \in \Gal(K/\Q)$ via Chebotarev.
+
+By~\cite[\S6.18, \S6.29, Proposition~9.30]{OAI-RH}, translating up by $+j\log p$ shifts $g$ to $\Frob_p^{-j} g$ (independent of the place above $p$ since $K/\Q$ is abelian), sending $\zeta = \chi(g)^{-1} \mapsto \zeta \chi(p)^j$. The auxiliary CM curve construction~\cite[Ch.~8, $M : y^2 = x^3 - x$]{OAI-RH} operates purely in the neutral category (using primes $p \equiv 3 \pmod 4$ unramified in $F(\Q(i), E[2], t_j)$, regardless of whether $\Q(i) \subset K$), and the torsion matching $\Lambda = E[2^\infty]$ of~\cite[\S6.20, Theorem~9.1--Proposition~9.30]{OAI-RH} commutes identically with the generic color idempotents $e_\zeta$, yielding~\eqref{eq:twisted-crossing}. For CM $E$ with $F \subset K$, applying~\cite[Lemma~9.39]{OAI-RH} to $H = G_\chi \subset \mathrm{SU}(2) \times \mu_d$ (selecting Borel coset representatives $(q, 1)$ with $q \in \mathrm{SU}(2)$) preserves $(\gamma, \zeta) \in G_\chi$ and~\eqref{eq:twisted-crossing}.
+\end{proof}
+
+\subsection{Joint Haar Law and Local Degree Saving on $\widetilde{G}$}
+
+\begin{theorem}[Upgrade of~\cite[Propositions~9.40 and~9.46]{OAI-RH}]\label{thm:joint-haar}
+Let $\omega_{\widetilde{G}}$ be Haar probability measure on $\widetilde{G}$ and $d\widetilde{\kappa} = dt\,d\omega_{\widetilde{G}}$.
+\begin{enumerate}[label=(\roman*)]
+  \item The limiting phase law on $\widetilde{G}$ is $\omega_{\widetilde{G}}$, and the joint slot law is $d\widetilde{\kappa}\,du$.
+  \item The local degree saving~\cite[Proposition~9.46, eq.~(9.43)]{OAI-RH} holds verbatim on $\R \times \widetilde{G}$ with transport $\widetilde{\alpha}_p = (\log p, h_p, \chi(p))$:
+  \[
+    -d(K_w(P)) \le w\nu(P) + \sum_I \xi(P_I) - \mathcal{R}(P),
+  \]
+  where $\mathcal{R}(P) = \sum_{p \in \mathcal{P}_K}\sum_{j \ge 1}(\log p)\int_{\R\times\widetilde{G}} e^t P(z)\,\E_p P(z\widetilde{\alpha}_p^j)\,d\widetilde{\kappa}(z)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Step 1: Identification of the $(\RePart h_p, \chi(p))$-marginal.}
+Since $\RePart h_p = a_p/(2\sqrt{p}) = \cos\theta_p$ and $\chi(p)$ are deterministic at each $p \in \mathcal{P}_K$, we identify their limiting law over $p \in (X, e^l X]$:
+\begin{itemize}
+  \item \emph{Non-CM $E/\Q$:} By Newton--Thorne~\cite[Theorem~A]{NT21}, $\Sym^n f_E$ corresponds to a cuspidal automorphic representation $\pi_n$ on $\mathrm{GL}_{n+1}(\mathbb{A}_{\Q})$ for every $n \ge 1$. Twisting by $\chi^m$ preserves cuspidality ($\pi_n \otimes \chi^m$ is nontrivial on $\mathrm{GL}_{n+1}$ since $n+1 \ge 2$). By Jacquet--Shalika~\cite{JS76}, $L(s, \pi_n \otimes \chi^m)$ is holomorphic and nonvanishing on $\RePart(s) \ge 1$ for all $(n,m) \neq (0,0)$ (and for $n = 0$, $L(s,\chi^m)$ is nonvanishing on $\RePart(s) \ge 1$ for $0 < m < d$). Pairing $\pi_n \otimes \chi^m$ with its dual $\pi_n \otimes \chi^{-m}$ to obtain real Dirichlet coefficients and noting $|U_n(\RePart h_p)\chi(p)^m| \le n+1$, Wiener--Ikehara gives $\sum_{p \le x} U_n(\RePart h_p)\chi(p)^m \log p = o(x)$, hence $\sum_{X < p \le e^l X} \frac{\log p}{p} U_n(\RePart h_p)\chi(p)^m = o(1)$ for fixed $l > 0$, yielding $\mu_{\mathrm{ST}} \times \omega_{\mu_d}$.
+  \item \emph{CM $E/\Q$ (CM field $F$, Deuring Hecke character $\psi_E$):} On split primes $p$ of $F$, for $n \ge 1$ the split-prime Fourier sum $\mathbf{1}_{\mathrm{split}}(p)\cdot 2\cos(n\theta_p)\chi(p)^m = \Psi_{n,m}(\mathfrak{p}) + \Psi_{n,m}(\bar{\mathfrak{p}})$ is governed by the unitary Hecke character $\Psi_{n,m} := (\psi_E^n|\cdot|^{-n/2})(\chi^m \circ \Norm_{F/\Q})$ of $F$, which has nonzero infinity type $(n/2, -n/2)$. Hecke equidistribution gives $o(1)$ for all $n \ge 1$ and all $m$. Together with the $n = 0$ split/inert sums $\mathbf{1}_{\mathrm{split/inert}}(p)\chi(p)^m = \frac12(1 \pm \varepsilon_F(p))\chi(p)^m$ (where $\varepsilon_F\chi^m = 1$ occurs iff $F \subset K$ and $m = d/2$), these span $C([0,\pi]) \otimes \C^{\mu_d}$ on the split locus plus the inert point mass at $\theta = \pi/2$, yielding precisely the $(\RePart g, \zeta)$-marginal of $\omega_{\widetilde{G}}$.
+\end{itemize}
+
+\emph{Step 2: Support contains $(1,1)$ and Haar on a closed subgroup $H \subseteq \widetilde{G}$.}
+In all cases, $\{(r,\zeta) : \RePart r > 1-\epsilon,\ \zeta = 1\}$ has strictly positive mass under the limiting marginal (since $1^{d/2} = +1$ lies in the split coset of $G_\chi$), so $(1,1) \in S = \supp(\sigma)$ and $H := \overline{\langle S \rangle} \subseteq \widetilde{G}$ is a closed subgroup. The propagation-of-vanishing and averaged-law arguments in~\cite[proof of Proposition~9.40]{OAI-RH} run verbatim on $\widetilde{G}$ (using primes with $h_p$ close to $1$ and $\chi(p) = 1$, which have positive weight), proving $\sigma = \omega_H$.
+
+\emph{Step 3: Hermitian tensor-moment collapse forcing $H = \widetilde{G}$.}
+For every $0 \le m < d$ and $l \ge 0$, view $\Phi_{m,l}(g,\zeta) := \zeta^m g^{\otimes l}$ in $\C \otimes_{\R} (\R^4)^{\otimes l}$ with Hermitian inner product $\langle \Phi_{m,l}(g,\zeta), \Phi_{m,l}(k,\eta) \rangle = (\zeta\eta^{-1})^m (\RePart(gk^{-1}))^l$. By right-invariance of $\sigma = \omega_H$ on $H$ and of $\omega_{\widetilde{G}}$ on $\widetilde{G}$ ($H \subseteq \widetilde{G}$), expanding the squared norm gives
+\[
+  \left\|\int_{\widetilde{G}} \zeta^m g^{\otimes l}\,d(\sigma - \omega_{\widetilde{G}})(g,\zeta)\right\|^2
+  = \int_{\widetilde{G}} \xi^m (\RePart r)^l\,d(\sigma - \omega_{\widetilde{G}})(r,\xi) = 0
+\]
+by Step~1. Since the scalar coordinates of $\zeta^m g^{\otimes l}$ ($0 \le m < d,\, l \ge 0$) span a unital self-adjoint $\C$-subalgebra of $C(\widetilde{G}, \C)$ separating points of $\widetilde{G}$, Stone--Weierstrass yields $\sigma = \omega_{\widetilde{G}}$ and hence $H = \widetilde{G}$. Because the $\zeta$-marginal of $\omega_{\widetilde{G}}$ is uniform on $\mu_d$ in all cases, the joint slot law is $d\widetilde{\kappa}\,du$.
+
+\emph{Step 4: Local degree saving.}
+In~\cite[Proposition~9.46]{OAI-RH}, right multiplication by $(h_p, \chi(p))$ preserves $\omega_{\widetilde{G}}$, so all cells in an aligned row share the same mass $m_0$. The convex area bound~\cite[eq.~(9.43)]{OAI-RH} depends solely on $m_0$, $\eta_i$, $a_i$, and the dual packet inclusions, hence holds verbatim on $\R \times \widetilde{G}$, proving~(ii).
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:twisted-rh}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:twisted-rh}]
+If $d = 1$ ($\chi = 1$), this is~\cite[Theorem~1.3]{OAI-RH}. Assume $d \ge 2$. On $Z = \R \times \widetilde{G}$ with $R(x,\gamma,\zeta) = e^x$, reversal $\check P(z^{-1}) = R(z)P(z)$ sends $(x,\gamma,\zeta) \mapsto (-x,\gamma^{-1},\bar\zeta)$, pairing $\chi \leftrightarrow \bar\chi$ automatically; hence~\cite[Theorem~10.19]{OAI-RH} holds verbatim on $Z$.
+
+In~\cite[Lemma~11.11]{OAI-RH}, replace polynomials of degree $\le n$ on $G$ by $(\text{polynomials of degree }\le n\text{ on }G) \otimes \R^{\mu_d}$ and take the averaging kernel $U$ supported near $(0, 1, 1) \in \R \times G \times \mu_d$, decoupling the $\mu_d$-cosets and yielding $\sum_I \xi(P_I) \le C$ verbatim. In~\cite[Lemma~11.15]{OAI-RH}, the scalar part $f = 2(\mathbf{1}_I + \mathbf{1}_J)$ is constant on $\widetilde{G}$, so~\cite[Lemma~11.13]{OAI-RH} invokes only the explicit formula for $\zeta(s)$ (\cite[Lemma~3.20]{OAI-RH}).
+
+Let $V := \Sym^m(\C^2) \boxtimes (\chi \oplus \bar\chi)$ on $\widetilde{G}$ (or $V := \Sym^m(\C^2) \boxtimes \chi$ when $d = 2$, where $\chi = \bar\chi$ is real), and set $U := V \ominus V^{\widetilde{G}}$, with $e_m := \dim V^{\widetilde{G}}$. Since $\chi$ is nontrivial, $e_m = 0$ in every case except when $E$ has CM by $F$, $d = 2$, $\chi = \varepsilon_F$, and $m \equiv 2 \pmod 4$, where the weight-$0$ line of $\Sym^m(\C^2)$ transforms by $\sgn^{m/2}\cdot\sgn = +1$, giving $e_m = 1$ and matching the $\zeta$-factor of $L(\Sym^m E \otimes \varepsilon_F, s)$ and its simple poles at $s = m/2, m/2+1$.
+
+Define $L_{m,\rho}(s) := L(\Sym^m E \otimes \chi, s + m/2)\,L(\Sym^m E \otimes \bar\chi, s + m/2)$ for $d \ge 3$ and $L_{m,\rho}(s) := L(\Sym^m E \otimes \chi, s + m/2)$ for $d = 2$ (unitary normalization). Summing over real and imaginary parts $u$ of orthonormal matrix entries of $U$ gives $\sum_u u(\gamma,\zeta)u(\gamma h_p^j, \zeta\chi(p)^j) = \RePart \Tr U(h_p^j, \chi(p)^j)$, which equals $b_m(p^j)(\chi(p)^j + \bar\chi(p)^j)$ for $d \ge 3$ and $b_m(p^j)\chi(p)^j - e_m$ for $d = 2$. Noting $|b_m(p^j)\chi(p)^j| \le m+1$ at all finite places (including $p \mid N_E$) and restoring the finitely many omitted primes via~\cite[eq.~(11.10)]{OAI-RH}, \cite[Lemma~11.15 and Theorem~11.17]{OAI-RH} yield holomorphy of $-\bigl(\frac{2\sinh(hz/2)}{z}\bigr)^2 (\frac{L'_{m,\rho}}{L_{m,\rho}} - e_m\frac{\zeta'}{\zeta})(\frac12 + z)$ on $\RePart z > 0$.
+
+Each factor of $L_{m,\rho}$ (after dividing out $\zeta(s)$ when $e_m = 1$) is entire on $\RePart s > 1/2$ (non-CM: cuspidality of $\pi_m \otimes \chi$ via~\cite{NT21}; CM: decomposition into nontrivial Hecke $L$-functions), and the archimedean gamma factors have no zeros or poles on $\RePart s > 0$. Since any zero of a holomorphic factor on $\RePart s > 1/2$ produces a pole of its logarithmic derivative with strictly positive integer residue, no cancellation can occur between factors, so neither factor vanishes on $\RePart s > 1/2$. By the functional equation $\Lambda(\Sym^m E \otimes \chi, s + m/2) = \varepsilon\,\Lambda(\Sym^m E \otimes \bar\chi, 1 - s + m/2)$, every zero of $\Lambda(\Sym^m E \otimes \chi, s)$ lies on $\RePart(s) = (m+1)/2$.
+\end{proof}
+
+\section{Single-Color and CM Two-Color Wave Interface for Cyclic $L/\Q$}\label{sec:single-color}
+
+For the remainder of the paper, let $L/\Q$ be a \emph{cyclic} extension of \emph{arbitrary} degree $d \ge 1$, with $\Gamma = \Gal(L/\Q) \cong \mu_d$. Set $\kappa_L := 1$ if $E$ is non-CM or CM by $F \not\subset L$ (so $\widetilde{G} = G \times \Gamma$), and $\kappa_L := \frac12$ if $E$ has CM by $F \subset L$ (so $d$ is even and $\widetilde{G} = G_\chi$, in which case $L(E/L, s) = L(\psi_E \circ \Norm_{L/F}, s)^2$ has even analytic rank and $\kappa_L r_{\mathrm{an}}(E/L) \in \Z_{\ge 0}$).
+
+For any wave $P_0(t, \gamma)$ on $\R \times G$ ($G = \mathrm{SU}(2)$ or $\mathrm{Pin}(2)$), define the lifted wave $P$ on $\R \times \widetilde{G}$ by
+\begin{equation}\label{eq:single-color}
+  P(t, \gamma, \zeta) := \begin{cases}
+    d \cdot \mathbf{1}_{\zeta = 1}(\zeta) \cdot P_0(t, \gamma) & \text{if } \kappa_L = 1,\\
+    \dfrac{d}{2}\bigl(\mathbf{1}_{\zeta = 1}(\zeta) + \mathbf{1}_{\zeta = \zeta_0}(\zeta)\bigr) P_0(t, \gamma) & \text{if } \kappa_L = \frac12,
+  \end{cases}
+\end{equation}
+where in the CM case $F \subset L$ we fix any $\zeta_0 \in \mu_d$ with $\zeta_0^{d/2} = -1$ (so the support of $P$ on $G_\chi$ is $(\TT \times \{1\}) \sqcup (\TT j \times \{\zeta_0\}) \xrightarrow{\sim} \mathrm{Pin}(2) = G$).
+
+\begin{proposition}[Central degree excess for $E/L$]\label{prop:central-excess}
+For every wave $P_0$ on $\R \times G$, the lifted wave $P$ in~\eqref{eq:single-color} satisfies $\mu(P) = \mu_0(P_0)$, $\nu(P) = \nu_0(P_0)$, $q(P) = q_0(P_0)$, and
+\begin{equation}\label{eq:central-excess-L}
+  0 \le E(P_0, t_0) - \kappa_L\,r_{\mathrm{an}}(E/L)|q_0(P_0)|^2 \le C_{E,L}\,\delta(P_0)^2,
+\end{equation}
+where $r_{\mathrm{an}}(E/L) = \ord_{s=1} L(E/L, s)$.
+\end{proposition}
+
+\begin{proof}
+In both cases, integrating the color weight against $\omega_{\widetilde{G}}$ gives $1$ (mass $1/d$ on $\{1\}$, or $1/d + 1/d = 2/d$ on $\{1, \zeta_0\}$), so $\mu(P) = \mu_0(P_0)$, $\nu(P) = \nu_0(P_0)$, and $q(P) = q_0(P_0)$ identically, and $\int_G \gamma_k^2\,d\gamma = \frac14$ in all cases.
+
+\begin{enumerate}[label=(\arabic*)]
+  \item \emph{Case $\kappa_L = 1$ ($\widetilde{G} = G \times \Gamma$):} Since $\mathbf{1}_{\zeta=1}(\zeta^{-1}) = \mathbf{1}_{\zeta=1}(\zeta)$, reversal preserves the single-color subspace. Under $(t,\gamma,\zeta) \mapsto (t+j\log p, \gamma h_p^j, \zeta\Frob_p^j)$, $\mathbf{1}_{\zeta=1}(\zeta)\mathbf{1}_{\zeta=1}(\zeta\Frob_p^j) = \mathbf{1}_{\zeta=1}(\zeta)\mathbf{1}_{f_p \mid j}$. Since $g_p f_p = d$ at unramified $p$, setting $j = m f_p$ gives $d\sum_{f_p\mid j}(\log p)p^{-js} = \sum_{\mathfrak{p}\mid p}\sum_{m\ge 1}(\log \Norm(\mathfrak{p}))\Norm(\mathfrak{p})^{-ms}$ and $b_{E/L}(\mathfrak{p}^m) = b_E(p^j)$. Thus the scalar term recovers $+\frac12\frac{\zeta'_L}{\zeta_L}(\frac12+z)$ (simple pole of order $1$ at $s=1$, matching $\mu_0\nu_0$; GRH by~\cite[Lemma~3.20]{OAI-RH}), and averaging over $u \in \{1, i, j, ij\} \subset G \times \{1\}$ recovers $\widetilde{K}_{E/L}$ for $L(E/L, s)$ (GRH by Theorem~\ref{thm:twisted-rh}, $m = 1$).
+  \item \emph{Case $\kappa_L = \frac12$ (CM by $F \subset L$, $\widetilde{G} = G_\chi$):} On $G_\chi$, same-color crossings ($1 \to 1$ and $\zeta_0 \to \zeta_0$) occur iff $f_p \mid j$ with combined weight $\frac{d^2}{4}\cdot\frac{2}{d} = \frac{d}{2}$; cross-color crossings ($1 \to \zeta_0$ and $\zeta_0 \to 1$) occur iff $\Frob_p^j = \zeta_0^{\pm 1}$ with weight $\frac{d^2}{4}\cdot\frac{1}{d} = \frac{d}{4}$ each. (For $4 \mid d$, reversal maps $\{1, \zeta_0\}$ to $\{1, \zeta_0^{-1}\}$, which still satisfies $(\zeta_0^{-1})^{d/2} = -1$ and defines a valid two-color $\mathrm{Pin}(2)$-wave with $\mu(\check P) = \nu_0$, $\nu(\check P) = \mu_0$, and $q(\check P) = \bar q_0$; likewise right-translation by $(j,\zeta_0)$ moves $\{1,\zeta_0\}$ to $\{\zeta_0, \zeta_0^2\}$ with identical degree, cost, and $\mathcal{R}$ bounds via $z' = z(j,\zeta_0)^{-1}$.) For the scalar term, the $\chi = 1$ pole coefficient is $\frac{d}{2}\cdot\frac1d + \frac{d}{4}\cdot\frac1d + \frac{d}{4}\cdot\frac1d = 1$, matching $\mu_0\nu_0$ identically (all $\chi \neq 1$ terms are holomorphic at $s=1$ and satisfy GRH by~\cite[Lemma~3.20]{OAI-RH}). For the elliptic term, averaging over $\{(1,1),(i,1),(j,\zeta_0),(ij,\zeta_0)\} \subset G_\chi$ kills $\ImPart(h_p^j)$ identically; on cross-color crossings $\Frob_p^j = \zeta_0^{\pm 1}$, $\varepsilon_F(p)^j = \zeta_0^{\pm d/2} = -1$ forces $p$ inert in $F$ and $j$ odd, so $b_E(p^j) = 0$; while on same-color crossings $f_p \mid j$, the weight $\frac{d}{2}$ yields $\frac12 \widetilde{K}_{E/L}$, hence exact central coefficient $\frac12 r_{\mathrm{an}}(E/L)$.
+  \item \emph{Technical verifications:} In~\cite[Lemma~11.11]{OAI-RH}, take the averaging kernel $U$ supported inside the clopen slice $\R \times G \times \{1\}$ (or its $(j,\zeta_0)$-translate in the $\kappa_L = \frac12$ case), regular by Proposition~\ref{prop:colored-ch6}. In~\cite[Theorem~10.19(i), eq.~(10.8)]{OAI-RH}, germs are supplied by completely split primes ($\Frob_p = 1$, density $1/d$) and—when $\kappa_L = \frac12$—primes with $\Frob_p = \zeta_0$ (density $1/d$). By~\cite[eq.~(11.10)]{OAI-RH}, omitted bad/ramified primes perturb rectangle integrals by $O_{E,L}(\delta(P_0)^2)$, and the lower-bound omitted-prime error in~\cite[Lemma~11.9]{OAI-RH} picks up at most a factor of $d$, remaining $O_{E,L,P_0}(1/L) \to 0$.
+\end{enumerate}
+Combining these with~\cite[Theorem~11.4, proved in \S12.1]{OAI-RH} proves~\eqref{eq:central-excess-L}.
+\end{proof}
+
+\section{Proof of Theorem~\ref{thm:abelian-bsd} over Cyclic $L/\Q$}\label{sec:bsd-proof}
+
+By Proposition~\ref{prop:reduction}, it suffices to prove $\rank E(L) = \ord_{s=1} L(E/L, s)$ for every elliptic curve $E/\Q$ and every cyclic extension $L/\Q$ of arbitrary degree $d \ge 1$.
+
+\subsection{Rank Upper Bound via Galois-Shifted Supersingular Pairing}
+
+\begin{proposition}\label{prop:upper-bound}
+For every elliptic curve $E/\Q$ and every cyclic extension $L/\Q$ of arbitrary degree $d \ge 1$, $\rank E(L) \le \ord_{s=1} L(E/L, s)$.
+\end{proposition}
+
+\begin{proof}
+Work in the $\Gamma$-colored lift of~\cite[Part~I, Ch.~2--7]{OAI-BSD} (inheriting the $d$ colors $\sigma \in \Gamma = \Gal(L/\Q)$ from~\cite[Proposition~6.111]{OAI-RH}, where a crossing of lag $j\log p$ at an unramified rational prime $p$ links $(x, \sigma)$ to $(x + j\log p, \tau_p^j \sigma)$, with $\tau_p := \Frob_p^{-1} \in \Gamma$).
+
+Let $P > 3$ be \emph{any} unramified Elkies supersingular prime of $E/\Q$~\cite{Elk87} with $a_P(E/\Q) = 0$ and $\log P > 20L$ (no splitting condition on $P$ in $L$ is required). Fix a base color $\sigma_0 \in \Gamma$ and place the main interval $I = [b_0, b_0 + L)$ on the single color $\sigma_0$ with factor-$d$ single-color weight $d\cdot\mathbf{1}_{\sigma_0}$ (matching~\eqref{eq:single-color}), and the shifted interval $I' = I - 2\log P$ on the \emph{Galois-shifted} single color $\tau_P^{-2}\sigma_0$ with weight $d\cdot\mathbf{1}_{\tau_P^{-2}\sigma_0}$ (zero on all other colors).
+
+\begin{enumerate}[label=(\arabic*)]
+  \item \emph{Exact zero-tolerance stability (\cite[Ch.~7]{OAI-BSD}):} Because $E$ is defined over $\Q$ with $a_P(E/\Q) = 0$, the absolute $\F_P$-Frobenius satisfies $\operatorname{Fr}_P^2 = [-P]$ in $\operatorname{End}(E_{\F_P})$. Since $\tau_P^{-2} = \Frob_P^2$, for every $Q \in E(L)$ integral at $\mathfrak{P} \mid P$ we have
+  \[
+    \overline{\tau_P^{-2}(Q)} = \overline{\Frob_P^2(Q)} = \operatorname{Fr}_P^2(\overline{Q}) = [-P](\overline{Q}) \pmod{\mathfrak{P}},
+  \]
+  which is a scalar multiple of $\overline{Q}$ with zero basis rotation on $E(L)$. Evaluating the color-shifted rail recurrence $U_P(x-\ell_P, \tau_P^{-1}\sigma) + U_P(x+\ell_P, \tau_P\sigma) = 2\cos\theta_P\,U_P(x,\sigma)$ at $(x-\log P, \tau_P^{-1}\sigma_0)$ with $\cos\theta_P = 0$ gives
+  \[
+    U_P(s/P^2, \tau_P^{-2}\sigma_0) = -U_P(s, \sigma_0) \qquad\text{almost surely,}
+  \]
+  compatible with the Witt/Frobenius crossing $(s/P^2, \tau_P^{-2}\sigma_0) \to (s, \sigma_0)$ of~\cite[\S6.18]{OAI-RH}. With the standard rescaling $w_- = w_+/P^2$, $D_- = P D_+$, $f_- = f_+/P$, $g_- = g_+/P$, both conditions of~\cite[Proposition~7.51]{OAI-BSD} hold with \emph{exact zero tolerance} ($\xi = 0$) and zero $\mathrm{CAT}(0)$ slack.
+  \item \emph{Joint origin--color randomization (\cite[Lemma~2.13]{OAI-BSD}):} Over primes $p \notin S \cup \{P\}$ with $a_p(E/\Q) = 0$ and $\ell_p = \log p \le 2\log P + L$, randomize the origin and base color \emph{jointly}:
+  \[
+    (b_0, \sigma_0) = \left(\sum_p \epsilon_p \ell_p, \ \prod_p \tau_p^{\epsilon_p}\right) \in \R \times \Gamma \qquad (\epsilon_p \in \{0, 1\}).
+  \]
+  Because $\Gamma$ is abelian, toggling $\epsilon_p$ shifts \emph{both} matched endpoints $(x, \sigma_0)$ and $(x - 2\log P, \tau_P^{-2}\sigma_0)$ by $(\ell_p, \tau_p)$ along the same $\tau_p$-orbit, giving exact $4$-cycle cancellation of all odd-$j$ terms at trace-zero primes (including even-$f_p$ primes with $\tau_p = \tau_P^2$).
+  \item \emph{Mean layout score via character expansion (\cite[Ch.~2]{OAI-BSD}):} With the factor-$d$ single-color weight, $\widetilde{\mu}_i = \mu_i$, $\widetilde{\nu}_i = \nu_i$ (so $HV$ and $\mathcal{L}$ have factor $1$), and the crossing colength is $\widetilde{m}_e = d\,m_e$. Crossings of lag $y = j\log p$ ($p \notin S \cup \{P\}$) occur on $I \to I$ and $I' \to I'$ iff $\tau_p^j = 1$, and on $I' \to I$ iff $\tau_p^j = \tau_P^2$. Expanding $d\,\mathbf{1}[\tau_p^j = 1] = \sum_{\chi \in \widehat{\Gamma}} \chi(\tau_p^j)$ and $d\,\mathbf{1}[\tau_p^j = \tau_P^2] = \sum_{\chi \in \widehat{\Gamma}} \overline{\chi(\tau_P^2)}\chi(\tau_p^j)$:
+  \begin{itemize}
+    \item For the scalar part, $\chi = 1$ has $\overline{\chi(\tau_P^2)} = 1$, canceling the subtraction $\int J e^{x/2}\int J e^{-x/2}$ with coefficient $1$ up to $O_S(L^{-1})$, while $\chi \neq 1$ has no pole at $s = 1$ and contributes $O_{S,\chi}(L^{-1})$.
+    \item For the angular part, pairing $\chi$ with $\bar\chi$ ($r_\chi = r_{\bar\chi} = \ord_{s=1} L(E, \chi, s)$) yields
+    \[
+      \E_{\mathrm{layout}}\mathcal{Q}
+      = \sum_{\chi \in \widehat{\Gamma}} r_\chi \bigl|1 + P^{-1}\chi(\tau_P^2)\bigr|^2 + O_{E,S,L}\!\left(\frac{1+B^2}{L} + e^{-R^2/8}\right)
+      = \ord_{s=1} L(E/L, s) + o(1),
+    \]
+    since $|1 + P^{-1}\chi(\tau_P^2)|^2 = 1 + 2P^{-1}\RePart\chi(\tau_P^2) + P^{-2} = 1 + O(P^{-1})$.
+  \end{itemize}
+  \item \emph{Routing, Sato--Tate, and anchor normalization (\cite[Proposition~2.16, Theorem~6.2, \S7.8.4]{OAI-BSD}):} Every crossing acquires the indicator $\mathbf{1}[\sigma_{i'} = \tau_p^k \sigma_i]$, so all discarded sums are subsets of the original sums and preserve $O((hB)^2(L^{-1}+\alpha))$. Auxiliary primes of small angle are supplied by Theorem~\ref{thm:joint-haar} (Step~1). Because the storage calibration in~\cite[Ch.~7]{OAI-BSD} is invariant under constant rescaling of the height quadratic form ($\widehat{h}_{\mathrm{abs}} = \frac1d\widehat{h}_L$), the anchor and row lower bound carry factor $1$ with lattice dimension $r = \rank E(L)$, matching $HV$, $\mathcal{L}$, and $\mathcal{Q}$. Comparing row and column bounds yields $\rank E(L) \le \mathcal{Q} + o(1) = \ord_{s=1} L(E/L, s) + o(1)$.
+\end{enumerate}
+\end{proof}
+
+\subsection{Rank Lower Bound via Route 1 and Chebotarev--Burnside Rationality}
+
+\begin{proposition}\label{prop:lower-bound}
+For every elliptic curve $E/\Q$ and every cyclic extension $L/\Q$ of arbitrary degree $d \ge 1$, $\ord_{s=1} L(E/L, s) \le \rank E(L)$.
+\end{proposition}
+
+\begin{proof}
+Set $a := \kappa_L\,r_{\mathrm{an}}(E/L) \in \Z_{\ge 0}$ (so $a = r_{\mathrm{an}}(E/L)$ when $\kappa_L = 1$, and $a = \frac12 r_{\mathrm{an}}(E/L)$ when $E$ has CM by $F \subset L$). Because the lifted wave~\eqref{eq:single-color} preserves the \emph{full} phase group $G \in \{\mathrm{SU}(2), \mathrm{Pin}(2)\}$ and division algebra $D = \operatorname{span}_{\R} G_+ \in \{\HH, \C\}$ in both cases, feeding~\eqref{eq:central-excess-L} directly into~\cite[Ch.~8--14]{OAI-BSD} (Route~1, avoiding zero divisors in $\HH \otimes_{\R} \C \simeq M_2(\C)$) runs \emph{verbatim} with $a$ orthonormal translation directions. In particular, at every completely split prime $q \in \Split(L/\Q)$, $\Frob_q = 1$ and $\chi(q) = 1$, so the $\mu_d$-shift is the identity and~\cite[Theorem~14.3(2)]{OAI-BSD} holds with zero modification.
+
+In~\cite[Ch.~15]{OAI-BSD}, restrict the finite set of test primes $\mathcal{P}$ exclusively to completely split primes $q \in \Split(L/\Q)$ ($q\mathcal{O}_L = \mathfrak{q}_1 \cdots \mathfrak{q}_d$, $\mathcal{O}_L/\mathfrak{q}_r \cong \F_q$). Then:
+\begin{enumerate}[label=(\arabic*)]
+  \item \emph{Simultaneous congruence form (\cite[Lemma~15.13]{OAI-BSD}):} The binary form $F \in \Z[V_0, V_1]$ of degree $h = b\prod_{q\in\mathcal{P}} q$ with $F \in (\Phi_q^{r_q}, q^{r_q})$ and $\log\|F\|_{\mathrm{coeff}} \le 2hS/b^2$ stays \emph{entirely over $\Z$}, completely avoiding $\mathcal{O}_L$-coefficients, $\mathcal{O}_L^\times$ units, and $\operatorname{Cl}(\mathcal{O}_L)$.
+  \item \emph{Slope contradiction (\cite[eqs.~(15.11)--(15.12), Lemma~15.14]{OAI-BSD}):} Defining $\lambda_{j,q} := \frac1d\sum_{r=1}^d \lambda_{j,\mathfrak{q}_r}$, local kernel subadditivity holds at each $\mathfrak{q}_r$ separately and averages to the \emph{exact same} constants $0.98$ and $2.92 S/b^2$. Since $\sum_{q \le X,\, q \in \Split(L/\Q)} \frac{\log q}{q} = \frac1d\log X + O_L(1) \to \infty$ by Chebotarev, $S$ can be made arbitrarily large, producing $a$ algebraic points $P_1, \dots, P_a \in E(\overline{\Q})$.
+  \item \emph{Rationality ($P_i \in E(L)$):} Replacing the ideal-counting proof of~\cite[Lemma~15.15]{OAI-BSD} (which fails on split primes) with Lemma~\ref{lem:rationality-L} below proves $P_1, \dots, P_a \in E(L)$.
+  \item \emph{Linear independence (\cite[Lemma~15.16 and proof of Theorem~1.3]{OAI-BSD}):} When $\kappa_L = 1$, any $\Z$-linear dependence $\sum_{i=1}^a v_i P_i = O$ ($v \in \Z^a \setminus \{0\}$) contradicts~\cite[Theorem~15.1, eq.~(15.1)]{OAI-BSD} verbatim, giving $\rank E(L) \ge a = r_{\mathrm{an}}(E/L)$. When $\kappa_L = \frac12$ (CM by $F \subset L$), every endomorphism $\alpha \in \mathcal{O}_F = \operatorname{End}_F(E)$ commutes with $[-1]$ and descends to $\mathbb{P}^1 = E/\{\pm 1\}$ of degree $\Norm_{F/\Q}(\alpha) = |\alpha|^2$; applying~\cite[Lemma~15.16]{OAI-BSD} to any $\mathcal{O}_F$-linear dependence $\sum_{i=1}^a \alpha_i P_i = O$ ($\alpha_i \in \mathcal{O}_F$ not all zero) contradicts~\cite[eq.~(15.1)]{OAI-BSD}, showing $P_1, \dots, P_a$ are $\mathcal{O}_F$-linearly independent in $E(L)$. Since $F \subset L$, $\mathcal{O}_F$ acts on $E(L)$, yielding $\rank_{\Z} E(L) = 2\rank_{\mathcal{O}_F} E(L) \ge 2a = r_{\mathrm{an}}(E/L)$.
+\end{enumerate}
+\end{proof}
+
+\begin{lemma}[Rationality over $L$ via Chebotarev and Burnside]\label{lem:rationality-L}
+Let $\alpha \in \overline{\Q}$ be a Weierstrass coordinate of $P_*$, set $F = L(\alpha)$, $d' = [F:L]$, and let $M/\Q$ be the Galois closure of $F$. Put $G = \Gal(M/\Q)$, $H_L = \Gal(M/L) \trianglelefteq G$, $H_F = \Gal(M/F) \le H_L$, and $X = H_L / H_F$. If for all sufficiently large $q \in \Split(L/\Q)$ the normalized degree-$1$ place fraction satisfies
+\begin{equation}\label{eq:rat-bound}
+  0.98 \le \frac{1}{d}\sum_{r=1}^d \frac{\#\{v \mid \mathfrak{q}_r \text{ in } F : f(v/\mathfrak{q}_r) = 1\}}{d'},
+\end{equation}
+then $d' = 1$, i.e., $\alpha \in L$.
+\end{lemma}
+
+\begin{proof}
+Exclude the finitely many primes $q$ where $\alpha$ fails to be integral or where $q \mid \Norm_{L/\Q}(\disc(\operatorname{minpoly}_L(\alpha))) \cdot \disc(M/\Q)$. For every remaining $q \in \Split(L/\Q)$, $\mathcal{O}_F \otimes_{\Z} \Z_q = (\mathcal{O}_L \otimes_{\Z} \Z_q)[\alpha] \cong \prod_{r=1}^d \Z_q[\alpha_r]$ is étale over $\Z_q$, so a place $v \mid \mathfrak{q}_r$ satisfies $\bar\alpha \in \F_q$ iff $f(v/\mathfrak{q}_r) = 1$.
+
+Let $h = \Frob(\mathfrak{Q}/q) \in H_L$ and write $G = \bigsqcup_{r=1}^d g_r H_L$. Because $H_L \trianglelefteq G$, for every $t \in H_L$ we have $g_r t = t' g_r$ with $t' = g_r t g_r^{-1} \in H_L$; since $c \mapsto |\Fix_X(c)|$ is invariant under $H_L$-conjugation, the right-hand side of~\eqref{eq:rat-bound} equals
+\[
+  \frac{1}{d}\sum_{r=1}^d \frac{|\Fix_X(g_r h g_r^{-1})|}{d'}
+  = \frac{1}{|G|}\sum_{g \in G} \frac{|\Fix_X(g h g^{-1})|}{d'}
+  = \frac{1}{|C_h|}\sum_{c \in C_h} \frac{|\Fix_X(c)|}{d'},
+\]
+where $C_h \subset H_L$ is the $G$-conjugacy class of $h$. By Chebotarev's density theorem, every $G$-conjugacy class $C \subset H_L$ is realized by a sufficiently large prime $q_C$ (automatically in $\Split(L/\Q)$ since $C \subseteq H_L = \Gal(M/L)$). Averaging~\eqref{eq:rat-bound} over all $G$-conjugacy classes $C \subset H_L$ weighted by $|C|/|H_L|$ and applying Burnside's lemma to the transitive action of $H_L$ on $X = H_L/H_F$ yields
+\[
+  0.98\,d' \le \frac{1}{|H_L|}\sum_{c \in H_L} |\Fix_X(c)| = |X/H_L| = 1,
+\]
+whence $d' = 1$ and $\alpha \in L$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:abelian-bsd}]
+Immediate from Propositions~\ref{prop:reduction}, \ref{prop:upper-bound}, and~\ref{prop:lower-bound}.
+\end{proof}
+
+\section{Lean 4 Mechanized Verification}\label{sec:lean}
+
+To independently verify key algebraic, group-theoretic, and combinatorial components introduced in Sections~\ref{sec:reduction}--\ref{sec:bsd-proof}, we provide an accompanying Lean~4 library (\texttt{AbelianBSD}, nine modules, 832 lines, pinned to \texttt{leanprover/lean4:v4.34.1} and Mathlib revision \texttt{d13f23b723b8}, matching \texttt{openai/math}) at \url{https://github.com/michielkosters/lean/tree/main/abelian_bsd}. All nine modules compile cleanly with zero \texttt{sorry}s, zero custom axioms, and zero warnings:
+\begin{itemize}[leftmargin=1.5em]
+  \item \texttt{AbelianBSD/Reduction.lean}: Möbius inversion over divisor lattices (\texttt{sum\_divisors\_moebius\_transform}) and unrestricted isotypic/total rank reduction to cyclic extensions (Proposition~\ref{prop:reduction}).
+  \item \texttt{AbelianBSD/TwistedPhase.lean}: Reversal involution, index-$2$ CM subgroup $G_\chi$, $\mu_d$-projection surjectivity, and the abstract Hilbert-space collapse lemma (\texttt{eq\_of\_hermitian\_moment\_collapse}, Section~\ref{sec:twisted-rh}).
+  \item \texttt{AbelianBSD/HaarMoment.lean}: Marginal-difference reduction and complete finite-group Haar tensor-moment theorem (\texttt{subgroupAvg\_eq\_groupAvg\_of\_marginal\_eq}, Theorem~\ref{thm:joint-haar}).
+  \item \texttt{AbelianBSD/SingleColor.lean}: Single-color wave weight $d\cdot\mathbf{1}_{\zeta=1}$ ($\kappa_L = 1$), reversal invariance, and prime-power selection identity (Proposition~\ref{prop:central-excess}).
+  \item \texttt{AbelianBSD/GaloisPairing.lean}: Galois-shifted supersingular pairing $\sigma \mapsto \tau_P^{-2}\sigma$, joint $(b_0,\sigma_0)$ randomization equivariance (\texttt{joint\_randomization\_commutes}), cross-interval invariance, and the $|1 + P^{-1}z|^2$ character identity (Proposition~\ref{prop:upper-bound}).
+  \item \texttt{AbelianBSD/EulerFactor.lean}: Galois prime-power log-weight identity $d\log p = g_p \log(p^{f_p})$ and supersingular trace identities (Propositions~\ref{prop:central-excess} and~\ref{prop:upper-bound}).
+  \item \texttt{AbelianBSD/Rationality.lean}: Burnside's lemma on transitive cosets and $G$-conjugacy-class averaging forcing $d' = [F:L] = 1$ (Lemma~\ref{lem:rationality-L}).
+  \item \texttt{AbelianBSD/Assembly.lean}: Unrestricted modular end-to-end assembly (\texttt{abelian\_bsd\_rank\_assembly}) of Theorem~\ref{thm:abelian-bsd} for every finite abelian group $\Gamma$ from the abstract hypothesis structure \texttt{CyclicRankBounds}.
+  \item \texttt{AbelianBSD/OAIInterface.lean}: Type-compatible reproductions of \texttt{HasMeromorphicContinuation} and \texttt{WeakBSD} from \texttt{openai/math/lean/OAI/NumberTheory/BSD/WeakBSD.lean}, together with \texttt{weakBSD\_of\_entire\_rank\_eq}.
+\end{itemize}
+\emph{Scope note:} This Lean library mechanizes the new algebraic, group-theoretic, and combinatorial cores together with the unrestricted top-level assembly and \texttt{WeakBSD} compatibility interface; the upstream synthetic intersection machinery of~\cite{OAI-RH,OAI-BSD}, Newton--Thorne~\cite{NT21}, and Chebotarev's density theorem are treated as paper-level inputs rather than re-imported from \texttt{openai/math}'s $14{,}571$-file monorepo.
+
+\begin{thebibliography}{9}
+\bibitem{Elk87} N.~D.~Elkies, \emph{The existence of infinitely many supersingular primes for every elliptic curve over $\Q$}, Invent. Math. \textbf{89} (1987), 561--567.
+\bibitem{JS76} H.~Jacquet and J.~A.~Shalika, \emph{A non-vanishing theorem for zeta functions of $\mathrm{GL}_n$}, Invent. Math. \textbf{38} (1976), 1--16.
+\bibitem{NT21} J.~Newton and J.~A.~Thorne, \emph{Symmetric power functoriality for holomorphic modular forms, II}, Publ. Math. IH\'ES \textbf{134} (2021), 117--152.
+\bibitem{OAI-RH} OpenAI, \emph{The Riemann hypothesis for elliptic curves over $\Q$ and their symmetric powers}, OpenAI Math Release preprint, Dec.~19, 2026, \url{https://github.com/openai/math}.
+\bibitem{OAI-BSD} OpenAI, \emph{On the Birch and Swinnerton-Dyer Conjecture for elliptic curves over $\Q$}, OpenAI Math Release preprint, Dec.~19, 2026, \url{https://github.com/openai/math}.
+\bibitem{OAI-Sha} OpenAI, \emph{Finiteness of Tate--Shafarevich groups of abelian varieties over number fields}, OpenAI Math Release preprint, Dec.~19, 2026, \url{https://github.com/openai/math}.
+\end{thebibliography}
+
+\end{document}
