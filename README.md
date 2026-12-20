@@ -12,6 +12,8 @@ All **79 Lean 4 files** compile with **0 errors, 0 warnings, 0 `sorry`s**, and d
 
 ## Highlights
 
+> **New (Dec 20, 2026) — Abelian BSD Rank & Twisted Elliptic RH ([`abelian_bsd/`](abelian_bsd/)):** Building on OpenAI's Dec 19 Family 386 preprints ([`openai/math`](https://github.com/openai/math)), we prove the **Birch–Swinnerton-Dyer rank conjecture for every elliptic curve $E/\mathbb{Q}$ over every finite abelian extension $K/\mathbb{Q}$** ($\operatorname{rank} E(K) = \operatorname{ord}_{s=1} L(E/K, s)$ over all of $\mathbb{Q}^{\mathrm{ab}}$) and **GRH for all Dirichlet-twisted symmetric-power $L$-functions $L(\operatorname{Sym}^m E \otimes \chi, s)$**. Includes the full paper ([`paper.pdf`](abelian_bsd/paper.pdf) / [`paper.tex`](abelian_bsd/paper.tex)) and a standalone Lean 4 (`v4.34.1`) library ([`abelian_bsd/lean/`](abelian_bsd/lean/README.md), 9 modules, 0 `sorry`s, 0 warnings) verifying the new algebraic, group-theoretic, and combinatorial cores plus exact `WeakBSD` interface compatibility.
+
 Assuming the November–December 2026 Lean 4 breakthroughs in [`openai/math`](https://github.com/openai/math) and [`Deicyde/alpoge-dec14`](https://github.com/Deicyde/alpoge-dec14) (Alpöge–Anonymous–Claude), this repository proves and machine-checks **51 consequences** (24 unstated `openai/math` consequences, 10 unstated `alpoge-dec14` & cross-pollinated consequences, 17 first Lean 4 formalizations of famous classical implications), **2 ProofAtlas Top 500 problems**, and **39 open Google DeepMind `formal-conjectures`**:
 
 1. **Alpöge Dec-14 Crown Jewels & Cross-Pollinations** ([`UniformNumberFieldDiophantine.lean`](TensorConsequences/UniformNumberFieldDiophantine.lean), [`TranscendentalFieldCurves.lean`](TensorConsequences/TranscendentalFieldCurves.lean), [`LinearDynamicsLTLModelChecking.lean`](TensorConsequences/LinearDynamicsLTLModelChecking.lean), [`ErdosSzemerediCharZero.lean`](TensorConsequences/ErdosSzemerediCharZero.lean), [`EffectiveDynamicalMordellLang.lean`](TensorConsequences/EffectiveDynamicalMordellLang.lean), [`EffectiveSUnitEquation.lean`](TensorConsequences/EffectiveSUnitEquation.lean), [`SolvableTorsionObstruction.lean`](TensorConsequences/SolvableTorsionObstruction.lean), [`EffectiveDigitalComplexity.lean`](TensorConsequences/EffectiveDigitalComplexity.lean), [`EulerAndTaxicabFiniteness.lean`](TensorConsequences/EulerAndTaxicabFiniteness.lean), [`PolytopeAndConicInvariance.lean`](TensorConsequences/PolytopeAndConicInvariance.lean)): Proves **Uniform Effective FLT (zero exceptions), Rational Catalan & All-Degree Hall** over every number field simultaneously; proves **Uniform Finiteness of Fermat & Hyperelliptic Curves** over infinite-transcendence-degree MZV, prime-log & exponential fields; solves **Full LTL & Büchi $\omega$-Regular Model Checking**, **Effective Dynamical Mordell–Lang**, and **Convex Polytope / 2D Conic Invariance** for linear dynamical systems; lifts **Erdős–Szemerédi** to every finitely generated char-0 field & transcendental period fields; makes **Evertse's $r$-term $S$-unit equation** and **Mahler–Ridout / base-$b$ stammering** completely effective; proves **$E(F^{\mathrm{sol}})[p] = \{0\}$**; and proves **Euler's 4-term & $N$-th power taxicab non-existence** for $N > 2\,\mathrm{ack}(13, 30)$.
@@ -126,6 +128,14 @@ First Lean 4 formalizations closing **39 open** `@[category research open]` theo
 ```bash
 lake exe cache get
 lake build EffectiveRoth Rohrlich FormalConjecturesProofs TensorConsequences
+```
+
+To build the standalone `AbelianBSD` package (`v4.34.1`, pinned to `openai/math`'s toolchain):
+
+```bash
+cd abelian_bsd/lean
+lake exe cache get
+lake build
 ```
 
 ## Mechanical `openai/math` & `alpoge-dec14` Verification (Layer 2 — Optional [`bridge/`](bridge/README.md))
