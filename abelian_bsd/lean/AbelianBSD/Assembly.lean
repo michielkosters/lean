@@ -63,4 +63,19 @@ theorem abelian_bsd_rank_assembly
     fun ρ => cyclic_isotypic_eq (hbounds ρ)
   exact ⟨hiso, Reduction.total_rank_eq_of_isotypic _ _ hiso⟩
 
+/-- CM `𝒪`-rank doubling (`Proposition 5.2(4)`): if `r_Z = 2 * r_O`, `r_an = 2 * a`,
+and `a ≤ r_O` (`a` points are `𝒪`-linearly independent in `E(L)`), then `r_an ≤ r_Z`. -/
+theorem cm_order_rank_doubling {r_Z r_O r_an a : ℤ}
+    (hZ : r_Z = 2 * r_O) (han : r_an = 2 * a) (hO : a ≤ r_O) :
+    r_an ≤ r_Z := by
+  linarith
+
+/-- Mirrors `OAI.NumberTheory.BSD.of_bounds`: construct `CyclicRankBounds` from
+separate upper (`Proposition 5.1`) and lower (`Proposition 5.2`) proofs. -/
+theorem CyclicRankBounds.of_bounds {m : ℕ} {r_alg r_an : ℕ → ℤ}
+    (upper : ∀ d ∈ m.divisors, r_alg d ≤ r_an d)
+    (lower : ∀ d ∈ m.divisors, r_an d ≤ r_alg d) :
+    CyclicRankBounds m r_alg r_an :=
+  ⟨upper, lower⟩
+
 end AbelianBSD.Assembly

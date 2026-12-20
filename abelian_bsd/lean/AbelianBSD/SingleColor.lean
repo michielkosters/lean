@@ -57,4 +57,60 @@ theorem avg_singleColorWeight_mul (g : Γ) :
   · intro h
     exact absurd (Finset.mem_univ 1) h
 
+/-! ### CM Two-Color `Pin(2)`-Wave (`κ_L = 1/2`, Section 4 of `paper.tex`) -/
+
+/-- The CM two-color weight `(d / 2) · (1_{ζ = 1} + 1_{ζ = ζ₀})` on `Γ` (for `ζ₀ ≠ 1`). -/
+noncomputable def twoColorWeight (ζ₀ ζ : Γ) : ℝ :=
+  ((Fintype.card Γ : ℝ) / 2) * ((if ζ = 1 then (1 : ℝ) else 0) + (if ζ = ζ₀ then 1 else 0))
+
+/-- Averaging `twoColorWeight ζ₀` against uniform Haar probability measure `(1/d) ∑_ζ`
+yields `1` identically whenever `ζ₀ ≠ 1`, preserving `μ`, `ν`, and `q`. -/
+theorem avg_twoColorWeight (ζ₀ : Γ) :
+    ((Fintype.card Γ : ℝ)⁻¹) * ∑ ζ : Γ, twoColorWeight ζ₀ ζ = 1 := by
+  have hpos : (Fintype.card Γ : ℝ) ≠ 0 := by
+    exact_mod_cast Fintype.card_ne_zero (α := Γ)
+  unfold twoColorWeight
+  rw [← Finset.mul_sum, Finset.sum_add_distrib]
+  simp only [Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+  field_simp [hpos]
+  ring
+
+/-- Scalar pole coefficient identity in the CM `κ_L = 1/2` case:
+`(d/2)·(1/d) + (d/4)·(1/d) + (d/4)·(1/d) = 1`, matching `μ₀ ν₀` identically. -/
+theorem twoColor_scalar_pole_coeff (d : ℝ) (hd : d ≠ 0) :
+    (d / 2) * d⁻¹ + (d / 4) * d⁻¹ + (d / 4) * d⁻¹ = 1 := by
+  field_simp [hd]
+  ring
+
+/-- Reversal validity for arbitrary even `d` (including `4 ∣ d`): if `ζ₀ ^ (d / 2) = -1`
+in `ℂ`, then `(ζ₀⁻¹) ^ (d / 2) = -1` and `(ζ₀ ^ 2) ^ (d / 2) = 1`. -/
+theorem twoColor_reversal_and_translate_valid (ζ₀ : ℂ) (k : ℕ) (h : ζ₀ ^ k = -1) :
+    (ζ₀⁻¹) ^ k = -1 ∧ (ζ₀ ^ 2) ^ k = 1 := by
+  constructor
+  · rw [inv_pow, h, inv_neg, inv_one]
+  · rw [← pow_mul, mul_comm, pow_mul, h]
+    norm_num
+
+/-- Cross-color angular cancellation in `Pin(2) ⊂ ℍ`: averaging `u₁ * v * u₁⁻¹` over
+`u₁ ∈ {1, i, j, ij}` sends every `v = c·j + d·k ∈ 𝕋 j` (`v.re = 0`, `v.imI = 0`) to `0`. -/
+theorem quat_pin2_cross_color_cancel (c d : ℝ) :
+    let v : Quaternion ℝ := ⟨0, 0, c, d⟩
+    let qi : Quaternion ℝ := ⟨0, 1, 0, 0⟩
+    let qj : Quaternion ℝ := ⟨0, 0, 1, 0⟩
+    let qk : Quaternion ℝ := ⟨0, 0, 0, 1⟩
+    (1 / 4 : ℝ) • ((1 : Quaternion ℝ) * v * (1 : Quaternion ℝ)⁻¹ +
+      qi * v * qi⁻¹ + qj * v * qj⁻¹ + qk * v * qk⁻¹) = 0 := by
+  intro v qi qj qk
+  have hi : qi⁻¹ = ⟨0, -1, 0, 0⟩ := by
+    rw [Quaternion.inv_def]
+    ext <;> simp [qi, Quaternion.normSq_def]
+  have hj : qj⁻¹ = ⟨0, 0, -1, 0⟩ := by
+    rw [Quaternion.inv_def]
+    ext <;> simp [qj, Quaternion.normSq_def]
+  have hk : qk⁻¹ = ⟨0, 0, 0, -1⟩ := by
+    rw [Quaternion.inv_def]
+    ext <;> simp [qk, Quaternion.normSq_def]
+  rw [hi, hj, hk, inv_one]
+  ext <;> simp [v, qi, qj, qk]
+
 end AbelianBSD.SingleColor

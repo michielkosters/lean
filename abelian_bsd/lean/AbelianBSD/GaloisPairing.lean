@@ -63,4 +63,17 @@ theorem normSq_one_add_inv_mul (P : ℝ) (z : ℂ) (hz : ‖z‖ = 1) :
     simpa [Complex.normSq_apply] using hz2
   nlinarith
 
+/-- Exact `Proposition 7.51` (`u:ht:stability`) rescaling invariants with zero tolerance
+(`ξ = 0`): setting `w₋ = w₊ / P²`, `D₋ = P · D₊`, `f₋ = f₊ / P`, `g₋ = g₊ / P`
+preserves `w · D²`, `D · f`, and `D · g` identically for every `P ≠ 0`. -/
+theorem prop751_rescaling_invariants (P w_pos D_pos f_pos g_pos : ℝ) (hP : P ≠ 0) :
+    let w_neg := w_pos / P ^ 2
+    let D_neg := P * D_pos
+    let f_neg := f_pos / P
+    let g_neg := g_pos / P
+    w_neg * D_neg ^ 2 = w_pos * D_pos ^ 2 ∧
+    D_neg * f_neg = D_pos * f_pos ∧
+    D_neg * g_neg = D_pos * g_pos := by
+  refine ⟨?_, ?_, ?_⟩ <;> field_simp [hP]
+
 end AbelianBSD.GaloisPairing
