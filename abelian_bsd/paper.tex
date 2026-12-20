@@ -75,7 +75,7 @@ and for every $\Q$-irreducible representation $\rho \in \Irr_{\Q}(\Gal(K/\Q))$,
 \end{equation}
 \end{theorem}
 
-\subsection*{Main improvements over~\cite{OAI-RH,OAI-BSD}}
+\subsection*{Main improvements over \texorpdfstring{\cite{OAI-RH,OAI-BSD}}{[OAI-RH, OAI-BSD]}}
 Four compact ingredients drive Theorems~\ref{thm:twisted-rh} and~\ref{thm:abelian-bsd}:
 \begin{enumerate}[label=(\arabic*)]
   \item \textbf{Reduction to cyclic extensions (Section~\ref{sec:reduction}):} Every $\Q$-irrep of a finite abelian group $\Gamma = \Gal(K/\Q)$ factors faithfully through a cyclic quotient $\Z/m\Z$, reducing Theorem~\ref{thm:abelian-bsd} via M\"obius inversion directly to total rank equality $\rank E(L) = \ord_{s=1} L(E/L, s)$ over \emph{cyclic} extensions $L/\Q$ of arbitrary degree $d \ge 1$.
@@ -119,7 +119,7 @@ Let $K/\Q$ be a finite cyclic extension of arbitrary degree $d \ge 1$ with faith
 \]
 Note that $F \subset K$ can only occur when $d$ is even, in which case $\varepsilon_F = \chi^{d/2}$, and the projection $G_\chi \to \mu_d$ is surjective since $\sgn$ is surjective.
 
-\subsection{The $K$-Colored Restriction Family}
+\subsection{The \texorpdfstring{$K$}{K}-Colored Restriction Family}
 
 \begin{proposition}[$K$-colored upgrade of~{\cite[Theorem~6.50]{OAI-RH}}]\label{prop:colored-ch6}
 Fixing $K/\Q$ prior to assembling~\cite[Theorem~6.50]{OAI-RH}, the restriction family retains a finite decomposition into $d$ color summands $S_{B, A_g}$ indexed by $g \in \Gal(K/\Q)$ (\cite[Definition~6.110 and Proposition~6.111]{OAI-RH}) which is a local isomorphism at every $p \in \mathcal{P}_K$. Setting $\zeta := \chi(g)^{-1} \in \mu_d$, every crossing up by $+j\log p$ ($p \in \mathcal{P}_K$) transports
@@ -135,7 +135,7 @@ In~\cite[Proposition~6.111]{OAI-RH}, over any Galois extension $F \supseteq K$ w
 By~\cite[\S6.18, \S6.29, Proposition~9.30]{OAI-RH}, translating up by $+j\log p$ shifts $g$ to $\Frob_p^{-j} g$ (with arithmetic Frobenius $\Frob_p$, independent of the place above $p$ since $K/\Q$ is abelian), sending $\zeta = \chi(g)^{-1} \mapsto \zeta \chi(p)^j$. The auxiliary CM curve construction~\cite[Ch.~8, $M : y^2 = x^3 - x$]{OAI-RH} operates purely in the neutral category (using primes $p \equiv 3 \pmod 4$ unramified in an auxiliary field $F_{\mathrm{aux}}$ containing $\Q(i), E[2], t_j$, regardless of whether $\Q(i) \subset K$), and the torsion matching $\Lambda = E[2^\infty]$ of~\cite[\S6.20, Theorem~9.1--Proposition~9.30]{OAI-RH} commutes identically with the generic color idempotents $e_\zeta$, yielding~\eqref{eq:twisted-crossing}. For CM $E$ with $F \subset K$, applying~\cite[Lemma~9.39]{OAI-RH} to $H = G_\chi \subset \mathrm{SU}(2) \times \mu_d$ (with separating profiles on $\mathrm{SU}(2)\times\mu_d$ obtained by intersecting separating profiles on $\mathrm{SU}(2)$ with the regular color indicators $h\mathbf{1}_{I\times\{\zeta\}}$, and selecting Borel coset representatives $(q, 1)$ with $q \in \mathrm{SU}(2)$) preserves $(\gamma, \zeta) \in G_\chi$ and~\eqref{eq:twisted-crossing}.
 \end{proof}
 
-\subsection{Joint Haar Law and Local Degree Saving on $\widetilde{G}$}
+\subsection{Joint Haar Law and Local Degree Saving on \texorpdfstring{$\widetilde{G}$}{G-tilde}}
 
 \begin{theorem}[Upgrade of~{\cite[Propositions~9.40 and~9.46]{OAI-RH}}]\label{thm:joint-haar}
 Let $\omega_{\widetilde{G}}$ be Haar probability measure on $\widetilde{G}$ and $d\widetilde{\kappa} = dt\,d\omega_{\widetilde{G}}$.
@@ -186,7 +186,7 @@ Define $L_{m,\rho}(s) := L(\Sym^m E \otimes \chi, s + m/2)\,L(\Sym^m E \otimes \
 Each factor of $L_{m,\rho}$ (after dividing out $\zeta(s)$ when $e_m = 1$) is entire on $\RePart s > 1/2$ (non-CM: cuspidality of $\pi_m \otimes \chi$ via~\cite{NT21}; CM: decomposition into nontrivial Hecke $L$-functions), and the archimedean gamma factors have no zeros or poles on $\RePart s > 0$. Since any zero of a holomorphic factor on $\RePart s > 1/2$ produces a pole of its logarithmic derivative with strictly positive integer residue, no cancellation can occur between factors, so neither factor vanishes on $\RePart s > 1/2$. By the functional equation $\Lambda(\Sym^m E \otimes \chi, s + m/2) = \varepsilon\,\Lambda(\Sym^m E \otimes \bar\chi, 1 - s + m/2)$, every zero of $\Lambda(\Sym^m E \otimes \chi, s)$ lies on $\RePart(s) = (m+1)/2$.
 \end{proof}
 
-\section{Single-Color and CM Two-Color Wave Interface for Cyclic $L/\Q$}\label{sec:single-color}
+\section{Single-Color and CM Two-Color Wave Interface for Cyclic \texorpdfstring{$L/\Q$}{L/Q}}\label{sec:single-color}
 
 For the remainder of the paper, let $L/\Q$ be a \emph{cyclic} extension of \emph{arbitrary} degree $d \ge 1$, with $\Gamma = \Gal(L/\Q) \cong \mu_d$. Set $\kappa_L := 1$ if $E$ is non-CM or CM by $F \not\subset L$ (so $\widetilde{G} = G \times \Gamma$), and $\kappa_L := \frac12$ if $E$ has CM by $F \subset L$ (so $d$ is even and $\widetilde{G} = G_\chi$, in which case $L(E/L, s) = L(\psi_E \circ \Norm_{L/F}, s)^2$ has even analytic rank and $\kappa_L r_{\mathrm{an}}(E/L) \in \Z_{\ge 0}$).
 
@@ -218,7 +218,7 @@ In both cases, integrating the color weight against $\omega_{\widetilde{G}}$ giv
 Combining these with~\cite[Theorem~11.4, proved in \S12.1]{OAI-RH} proves~\eqref{eq:central-excess-L}.
 \end{proof}
 
-\section{Proof of Theorem~\ref{thm:abelian-bsd} over Cyclic $L/\Q$}\label{sec:bsd-proof}
+\section{Proof of \texorpdfstring{Theorem~\ref{thm:abelian-bsd} over Cyclic $L/\Q$}{Theorem 1.2 over Cyclic L/Q}}\label{sec:bsd-proof}
 
 By Proposition~\ref{prop:reduction}, it suffices to prove $\rank E(L) = \ord_{s=1} L(E/L, s)$ for every elliptic curve $E/\Q$ and every cyclic extension $L/\Q$ of arbitrary degree $d \ge 1$.
 
@@ -312,8 +312,8 @@ Immediate from Propositions~\ref{prop:reduction}, \ref{prop:upper-bound}, and~\r
 \section{Lean 4 Mechanized Verification}\label{sec:lean}
 
 To independently verify key algebraic, group-theoretic, and combinatorial components introduced in Sections~\ref{sec:reduction}--\ref{sec:bsd-proof}, we provide an accompanying Lean~4 library (\texttt{AbelianBSD}, nine modules, 914 lines, pinned to \texttt{leanprover/lean4:v4.34.1} and Mathlib revision \texttt{d13f23b723b8}, matching \texttt{openai/math}) at \url{https://github.com/michielkosters/lean/tree/main/abelian_bsd}. All nine modules compile cleanly with zero \texttt{sorry}s, zero custom axioms, and zero warnings:
-{\sloppy
 \begin{itemize}[leftmargin=1.5em]
+\raggedright
   \item \texttt{AbelianBSD/Reduction.lean}: M\"obius inversion over divisor lattices (\texttt{sum\_divisors\_moebius\_transform}) and unrestricted isotypic/total rank reduction to cyclic extensions (Proposition~\ref{prop:reduction}).
   \item \texttt{AbelianBSD/TwistedPhase.lean}: Reversal involution, index-$2$ CM subgroup $G_\chi$, $\mu_d$-projection surjectivity, and the abstract Hilbert-space collapse lemma (\texttt{eq\_of\_hermitian\_moment\_collapse}, Section~\ref{sec:twisted-rh}).
   \item \texttt{AbelianBSD/HaarMoment.lean}: Marginal-difference reduction and complete finite-group Haar tensor-moment theorem (\texttt{subgroupAvg\_eq\_groupAvg\_of\_marginal\_eq}, Theorem~\ref{thm:joint-haar}).
@@ -324,7 +324,6 @@ To independently verify key algebraic, group-theoretic, and combinatorial compon
   \item \texttt{AbelianBSD/Assembly.lean}: Unrestricted modular end-to-end assembly (\texttt{abelian\_bsd\_rank\_assembly}) of Theorem~\ref{thm:abelian-bsd} for every finite abelian group $\Gamma$ from the abstract hypothesis structure \texttt{CyclicRankBounds}.
   \item \texttt{AbelianBSD/OAIInterface.lean}: Type-compatible reproductions of \texttt{HasMeromorphicContinuation} and \texttt{WeakBSD} from \texttt{openai/math/lean/OAI/NumberTheory/BSD/WeakBSD.lean}, together with \texttt{weakBSD\_of\_entire\_rank\_eq}.
 \end{itemize}
-}
 \emph{Scope note:} This Lean library mechanizes the new algebraic, group-theoretic, and combinatorial cores together with the unrestricted top-level assembly and \texttt{WeakBSD} compatibility interface; the upstream synthetic intersection machinery of~\cite{OAI-RH,OAI-BSD}, Newton--Thorne~\cite{NT21}, and Chebotarev's density theorem are treated as paper-level inputs rather than re-imported from \texttt{openai/math}'s $14{,}571$-file monorepo.
 
 \section*{AI Disclosure}
