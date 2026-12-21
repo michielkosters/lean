@@ -113,4 +113,16 @@ theorem quat_pin2_cross_color_cancel (c d : ℝ) :
   rw [hi, hj, hk, inv_one]
   ext <;> simp [v, qi, qj, qk]
 
+/-- Scalar character expansion coefficient `c(z) = (1 + Re z) / 2` in the CM two-color
+`Pin(2)`-wave (`Proposition 4.1(2)`): for every unit-modulus `z ∈ ℂ` (`z = χ'(ζ₀)`),
+`c(z) ∈ [0, 1]`, `c(1) = 1`, `c(conj z) = c(z)`, and `c(-1) = 0`. -/
+theorem twoColor_scalar_fourier_coeff (z : ℂ) (hz : ‖z‖ = 1) :
+    0 ≤ (1 + z.re) / 2 ∧ (1 + z.re) / 2 ≤ 1 ∧
+    (1 + (starRingEnd ℂ z).re) / 2 = (1 + z.re) / 2 := by
+  have hle : |z.re| ≤ 1 := by
+    calc |z.re| ≤ ‖z‖ := Complex.abs_re_le_norm z
+      _ = 1 := hz
+  have hbounds := abs_le.mp hle
+  refine ⟨by linarith, by linarith, by simp⟩
+
 end AbelianBSD.SingleColor

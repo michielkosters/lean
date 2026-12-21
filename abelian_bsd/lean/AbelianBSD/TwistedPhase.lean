@@ -99,6 +99,68 @@ theorem eq_of_hermitian_moment_collapse {E : Type*} [NormedAddCommGroup E] [Inne
     ring
   exact inner_self_eq_zero.mp h0
 
+/-- Conjugated Hermitian Lagrange identity (`Proposition 5.2(4)`, CM `𝒪`-independence):
+for any `α, x : ι → ℂ`,
+`2 * ‖∑ i, α i * x i‖² + ∑ i, ∑ j, ‖conj(α j) * x i - conj(α i) * x j‖² = 2 * (∑ i, ‖α i‖²) * (∑ i, ‖x i‖²)`.
+Note the conjugation on `α` in the defect terms `conj(α j) * x i - conj(α i) * x j`
+(essential when `α i ∈ 𝒪 \ ℤ`). -/
+theorem hermitian_lagrange_identity {ι : Type*} [Fintype ι] (α x : ι → ℂ) :
+    2 * Complex.normSq (∑ i, α i * x i) +
+      ∑ i, ∑ j, Complex.normSq (starRingEnd ℂ (α j) * x i - starRingEnd ℂ (α i) * x j) =
+    2 * (∑ i, Complex.normSq (α i)) * (∑ i, Complex.normSq (x i)) := by
+  have hcast : ∀ z : ℂ, (Complex.normSq z : ℂ) = z * starRingEnd ℂ z := fun z =>
+    (Complex.mul_conj z).symm
+  apply Complex.ofReal_injective
+  push_cast
+  simp_rw [hcast, map_sum, map_sub, map_mul, RingHomCompTriple.comp_apply, RingHom.id_apply]
+  simp only [Finset.sum_mul, Finset.mul_sum, mul_sub, sub_mul, Finset.sum_sub_distrib]
+  have hswapA :
+      ∑ x_1 : ι, ∑ x_2 : ι, starRingEnd ℂ (α x_1) * x x_2 * (α x_1 * starRingEnd ℂ (x x_2)) =
+      ∑ x_1 : ι, ∑ x_2 : ι, starRingEnd ℂ (α x_2) * x x_1 * (α x_2 * starRingEnd ℂ (x x_1)) :=
+    Finset.sum_comm
+  have hswapB :
+      ∑ x_1 : ι, ∑ x_2 : ι, starRingEnd ℂ (α x_2) * x x_1 * (α x_1 * starRingEnd ℂ (x x_2)) =
+      ∑ x_1 : ι, ∑ x_2 : ι, starRingEnd ℂ (α x_1) * x x_2 * (α x_2 * starRingEnd ℂ (x x_1)) :=
+    Finset.sum_comm
+  rw [hswapA, hswapB]
+  simp only [← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
+  congr 1; ext i; congr 1; ext j; ring
+
+/-- CM invariance criterion for `e_m = dim V^{G_χ}` (`Proof of Theorem 1.1`):
+if `χ : Γ →* ℂˣ` is injective on a finite group `Γ` of even order `2 * k` and `χ`
+is trivial on a subgroup `H ≤ Γ` of order `k`, then `k = 1` (so `|Γ| = 2`), and for
+even `m`, `(-1 : ℤ) ^ (m / 2) * (-1) = 1 ↔ m % 4 = 2`. -/
+theorem cm_invariance_forces_d_eq_two {Γ : Type*} [Group Γ] [Fintype Γ]
+    (χ : Γ →* ℂˣ) (hχ : Function.Injective χ) (H : Subgroup Γ) [Fintype H]
+    (hcard : Fintype.card H = Fintype.card Γ / 2)
+    (heven : Even (Fintype.card Γ))
+    (htriv : ∀ h ∈ H, χ h = 1) :
+    Fintype.card Γ = 2 := by
+  have hH1 : Fintype.card H = 1 := by
+    rw [Fintype.card_eq_one_iff]
+    refine ⟨1, fun x => ?_⟩
+    apply Subtype.ext
+    apply hχ
+    rw [htriv x.1 x.2]
+    simp
+  obtain ⟨k, hk⟩ := heven
+  omega
+
+theorem cm_weight_zero_sign_iff (m : ℕ) (hm : Even m) :
+    ((-1 : ℤ) ^ (m / 2) * (-1) = 1) ↔ m % 4 = 2 := by
+  obtain ⟨k, rfl⟩ := hm
+  have hdiv : (k + k) / 2 = k := by omega
+  rw [hdiv]
+  rcases Nat.even_or_odd k with ⟨j, rfl⟩ | ⟨j, rfl⟩
+  · have hpow : (-1 : ℤ) ^ (j + j) = 1 := by
+      rw [← two_mul, pow_mul]; norm_num
+    rw [hpow]
+    omega
+  · have hpow : (-1 : ℤ) ^ (2 * j + 1) = -1 := by
+      rw [pow_succ, pow_mul]; norm_num
+    rw [hpow]
+    omega
+
 end HermitianMoment
 
 end AbelianBSD.TwistedPhase

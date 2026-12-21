@@ -17,10 +17,10 @@ lake build
 | Module | Paper Reference | What Is Formalized |
 | :--- | :--- | :--- |
 | `AbelianBSD/Reduction.lean` | Prop. 2.1 | Möbius inversion over divisor lattices (`sum_divisors_moebius_transform`), unrestricted isotypic & total rank reduction to cyclic extensions |
-| `AbelianBSD/TwistedPhase.lean` | Sec. 3, Thm. 3.2 | Reversal involution, index-2 CM subgroup $G_\chi$, $\mu_d$-projection surjectivity, Hilbert collapse |
+| `AbelianBSD/TwistedPhase.lean` | Sec. 3, Thm. 3.2, Prop. 5.2(4) | Reversal involution, index-2 CM subgroup $G_\chi$, $\mu_d$-projection surjectivity, Hilbert collapse, conjugated Hermitian Lagrange identity |
 | `AbelianBSD/HaarMoment.lean` | Thm. 3.2 | Marginal-difference reduction & discrete Haar tensor-moment theorem (`subgroupAvg_eq_groupAvg_of_marginal_eq`) |
-| `AbelianBSD/SingleColor.lean` | Prop. 4.1 | Single-color wave weight $d\cdot\mathbf{1}_{\zeta=1}$, reversal invariance, prime-power selection identity |
-| `AbelianBSD/GaloisPairing.lean` | Prop. 5.1 | Galois-shifted supersingular pairing $\sigma \mapsto \tau_P^{-2}\sigma$, joint $(b_0,\sigma_0)$ randomization equivariance, $\|1 + P^{-1}z\|^2$ character identity |
+| `AbelianBSD/SingleColor.lean` | Prop. 4.1 | Single-color ($\kappa_L=1$) and CM two-color $\mathrm{Pin}(2)$ ($\kappa_L=1/2$) wave weights, reversal/translation validity, quaternion cross-color cancellation, prime-power selection |
+| `AbelianBSD/GaloisPairing.lean` | Prop. 5.1 | Galois-shifted supersingular pairing $\sigma \mapsto \tau_P^{-2}\sigma$, joint $(b_0,\sigma_0)$ randomization equivariance, $\|1 + P^{-1}z\|^2$ character identity, Prop. 7.51 exact $\xi=0$ rescaling invariants |
 | `AbelianBSD/EulerFactor.lean` | Prop. 4.1, 5.1 | Galois prime-power log-weight identity $d\log p = g_p\log(p^{f_p})$ and supersingular trace identities |
 | `AbelianBSD/Rationality.lean` | Lem. 5.3 | Burnside's lemma on transitive cosets & $G$-conjugacy-class averaging forcing $d' = [F:L] = 1$ |
 | `AbelianBSD/Assembly.lean` | Thm. 1.2 | Unrestricted modular end-to-end assembly (`abelian_bsd_rank_assembly`) for **every** finite abelian group $\Gamma$ |
