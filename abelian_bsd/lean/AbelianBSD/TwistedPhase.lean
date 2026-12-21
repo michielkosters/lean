@@ -134,6 +134,73 @@ theorem cm_weight_zero_sign_iff (m : ℕ) (hm : Even m) :
     rw [hpow]
     omega
 
+/-- Algebraic core of the CM `K⁺`-doubling argument (`Theorem 1.3`, Step (6)):
+if `c` is a linear involution on a `ℚ`-vector space `V` (`c ∘ c = id`) and `φ` is an
+invertible linear map anti-commuting with `c` (`c ∘ φ = -φ ∘ c`), then `φ` restricts to
+a linear equivalence between the `+1`-eigenspace (`E(K⁺) ⊗ ℚ`) and `-1`-eigenspace
+(`(E(K) ⊗ ℚ)[c = -1]`), and `V` decomposes as their direct sum, so
+`finrank ℚ V = 2 * finrank ℚ (ker (c - 1))`. -/
+theorem cm_involution_rank_doubling {V : Type*} [AddCommGroup V] [Module ℚ V]
+    [Module.Finite ℚ V] (c : V →ₗ[ℚ] V) (hc : c.comp c = LinearMap.id)
+    (φ : V ≃ₗ[ℚ] V) (hanti : ∀ v, c (φ v) = -φ (c v)) :
+    Module.finrank ℚ V = 2 * Module.finrank ℚ (LinearMap.ker (c - LinearMap.id)) := by
+  let Vplus := LinearMap.ker (c - LinearMap.id)
+  let Vminus := LinearMap.ker (c + LinearMap.id)
+  have hdisj : Disjoint Vplus Vminus := by
+    rw [Submodule.disjoint_def]
+    intro x hx1 hx2
+    have h1 : c x = x := sub_eq_zero.mp (LinearMap.mem_ker.mp hx1)
+    have h2 : c x = -x := eq_neg_of_add_eq_zero_left (LinearMap.mem_ker.mp hx2)
+    have h2x : (2 : ℚ) • x = 0 := by
+      have : x + x = 0 := by
+        calc x + x = c x + x := by rw [h1]
+          _ = -x + x := by rw [h2]
+          _ = 0 := neg_add_cancel x
+      simpa [two_smul] using this
+    exact (smul_eq_zero.mp h2x).resolve_left (by norm_num)
+  have hsup : Vplus ⊔ Vminus = ⊤ := by
+    rw [eq_top_iff]
+    intro x _
+    have hcc : c (c x) = x := LinearMap.congr_fun hc x
+    have hp : ((1 / 2 : ℚ) • (x + c x)) ∈ Vplus := by
+      rw [LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.id_apply, map_smul, map_add, hcc,
+        add_comm (c x) x, sub_self]
+    have hm : ((1 / 2 : ℚ) • (x - c x)) ∈ Vminus := by
+      rw [LinearMap.mem_ker, LinearMap.add_apply, LinearMap.id_apply, map_smul, map_sub, hcc]
+      rw [← smul_add]; simp
+    have hsum : (1 / 2 : ℚ) • (x + c x) + (1 / 2 : ℚ) • (x - c x) = x := by
+      rw [← smul_add]
+      have : (x + c x) + (x - c x) = (2 : ℚ) • x := by
+        rw [two_smul]; abel
+      rw [this, smul_smul]; norm_num
+    rw [← hsum]
+    exact Submodule.add_mem_sup hp hm
+  have hmap : Vplus.map φ.toLinearMap = Vminus := by
+    ext y
+    constructor
+    · rintro ⟨x, hx, rfl⟩
+      have hx' : c x = x := sub_eq_zero.mp (LinearMap.mem_ker.mp hx)
+      rw [LinearMap.mem_ker, LinearMap.add_apply, LinearMap.id_apply]
+      change c (φ x) + φ x = 0
+      rw [hanti x, hx', neg_add_cancel]
+    · intro hy
+      have hy' : c y = -y := eq_neg_of_add_eq_zero_left (LinearMap.mem_ker.mp hy)
+      refine ⟨φ.symm y, ?_, φ.apply_symm_apply y⟩
+      change φ.symm y ∈ LinearMap.ker (c - LinearMap.id)
+      rw [LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.id_apply]
+      apply φ.injective
+      rw [map_sub, map_zero, sub_eq_zero]
+      have h1 := hanti (φ.symm y)
+      rw [φ.apply_symm_apply, hy'] at h1
+      have h2 := congrArg Neg.neg h1
+      simpa using h2.symm
+  have hdim_eq : Module.finrank ℚ Vminus = Module.finrank ℚ Vplus := by
+    rw [← hmap]
+    exact LinearEquiv.finrank_map_eq φ Vplus
+  have hdim_sum := Submodule.finrank_sup_add_finrank_inf_eq Vplus Vminus
+  rw [hsup, hdisj.eq_bot, finrank_top, finrank_bot, add_zero, hdim_eq, ← two_mul] at hdim_sum
+  exact hdim_sum
+
 end HermitianMoment
 
 end AbelianBSD.TwistedPhase
