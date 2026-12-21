@@ -359,7 +359,7 @@ To independently verify key algebraic, group-theoretic, and combinatorial compon
   \item \texttt{AbelianBSD/EulerFactor.lean}: Galois prime-power log-weight identity $d\log p = g_p \log(p^{f_p})$ and supersingular trace identities (Proposition~\ref{prop:central-excess}).
   \item \texttt{AbelianBSD/Rationality.lean}: Burnside's lemma on transitive cosets and $G$-conjugacy-class averaging forcing $d' = [K_*:K] = 1$ (Lemma~\ref{lem:rationality-K}).
 \end{itemize}
-\emph{Scope note:} This Lean library mechanizes the new algebraic, group-theoretic, and combinatorial cores listed above; the upstream synthetic intersection machinery of~\cite{OAI-RH,OAI-BSD}, Newton--Thorne~\cite{NT21}, and Chebotarev's density theorem are treated as paper-level inputs rather than re-imported from \texttt{openai/math}'s $14{,}571$-file \texttt{NumberTheory} Lean tree.
+\emph{Scope note:} This Lean library mechanizes only the standalone algebraic, group-theoretic, and combinatorial cores listed above; in particular, Theorems~\ref{thm:twisted-rh}, \ref{cor:abelian-rh}, and~\ref{thm:abelian-bsd-lower} are \emph{not} formalized end-to-end in Lean~4. The upstream synthetic intersection machinery of~\cite{OAI-RH,OAI-BSD}, Newton--Thorne~\cite{NT21}, and Chebotarev's density theorem are treated as paper-level inputs rather than re-imported from \texttt{openai/math}'s $14{,}571$-file \texttt{NumberTheory} Lean tree.
 
 \section*{AI Disclosure}
 
