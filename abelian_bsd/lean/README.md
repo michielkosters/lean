@@ -1,6 +1,6 @@
 # AbelianBSD — Lean 4 Verification Cores
 
-Standalone Lean 4 (`v4.34.1`) library accompanying `../paper.tex` (*The Riemann Hypothesis for Dirichlet-Twisted Symmetric Powers and Cyclic Birch--Swinnerton-Dyer Rank Lower Bounds*), pinned to the exact Lean toolchain and Mathlib commit (`d13f23b723b8a846827a245b89c10fc7d3f11612`) used by [`openai/math`](https://github.com/openai/math).
+Standalone Lean 4 (`v4.34.1`) library accompanying `../paper.tex` (*The Riemann Hypothesis for Dirichlet-Twisted Symmetric Powers and Abelian Birch--Swinnerton-Dyer Rank Lower Bounds*), pinned to the exact Lean toolchain and Mathlib commit (`d13f23b723b8a846827a245b89c10fc7d3f11612`) used by [`openai/math`](https://github.com/openai/math).
 
 All **5 modules** compile with **0 errors, 0 warnings, 0 `sorry`s**, and depend strictly on Lean's standard axioms `[propext, Classical.choice, Quot.sound]`.
 
