@@ -1,7 +1,7 @@
 import Mathlib
 
 /-!
-# Twisted Phase Group & Hermitian Tensor-Moment Identity (`lem:joint-haar`, Section 3 of `paper.tex`)
+# Twisted Phase Group & Hermitian Tensor-Moment Identity (`Theorem 2.2`, Section 2 of `paper.tex`)
 
 Formalizes the algebraic core of our upgrade of Chapter 9 of `rh_main.tex`:
 1. The twisted phase group `G × Γ` (and for even `d` with CM field `F ⊂ K`, the index-2
@@ -98,33 +98,6 @@ theorem eq_of_hermitian_moment_collapse {E : Type*} [NormedAddCommGroup E] [Inne
     rw [hself, hcross, hvu]
     ring
   exact inner_self_eq_zero.mp h0
-
-/-- Conjugated Hermitian Lagrange identity (`Proposition 5.2(4)`, CM `𝒪`-independence):
-for any `α, x : ι → ℂ`,
-`2 * ‖∑ i, α i * x i‖² + ∑ i, ∑ j, ‖conj(α j) * x i - conj(α i) * x j‖² = 2 * (∑ i, ‖α i‖²) * (∑ i, ‖x i‖²)`.
-Note the conjugation on `α` in the defect terms `conj(α j) * x i - conj(α i) * x j`
-(essential when `α i ∈ 𝒪 \ ℤ`). -/
-theorem hermitian_lagrange_identity {ι : Type*} [Fintype ι] (α x : ι → ℂ) :
-    2 * Complex.normSq (∑ i, α i * x i) +
-      ∑ i, ∑ j, Complex.normSq (starRingEnd ℂ (α j) * x i - starRingEnd ℂ (α i) * x j) =
-    2 * (∑ i, Complex.normSq (α i)) * (∑ i, Complex.normSq (x i)) := by
-  have hcast : ∀ z : ℂ, (Complex.normSq z : ℂ) = z * starRingEnd ℂ z := fun z =>
-    (Complex.mul_conj z).symm
-  apply Complex.ofReal_injective
-  push_cast
-  simp_rw [hcast, map_sum, map_sub, map_mul, RingHomCompTriple.comp_apply, RingHom.id_apply]
-  simp only [Finset.sum_mul, Finset.mul_sum, mul_sub, sub_mul, Finset.sum_sub_distrib]
-  have hswapA :
-      ∑ x_1 : ι, ∑ x_2 : ι, starRingEnd ℂ (α x_1) * x x_2 * (α x_1 * starRingEnd ℂ (x x_2)) =
-      ∑ x_1 : ι, ∑ x_2 : ι, starRingEnd ℂ (α x_2) * x x_1 * (α x_2 * starRingEnd ℂ (x x_1)) :=
-    Finset.sum_comm
-  have hswapB :
-      ∑ x_1 : ι, ∑ x_2 : ι, starRingEnd ℂ (α x_2) * x x_1 * (α x_1 * starRingEnd ℂ (x x_2)) =
-      ∑ x_1 : ι, ∑ x_2 : ι, starRingEnd ℂ (α x_1) * x x_2 * (α x_2 * starRingEnd ℂ (x x_1)) :=
-    Finset.sum_comm
-  rw [hswapA, hswapB]
-  simp only [← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
-  congr 1; ext i; congr 1; ext j; ring
 
 /-- CM invariance criterion for `e_m = dim V^{G_χ}` (`Proof of Theorem 1.1`):
 if `χ : Γ →* ℂˣ` is injective on a finite group `Γ` of even order `2 * k` and `χ`

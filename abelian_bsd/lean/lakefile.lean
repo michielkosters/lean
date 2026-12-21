@@ -10,4 +10,4 @@ require mathlib from git
 
 @[default_target]
 lean_lib AbelianBSD where
-  globs := #[`AbelianBSD.+]
+  globs := #[.submodules `AbelianBSD]

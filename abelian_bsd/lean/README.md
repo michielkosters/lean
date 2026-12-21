@@ -1,30 +1,26 @@
-# AbelianBSD — Lean 4 Verification of New Cores (Full $\mathbb{Q}^{\mathrm{ab}}$)
+# AbelianBSD — Lean 4 Verification Cores
 
-Accompanying Lean 4 library for *"The Riemann Hypothesis for Dirichlet-Twisted Symmetric Powers and the Birch--Swinnerton-Dyer Rank Conjecture over All Abelian Extensions of $\mathbb{Q}$"* (`../paper.tex`).
+Standalone Lean 4 (`v4.34.1`) library accompanying `../paper.tex` (*The Riemann Hypothesis for Dirichlet-Twisted Symmetric Powers and Cyclic Birch--Swinnerton-Dyer Rank Lower Bounds*), pinned to the exact Lean toolchain and Mathlib commit (`d13f23b723b8a846827a245b89c10fc7d3f11612`) used by [`openai/math`](https://github.com/openai/math).
 
-## Toolchain & Compatibility
-- **Lean:** `leanprover/lean4:v4.34.1` (exact match to `openai/math`)
-- **Mathlib:** `d13f23b723b8a846827a245b89c10fc7d3f11612` (exact match to `openai/math`)
-- **Axioms:** Standard Lean axioms only (`propext`, `Classical.choice`, `Quot.sound`); **0 `sorry`s, 0 custom `axiom`s, 0 warnings**.
+All **5 modules** compile with **0 errors, 0 warnings, 0 `sorry`s**, and depend strictly on Lean's standard axioms `[propext, Classical.choice, Quot.sound]`.
 
-## Build
-```sh
+## Modules
+
+| Module | Paper Reference | What is Mechanized |
+|---|---|---|
+| `AbelianBSD/TwistedPhase.lean` | Sec. 2, Thm. 1.1, Thm. 2.2 | Reversal involution, index-2 CM subgroup $G_\chi$, $\mu_d$-projection surjectivity, Hilbert-space collapse (`eq_of_hermitian_moment_collapse`), CM invariance criterion (`cm_invariance_forces_d_eq_two`, `cm_weight_zero_sign_iff`) |
+| `AbelianBSD/HaarMoment.lean` | Thm. 2.2 | Marginal-difference reduction and complete finite-group Haar tensor-moment theorem (`subgroupAvg_eq_groupAvg_of_marginal_eq`) |
+| `AbelianBSD/SingleColor.lean` | Prop. 3.1 | Scalar-flattened single-color wave $P_{\mathrm{flat}}$ normalization, global $[1/4, 9/4]$ squared positivity bound (`flatWave_sq_bounds`), reversal invariance, prime-power selection identity |
+| `AbelianBSD/EulerFactor.lean` | Prop. 3.1 | Galois prime-power log-weight identity $d\log p = g_p \log(p^{f_p})$ and supersingular trace identities |
+| `AbelianBSD/Rationality.lean` | Lemma 4.1 | Burnside's lemma on transitive cosets and $G$-conjugacy-class averaging forcing $d' = [L_*:L] = 1$ |
+
+## Scope Note
+
+This library mechanizes the **new algebraic, group-theoretic, and combinatorial cores** introduced in `paper.tex`. The upstream synthetic arithmetic intersection machinery of OpenAI's Family 386 preprints (`[OAI-RH]`, `[OAI-BSD]`), Newton--Thorne II, and Chebotarev's density theorem are treated as paper-level inputs rather than re-imported from `openai/math`'s 14,571-file monorepo.
+
+## Building
+
+```bash
 lake exe cache get
 lake build
 ```
-
-## Verified Modules
-| Module | Paper Reference | What Is Formalized |
-| :--- | :--- | :--- |
-| `AbelianBSD/Reduction.lean` | Prop. 2.1 | Möbius inversion over divisor lattices (`sum_divisors_moebius_transform`), unrestricted isotypic & total rank reduction to cyclic extensions |
-| `AbelianBSD/TwistedPhase.lean` | Sec. 3, Thm. 3.2, Prop. 5.2(4) | Reversal involution, index-2 CM subgroup $G_\chi$, $\mu_d$-projection surjectivity, Hilbert collapse, conjugated Hermitian Lagrange identity |
-| `AbelianBSD/HaarMoment.lean` | Thm. 3.2 | Marginal-difference reduction & discrete Haar tensor-moment theorem (`subgroupAvg_eq_groupAvg_of_marginal_eq`) |
-| `AbelianBSD/SingleColor.lean` | Prop. 4.1 | Single-color ($\kappa_L=1$) and CM two-color $\mathrm{Pin}(2)$ ($\kappa_L=1/2$) wave weights, reversal/translation validity, quaternion cross-color cancellation, prime-power selection |
-| `AbelianBSD/GaloisPairing.lean` | Prop. 5.1 | Galois-shifted supersingular pairing $\sigma \mapsto \tau_P^{-2}\sigma$, joint $(b_0,\sigma_0)$ randomization equivariance, $\|1 + P^{-1}z\|^2$ character identity, Prop. 7.51 exact $\xi=0$ rescaling invariants |
-| `AbelianBSD/EulerFactor.lean` | Prop. 4.1, 5.1 | Galois prime-power log-weight identity $d\log p = g_p\log(p^{f_p})$ and supersingular trace identities |
-| `AbelianBSD/Rationality.lean` | Lem. 5.3 | Burnside's lemma on transitive cosets & $G$-conjugacy-class averaging forcing $d' = [F:L] = 1$ |
-| `AbelianBSD/Assembly.lean` | Thm. 1.2 | Unrestricted modular end-to-end assembly (`abelian_bsd_rank_assembly`) for **every** finite abelian group $\Gamma$ |
-| `AbelianBSD/OAIInterface.lean` | Sec. 6 | Exact type-compatible definitions (`HasMeromorphicContinuation`, `WeakBSD`) matching `openai/math/.../WeakBSD.lean` |
-
-## Scope Note
-This repository verifies the **new algebraic, group-theoretic, and combinatorial cores** introduced by our extension, together with the unrestricted top-level assembly and exact `WeakBSD` compatibility interface. The upstream synthetic intersection machinery of OpenAI's Family 386 (`openai/math`, 14,571 `.lean` files), Newton–Thorne II (2021), and Chebotarev's density theorem are treated as paper-level inputs rather than re-imported here.

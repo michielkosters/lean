@@ -1,7 +1,7 @@
 import Mathlib
 
 /-!
-# Supersingular Traces & Galois Prime-Power Identities (Sections 4 & 5 of `paper.tex`)
+# Supersingular Traces & Galois Prime-Power Identities (Section 3 of `paper.tex`)
 
 Formalizes two arithmetic identities over cyclic Galois extensions `L/ℚ` of degree `d`:
 1. **Supersingular trace parity:** If `E/ℚ` is supersingular at an unramified prime `P > 3`

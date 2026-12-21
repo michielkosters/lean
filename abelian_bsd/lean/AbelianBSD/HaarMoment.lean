@@ -4,7 +4,7 @@ import Mathlib
 # Hilbert-Space & Finite-Group Haar Tensor-Moment Collapse (Theorem `thm:joint-haar`)
 
 Formalizes the algebraic and finite-group Haar tensor-moment collapse identity used in
-Theorem `thm:joint-haar` (Section 3 of `paper.tex`):
+Theorem `thm:joint-haar` (Section 2 of `paper.tex`):
 1. Abstract Hilbert-space marginal-difference reduction (`inner_sub_eq_marginal_diff` and
    `moment_eq_of_marginal_eq`).
 2. Complete finite-group Haar tensor-moment theorem (`subgroupAvg_eq_groupAvg_of_marginal_eq`):
