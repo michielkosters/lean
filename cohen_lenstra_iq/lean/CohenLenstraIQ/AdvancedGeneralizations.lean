@@ -1,0 +1,321 @@
+import Mathlib.Data.ZMod.Basic
+import Mathlib.Algebra.Field.ZMod
+import Mathlib.GroupTheory.OrderOfElement
+import Mathlib.Algebra.Group.Subgroup.Ker
+import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.Real.Sqrt
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.FieldSimp
+
+/-!
+# Advanced Generalizations
+
+This file formalizes four unconditional structural and analytic theorems:
+1. **Odd-`ℓ` Relative Class Group Direct-Sum Splitting** (`relative_torsion_splitting`):
+   Given an odd prime `ℓ`, `ℓ`-torsion abelian groups `A, B`, and homomorphisms
+   `i : B →+ A`, `N : A →+ B` satisfying `N (i b) = 2 • b`, constructs an explicit
+   additive group isomorphism `A ≃+ B × N.ker`.
+2. **Cyclic `C_q` Schur-Multiplier Parity Classification** (`cq_parity_criterion`):
+   For odd primes `q` and `ℓ` with `¬ (q ∣ ℓ)`, letting `u : (ZMod q)ˣ` represent
+   `(ℓ : ZMod q)`, proves `(∃ a : ℕ, u ^ a = -1) ↔ 2 ∣ orderOf u`.
+3. **Exact Gelbrich / Wasserstein-`2` Statistical Separation**:
+   - `w2_separation_lower_bound`: for `σP = √(2 / 3)` and `σQ = √(8 / 9)`, proves
+     `σQ - σP = (2 * √2 - √6) / 3` and `1 / 8 < σQ - σP`.
+   - `finite_coupling_gelbrich`: proves the actual finite-coupling Gelbrich inequality
+     `(√vY - √vX)² ≤ ∑ i ∈ Ω, w i * (X i - Y i)²` via Cauchy–Schwarz.
+   - `finite_coupling_mu3_separation`: combines both to get
+     `(1 / 8)² < ∑ i ∈ Ω, w i * (X i - Y i)²` for any finite coupling with
+     `μX = μY = 4/3`, `vX = 2/3`, `vY = 8/9`.
+4. **Finite-Sum Hölder / Cauchy–Schwarz De-Conditionalization** (`cauchy_schwarz_tail_kill`):
+   For any finite index set `E : Finset ι` and `X : ι → ℝ`, proves
+   `(∑ i ∈ E, (X i) ^ 2) ^ 2 ≤ (E.card : ℝ) * ∑ i ∈ E, (X i) ^ 4`,
+   together with the tail bound `∑ i ∈ E, (X i) ^ 2 ≤ √(E.card * C * T)`.
+-/
+
+namespace CohenLenstraIQ
+
+/-! ### 1. Odd-`ℓ` Relative Class Group Direct-Sum Splitting -/
+
+/-- Auxiliary identity: for an odd prime `ℓ`, `k := (ℓ + 1) / 2` satisfies `2 * k = ℓ + 1`,
+so `k • (2 • x) = x` in any `ℓ`-torsion additive commutative group. -/
+private lemma odd_prime_half_nsmul_two {G : Type*} [AddCommGroup G]
+    {ℓ : ℕ} (hℓ : Nat.Prime ℓ) (hℓ2 : ℓ ≠ 2) (hG : ∀ x : G, ℓ • x = 0) (x : G) :
+    ((ℓ + 1) / 2) • (2 • x) = x := by
+  have hodd : ℓ % 2 = 1 := by
+    have h2 : 2 ≤ ℓ := hℓ.two_le
+    rcases hℓ.eq_two_or_odd with rfl | h
+    · exact absurd rfl hℓ2
+    · exact h
+  have hmul : 2 * ((ℓ + 1) / 2) = ℓ + 1 := by omega
+  rw [← mul_nsmul, hmul, add_nsmul, one_nsmul, hG x, zero_add]
+
+/-- Same identity in the reversed order `2 • (((ℓ + 1) / 2) • x) = x`. -/
+private lemma odd_prime_two_nsmul_half {G : Type*} [AddCommGroup G]
+    {ℓ : ℕ} (hℓ : Nat.Prime ℓ) (hℓ2 : ℓ ≠ 2) (hG : ∀ x : G, ℓ • x = 0) (x : G) :
+    2 • (((ℓ + 1) / 2) • x) = x := by
+  have hodd : ℓ % 2 = 1 := by
+    rcases hℓ.eq_two_or_odd with rfl | h
+    · exact absurd rfl hℓ2
+    · exact h
+  have hmul : ((ℓ + 1) / 2) * 2 = ℓ + 1 := by omega
+  rw [← mul_nsmul, hmul, add_nsmul, one_nsmul, hG x, zero_add]
+
+/-- **Odd-`ℓ` Relative Class Group Direct-Sum Splitting**:
+For an odd prime `ℓ`, `ℓ`-torsion additive commutative groups `A, B`, and homomorphisms
+`i : B →+ A`, `N : A →+ B` with `N (i b) = 2 • b`, the map
+`a ↦ (((ℓ + 1) / 2) • N a, a - i (((ℓ + 1) / 2) • N a))`
+with inverse `(b, c) ↦ i b + c` is an explicit isomorphism `A ≃+ B × N.ker`. -/
+def relative_torsion_splitting
+    {A B : Type*} [AddCommGroup A] [AddCommGroup B]
+    (i : B →+ A) (N : A →+ B) (hNi : ∀ b, N (i b) = 2 • b)
+    {ℓ : ℕ} (hℓ : Nat.Prime ℓ) (hℓ2 : ℓ ≠ 2)
+    (_hA : ∀ a : A, ℓ • a = 0) (hB : ∀ b : B, ℓ • b = 0) :
+    A ≃+ B × N.ker where
+  toFun a :=
+    let b := ((ℓ + 1) / 2) • N a
+    (b, ⟨a - i b, by
+      change N (a - i b) = 0
+      rw [map_sub, hNi b, odd_prime_two_nsmul_half hℓ hℓ2 hB (N a), sub_self]⟩)
+  invFun p := i p.1 + p.2.1
+  left_inv a := by
+    dsimp
+    abel
+  right_inv p := by
+    rcases p with ⟨b, ⟨c, hc⟩⟩
+    have hc' : N c = 0 := hc
+    have hcomp : ((ℓ + 1) / 2) • N (i b + c) = b := by
+      rw [map_add, hc', add_zero, hNi b, odd_prime_half_nsmul_two hℓ hℓ2 hB b]
+    apply Prod.ext
+    · exact hcomp
+    · apply Subtype.ext
+      dsimp
+      rw [hcomp]
+      abel
+  map_add' a₁ a₂ := by
+    apply Prod.ext
+    · dsimp
+      rw [map_add, nsmul_add]
+    · apply Subtype.ext
+      dsimp
+      rw [map_add, nsmul_add, map_add]
+      abel
+
+/-- Both direct summands remain `ℓ`-torsion (explicitly verifying the `ℓ`-torsion property
+on `N.ker` from `hA`). -/
+theorem relative_torsion_splitting_ker_torsion
+    {A B : Type*} [AddCommGroup A] [AddCommGroup B]
+    (N : A →+ B) {ℓ : ℕ} (hA : ∀ a : A, ℓ • a = 0) (c : N.ker) :
+    ℓ • c = 0 := by
+  apply Subtype.ext
+  exact hA c.1
+
+/-! ### 2. Cyclic `C_q` Schur-Multiplier Parity Classification -/
+
+/-- General unit parity criterion in `(ZMod q)ˣ` for an odd prime `q`:
+`-1` lies in the cyclic subgroup generated by `u` if and only if `orderOf u` is even. -/
+theorem cq_parity_criterion_unit
+    {q : ℕ} (hq : Nat.Prime q) (hq2 : q ≠ 2) (u : (ZMod q)ˣ) :
+    (∃ a : ℕ, u ^ a = -1) ↔ 2 ∣ orderOf u := by
+  have : Fact (Nat.Prime q) := ⟨hq⟩
+  have hneg_ne_one : (-1 : (ZMod q)ˣ) ≠ 1 := by
+    intro h
+    have hz : (-1 : ZMod q) = 1 := congrArg Units.val h
+    have h2z : (2 : ZMod q) = 0 := by
+      have := congrArg (fun x : ZMod q => x + 1) hz
+      simpa [one_add_one_eq_two] using this.symm
+    have hdvd : q ∣ 2 := (ZMod.natCast_eq_zero_iff 2 q).mp (by simpa using h2z)
+    have hle : q ≤ 2 := Nat.le_of_dvd (by decide) hdvd
+    have hge : 2 ≤ q := hq.two_le
+    exact hq2 (le_antisymm hle hge)
+  constructor
+  · rintro ⟨a, ha⟩
+    have h2a : u ^ (2 * a) = 1 := by
+      rw [mul_comm, pow_mul, ha]
+      simp
+    have hdvd : orderOf u ∣ 2 * a := orderOf_dvd_of_pow_eq_one h2a
+    have hndvd : ¬ orderOf u ∣ a := by
+      intro h
+      have h1 : u ^ a = 1 := orderOf_dvd_iff_pow_eq_one.mp h
+      exact hneg_ne_one (ha.symm.trans h1)
+    by_contra hodd
+    have hcop : Nat.Coprime (orderOf u) 2 :=
+      (Nat.prime_two.coprime_iff_not_dvd.mpr hodd).symm
+    exact hndvd (hcop.dvd_of_dvd_mul_left hdvd)
+  · rintro ⟨m, hm⟩
+    have hpos : 0 < orderOf u := orderOf_pos u
+    have hm_pos : 0 < m := by omega
+    have hm_lt : m < orderOf u := by omega
+    have hsq : ((u ^ m : (ZMod q)ˣ) : ZMod q) ^ 2 = 1 := by
+      rw [← Units.val_pow_eq_pow_val, ← pow_mul, mul_comm m 2, ← hm, pow_orderOf_eq_one]
+      rfl
+    have hne1 : u ^ m ≠ 1 := by
+      intro h1
+      have hdvd : orderOf u ∣ m := orderOf_dvd_of_pow_eq_one h1
+      exact absurd (Nat.le_of_dvd hm_pos hdvd) (not_le.mpr hm_lt)
+    refine ⟨m, ?_⟩
+    rcases sq_eq_one_iff.mp hsq with h1 | hneg1
+    · exfalso
+      exact hne1 (Units.ext (by simpa using h1))
+    · exact Units.ext (by simpa using hneg1)
+
+/-- **Cyclic `C_q` Schur-Multiplier Parity Classification**:
+For odd primes `q` and `ℓ` with `¬ (q ∣ ℓ)`, let `u : (ZMod q)ˣ` be the unit representing
+`(ℓ : ZMod q)`. Then `(∃ a : ℕ, u ^ a = -1) ↔ 2 ∣ orderOf u`. -/
+theorem cq_parity_criterion
+    {q ℓ : ℕ} (hq : Nat.Prime q) (hq2 : q ≠ 2)
+    (_hℓ : Nat.Prime ℓ) (_hℓ2 : ℓ ≠ 2) (hndvd : ¬ (q ∣ ℓ)) :
+    let u : (ZMod q)ˣ := ZMod.unitOfCoprime ℓ (hq.coprime_iff_not_dvd.mpr hndvd).symm
+    (∃ a : ℕ, u ^ a = -1) ↔ 2 ∣ orderOf u := by
+  exact cq_parity_criterion_unit hq hq2 _
+
+/-! ### 3. Exact Gelbrich / Wasserstein-`2` Statistical Separation -/
+
+/-- Standard deviation parameter `σP = √(2 / 3)`. -/
+noncomputable def σP : ℝ := Real.sqrt (2 / 3)
+
+/-- Standard deviation parameter `σQ = √(8 / 9)`. -/
+noncomputable def σQ : ℝ := Real.sqrt (8 / 9)
+
+/-- **Exact Gelbrich / Wasserstein-`2` Statistical Separation**:
+`σQ - σP = (2 * √2 - √6) / 3` and `1 / 8 < σQ - σP`. -/
+theorem w2_separation_lower_bound :
+    σQ - σP = (2 * Real.sqrt 2 - Real.sqrt 6) / 3 ∧ 1 / 8 < σQ - σP := by
+  have hQ : σQ = 2 * Real.sqrt 2 / 3 := by
+    unfold σQ
+    have h89 : (8 / 9 : ℝ) = (2 / 3) ^ 2 * 2 := by norm_num
+    rw [h89, Real.sqrt_mul (by norm_num), Real.sqrt_sq (by norm_num)]
+    ring
+  have hP : σP = Real.sqrt 6 / 3 := by
+    unfold σP
+    have h23 : (2 / 3 : ℝ) = (1 / 3) ^ 2 * 6 := by norm_num
+    rw [h23, Real.sqrt_mul (by norm_num), Real.sqrt_sq (by norm_num)]
+    ring
+  have heq : σQ - σP = (2 * Real.sqrt 2 - Real.sqrt 6) / 3 := by
+    rw [hQ, hP]
+    ring
+  refine ⟨heq, ?_⟩
+  rw [heq]
+  have hsqrt6_nonneg : 0 ≤ Real.sqrt 6 := Real.sqrt_nonneg 6
+  have hsqrt2_nonneg : 0 ≤ Real.sqrt 2 := Real.sqrt_nonneg 2
+  have hstep1 : 48 * Real.sqrt 6 < 119 := by
+    have hsq : (48 * Real.sqrt 6) ^ 2 < (119 : ℝ) ^ 2 := by
+      calc (48 * Real.sqrt 6) ^ 2
+          = 2304 * (Real.sqrt 6) ^ 2 := by ring
+        _ = 2304 * 6 := by rw [Real.sq_sqrt (by norm_num)]
+        _ < (119 : ℝ) ^ 2 := by norm_num
+    nlinarith
+  have hstep2 : 3 + 8 * Real.sqrt 6 < 16 * Real.sqrt 2 := by
+    have hsq : (3 + 8 * Real.sqrt 6) ^ 2 < (16 * Real.sqrt 2) ^ 2 := by
+      calc (3 + 8 * Real.sqrt 6) ^ 2
+          = 9 + 48 * Real.sqrt 6 + 64 * (Real.sqrt 6) ^ 2 := by ring
+        _ = 393 + 48 * Real.sqrt 6 := by rw [Real.sq_sqrt (by norm_num)]; ring
+        _ < 512 := by linarith
+        _ = 256 * (Real.sqrt 2) ^ 2 := by rw [Real.sq_sqrt (by norm_num)]; norm_num
+        _ = (16 * Real.sqrt 2) ^ 2 := by ring
+    nlinarith
+  linarith
+
+/-- **Finite-Coupling Gelbrich Inequality** (1D Wasserstein-`2` lower bound):
+for any finite index set `Ω : Finset ι`, nonnegative probability weights `w : ι → ℝ`
+(`∀ i ∈ Ω, 0 ≤ w i`, `∑ i ∈ Ω, w i = 1`), and random variables `X Y : ι → ℝ` with
+common mean `μ`, letting `vX := ∑ i ∈ Ω, w i * (X i - μ) ^ 2` and
+`vY := ∑ i ∈ Ω, w i * (Y i - μ) ^ 2`, we have
+`(√vY - √vX) ^ 2 ≤ ∑ i ∈ Ω, w i * (X i - Y i) ^ 2`. -/
+theorem finite_coupling_gelbrich {ι : Type*} (Ω : Finset ι) (w X Y : ι → ℝ) (μ : ℝ)
+    (hw : ∀ i ∈ Ω, 0 ≤ w i) (_hsum : ∑ i ∈ Ω, w i = 1)
+    (_hμX : ∑ i ∈ Ω, w i * X i = μ) (_hμY : ∑ i ∈ Ω, w i * Y i = μ) :
+    let vX := ∑ i ∈ Ω, w i * (X i - μ) ^ 2
+    let vY := ∑ i ∈ Ω, w i * (Y i - μ) ^ 2
+    (Real.sqrt vY - Real.sqrt vX) ^ 2 ≤ ∑ i ∈ Ω, w i * (X i - Y i) ^ 2 := by
+  intro vX vY
+  have hvX : 0 ≤ vX :=
+    Finset.sum_nonneg fun i hi => mul_nonneg (hw i hi) (sq_nonneg _)
+  have hvY : 0 ≤ vY :=
+    Finset.sum_nonneg fun i hi => mul_nonneg (hw i hi) (sq_nonneg _)
+  have hcs := Finset.sum_mul_sq_le_sq_mul_sq Ω
+    (fun i => Real.sqrt (w i) * (X i - μ))
+    (fun i => Real.sqrt (w i) * (Y i - μ))
+  have hlhs : ∑ i ∈ Ω, (Real.sqrt (w i) * (X i - μ)) * (Real.sqrt (w i) * (Y i - μ)) =
+      ∑ i ∈ Ω, w i * (X i - μ) * (Y i - μ) := by
+    refine Finset.sum_congr rfl fun i hi => ?_
+    have hsq : Real.sqrt (w i) * Real.sqrt (w i) = w i := Real.mul_self_sqrt (hw i hi)
+    calc (Real.sqrt (w i) * (X i - μ)) * (Real.sqrt (w i) * (Y i - μ))
+        = (Real.sqrt (w i) * Real.sqrt (w i)) * (X i - μ) * (Y i - μ) := by ring
+      _ = w i * (X i - μ) * (Y i - μ) := by rw [hsq]
+  have hrhsX : ∑ i ∈ Ω, (Real.sqrt (w i) * (X i - μ)) ^ 2 = vX := by
+    refine Finset.sum_congr rfl fun i hi => ?_
+    rw [mul_pow, Real.sq_sqrt (hw i hi)]
+  have hrhsY : ∑ i ∈ Ω, (Real.sqrt (w i) * (Y i - μ)) ^ 2 = vY := by
+    refine Finset.sum_congr rfl fun i hi => ?_
+    rw [mul_pow, Real.sq_sqrt (hw i hi)]
+  rw [hlhs, hrhsX, hrhsY] at hcs
+  have hcross : ∑ i ∈ Ω, w i * (X i - μ) * (Y i - μ) ≤ Real.sqrt vX * Real.sqrt vY := by
+    have hsq : (Real.sqrt vX * Real.sqrt vY) ^ 2 = vX * vY := by
+      rw [mul_pow, Real.sq_sqrt hvX, Real.sq_sqrt hvY]
+    have hnn : 0 ≤ Real.sqrt vX * Real.sqrt vY :=
+      mul_nonneg (Real.sqrt_nonneg vX) (Real.sqrt_nonneg vY)
+    nlinarith
+  have hexpand : ∑ i ∈ Ω, w i * (X i - Y i) ^ 2 =
+      vX + vY - 2 * ∑ i ∈ Ω, w i * (X i - μ) * (Y i - μ) := by
+    calc ∑ i ∈ Ω, w i * (X i - Y i) ^ 2
+        = ∑ i ∈ Ω, (w i * (X i - μ) ^ 2 + w i * (Y i - μ) ^ 2 -
+            2 * (w i * (X i - μ) * (Y i - μ))) := by
+              refine Finset.sum_congr rfl fun i _ => by ring
+      _ = vX + vY - 2 * ∑ i ∈ Ω, w i * (X i - μ) * (Y i - μ) := by
+            rw [Finset.sum_sub_distrib, Finset.sum_add_distrib, Finset.mul_sum]
+  have hgel : (Real.sqrt vY - Real.sqrt vX) ^ 2 =
+      vX + vY - 2 * (Real.sqrt vX * Real.sqrt vY) := by
+    calc (Real.sqrt vY - Real.sqrt vX) ^ 2
+        = (Real.sqrt vY) ^ 2 + (Real.sqrt vX) ^ 2 - 2 * (Real.sqrt vX * Real.sqrt vY) := by ring
+      _ = vX + vY - 2 * (Real.sqrt vX * Real.sqrt vY) := by
+            rw [Real.sq_sqrt hvY, Real.sq_sqrt hvX]; ring
+  linarith
+
+/-- **Finite-Coupling `μ₃` Separation**:
+for ANY finite coupling `(Ω, w, X, Y)` with `μX = μY = 4/3`, `vX = 2/3`, `vY = 8/9`,
+`(1 / 8 : ℝ) ^ 2 < ∑ i ∈ Ω, w i * (X i - Y i) ^ 2`. -/
+theorem finite_coupling_mu3_separation {ι : Type*} (Ω : Finset ι) (w X Y : ι → ℝ)
+    (hw : ∀ i ∈ Ω, 0 ≤ w i) (hsum : ∑ i ∈ Ω, w i = 1)
+    (hμX : ∑ i ∈ Ω, w i * X i = 4 / 3) (hμY : ∑ i ∈ Ω, w i * Y i = 4 / 3)
+    (hvX : ∑ i ∈ Ω, w i * (X i - 4 / 3) ^ 2 = 2 / 3)
+    (hvY : ∑ i ∈ Ω, w i * (Y i - 4 / 3) ^ 2 = 8 / 9) :
+    (1 / 8 : ℝ) ^ 2 < ∑ i ∈ Ω, w i * (X i - Y i) ^ 2 := by
+  have hgel := finite_coupling_gelbrich Ω w X Y (4 / 3) hw hsum hμX hμY
+  dsimp only at hgel
+  rw [hvX, hvY] at hgel
+  have hsep : (1 / 8 : ℝ) < Real.sqrt (8 / 9) - Real.sqrt (2 / 3) := by
+    simpa [σQ, σP] using w2_separation_lower_bound.2
+  have hsq : (1 / 8 : ℝ) ^ 2 < (Real.sqrt (8 / 9) - Real.sqrt (2 / 3)) ^ 2 := by
+    nlinarith
+  linarith
+
+/-! ### 4. Finite-Sum Hölder / Cauchy–Schwarz De-Conditionalization -/
+
+/-- **Finite-Sum Cauchy–Schwarz Bound** (the `η = 2` specialization of Hölder's inequality):
+for any finite set `E : Finset ι` and `X : ι → ℝ`,
+`(∑ i ∈ E, (X i) ^ 2) ^ 2 ≤ (E.card : ℝ) * ∑ i ∈ E, (X i) ^ 4`. -/
+theorem cauchy_schwarz_tail_kill {ι : Type*} (E : Finset ι) (X : ι → ℝ)
+    (_hX : ∀ i ∈ E, 0 ≤ X i) :
+    (∑ i ∈ E, (X i) ^ 2) ^ 2 ≤ (E.card : ℝ) * ∑ i ∈ E, (X i) ^ 4 := by
+  have hcs := Finset.sum_mul_sq_le_sq_mul_sq E (fun _ => (1 : ℝ)) (fun i => (X i) ^ 2)
+  simpa [Finset.sum_const, nsmul_eq_mul, ← pow_mul] using hcs
+
+/-- Square-root tail corollary: if `∑ i ∈ E, (X i) ^ 4 ≤ C * T`, then
+`∑ i ∈ E, (X i) ^ 2 ≤ √(E.card * C * T)`. Thus `E.card = o(T)` forces
+`∑_{i ∈ E} X_i^2 = o(T)`. -/
+theorem cauchy_schwarz_tail_kill_sqrt {ι : Type*} (E : Finset ι) (X : ι → ℝ)
+    (hX : ∀ i ∈ E, 0 ≤ X i) {C T : ℝ} (h4 : ∑ i ∈ E, (X i) ^ 4 ≤ C * T) :
+    ∑ i ∈ E, (X i) ^ 2 ≤ Real.sqrt ((E.card : ℝ) * C * T) := by
+  have hcs := cauchy_schwarz_tail_kill E X hX
+  have hle : (∑ i ∈ E, (X i) ^ 2) ^ 2 ≤ (E.card : ℝ) * C * T := by
+    calc (∑ i ∈ E, (X i) ^ 2) ^ 2
+        ≤ (E.card : ℝ) * ∑ i ∈ E, (X i) ^ 4 := hcs
+      _ ≤ (E.card : ℝ) * (C * T) :=
+          mul_le_mul_of_nonneg_left h4 (Nat.cast_nonneg E.card)
+      _ = (E.card : ℝ) * C * T := by ring
+  exact Real.le_sqrt_of_sq_le hle
+
+end CohenLenstraIQ

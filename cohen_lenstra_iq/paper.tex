@@ -1,0 +1,837 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\FF}{\mathbb{F}}
+\newcommand{\CC}{\mathbb{C}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\OO}{\mathcal{O}}
+\newcommand{\LL}{\mathcal{L}}
+\newcommand{\Cl}{\operatorname{Cl}}
+\newcommand{\Gal}{\operatorname{Gal}}
+\newcommand{\GL}{\operatorname{GL}}
+\newcommand{\SL}{\operatorname{SL}}
+\newcommand{\Hom}{\operatorname{Hom}}
+\newcommand{\Ext}{\operatorname{Ext}}
+\newcommand{\Surj}{\operatorname{Surj}}
+\newcommand{\Res}{\operatorname{Res}}
+\newcommand{\disc}{\operatorname{disc}}
+\newcommand{\Hess}{\operatorname{Hess}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\EE}{\mathbb{E}}
+
+\title[Mirror Collapse and Malle's $\mu_3$-Twisted Second Moment]{Mirror Collapse, Heisenberg Stabilizers, and Malle's $\mu_3$-Twisted Second Moment over Imaginary Quadratic Fields}
+
+\author{Michiel Kosters}
+\date{December 2026}
+
+\begin{document}
+
+\begin{abstract}
+Let $F$ be an imaginary quadratic field of arbitrary class number $h_F \ge 1$. For quadratic extensions $K/F$ of relative $3$-rank $r$, we prove unconditionally that the oriented pair count $N_{\mathrm{nt}}(K) = (3^r - 1)(3 \cdot 3^r - 1)$ splits into a non-diagonal locus $\LL_1(K)$ and a Kummer diagonal locus $\LL_2(K)$ that vanishes for $F \neq \QQ(\sqrt{-3})$ and has size $2(3^r - 1)$ for $F = \QQ(\sqrt{-3})$, where each diagonal cubic surface acquires three skew $F$-rational lines. Combined with Datskovsky--Wright, the single $\mu_3$-blind average $\EE[\LL_1] = 3$ is equivalent to $\EE[|\Cl(K/F)[3]|^2] = 22/9$ ($F \neq \QQ(\sqrt{-3})$) and Malle's $8/3$ ($F = \QQ(\sqrt{-3})$). We prove that $(3, \QQ(\sqrt{-3}))$ is the unique pair $(p, F)$ with $\mu_p \subset F$ and $r_1(F) + r_2(F) = 1$, construct the order-$54$ Hesse-pencil stabilizer $\mathcal{H}_3 \rtimes C_2 \subset \SL_3(\ZZ[\omega])$, and show via a local-global mass audit that the $3\times$ jump is purely global. We also prove sharp general-$\ell$ LP bounds, exact Wasserstein-$2$ separation $\frac{2\sqrt{2}-\sqrt{6}}{3}$, and---applying Bhargava and Bhargava--Janbazi verbatim over $\QQ$---unconditional $15$-indivisibility $\underline{\delta}(15 \nmid h) \ge 47/60$ for real quadratic fields. Core results are formalized in a seven-module, \texttt{sorry}-free Lean~4 development.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Main Results}
+
+Let $F$ be an imaginary quadratic field of discriminant $D_F < 0$, ring of integers $\OO_F$, and arbitrary class number $h_F = |\Cl(F)| \ge 1$. Then $F$ has signature $(r_1(F), r_2(F)) = (0, 1)$, so its unique archimedean place is complex ($F_\infty \cong \CC$) and $\operatorname{rank}\OO_F^\times = 0$.
+
+For $T \ge 1$, let $\mathcal{F}_F(T)$ be the finite set of $F$-isomorphism classes of quadratic field extensions $K/F$ with $N_{F/\QQ}(\mathfrak{d}_{K/F}) \le T$, where $\mathfrak{d}_{K/F} \subset \OO_F$ is the relative discriminant ideal. Every $K \in \mathcal{F}_F(T)$ is totally complex of degree $4$ over $\QQ$, so $(r_1(K), r_2(K)) = (0, 2)$, $\operatorname{rank}\OO_K^\times = 1$, and the \emph{relative unit rank} is
+\[
+u = u(K/F) = \operatorname{rank}\OO_K^\times - \operatorname{rank}\OO_F^\times = 1.
+\]
+For any odd prime $\ell$, the norm map $N_{K/F} : \Cl(K)[\ell] \to \Cl(F)[\ell]$ splits $\Cl(K)[\ell]$ into its plus-part $\Cl(F)[\ell]$ (independent of $K$) and its minus-part, the \emph{relative $\ell$-torsion subgroup}
+\[
+\Cl(K/F)[\ell] := \ker\bigl(N_{K/F} : \Cl(K)[\ell] \to \Cl(F)[\ell]\bigr).
+\]
+Set $r_\ell(K/F) := \dim_{\FF_\ell}\Cl(K/F)[\ell]$ and $X_\ell(K) := |\Cl(K/F)[\ell]| = \ell^{r_\ell(K/F)}$. For a real-valued function $f$ on $\bigcup_{T \ge 1} \mathcal{F}_F(T)$, we write
+\[
+\EE[f] := \lim_{T \to \infty} \frac{1}{|\mathcal{F}_F(T)|} \sum_{K \in \mathcal{F}_F(T)} f(K)
+\]
+when the limit exists, and for a property $E$ we denote its lower and upper asymptotic densities by
+\begin{align*}
+\underline{\delta}(E) &:= \liminf_{T \to \infty} \frac{\#\{K \in \mathcal{F}_F(T) : E(K)\}}{|\mathcal{F}_F(T)|}, \\
+\overline{\delta}(E) &:= \limsup_{T \to \infty} \frac{\#\{K \in \mathcal{F}_F(T) : E(K)\}}{|\mathcal{F}_F(T)|}.
+\end{align*}
+We use the same notation $\EE[\,\cdot\,]$, $\underline{\delta}$, $\overline{\delta}$ for the family of real quadratic fields $K = \QQ(\sqrt{d})$ ($d > 1$ fundamental discriminant) ordered by $d \le X$, where likewise $u(K/\QQ) = 1$.
+
+For an odd prime $\ell$ and relative unit rank $u \ge 0$, the Cohen--Lenstra--Martinet (CLM) heuristic~\cite{CLM} predicts that when $\mu_\ell \not\subset F$, the $k$-th moment of $X_\ell$ is
+\begin{equation}\label{eq:clm-moment}
+M^{\mathrm{CLM}}(\ell, u, k) := \sum_{j=0}^{k} \binom{k}{j}_\ell \ell^{-uj},
+\end{equation}
+where $\binom{k}{j}_\ell$ is the Gaussian $\ell$-binomial coefficient (counting $j$-dimensional subspaces of $\FF_\ell^k$). When $\mu_\ell \subset F$ (and $\mu_{\ell^2} \not\subset F$), Malle~\cite{Malle} discovered that roots of unity multiply the $j$-th surjection moment by $\ell^{\binom{j}{2}}$, yielding
+\begin{equation}\label{eq:malle-moment}
+M^{\mathrm{Malle}}(\ell, u, k) := \sum_{j=0}^{k} \binom{k}{j}_\ell \ell^{\binom{j}{2} - uj} = \prod_{j=0}^{k-1} (1 + \ell^{j-u}).
+\end{equation}
+At $k = 1$ we have $\binom{1}{2} = 0$, so $M^{\mathrm{Malle}}(\ell, u, 1) = M^{\mathrm{CLM}}(\ell, u, 1) = 1 + \ell^{-u}$: the first moment is blind to $\mu_\ell$. At $k = 2$, the two predictions diverge for the first time, by $(\ell - 1)\ell^{-2u}$. For $(\ell, u) = (3, 1)$, this is the jump from $M^{\mathrm{CLM}}(3, 1, 2) = \frac{22}{9}$ to $M^{\mathrm{Malle}}(3, 1, 2) = \frac{8}{3}$.
+
+\medskip
+\noindent\textbf{Main Unconditional Results.}
+Our first theorem isolates the arithmetic-geometric mechanism behind the jump $\frac{22}{9} \mapsto \frac{8}{3}$ over imaginary quadratic fields. Rather than postulating separate main terms according to whether $\mu_3 \subset F$, we show unconditionally---using only Datskovsky--Wright's first moment~\cite{DW}---that a \emph{single, $\mu_3$-blind} average for the non-diagonal locus $\LL_1$ is equivalent to the CLM value $\frac{22}{9}$ when $F \neq \QQ(\sqrt{-3})$ and to Malle's value $\frac{8}{3}$ when $F = \QQ(\sqrt{-3})$.
+
+\begin{theorem}[Mirror-Collapse Equivalence Theorem]\label{thm:mirror-collapse}
+Let $F$ be an imaginary quadratic field of arbitrary class number $h_F \ge 1$, and let $K = F(\sqrt{D})$ range over $\mathcal{F}_F(T)$ with relative $3$-rank $r = r_3(K/F)$ and relative unit rank $u = u(K/F) = 1$. Let $K^* := F(\sqrt{-3D})$ be the Scholz mirror field of $K$, and consider the oriented pair count
+\[
+N_{\mathrm{nt}}(K) := (3^r - 1)(3 \cdot 3^r - 1) = 3 \cdot 9^r - 4 \cdot 3^r + 1
+\]
+of pairs $(\chi, \alpha) \in (\Cl(K/F)[3]^\vee \setminus \{0\}) \times (\operatorname{Sel}_3(K/F) \setminus \{1\})$ (equalling $4\times$ the count of pairs of cubic extensions $(L_{F_1}, L_G)$ with resolvent $K$ and $K^*$, respectively), partitioned disjointly into the non-diagonal locus $\LL_1(K)$ ($L_G \not\cong L_{F_1}$) and the diagonal locus $\LL_2(K)$ ($L_G \cong L_{F_1}$):
+\[
+N_{\mathrm{nt}}(K) = \LL_1(K) + \LL_2(K).
+\]
+Then, unconditionally (invoking only Datskovsky--Wright~\cite{DW}, $\EE[3^r - 1] = \frac{1}{3}$):
+\begin{enumerate}[label=(\roman*)]
+\item \emph{Non-cyclotomic case ($F \neq \QQ(\sqrt{-3})$).} Since $-3 \notin (F^\times)^2$, for every $K \in \mathcal{F}_F(T)$ other than the single field $K = F(\sqrt{-3})$ (where $\mu_3 \subset K$ sits in the $-1$-eigenspace and $K^* \cong F \times F$ splits) we have $K^* \neq K$, $|\operatorname{Sel}_3(K/F)| = 3 \cdot 3^r$, and $\LL_2(K) = \emptyset$. Excluding this single field leaves all asymptotic averages unchanged, so
+\[
+\EE[\LL_1] = 3
+\;\Longleftrightarrow\;
+\EE\bigl[|\Cl(K/F)[3]|^2\bigr] = \frac{22}{9} = M^{\mathrm{CLM}}(3, 1, 2).
+\]
+\item \emph{Cyclotomic mirror-collapse case ($F = \QQ(\sqrt{-3})$).} Since $-27 = (3\sqrt{-3})^2 \in (F^\times)^2$, the mirror field collapses identically ($K^* = K$), creating a canonical Kummer diagonal locus of exact size
+\[
+|\LL_2(K)| = 2(3^r - 1)
+\]
+for every $K \in \mathcal{F}_F(T)$. On $\LL_2(K)$, the associated cubic surface acquires the split model $S \cong \{F_1(s, t) + F_1(s', t') = 0\} \subset \mathbb{P}^3_{s,t,s',t'}$, which carries the three distinct, pairwise skew $F$-rational lines
+\[
+\ell_k : s' = -\omega^k s, \qquad t' = -\omega^k t \qquad \bigl(k = 0, 1, 2;\; \omega = \tfrac{-1+\sqrt{-3}}{2}\bigr).
+\]
+Every smooth plane section $C_c = S \cap H_c$ therefore acquires three $F$-rational points $P_k = H_c \cap \ell_k$, forcing $[C_c] = 0$ in the Weil--Ch\^atelet group $H^1(F, E)$ (in contrast to generic non-diagonal surfaces $S$, which carry no $F$-rational lines). Since $\EE[\LL_2] = 2\,\EE[3^r - 1] = \frac{2}{3}$ by~\cite{DW} and $h_{\QQ(\sqrt{-3})} = 1$,
+\[
+\EE[\LL_1] = 3
+\;\Longleftrightarrow\;
+\EE\bigl[|\Cl(K)[3]|^2\bigr] = \frac{8}{3} = M^{\mathrm{Malle}}(3, 1, 2).
+\]
+\item \emph{General-$(\ell, u)$ equivalence.} Let $\ell$ be any odd prime and $u \ge 0$ an integer. For any family of extensions with $\EE[\ell^r - 1] = \ell^{-u}$ and pair decomposition $(\ell^r - 1)(\ell^u \ell^r - 1) = \LL_1 + \LL_2$, the single condition $\EE[\LL_1] = \ell$ is equivalent to
+\[
+\EE[\ell^{2r}] =
+\begin{cases}
+1 + (\ell+1)\ell^{-u} + \ell^{-2u} & \text{if } \LL_2 = \emptyset, \\
+1 + (\ell+1)\ell^{-u} + \ell^{1-2u} & \text{if } |\LL_2| = (\ell-1)(\ell^r-1),
+\end{cases}
+\]
+matching $M^{\mathrm{CLM}}(\ell, u, 2)$ and $M^{\mathrm{Malle}}(\ell, u, 2)$, respectively.
+\end{enumerate}
+\end{theorem}
+
+Our second main theorem explains why $F = \QQ(\sqrt{-3})$ and $p = 3$ occupy a unique position in the geometry-of-numbers landscape over number fields.
+
+\begin{theorem}[Global uniqueness of $(3, \QQ(\sqrt{-3}))$]\label{thm:uniqueness}
+Let $p$ be an odd prime and let $F$ be a number field containing $\mu_p$. Then:
+\begin{enumerate}[label=(\roman*)]
+\item $F$ is totally complex ($r_1(F) = 0$) with $(p - 1) \mid 2 r_2(F)$ and $r_2(F) \ge (p - 1)/2 \ge 1$.
+\item Every quadratic extension $K/F$ has relative unit rank $u(K/F) = r_2(F)$.
+\item The condition $r_1(F) + r_2(F) = 1$ (equivalently, $u(K/F) = 1$) holds if and only if $p = 3$ and $F = \QQ(\sqrt{-3})$.
+\end{enumerate}
+\end{theorem}
+
+Our third main theorem gives sharp moment linear-programming bounds, exact Wasserstein-$2$ statistical separation, and a H\"older de-con\-di\-tion\-al\-i\-za\-tion principle for class-group torsion distributions with prescribed first two moments.
+
+\begin{theorem}[Sharp general-$\ell$ LP bounds, $W_2$ separation, and de-conditionalization]\label{thm:lp-separation}
+Let $\ell$ be an odd prime and $u \ge 0$ an integer. Let $X_\ell = \ell^{r_\ell}$ ($r_\ell \in \ZZ_{\ge 0}$) be a random variable (or asymptotic family) satisfying $\EE[X_\ell] = 1 + \ell^{-u}$ and $\EE[X_\ell^2] = E_2 = 1 + (\ell + 1)\ell^{-u} + c$, where $c = \ell^{-2u}$ in the CLM regime and $c = \ell^{1 - 2u}$ in the Malle regime. Set $S_\ell := (X_\ell - 1)(X_\ell - \ell)$.
+\begin{enumerate}[label=(\roman*)]
+\item \emph{Uniform $\ell\times$ surplus amplification.} One has $S_\ell = 0$ for $r_\ell \le 1$, $S_\ell \ge \ell(\ell - 1)^2(\ell + 1)$ for $r_\ell \ge 2$, and $\EE[S_\ell] = c$, an exact factor-of-$\ell$ amplification between the CLM and Malle regimes.
+\item \emph{Sharp Lagrange LP bounds and finite prime-set $L$-indivisibility.} Over all discrete probability measures on $\ZZ_{\ge 0}$ with these two moments, the following bounds hold and are sharp:
+\begin{align*}
+1 - \frac{1}{\ell^u(\ell - 1)} \le \underline{\delta}(r_\ell = 0)
+  &\le \overline{\delta}(r_\ell = 0) \le 1 - \frac{1}{\ell^u(\ell - 1)} + \frac{c}{(\ell - 1)(\ell^2 - 1)}, \\
+\frac{1}{\ell^u(\ell - 1)} - \frac{c}{\ell(\ell - 1)^2} &\le \underline{\delta}(r_\ell = 1)
+  \le \overline{\delta}(r_\ell = 1) \le \frac{1}{\ell^u(\ell - 1)}, \\
+\frac{1}{\ell^u(\ell - 1)} - \frac{c}{(\ell - 1)(\ell^2 - 1)} &\le \underline{\delta}(r_\ell \ge 1)
+  \le \overline{\delta}(r_\ell \ge 1) \le \frac{1}{\ell^u(\ell - 1)}, \\
+\overline{\delta}(r_\ell \ge 2) &\le \frac{c}{\ell(\ell - 1)^2(\ell + 1)}.
+\end{align*}
+For any finite set $L$ of odd primes with $\EE[X_\ell] = 1 + \ell^{-u}$ for every $\ell \in L$,
+\[
+\underline{\delta}\!\left(\forall \ell \in L,\; r_\ell = 0\right) \ge 1 - \sum_{\ell \in L} \frac{1}{\ell^u(\ell - 1)},
+\]
+which is sharp whenever the right-hand side is nonnegative (automatic for every $u \ge 1$ and every finite $L$). At $u = 1$, this yields $\frac{47}{60} \approx 0.783333$ for $L = \{3, 5\}$---which remains sharp even when $\EE[X_3^2] = E_2$ is imposed---and $\frac{319}{420} \approx 0.759524$ for $L = \{3, 5, 7\}$. All specializations to $(\ell, u) = (3, 1)$ are recorded in Table~\ref{tab:lp-bounds}, with variance jumping from $\frac{2}{3}$ ($E_2 = \frac{22}{9}$) to $\frac{8}{9}$ ($E_2 = \frac{8}{3}$).
+\item \emph{Exact statistical separation at $(\ell, u) = (3, 1)$.} Let $P$ and $Q$ be probability measures on $\{3^r : r \in \ZZ_{\ge 0}\}$ with common mean $\frac{4}{3}$ and second moments $\frac{22}{9}$ and $\frac{8}{3}$ (standard deviations $\sigma_P = \sqrt{6}/3$ and $\sigma_Q = 2\sqrt{2}/3$). Then
+\[
+\inf_{P, Q} d_{\mathrm{TV}}(P, Q) = 0, \qquad \inf_{P, Q} W_1(P, Q) = 0,
+\]
+whereas the Wasserstein-$2$ distance satisfies the Gelbrich lower bound (sharp over $\RR$)
+\[
+W_2(P, Q) \ge \sigma_Q - \sigma_P = \frac{2\sqrt{2} - \sqrt{6}}{3} \approx 0.1263.
+\]
+If in addition both $P$ and $Q$ are supported on $\{3^r \le M\}$ ($M > 3$), then $d_{\mathrm{TV}}(P, Q) \ge \frac{2/9}{(M - 1)(M - 3)}$.
+\item \emph{Infinitude and H\"older de-conditionalization.} For any family $\mathcal{F}(T)$ with $|\mathcal{F}(T)| \asymp T$, $\EE[X_3] = \frac{4}{3}$, and $\EE[X_3^2] = E_2 \in \{\frac{22}{9}, \frac{8}{3}\}$, infinitely many members satisfy $r_3 \ge 2$. If furthermore there exist $\eta > 0$ and $\delta \in (0, \frac{1}{2})$ such that
+\[
+\sum_{K \in \mathcal{F}(T)} X_3(K)^{2+\eta} \ll T
+\]
+and, for every $\varepsilon > 0$, $X_3(K) \ll_\varepsilon T^{\frac{1}{2} - \delta + \varepsilon}$ outside an exceptional subset $\mathcal{E}(T) \subset \mathcal{F}(T)$ of size $o(T)$, then with no assumption of GRH,
+\[
+\#\{K \in \mathcal{F}(T) : r_3(K) \ge 2\} \gg_\varepsilon T^{2\delta - \varepsilon}.
+\]
+In particular, for $\mathcal{F}_F(T)$ ($[K:\QQ] = 4$), assuming GRH for the Galois closure $\widetilde{K}/\QQ$ (with no $(2+\eta)$-moment input) gives $\delta = \frac{1}{18}$ and hence $\#\{K \in \mathcal{F}_F(T) : r_3(K/F) \ge 2\} \gg_{F,\varepsilon} T^{1/9 - \varepsilon}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{table}[ht]
+\centering
+\caption{Sharp optimal LP bounds on $3$-rank densities and simultaneous $15$-indivisibility at $(\ell, u) = (3, 1)$ (Theorem~\ref{thm:lp-separation}), alongside the limiting CLM and Malle probabilities. The $E_2 = 22/9$ column applies unconditionally to real quadratic fields over $\QQ$ (Corollary~\ref{cor:Q-applications}) and conditionally on Conjectures~\ref{conj:nondiag}--\ref{conj:5-torsion} to $F \neq \QQ(\sqrt{-3})$; the $E_2 = 8/3$ column applies conditionally on Conjectures~\ref{conj:nondiag}--\ref{conj:5-torsion} to $F = \QQ(\sqrt{-3})$.}
+\label{tab:lp-bounds}
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Quantity & \multicolumn{2}{c}{$E_2 = 22/9$ (CLM)} & \multicolumn{2}{c}{$E_2 = 8/3$ (Malle)} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5}
+ & Sharp LP bound & CLM & Sharp LP bound & Malle \\
+\midrule
+$\overline{\delta}(r_3 = 0)$ & $\le \frac{121}{144} \approx 0.840278$ & $0.840189$ & $\le \frac{41}{48} \approx 0.854167$ & $0.852006$ \\
+$\underline{\delta}(r_3 = 0)$ & $\ge \frac{5}{6} \approx 0.833333$ & $0.840189$ & $\ge \frac{5}{6} \approx 0.833333$ & $0.852006$ \\
+$\underline{\delta}(r_3 \ge 1)$ & $\ge \frac{23}{144} \approx 0.159722$ & $0.159811$ & $\ge \frac{7}{48} \approx 0.145833$ & $0.147994$ \\
+$\overline{\delta}(r_3 \ge 1)$ & $\le \frac{1}{6} \approx 0.166667$ & $0.159811$ & $\le \frac{1}{6} \approx 0.166667$ & $0.147994$ \\
+$\underline{\delta}(r_3 = 1)$ & $\ge \frac{17}{108} \approx 0.157407$ & $0.157535$ & $\ge \frac{5}{36} \approx 0.138889$ & $0.142001$ \\
+$\overline{\delta}(r_3 = 1)$ & $\le \frac{1}{6} \approx 0.166667$ & $0.157535$ & $\le \frac{1}{6} \approx 0.166667$ & $0.142001$ \\
+$\overline{\delta}(r_3 \ge 2)$ & $\le \frac{1}{432} \approx 0.002315$ & $0.002275$ & $\le \frac{1}{144} \approx 0.006944$ & $0.005993$ \\
+$\underline{\delta}(15 \nmid h)$ & $\ge \frac{47}{60} \approx 0.783333$ & --- & $\ge \frac{47}{60} \approx 0.783333$ & --- \\
+$\overline{\delta}(15 \nmid h)$ & $\le \frac{121}{144} \approx 0.840278$ & --- & $\le \frac{41}{48} \approx 0.854167$ & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Applying Theorem~\ref{thm:lp-separation} directly to the verbatim theorems of Davenport--Heilbronn~\cite{DH}, Bhargava~\cite{Bhargava3}, and Bhargava--Janbazi~\cite{BhargavaJanbazi} over $\QQ$ yields immediate unconditional consequences for real quadratic fields.
+
+\begin{corollary}[Unconditional consequences for real quadratic fields over $\QQ$]\label{cor:Q-applications}
+Let $K = \QQ(\sqrt{d})$ range over real quadratic fields ordered by fundamental discriminant $d \le X$, with class number $h_K = |\Cl(K)|$, $3$-rank $r_3(K)$, and $X_3(K) = |\Cl(K)[3]|$. Combining Theorem~\ref{thm:lp-separation} with the verbatim theorems $\EE[X_3] = \frac{4}{3}$~\cite{DH}, $\EE[X_3^2] = \frac{22}{9}$~\cite{Bhargava3}, and $\EE[|\Cl(K)[5]|] = \frac{6}{5}$~\cite{BhargavaJanbazi} gives unconditionally:
+\begin{enumerate}[label=(\roman*)]
+\item $\Var(X_3) = \frac{2}{3}$ and $\EE[(X_3 - 1)(X_3 - 3)] = \frac{1}{9}$;
+\item $\underline{\delta}(15 \nmid h_K) \ge \frac{47}{60} \approx 0.783333$ (sharp for the moment LP);
+\item $\underline{\delta}(r_3(K) = 1) \ge \frac{17}{108} \approx 0.157407$, $\underline{\delta}(r_3(K) \ge 1) \ge \frac{23}{144}$, $\overline{\delta}(r_3(K) = 0) \le \frac{121}{144}$, and $\overline{\delta}(r_3(K) \ge 2) \le \frac{1}{432}$;
+\item there are infinitely many real quadratic fields $K$ with $r_3(K) \ge 2$.
+\end{enumerate}
+\end{corollary}
+
+\begin{remark}
+Notice how tightly the sharp LP bounds in Table~\ref{tab:lp-bounds} bracket the CLM prediction: for real quadratic fields over $\QQ$, the unconditional lower bound $\underline{\delta}(r_3 = 1) \ge \frac{17}{108} \approx 0.157407$ lies within $1.3 \times 10^{-4}$ of $P_{\mathrm{CLM}}(r_3 = 1) \approx 0.157535$, and $\overline{\delta}(r_3 = 0) \le \frac{121}{144} \approx 0.840278$ lies within $9 \times 10^{-5}$ of $P_{\mathrm{CLM}}(r_3 = 0) \approx 0.840189$. In the Malle regime $E_2 = \frac{8}{3}$, the rank-$2$ ceiling triples from $\frac{1}{432}$ to $\frac{1}{144}$.
+\end{remark}
+
+We also record an unconditional pointwise Scholz reflection identity and its consequence for the Galois-over-$\QQ$ thin subfamily of biquadratic extensions of $\QQ(\sqrt{-3})$.
+
+\begin{proposition}[Pointwise Scholz reflection identity and cross-moment over $\QQ$]\label{prop:scholz}
+For every squarefree integer $d > 1$, let $r^+(d)$ and $r^-(d)$ denote the $3$-ranks of $\Cl(\QQ(\sqrt{d}))$ and $\Cl(\QQ(\sqrt{-3d}))$, respectively. Then
+\[
+3^{r^+(d)} \cdot 3^{r^-(d)} = \frac{3 \cdot \bigl(3^{r^+(d)}\bigr)^2 + \bigl(3^{r^-(d)}\bigr)^2}{4}.
+\]
+Moreover, restricting to positive fundamental discriminants $d \le X$ (split into $3 \nmid d$, where $D' = -3d$ has $|D'| \le 3X$ and $3 \mid D'$, and $3 \mid d$, where $D' = -d/3$ has $|D'| \le X/3$ and $3 \nmid D'$), under the local-at-$3$ marginal second-moment assumption that $\EE[9^{r^+}] = \frac{22}{9}$ and $\EE[9^{r^-}] = 6$ on each subfamily, the reflection cross-moment equals
+\[
+\EE\bigl[|\Cl(\QQ(\sqrt{d}))[3]| \cdot |\Cl(\QQ(\sqrt{-3d}))[3]|\bigr]
+= \frac{3 \cdot \frac{22}{9} + 6}{4} = \frac{10}{3},
+\]
+recovering the value $10/3$ appearing in Bhargava~\cite{Bhargava3}.
+\end{proposition}
+
+\begin{corollary}[Biquadratic thin-set bias over $F = \QQ(\sqrt{-3})$]\label{cor:thin-set-bias}
+Let $F = \QQ(\sqrt{-3})$, and consider the Galois-over-$\QQ$ thin subfamily of biquadratic fields $K = \QQ(\sqrt{-3}, \sqrt{d})$ as $d > 1$ ranges over positive fundamental discriminants (ordered either by $d \le X$ or by $N_{F/\QQ}(\mathfrak{d}_{K/F}) \le T$, a thin set of size $\asymp T^{1/2}$ inside $\mathcal{F}_F(T)$). Unconditionally, there is a canonical isomorphism
+\[
+\Cl(K/F)[3] \cong \Cl\bigl(\QQ(\sqrt{d})\bigr)[3] \oplus \Cl\bigl(\QQ(\sqrt{-3d})\bigr)[3].
+\]
+Under the local-at-$3$ marginal second-moment assumption of Proposition~\ref{prop:scholz}, the mean of $|\Cl(K/F)[3]|$ on this thin subfamily equals $\frac{10}{3}$, versus the generic Datskovsky--Wright mean $\frac{4}{3}$ over $\mathcal{F}_F(T)$---an exact $2.5\times$ Cohen--Lenstra thin-set bias.
+\end{corollary}
+
+\medskip
+\noindent\textbf{Organization of the Paper.}
+Section~\ref{sec:algebra} proves Theorem~\ref{thm:mirror-collapse} together with our unconditional algebraic and cohomological theorems: twisted $\GL_2(\OO_F)$ binary-cubic covariance (Proposition~\ref{prop:binary-cubic}), the order-$54$ Hesse-pencil Heisenberg stabilizer $\mathcal{H}_3 \rtimes C_2 \subset \SL_3(\ZZ[\omega])$ (Theorem~\ref{thm:heisenberg-stabilizer}), the naive local-global mass audit (Theorem~\ref{thm:naive-mass}), general odd-$\ell$ and cyclic-$C_q$ Schur-multiplier classification (Proposition~\ref{prop:schur} and Theorem~\ref{thm:schur-cq}), and the binary-quintic normalized Hessian-cube identity over arbitrary commutative rings (Theorem~\ref{thm:quintic}). Section~\ref{sec:program} presents the open analytic program for $\EE[\LL_1] = 3$ and $5$-torsion over imaginary quadratic fields (Conjectures~\ref{conj:nondiag}--\ref{conj:5-torsion}), establishes our unconditional rank-$2$ Steinitz-class cancellation theorem for arbitrary $h_F \ge 1$ (Theorem~\ref{thm:steinitz-cancel}), verifies the single-place EMV geometry for $\mathrm{SO}_3(\CC) \subset \SL_3(\CC)$, and documents the seven-module Lean~4 formalization (Remark~\ref{rem:lean}). Section~\ref{sec:proofs} proves Theorems~\ref{thm:uniqueness} and~\ref{thm:lp-separation}, Corollary~\ref{cor:Q-applications}, Proposition~\ref{prop:scholz}, and Corollary~\ref{cor:thin-set-bias}.
+
+\section{Mirror Collapse, Algebraic Invariants, and Cohomological Mechanism}\label{sec:algebra}
+
+\subsection{Proof of the Mirror-Collapse Equivalence Theorem}
+
+\begin{proof}[Proof of Theorem~\ref{thm:mirror-collapse}]
+For any $K = F(\sqrt{D}) \in \mathcal{F}_F(T)$ with $r = r_3(K/F)$ and $u = 1$, expanding the oriented pair count gives the pointwise identity
+\[
+N_{\mathrm{nt}}(K) = (3^r - 1)(3 \cdot 3^r - 1) = 3 \cdot 9^r - 4 \cdot 3^r + 1 = \LL_1(K) + \LL_2(K),
+\]
+where $\LL_1(K)$ counts non-diagonal pairs ($L_G \not\cong L_{F_1}$) and $\LL_2(K)$ counts diagonal pairs ($L_G \cong L_{F_1}$). By Datskovsky--Wright~\cite{DW}, $\EE[3^r - 1] = 3^{-u} = \frac{1}{3}$, so $\EE[3^r] = \frac{4}{3}$ unconditionally for every imaginary quadratic field $F$.
+
+For~(i), assume $F \neq \QQ(\sqrt{-3})$, so $-3 \notin (F^\times)^2$. Then $-3D / D = -3 \notin (F^\times)^2$, so the Scholz mirror field $K^* = F(\sqrt{-3D})$ is not $F$-isomorphic to $K = F(\sqrt{D})$. Consequently no cubic extension $L_G$ with resolvent $K^*$ can be $F$-isomorphic to a cubic extension $L_{F_1}$ with resolvent $K$, giving $\LL_2(K) = \emptyset$ identically. Thus $3 \cdot 9^r - 4 \cdot 3^r + 1 = \LL_1(K)$ for every $K \in \mathcal{F}_F(T)$. Since $\EE[3^r] = \frac{4}{3}$ exists, the limit $\EE[\LL_1]$ exists if and only if $\EE[9^r]$ exists, and they are linked by
+\[
+3\,\EE[9^r] - 4 \cdot \frac{4}{3} + 1 = \EE[\LL_1]
+\quad\Longleftrightarrow\quad
+\EE[9^r] = \frac{\EE[\LL_1] + 13/3}{3}.
+\]
+Setting $\EE[\LL_1] = 3$ is therefore equivalent to $\EE[9^r] = \frac{22}{9} = M^{\mathrm{CLM}}(3, 1, 2)$.
+
+For~(ii), assume $F = \QQ(\sqrt{-3})$ and set $\omega := \frac{-1+\sqrt{-3}}{2} \in F$ (so $\omega^2 + \omega + 1 = 0$, $\omega^3 = 1$). Because $-27 = (3\sqrt{-3})^2 \in (F^\times)^2$ (equivalently $-3 = (\sqrt{-3})^2 \in (F^\times)^2$), the mirror field collapses identically: $K^* = F(\sqrt{-3D}) = F(\sqrt{D}) = K$. Hence the unramified cubic extensions $L_{F_1}$ of $K$ canonically embed into the relative $3$-Selmer group
+\[
+\operatorname{Sel}_3(K/F) := \bigl\{\alpha \in K^\times/(K^\times)^3 : N_{K/F}(\alpha) \in (F^\times)^3,\; 3 \mid v_\mathfrak{q}(\alpha)\; (\forall\,\mathfrak{q} < \infty)\bigr\}
+\]
+governing $L_G$. In the exact sequence $1 \to \OO_K^\times/(\OO_K^\times)^3 \to \operatorname{Sel}_3(K) \to \Cl(K)[3] \to 1$, the subgroup $\mu_3 \subset F$ lies in the $+1$-eigenspace of $\Gal(K/F)$ (as $N_{K/F}(\omega) = \omega^2 \notin (F^\times)^3$) and $\mu_9 \not\subset K$ (as $[\QQ(\mu_9):\QQ] = 6 \nmid 4 = [K:\QQ]$). Taking the $-1$-eigenspace leaves only the free-unit quotient of rank $u(K/F) = 1$, giving $|\operatorname{Sel}_3(K/F)| = 3 \cdot 3^r$ for every $K \in \mathcal{F}_F(T)$. For each of the $3^r - 1$ nontrivial oriented characters $\chi \in \Cl(K/F)[3]^\vee \setminus \{0\}$, the two inverse Kummer radicals $\alpha = \alpha_1^{\pm 1} \in \operatorname{Sel}_3(K/F) \setminus \{1\}$ cut out the isomorphic cubic extension $L_G \cong L_{F_1}$, producing a diagonal locus of exact size
+\[
+|\LL_2(K)| = 2(3^r - 1) = 4 \cdot \frac{3^r - 1}{2}
+\]
+for every $K \in \mathcal{F}_F(T)$.
+
+Geometrically, if $G = c(g \circ F_1)$ with $c \in F^\times$ and $g \in \GL_2(F)$, then $\Delta(G) = -27\Delta(F_1)$ yields $c^4 \det(g)^6 = (\sqrt{-3})^6$, whence $c = \bigl(c^{-1}(\sqrt{-3}/\det(g))^2\bigr)^3 \in (F^\times)^3$. Absorbing this cube into $(s', t')$ gives the split cubic surface model $S \cong \{F_1(s, t) + F_1(s', t') = 0\} \subset \mathbb{P}^3_{s,t,s',t'}$. Since $F_1$ is homogeneous of degree $3$ and $(-\omega^k)^3 = -1$ for $k \in \{0, 1, 2\}$,
+\[
+F_1(s, t) + F_1(-\omega^k s, -\omega^k t) = F_1(s, t) + (-\omega^k)^3 F_1(s, t) = 0
+\]
+identically for all $[s : t] \in \mathbb{P}^1$. Because $1, \omega, \omega^2$ are distinct in $F$, the three lines $\ell_k := \{[s : t : -\omega^k s : -\omega^k t] : [s : t] \in \mathbb{P}^1\} \subset S$ ($k = 0, 1, 2$) are distinct and pairwise skew (any intersection $[s : t : -\omega^j s : -\omega^j t] = [s' : t' : -\omega^k s' : -\omega^k t']$ with $j \neq k$ forces $(s, t) = (0, 0)$). Every smooth plane section $C_c = S \cap H_c$ therefore meets $\ell_0, \ell_1, \ell_2$ in three $F$-rational points, forcing $[C_c] = 0 \in H^1(F, E)$.
+
+By Datskovsky--Wright~\cite{DW}, $\EE[\LL_2] = 2\,\EE[3^r - 1] = \frac{2}{3}$ exists unconditionally. From $3 \cdot 9^r - 4 \cdot 3^r + 1 = \LL_1(K) + \LL_2(K)$, the limit $\EE[\LL_1]$ exists if and only if $\EE[9^r]$ exists, and
+\[
+3\,\EE[9^r] - 4 \cdot \frac{4}{3} + 1 = \EE[\LL_1] + \frac{2}{3}
+\quad\Longleftrightarrow\quad
+\EE[9^r] = \frac{\EE[\LL_1] + 5}{3}.
+\]
+Thus $\EE[\LL_1] = 3$ is equivalent to $\EE[9^r] = \frac{8}{3} = M^{\mathrm{Malle}}(3, 1, 2)$, and since $h_{\QQ(\sqrt{-3})} = 1$ we have $\Cl(K/F)[3] = \Cl(K)[3]$.
+
+For~(iii), expand $(\ell^r - 1)(\ell^u \ell^r - 1) = \ell^u \ell^{2r} - (\ell^u + 1)\ell^r + 1 = \LL_1 + \LL_2$. Substituting $\EE[\ell^r] = 1 + \ell^{-u}$ and noting $(\ell^u + 1)(1 + \ell^{-u}) - 1 = \ell^u + 1 + \ell^{-u}$ yields
+\[
+\ell^u\,\EE[\ell^{2r}] = \ell^u + 1 + \ell^{-u} + \EE[\LL_1] + \EE[\LL_2].
+\]
+When $\LL_2 = \emptyset$, the condition $\EE[\LL_1] = \ell$ is equivalent to $\ell^u \EE[\ell^{2r}] = \ell^u + (\ell + 1) + \ell^{-u}$, i.e., $\EE[\ell^{2r}] = 1 + (\ell + 1)\ell^{-u} + \ell^{-2u} = M^{\mathrm{CLM}}(\ell, u, 2)$. When $|\LL_2| = (\ell - 1)(\ell^r - 1)$, we have $\EE[\LL_2] = (\ell - 1)\ell^{-u}$, so $\ell^{-u} + \EE[\LL_2] = \ell^{1 - u}$; hence $\EE[\LL_1] = \ell$ is equivalent to $\EE[\ell^{2r}] = 1 + (\ell + 1)\ell^{-u} + \ell^{1 - 2u} = M^{\mathrm{Malle}}(\ell, u, 2)$.
+\end{proof}
+
+\begin{remark}[Reconciling the mirror-collapse count with $\Surj$]\label{rem:mirror-vs-surj}
+With $\EE[3^r] = \frac{4}{3}$, the relation $3\,\EE[9^r] - 4\,\EE[3^r] + 1 = \EE[\LL_1] + \EE[\LL_2]$ matches the surjection expansion $\EE[9^r] = 1 + 4\,\EE[|\Surj(\Cl, \FF_3)|] + \EE[|\Surj(\Cl, \FF_3^2)|]$ identically: in both regimes $\EE[|\Surj(\Cl, \FF_3)|] = \frac{1}{3}$, while
+\[
+\EE\bigl[|\Surj(\Cl, \FF_3^2)|\bigr] = \frac{\EE[\LL_1] + \EE[\LL_2]}{3} - \frac{8}{9}.
+\]
+When $\EE[\LL_1] = 3$, this equals $\frac{1}{9}$ for $\mu_3 \not\subset F$ and $\frac{1}{9} + \frac{1}{3}\,\EE[\LL_2] = \frac{1}{9} + \frac{2}{9} = \frac{1}{3}$ for $F = \QQ(\sqrt{-3})$. The entire variance jump $\frac{2}{3} \to \frac{8}{9}$ and $3\times$ surplus amplification $\frac{1}{9} \to \frac{1}{3}$ come directly from $\frac{1}{3}\,\EE[\LL_2] = \frac{2}{9}$.
+\end{remark}
+
+\subsection{Twisted $\GL_2(\OO_F)$ binary-cubic covariance and the $C_4$ vs.\ $C_6$ dichotomy}
+
+Let $R$ be a commutative ring. A binary cubic form $F(x, y) = a x^3 + b x^2 y + c x y^2 + d y^3$ over $R$ has discriminant
+\[
+\Delta(F) = b^2 c^2 - 4 a c^3 - 4 b^3 d - 27 a^2 d^2 + 18 a b c d.
+\]
+For $g = \begin{pmatrix} g_{00} & g_{01} \\ g_{10} & g_{11} \end{pmatrix} \in M_2(R)$, the untwisted substitution $(g \circ F)(x, y) := F(g_{00} x + g_{10} y,\, g_{01} x + g_{11} y)$ satisfies $\Delta(g \circ F) = \det(g)^6 \Delta(F)$. The Delone--Faddeev--Levi \emph{twisted action} of $g \in \GL_2(R)$ is $g \cdot F := \det(g)^{-1} (g \circ F)$.
+
+\begin{proposition}[Twisted covariance and unit-quotient dichotomy]\label{prop:binary-cubic}
+Let $R$ be any commutative ring.
+\begin{enumerate}[label=(\roman*)]
+\item For all $g \in \GL_2(R)$ and every binary cubic form $F$ over $R$, $\Delta(g \cdot F) = \det(g)^2 \Delta(F)$.
+\item For any scalar matrix $u I_2$ ($u \in R^\times$), we have $(u I_2) \cdot F = u F$ and $\Delta((u I_2) \cdot F) = u^4 \Delta(F)$.
+\item Modeling the cyclic unit groups $\OO_F^\times$ additively as $\ZZ/n\ZZ$:
+\begin{itemize}
+\item For $F = \QQ(i)$ ($\OO_F^\times \cong C_4$): $3 C_4 = C_4$ (every unit is a cube) and $2 C_4 \neq 4 C_4$.
+\item For $F = \QQ(\sqrt{-3})$ ($\OO_F^\times \cong C_6$): the cube subgroup $3 C_6 = \{0, 3\}$ has order $2$ and index $3$ (so $\OO_F^\times / (\OO_F^\times)^3 \cong \mu_3$), and $2 C_6 = 4 C_6 = \{0, 2, 4\}$ has order $3$.
+\end{itemize}
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Since $\Delta$ is homogeneous of degree $4$, we have $\Delta(g \cdot F) = \det(g)^{-4}\Delta(g \circ F) = \det(g)^2\Delta(F)$. For $g = u I_2$, $\det(g) = u^2$ and $g \circ F = u^3 F$, giving $(u I_2) \cdot F = u F$ and $\Delta((u I_2) \cdot F) = u^4 \Delta(F)$. Part~(iii) follows from $\gcd(3, 4) = 1$, $\gcd(3, 6) = 3$, and $2 \equiv -4 \pmod 6$.
+\end{proof}
+
+Although $F = \QQ(\sqrt{-3})$ is the unique imaginary quadratic field with nontrivial cube-class quotient $\OO_F^\times / (\OO_F^\times)^3 \cong C_3$, this unit-quotient factor cancels inside the $\GL_2(\OO_F)$-quotient and does \emph{not} cause the $\frac{22}{9} \to \frac{8}{3}$ jump (as independently confirmed by the invariance of the first moment $\EE[X_3] = \frac{4}{3}$ across all imaginary quadratic fields).
+
+\subsection{The order-$54$ Hesse-pencil stabilizer and the naive local-global mass audit}
+
+We now exhibit the explicit $\SL_3(\ZZ[\omega])$ symmetry of the Hesse pencil and rule out any local or unit-driven origin for the $3\times$ jump by an exact local-global mass audit.
+
+\begin{theorem}[Hesse-pencil Heisenberg stabilizer of order $54$]\label{thm:heisenberg-stabilizer}
+Let $\omega = \frac{-1+\sqrt{-3}}{2} \in \ZZ[\omega]$ ($\omega^2 + \omega + 1 = 0$, $\omega^3 = 1$), and consider the full Hesse pencil of ternary cubic forms
+\[
+U_\lambda(x, y, z) := x^3 + y^3 + z^3 + \lambda xyz \qquad (\lambda \in \ZZ[\omega]),
+\]
+whose smooth members ($\lambda^3 \neq -27$) represent all generic smooth ternary cubics over $\CC$ up to $\operatorname{PGL}_3(\CC)$-equivalence. Define the four matrices
+\begin{align*}
+S &:= \begin{pmatrix} 0 & 1 & 0 \\ 0 & 0 & 1 \\ 1 & 0 & 0 \end{pmatrix}, &
+T_\omega &:= \begin{pmatrix} 1 & 0 & 0 \\ 0 & \omega & 0 \\ 0 & 0 & \omega^2 \end{pmatrix}, \\
+Z_\omega &:= \begin{pmatrix} \omega & 0 & 0 \\ 0 & \omega & 0 \\ 0 & 0 & \omega \end{pmatrix}, &
+J &:= \begin{pmatrix} -1 & 0 & 0 \\ 0 & 0 & -1 \\ 0 & -1 & 0 \end{pmatrix}.
+\end{align*}
+Then:
+\begin{enumerate}[label=(\roman*)]
+\item $S, T_\omega, Z_\omega, J \in \SL_3(\ZZ[\omega])$, with $S^3 = T_\omega^3 = Z_\omega^3 = I_3$ and $J^2 = I_3$. For every $\lambda$, the matrices $S, T_\omega, Z_\omega$ fix $U_\lambda$ strictly while $J$ negates $U_\lambda$; thus all four preserve every curve $U_\lambda(x, y, z) = 0$. Moreover, $Z_\omega$ is central in $M_3(\ZZ[\omega])$ and
+\[
+S T_\omega = Z_\omega T_\omega S.
+\]
+\item The subgroup $\mathcal{H}_3 := \langle S, T_\omega, Z_\omega \rangle \subset \operatorname{Stab}_{\SL_3(\ZZ[\omega])}(U_\lambda)$ consists of the $27$ distinct elements $Z_\omega^c S^a T_\omega^b$ ($a, b, c \in \ZZ/3\ZZ$), obeys the exact multiplication cocycle
+\[
+(Z_\omega^{c_1} S^{a_1} T_\omega^{b_1})(Z_\omega^{c_2} S^{a_2} T_\omega^{b_2})
+= Z_\omega^{c_1 + c_2 - b_1 a_2} S^{a_1 + a_2} T_\omega^{b_1 + b_2},
+\]
+is non-abelian of exponent $3$, and sits in the non-split central extension
+\[
+1 \longrightarrow \mu_3 \longrightarrow \mathcal{H}_3 \longrightarrow C_3^2 \longrightarrow 1,
+\]
+with exact center $Z(\mathcal{H}_3) = \langle Z_\omega \rangle = Z(\SL_3(\ZZ[\omega])) \cong \mu_3$ of order $3$.
+\item Conjugation by $J$ satisfies $J S J^{-1} = S^{-1}$, $J T_\omega J^{-1} = T_\omega^{-1}$, and $J Z_\omega J^{-1} = Z_\omega$, with $\mathcal{H}_3 \cap \langle J \rangle = \{I_3\}$. Hence
+\[
+\widetilde{\mathcal{H}}_3 := \langle S, T_\omega, Z_\omega, J \rangle = \mathcal{H}_3 \rtimes \langle J \rangle \cong \mathcal{H}_3 \rtimes C_2 \subset \SL_3(\ZZ[\omega])
+\]
+consists of the $54$ distinct elements $Z_\omega^c S^a T_\omega^b J^d$ ($a, b, c \in \ZZ/3\ZZ$, $d \in \ZZ/2\ZZ$), scales $U_\lambda$ by $(-1)^d$, preserves every curve $U_\lambda = 0$, and has center $Z(\widetilde{\mathcal{H}}_3) = \langle Z_\omega \rangle \cong \mu_3$.
+\item By contrast, for any integral domain $R$ with $\mu_3(R) = \{1\}$---in particular, for $\OO_F$ of any imaginary quadratic field $F \neq \QQ(\sqrt{-3})$---the center of $\SL_3(R)$ is trivial: $|Z(\SL_3(R))| = 1$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Direct evaluation gives $\det(S) = \det(T_\omega) = \det(Z_\omega) = \det(J) = 1$, $S^3 = T_\omega^3 = Z_\omega^3 = J^2 = I_3$, and centrality of $Z_\omega = \omega I_3$. For every $\lambda$,
+\begin{align*}
+U_\lambda(y, z, x) &= U_\lambda(x, y, z), &
+U_\lambda(x, \omega y, \omega^2 z) &= U_\lambda(x, y, z), \\
+U_\lambda(\omega x, \omega y, \omega z) &= U_\lambda(x, y, z), &
+U_\lambda(-x, -z, -y) &= -U_\lambda(x, y, z),
+\end{align*}
+and matrix multiplication yields
+\[
+S T_\omega = \begin{pmatrix} 0 & \omega & 0 \\ 0 & 0 & \omega^2 \\ 1 & 0 & 0 \end{pmatrix}
+= \omega \begin{pmatrix} 0 & 1 & 0 \\ 0 & 0 & \omega \\ \omega^2 & 0 & 0 \end{pmatrix}
+= Z_\omega T_\omega S,
+\]
+proving~(i).
+
+For~(ii), induction from $T_\omega S = Z_\omega^{-1} S T_\omega$ gives $T_\omega^b S^a = Z_\omega^{-ab} S^a T_\omega^b$, yielding the multiplication cocycle with exponents in $\ZZ/3\ZZ$, so every element of $\mathcal{H}_3$ has the form $Z_\omega^c S^a T_\omega^b$. Applying $Z_\omega^c S^a T_\omega^b$ to $e_1 = (1, 0, 0)^T$ yields $\omega^c S^a e_1$, whose unique nonzero coordinate lies in row $1$ ($a=0$), row $3$ ($a=1$), or row $2$ ($a=2$) and equals $\omega^c$, uniquely determining $a$ and $c$; applying it to $e_2 = (0, 1, 0)^T$ then gives $\omega^{c+b} S^a e_2$, uniquely determining $b$. Hence $|\mathcal{H}_3| = 27$. Since $(S T_\omega)_{0,1} = \omega \neq 1 = (T_\omega S)_{0,1}$, $\mathcal{H}_3$ is non-abelian. By the cocycle, $Z_\omega^{c_1} S^{a_1} T_\omega^{b_1}$ commutes with $S$ and $T_\omega$ if and only if $b_1 \equiv a_1 \equiv 0 \pmod 3$, so $Z(\mathcal{H}_3) = \langle Z_\omega \rangle \cong \mu_3$ and $\mathcal{H}_3/\langle Z_\omega \rangle \cong C_3^2$. Finally, $(S^a T_\omega^b)^3 = Z_\omega^{-3ab} S^{3a} T_\omega^{3b} = I_3$, so $\mathcal{H}_3$ has exponent $3$ and the extension is non-split.
+
+For~(iii), direct evaluation on $(x, y, z)^T$ gives $J S J = S^2 = S^{-1}$, $J T_\omega J = T_\omega^2 = T_\omega^{-1}$, and $J Z_\omega J = Z_\omega$. Since every element of $\mathcal{H}_3$ has order dividing $3$ while $J$ has order $2$, we have $\mathcal{H}_3 \cap \langle J \rangle = \{I_3\}$ (equivalently, $\mathcal{H}_3$ and $\mathcal{H}_3 J$ have disjoint even- vs.\ odd-permutation supports). Thus $\widetilde{\mathcal{H}}_3 = \mathcal{H}_3 \rtimes \langle J \rangle$ has order $54$ and scales $U_\lambda$ by $(-1)^d$. No element $hJ$ ($h \in \mathcal{H}_3$) is central, since conjugation by $hJ$ acts as inversion $(a, b) \mapsto (-a, -b)$ on $\mathcal{H}_3/\langle Z_\omega \rangle \cong C_3^2$; hence $Z(\widetilde{\mathcal{H}}_3) = \langle Z_\omega \rangle$. (The same identities and $54$-element injectivity hold over any integral domain containing a primitive cube root of unity $\omega$.)
+
+For~(iv), any matrix in $Z(\SL_3(R))$ commutes with all elementary transvections $I_3 + E_{ij} \in \SL_3(R)$ ($i \neq j$), forcing it to be scalar $u I_3$ with $\det(u I_3) = u^3 = 1$. Thus $Z(\SL_3(R)) \cong \mu_3(R)$, which is trivial when $\mu_3(R) = \{1\}$.
+\end{proof}
+
+\begin{theorem}[Naive local-global mass audit over {$\ZZ[\omega]$}]\label{thm:naive-mass}
+Let $F = \QQ(\sqrt{-3})$ ($\OO_F = \ZZ[\omega]$). For any place $v$ of $F$ and any quadratic \'etale algebra $K_v/F_v$, define the naive local mass of ordered pairs $(L_1, L_2)$ of cubic \'etale $F_v$-algebras sharing quadratic resolvent $K_v$ with $\mathfrak{d}_{L_i/F_v} = \mathfrak{d}_{K_v/F_v}$ (i.e., $L_i K_v / K_v$ unramified) by
+\[
+m_v(K_v) := \sum_{(L_1, L_2)} \frac{1}{|\operatorname{Aut}_{F_v}(L_1)| \cdot |\operatorname{Aut}_{F_v}(L_2)|}.
+\]
+Then:
+\begin{enumerate}[label=(\roman*)]
+\item For \emph{every} finite prime $\mathfrak{p}$ of $\ZZ[\omega]$---including the wildly ramified prime $\mathfrak{p}_3 = (\sqrt{-3})$ and the inert prime $\mathfrak{p}_2 = (2)$---we have $m_\mathfrak{p}(K_\mathfrak{p}) = \frac{1}{4}$, independently of whether $K_\mathfrak{p}/F_\mathfrak{p}$ is split, inert, or ramified. Normalized by $|\operatorname{Aut}_{F_\mathfrak{p}}(K_\mathfrak{p})|^2 = 4$, every finite local factor is identically $1$.
+\item At the unique archimedean place $F_\infty \cong \CC$ (where $K_\infty \cong \CC^2$ and $L_1 = L_2 = \CC^3$ with $|\operatorname{Aut}_\CC(\CC^3)| = |S_3| = 6$), the normalized archimedean factor is
+\[
+|\operatorname{Aut}_\CC(K_\infty)|^2 \cdot m_\infty(K_\infty) = \frac{2^2}{6^2} = \frac{1}{9}.
+\]
+\item Consequently, the naive independent local-global mass product over all places of $\QQ(\sqrt{-3})$ equals $1 \cdot \frac{1}{9} = \frac{1}{9}$.
+\end{enumerate}
+In particular, the $3\times$ jump from $\frac{1}{9}$ to $\frac{1}{3}$ (and hence from $\frac{22}{9}$ to $\frac{8}{3}$) over $\QQ(\sqrt{-3})$ is \emph{purely global and cohomological}, never local (even at $\mathfrak{p}_3$) and never driven by $\OO_F^\times \cong C_6$.
+\end{theorem}
+
+\begin{proof}
+For any cubic \'etale $F_\mathfrak{p}$-algebra $L$ with quadratic resolvent $K_\mathfrak{p}$ and Galois closure $M = L K_\mathfrak{p}$ corresponding to a cubic character $\chi : G_{K_\mathfrak{p}} \to C_3$, Artin conductor induction gives $\mathfrak{d}_{L/F_\mathfrak{p}} = \mathfrak{d}_{K_\mathfrak{p}/F_\mathfrak{p}} \cdot N_{K_\mathfrak{p}/F_\mathfrak{p}}(\mathfrak{f}(\chi))$ at every finite prime (including $\mathfrak{p}_3$ and $\mathfrak{p}_2$), so $\mathfrak{d}_{L/F_\mathfrak{p}} = \mathfrak{d}_{K_\mathfrak{p}/F_\mathfrak{p}}$ if and only if $M/K_\mathfrak{p}$ is unramified.
+
+For~(i), fix any finite prime $\mathfrak{p}$ of $\ZZ[\omega]$:
+\begin{itemize}
+\item \emph{Split case ($K_\mathfrak{p} \cong F_\mathfrak{p} \times F_\mathfrak{p}$).} The unramified cubic \'etale algebras with split resolvent are $F_\mathfrak{p}^3$ ($|\operatorname{Aut}| = |S_3| = 6$) and the unique unramified cyclic cubic field $L_\mathfrak{p}^{\mathrm{unr}}/F_\mathfrak{p}$ ($|\operatorname{Aut}| = 3$); at $\mathfrak{p}_3$, every ramified Kummer cubic has $\mathfrak{f}(\chi) \neq (1)$ and is excluded. Hence the ordered-pair mass is $m_\mathfrak{p}(K_\mathfrak{p}) = (\frac{1}{6} + \frac{1}{3})^2 = \frac{1}{4}$.
+\item \emph{Field case ($K_\mathfrak{p}/F_\mathfrak{p}$ inert or ramified quadratic).} Since $\Gal(F_\mathfrak{p}^{\mathrm{unr}}/F_\mathfrak{p}) \cong \widehat{\ZZ}$ is abelian, the unique unramified cubic extension of $K_\mathfrak{p}$ is $K_\mathfrak{p} F_\mathfrak{p}^{\mathrm{unr},3}$, which is abelian ($C_2 \times C_3$) over $F_\mathfrak{p}$. Thus $\Gal(K_\mathfrak{p}/F_\mathfrak{p})$ acts trivially on $\Hom_{\mathrm{unr}}(G_{K_\mathfrak{p}}, C_3)$, leaving $L = F_\mathfrak{p} \times K_\mathfrak{p}$ ($|\operatorname{Aut}| = 2$) as the unique admissible cubic algebra, so $m_\mathfrak{p}(K_\mathfrak{p}) = \frac{1}{2} \cdot \frac{1}{2} = \frac{1}{4}$.
+\end{itemize}
+Since $|\operatorname{Aut}_{F_\mathfrak{p}}(K_\mathfrak{p})| = 2$ in all cases, $|\operatorname{Aut}_{F_\mathfrak{p}}(K_\mathfrak{p})|^2 m_\mathfrak{p}(K_\mathfrak{p}) = 1$.
+
+For~(ii), at $F_\infty \cong \CC$ we have $|\operatorname{Aut}_\CC(K_\infty)| = 2$ and $|\operatorname{Aut}_\CC(\CC^3)| = |S_3| = 6$ (independent of $|\OO_F^\times|$), giving $4/6^2 = 1/9$. Normalizing by $|\operatorname{Aut}_{F_v}(K_v)|^2 = 4$ directly outputs the $\FF_3^2$-surjection moment because the global quadratic weight $|\operatorname{Aut}_F(K)|^{-2} = \frac{1}{4}$ cancels $|\operatorname{Aut}(\FF_3)|^2 = 4$. Part~(iii) follows by multiplying over all places. (The analogous $k = 1$ product gives $1 \cdot \frac{2}{6} = \frac{1}{3}$, matching Datskovsky--Wright.)
+\end{proof}
+
+\begin{remark}[Absence of Brauer obstructions on plane sections]\label{rem:picard-brauer}
+Heuristically, for the smooth cubic surface $S : F_1(s,t) + G(r,v) = 0$ attached to $(L_{F_1}, L_G)$ and its smooth plane sections $C_c$, Galois cohomology on the $27$ lines and Albert--Brauer--Hasse--Noether reciprocity over $F = \QQ(\sqrt{-3})$ (where $(3) = (\sqrt{-3})^2$ does not split) indicate that Brauer obstructions on $\operatorname{Br}(F)[3]$ do not suppress the diagonal locus or distort the universal non-diagonal average in Conjecture~\ref{conj:nondiag}.
+\end{remark}
+
+\subsection{Gaussian $q$-binomials and Schur-multiplier classification for $C_2$ and $C_q$}
+
+Recall the Gaussian $q$-binomial coefficients defined by $\binom{k}{0}_q = 1$, $\binom{0}{j+1}_q = 0$, and $\binom{k+1}{j+1}_q = \binom{k}{j+1}_q + q^{k-j}\binom{k}{j}_q$.
+
+\begin{lemma}[$q$-binomial product and moment shift]\label{lem:qbinom}
+For any nonzero $\ell \in \QQ$ and integers $u, k \ge 0$,
+\[
+M^{\mathrm{Malle}}(\ell, u, k) = \sum_{j=0}^{k} \binom{k}{j}_\ell \ell^{\binom{j}{2} - uj} = \prod_{j=0}^{k-1} (1 + \ell^{j-u}).
+\]
+In particular, $M^{\mathrm{Malle}}(\ell, u, 1) = M^{\mathrm{CLM}}(\ell, u, 1) = 1 + \ell^{-u}$ and $M^{\mathrm{Malle}}(\ell, u, 2) - M^{\mathrm{CLM}}(\ell, u, 2) = (\ell - 1)\ell^{-2u}$.
+\end{lemma}
+
+\begin{proof}
+We prove $\sum_{j=0}^k \binom{k}{j}_q q^{\binom{j}{2}} x^j = \prod_{j=0}^{k-1}(1 + q^j x)$ by induction on $k$ and specialize to $q = \ell$, $x = \ell^{-u}$. The case $k = 0$ is $1 = 1$. For the inductive step, splitting $j = 0$ and applying the $q$-Pascal recurrence gives
+\[
+\sum_{j=0}^{k+1} \binom{k+1}{j}_q q^{\binom{j}{2}} x^j
+= 1 + \sum_{j=0}^{k} \binom{k}{j+1}_q q^{\binom{j+1}{2}} x^{j+1}
+ + \sum_{j=0}^{k} q^{k-j} \binom{k}{j}_q q^{\binom{j+1}{2}} x^{j+1}.
+\]
+Since $\binom{k}{k+1}_q = 0$ and $(k - j) + \binom{j+1}{2} = k + \binom{j}{2}$, this factors as
+\[
+(1 + q^k x)\sum_{j=0}^k \binom{k}{j}_q q^{\binom{j}{2}} x^j,
+\]
+completing the induction. The specializations $k = 1, 2$ follow immediately.
+\end{proof}
+
+We next recall the cohomological origin of $\ell^{\binom{j}{2}}$ for $C_2$ (cf.~\cite{AM,LWZB,SW}) and classify the Schur-multiplier invariants for arbitrary cyclic Galois groups $C_q$ ($q \neq \ell$ odd prime). By the Universal Coefficient Theorem, for any finite elementary abelian $\ell$-group $V$ with $C_2$-action (or $C_q$-action), there is an equivariant exact sequence
+\[
+0 \longrightarrow \Ext^1_{\ZZ}(V, \mu_\ell) \longrightarrow H^2(V, \mu_\ell) \longrightarrow \Hom\bigl(\Lambda^2 V,\, \mu_\ell\bigr) \longrightarrow 0.
+\]
+
+\begin{proposition}[Galois invariants of the Schur multiplier for $C_2$]\label{prop:schur}
+Let $\ell$ be an odd prime and $k \ge 0$ an integer. Let $C_2 = \langle \tau \rangle$ act on $\FF_\ell^k$ by $v \mapsto -v$ and trivially on $\mu_\ell$, and let $\Gal(\bar{F}/F)$ act trivially on $\FF_\ell^k$ and via the mod-$\ell$ cyclotomic character $\chi_\ell$ on $\mu_\ell$. Then:
+\begin{enumerate}[label=(\roman*)]
+\item $H^2(\FF_\ell^k, \mu_\ell)^{C_2} \cong \Hom(\Lambda^2 \FF_\ell^k, \mu_\ell)$, the space of alternating bilinear forms $\FF_\ell^k \times \FF_\ell^k \to \mu_\ell$.
+\item Taking $\Gal(\bar{F}/F)$-invariants yields
+\[
+\bigl|H^2(\FF_\ell^k, \mu_\ell)^{\Gal(\bar{F}/F) \times C_2}\bigr|
+= \begin{cases}
+1 & \text{if } \mu_\ell \not\subset F, \\
+\ell^{\binom{k}{2}} & \text{if } \mu_\ell \subset F.
+\end{cases}
+\]
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Since $\ell$ is odd, $\tau$ acts as $-1$ on $\Ext^1_{\ZZ}(\FF_\ell^k, \mu_\ell)$ (killing its $C_2$-invariants) and as $(-1)^2 = +1$ on $\Hom(\Lambda^2 \FF_\ell^k, \mu_\ell)$, giving~(i). If $\mu_\ell \not\subset F$, some $\sigma \in \Gal(\bar{F}/F)$ acts on $\mu_\ell$ by $c = \chi_\ell(\sigma) \in \FF_\ell^\times \setminus \{1\}$, forcing $(c - 1)B = 0$ and hence $B = 0$. If $\mu_\ell \subset F$, then $\chi_\ell = 1$ and all $\ell^{\binom{k}{2}}$ alternating forms are invariant.
+\end{proof}
+
+Thus at $k = 1$, $\Lambda^2 \FF_\ell = 0$ leaves the first moment blind to $\mu_\ell$, whereas at $k = 2$, $\Hom(\Lambda^2 \FF_\ell^2, \mu_\ell) \cong \FF_\ell$ jumps from order $1$ to $\ell$, matching the shift $\frac{1}{9} \mapsto \frac{1}{3}$ at $(\ell, u) = (3, 1)$. For cyclic extensions of odd prime degree $q \neq \ell$, the parity of $f := \operatorname{ord}_q(\ell)$ governs the phenomenon completely.
+
+\begin{theorem}[Cyclic $C_q$ Schur-multiplier classification]\label{thm:schur-cq}
+Let $\ell$ and $q$ be distinct odd primes, let $f := \operatorname{ord}_q(\ell)$ be the multiplicative order of $\ell$ in $\FF_q^\times$, and let $C_q$ act trivially on $\mu_\ell$.
+\begin{enumerate}[label=(\roman*)]
+\item For any nontrivial irreducible $\FF_\ell[C_q]$-module $W$ (of $\FF_\ell$-dimension $f$),
+\[
+(\Lambda^2 W)^{C_q} \neq 0 \;\Longleftrightarrow\; W^* \cong W \;\Longleftrightarrow\; 2 \mid f,
+\]
+with $\dim_{\FF_\ell}(\Lambda^2 W)^{C_q} = f/2$ if $2 \mid f$ and $0$ if $2 \nmid f$.
+\item For any $m \ge 1$ and any nontrivial irreducible $W$,
+\[
+\dim_{\FF_\ell}\bigl(\Lambda^2(W^{\oplus m})\bigr)^{C_q} =
+\begin{cases}
+\dfrac{f}{2}\, m^2 & \text{if } 2 \mid f, \\[6pt]
+0 & \text{if } 2 \nmid f.
+\end{cases}
+\]
+\item When $2 \nmid f$, for any dual pair of non-isomorphic nontrivial irreducibles $W_1, W_2 \cong W_1^*$ and integers $m_1, m_2 \ge 0$,
+\[
+\dim_{\FF_\ell}\bigl(\Lambda^2(W_1^{\oplus m_1} \oplus W_2^{\oplus m_2})\bigr)^{C_q} = f\, m_1 m_2.
+\]
+\item For any finite-dimensional $\FF_\ell[C_q]$-module $V$ with trivial part $V_0$, the dimension $\dim_{\FF_\ell}(\Lambda^2 V)^{C_q}$ is the sum of $\binom{\dim V_0}{2}$ and the contributions of~(ii)--(iii) across isotypic components, and
+\[
+\bigl|\Hom(\Lambda^2 V, \mu_\ell)^{C_q \times \Gal(\bar{F}/F)}\bigr| =
+\begin{cases}
+1 & \text{if } \mu_\ell \not\subset F, \\
+\ell^{\dim_{\FF_\ell}(\Lambda^2 V)^{C_q}} & \text{if } \mu_\ell \subset F.
+\end{cases}
+\]
+Whenever $V_0 = 0$, we also have $H^2(V, \mu_\ell)^{C_q} \cong \Hom(\Lambda^2 V, \mu_\ell)^{C_q}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Since $q \neq \ell$, $\FF_\ell[C_q]$ is semisimple and base change to $\bar{\FF}_\ell$ preserves $C_q$-invariant dimensions. Fix a generator $\sigma \in C_q$. Any nontrivial irreducible $\FF_\ell[C_q]$-module $W$ decomposes as $W \otimes_{\FF_\ell} \bar{\FF}_\ell \cong \bigoplus_{i=0}^{f-1} L_{\zeta^{\ell^i}}$, where $\zeta \in \bar{\FF}_\ell^\times$ has order $q$ and $\sigma$ acts on $L_\alpha$ by $\alpha$.
+
+For~(i), the eigenvalues of $\sigma$ on $\Lambda^2 W \otimes \bar{\FF}_\ell$ are $\zeta^{\ell^i + \ell^j}$ ($0 \le i < j < f$), which equal $1$ iff $\ell^{j-i} \equiv -1 \pmod q$. Because $-1$ is the unique element of order $2$ in the cyclic group $\FF_q^\times$, it lies in $\langle \ell \rangle$ iff $2 \mid f$, in which case $\ell^{f/2} \equiv -1 \pmod q$ gives exactly the $f/2$ pairs $j = i + f/2$ ($0 \le i < f/2$). Likewise $W^* \cong W \iff -1 \in \langle \ell \rangle \iff 2 \mid f$.
+
+For~(ii)--(iii), Schur's lemma gives $(W' \otimes W'')^{C_q} \cong \Hom_{C_q}((W')^*, W'')$, which vanishes unless $W'' \cong (W')^*$, where it equals $\operatorname{End}_{C_q}(W'') \cong \FF_{\ell^f}$ of dimension $f$. Using $\Lambda^2(W^{\oplus m}) \cong (\Lambda^2 W)^{\oplus m} \oplus (W \otimes W)^{\oplus \binom{m}{2}}$ gives $m \cdot \frac{f}{2} + \binom{m}{2} f = \frac{f}{2}m^2$ when $2 \mid f$, and $0$ when $2 \nmid f$. For a dual pair $W_2 \cong W_1^*$ with $2 \nmid f$, the cross-term $(W_1 \otimes W_2)^{\oplus m_1 m_2}$ contributes $f m_1 m_2$.
+
+For~(iv), cross-terms between non-dual irreducibles vanish by Schur's lemma, and $\dim(\Lambda^2 V_0) = \binom{\dim V_0}{2}$. By Maschke's theorem, the dual of $(\Lambda^2 V)^{C_q}$ identifies with $\Hom_{\FF_\ell}(\Lambda^2 V, \FF_\ell)^{C_q}$, which therefore has dimension $\dim_{\FF_\ell}(\Lambda^2 V)^{C_q}$, and the $\Gal(\bar{F}/F)$-invariant count follows as in Proposition~\ref{prop:schur}(ii). Finally, $\Ext^1_\ZZ(V, \mu_\ell) \cong \Hom_{\FF_\ell}(V, \mu_\ell)$ has trivial $C_q$-invariants when $V_0 = 0$.
+\end{proof}
+
+\subsection{Exact binary-quintic Hessian-cube identity and norm cancellation}
+
+Over any commutative ring $R$, write a classically integral binary quintic form in binomial coordinates as
+\[
+Q(x, y) = a_0 x^5 + 5 a_1 x^4 y + 10 a_2 x^3 y^2 + 10 a_3 x^2 y^3 + 5 a_4 x y^4 + a_5 y^5.
+\]
+Its Hessian determinant $\Hess(Q) := Q_{xx} Q_{yy} - Q_{xy}^2$ is identically divisible by $400$ in $\ZZ[a_0, \dots, a_5, x, y]$: $\Hess(Q) = 400\,\Hess_{\mathrm{norm}}(Q)$, where the division-free \emph{normalized Hessian} binary sextic $\Hess_{\mathrm{norm}}(Q) = \sum_{k=0}^6 h_k x^{6-k} y^k$ has coefficients
+\begin{align*}
+h_0 &= a_0 a_2 - a_1^2, &
+h_1 &= 3 a_0 a_3 - 3 a_1 a_2, \\
+h_2 &= 3 a_0 a_4 + 3 a_1 a_3 - 6 a_2^2, &
+h_3 &= a_0 a_5 + 7 a_1 a_4 - 8 a_2 a_3, \\
+h_4 &= 3 a_1 a_5 + 3 a_2 a_4 - 6 a_3^2, &
+h_5 &= 3 a_2 a_5 - 3 a_3 a_4, \\
+h_6 &= a_3 a_5 - a_4^2.
+\end{align*}
+
+\begin{theorem}[Normalized Hessian-cube identity and norm cancellation]\label{thm:quintic}
+\leavevmode
+\begin{enumerate}[label=(\roman*)]
+\item Over any commutative ring $R$, let $L_1(x, y) = p_1 x + q_1 y$ and $L_2(x, y) = p_2 x + q_2 y$ be linear forms, set $\det(L_1, L_2) := p_1 q_2 - p_2 q_1$, and let $H := L_1 L_2$. Then for all $\alpha, \beta \in R$,
+\[
+\Hess_{\mathrm{norm}}\bigl(\alpha L_1^5 + \beta L_2^5\bigr)
+= \alpha\beta \det(L_1, L_2)^2 H^3
+= \alpha\beta\,\disc(H)\,H^3.
+\]
+\item Over any field $K$, if $N_\alpha = u m^5$ with $u, m \in K^\times$ and $d_H \in K$, then $N_\alpha^{-1}(m^2 d_H)\,m^3 = u^{-1} d_H$. In particular, if $L_1 L_2 = m H$ and $Q = N_\alpha^{-1}(\alpha L_1^5 + \beta L_2^5)$ with $\alpha\beta = N_\alpha = u m^5$ ($u \in \OO_F^\times$), then
+\[
+\Hess_{\mathrm{norm}}(Q) = u^{-1} \disc(H)\,H^3.
+\]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Substituting $a_k = \alpha p_1^{5-k} q_1^k + \beta p_2^{5-k} q_2^k$ into $h_0, \dots, h_6$ cancels all $\alpha^2$ and $\beta^2$ terms identically and leaves $\alpha\beta(p_1 q_2 - p_2 q_1)^2$ times the coefficients of $H^3 = (p_1 p_2 x^2 + (p_1 q_2 + p_2 q_1)xy + q_1 q_2 y^2)^3$, proving~(i) since $\disc(H) = (p_1 q_2 - p_2 q_1)^2$. For~(ii), $N_\alpha^{-1}(m^2 d_H) m^3 = u^{-1} d_H$, and degree-$2$ homogeneity of $\Hess_{\mathrm{norm}}$ yields
+\[
+\Hess_{\mathrm{norm}}(Q) = N_\alpha^{-2} \cdot N_\alpha \disc(m H)(m H)^3 = u^{-1}\disc(H)\,H^3. \qedhere
+\]
+\end{proof}
+
+Concrete realizations over $\ZZ[i]$ and $\ZZ[\omega]$ include $\Hess\bigl(2\operatorname{Re}((1+2i)(x+iy)^5)\bigr) = -8000\,(x^2+y^2)^3$ and $\Hess\bigl((x+\omega y)^5 + (x+\omega^2 y)^5\bigr) = -1200\,(x^2 - xy + y^2)^3$. The exact cancellation of $m^5$ in Theorem~\ref{thm:quintic}(ii) decouples $u^{-1}\disc(H)\,H^3$ from fifth-power scaling over arbitrary $\OO_F$, including when $h_F > 1$.
+
+\section{Analytic Program for $\EE[\LL_1] = 3$ and $5$-Torsion over Imaginary Quadratic Fields}\label{sec:program}
+
+Theorem~\ref{thm:mirror-collapse} reduces both the Cohen--Lenstra--Martinet and Malle second moments of $3$-torsion over all imaginary quadratic fields to a single, $\mu_3$-blind analytic statement, while the simultaneous $15$-indivisibility over $F$ reduces via Theorem~\ref{thm:lp-separation} to lifting the mean $5$-torsion over $\OO_F$. We formulate both open analytic steps explicitly and present the unconditional structural foundations supporting them.
+
+\begin{conjecture}[Universal non-diagonal main term over imaginary quadratic fields]\label{conj:nondiag}
+For every imaginary quadratic field $F$ of arbitrary class number $h_F \ge 1$ (whether or not $\mu_3 \subset F$), the non-diagonal oriented pair count $\LL_1(K)$ of Theorem~\ref{thm:mirror-collapse}---counting nontrivial $3 \times 3$ determinantal plane sections $[C_c] \neq 0 \in H^1(F, E)[3]$ after excising the diagonal locus $L_G \cong L_{F_1}$---satisfies
+\[
+\EE[\LL_1] = 3.
+\]
+\end{conjecture}
+
+By Theorem~\ref{thm:mirror-collapse}, Conjecture~\ref{conj:nondiag} is equivalent to $\EE[|\Cl(K/F)[3]|^2] = \frac{22}{9}$ for every $F \neq \QQ(\sqrt{-3})$ and Malle's $\EE[|\Cl(K)[3]|^2] = \frac{8}{3}$ for $F = \QQ(\sqrt{-3})$, and by Theorem~\ref{thm:lp-separation} implies the full Table~\ref{tab:lp-bounds}, the variance jump $\frac{2}{3} \to \frac{8}{9}$, the $3\times$ surplus amplification, and the infinitude of $r_3(K/F) \ge 2$ (as well as $\gg_{F,\varepsilon} T^{1/9 - \varepsilon}$ under GRH). The natural route to Conjecture~\ref{conj:nondiag} is to extend Bhargava's ternary-cubic geometry-of-numbers framework~\cite{Bhargava3} from $\ZZ$ to $\OO_F$ using the single-place EMV equidistribution checked in Remark~\ref{rem:emv} and the Steinitz-class cancellation proved in Theorem~\ref{thm:steinitz-cancel}.
+
+\begin{conjecture}[Average $5$-torsion over imaginary quadratic fields]\label{conj:5-torsion}
+For every imaginary quadratic field $F$ of arbitrary class number $h_F \ge 1$,
+\[
+\EE\bigl[|\Cl(K/F)[5]|\bigr] = M^{\mathrm{CLM}}(5, 1, 1) = \frac{6}{5}.
+\]
+\end{conjecture}
+
+Together with Datskovsky--Wright~\cite{DW}, Conjecture~\ref{conj:5-torsion} implies simultaneous $15$-indivisibility $\underline{\delta}(15 \nmid |\Cl(K/F)|) \ge \frac{47}{60}$ for every imaginary quadratic field $F$ by Theorem~\ref{thm:lp-separation}(ii). The natural route to Conjecture~\ref{conj:5-torsion} is to lift Bhargava--Janbazi~\cite{BhargavaJanbazi} from $\ZZ$ to $\OO_F$ using the division-free Hessian-cube identity and norm cancellation (Theorem~\ref{thm:quintic}), together with the required two-prime equidistribution in the binary-quintic sieve over $\OO_F$.
+
+The next unconditional theorem removes the class-number obstruction $h_F > 1$ at the algebraic and Tamagawa-volume level for all imaginary quadratic fields, including the case $\ell \mid h_F$.
+
+\begin{theorem}[Rank-$2$ Steinitz-class cancellation for arbitrary $h_F \ge 1$]\label{thm:steinitz-cancel}
+Let $F$ be an imaginary quadratic field of arbitrary class number $h_F = |\Cl(F)| \ge 1$. For each Steinitz class $[\mathfrak{a}] \in \Cl(F)$, let $L_\mathfrak{a} := \OO_F^{n-1} \oplus \mathfrak{a}$ ($n \in \{2, 3\}$) be the locally free rank-$n$ $\OO_F$-lattice, and set $\mathcal{F}_F^{[\mathfrak{a}]}(T) := \{K \in \mathcal{F}_F(T) : [\OO_K/\OO_F] = [\mathfrak{a}]\}$. Then:
+\begin{enumerate}[label=(\roman*)]
+\item \emph{Diagonal Steinitz lock (rank-$2$ binary-cubic parametrization).} In the Delone--Faddeev--Levi correspondence over $\OO_F$, any pair of cubic orders $(R_1, R_2)$ with locally free rank-$2$ quotients $M_i = R_i/\OO_F$ of Steinitz class $[\mathfrak{a}_i] = [\bigwedge^2_{\OO_F} M_i] \in \Cl(F)$ sharing a common quadratic resolvent ring $\OO_K$ satisfies
+\[
+[\mathfrak{a}_1] = [\mathfrak{a}_2] = [\OO_K/\OO_F] \in \Cl(F).
+\]
+Thus the rank-$2$ pair sum decomposes purely over the diagonal Steinitz classes $([\mathfrak{a}], [\mathfrak{a}])$ indexed by $[\mathfrak{a}] \in \Cl(F)$.
+\item \emph{Class-independence of local densities, archimedean covolumes, and $N(\mathfrak{a})^2$-cancellation.} Writing $L_\mathfrak{a} = g_\mathfrak{a} \cdot \OO_F^n$ with $g_\mathfrak{a} \in \GL_n(\mathbb{A}_F^f)$, conjugation by $g_\mathfrak{a}$ has adjoint determinant $\det(\operatorname{Ad}(g_\mathfrak{a})|_{\mathfrak{sl}_n}) = 1$ and thus preserves Haar measure on $\SL_n(\mathbb{A}_F^f)$. Every finite-prime local Tamagawa density $\tau_\mathfrak{p}$ is therefore independent of $[\mathfrak{a}]$, and by strong approximation for $\SL_n$ over $F_\infty \cong \CC$,
+\[
+\operatorname{vol}\bigl(\SL(L_\mathfrak{a}) \backslash \SL_n(\CC)\bigr)
+= \operatorname{vol}\bigl(\SL_n(\OO_F) \backslash \SL_n(\CC)\bigr)
+\]
+for every $[\mathfrak{a}] \in \Cl(F)$. In the rank-$2$ case $L_\mathfrak{a} = \OO_F \oplus \mathfrak{a}$, the inverse covolume factor $\operatorname{covol}(V_\mathfrak{a})^{-1}/\operatorname{covol}(V_{\OO_F})^{-1} = N(\mathfrak{a})^2$ of $V_\mathfrak{a} = \operatorname{Sym}^3(L_\mathfrak{a}^*) \otimes \bigwedge^2 L_\mathfrak{a}$ cancels identically against the discriminant height normalization $N(\mathfrak{a})^{-2}$ coming from $\mathfrak{d}_{K/F} = (\alpha)\mathfrak{a}^{+2}$.
+\item \emph{Exact cancellation of $h_F$ and $|\Cl(F)[2]|$.} Partitioning $\mathcal{F}_F(T) = \bigsqcup_{[\mathfrak{a}] \in \Cl(F)} \mathcal{F}_F^{[\mathfrak{a}]}(T)$, each Steinitz class satisfies
+\[
+\#\mathcal{F}_F^{[\mathfrak{a}]}(T) \sim \frac{c_F \Res_{s=1}\zeta_F(s)}{h_F}\,T,
+\qquad
+\#\mathcal{F}_F(T) \sim c_F \Res_{s=1}\zeta_F(s)\,T,
+\]
+where the $|\Cl(F)[2]|$ Steinitz lifts of each square class $[\mathfrak{d}] \in \Cl(F)^2$ cancel identically against $|\Cl(F)^2| = h_F/|\Cl(F)[2]|$. Whenever a fixed-class main term satisfies $N_{[\mathfrak{a}]}(T) \sim \kappa \cdot \frac{c_F \Res_{s=1}\zeta_F(s)}{h_F}\,T$ with $\kappa$ independent of $[\mathfrak{a}]$, summing over $[\mathfrak{a}] \in \Cl(F)$ cancels both $h_F$ and $|\Cl(F)[2]|$ identically:
+\[
+\frac{\sum_{[\mathfrak{a}] \in \Cl(F)} N_{[\mathfrak{a}]}(T)}{\#\mathcal{F}_F(T)} \longrightarrow \kappa.
+\]
+\item \emph{Isolation of $\Cl(K/F)[\ell]$ when $\ell \mid h_F$.} For any odd prime $\ell$ (including $\ell \mid h_F$), the extension map $\iota : \Cl(F)[\ell] \to \Cl(K)[\ell]$ and norm map $N_{K/F} : \Cl(K)[\ell] \to \Cl(F)[\ell]$ satisfy $N_{K/F} \circ \iota = 2\,\operatorname{id}$, giving the explicit direct-sum splitting
+\begin{align*}
+\Cl(K)[\ell] &\xrightarrow{\;\sim\;} \Cl(F)[\ell] \oplus \Cl(K/F)[\ell], \\
+a &\longmapsto \Bigl(\tfrac{\ell+1}{2} N_{K/F}(a),\; a - \iota\bigl(\tfrac{\ell+1}{2} N_{K/F}(a)\bigr)\Bigr).
+\end{align*}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(i), let $R$ be a cubic ring over $\OO_F$ with $M = R/\OO_F \cong \OO_F \oplus \mathfrak{a}$ and twisted binary cubic form $\phi \in \operatorname{Sym}^3(M^*) \otimes \bigwedge^2 M \cong \mathfrak{a} \oplus \OO_F \oplus \mathfrak{a}^{-1} \oplus \mathfrak{a}^{-2}$. Writing $\phi(x, y) = ax^3 + bx^2y + cxy^2 + dy^3$ gives $(a, b, c, d) \in \mathfrak{a} \oplus \OO_F \oplus \mathfrak{a}^{-1} \oplus \mathfrak{a}^{-2}$, so $\alpha := \Delta(\phi) \in \mathfrak{a}^{-2}$, while $\tau := \frac{bc - ad + \sqrt{\Delta(\phi)}}{2}$ has trace $bc - ad \in \mathfrak{a}^{-1}$ and norm $ac^3 + b^3d + 7a^2d^2 - 5abcd \in \mathfrak{a}^{-2}$. The integral quadratic resolvent ring is therefore $S(R) = \OO_F \cdot 1 \oplus \mathfrak{a}\tau$, with discriminant ideal $\mathfrak{d}_{S(R)/\OO_F} = (\Delta(\phi))\mathfrak{a}^{+2}$ and $S(R)/\OO_F = \mathfrak{a}\tau \cong \mathfrak{a} = \bigwedge^2_{\OO_F} M$. Hence if $R_1, R_2$ share resolvent $\OO_K$, then $[\mathfrak{a}_1] = [\OO_K/\OO_F] = [\mathfrak{a}_2]$ in $\Cl(F)$. (The corresponding rank-$3$ ternary-cubic and binary-quintic Steinitz lifts, together with cusp and lattice-counting estimates inside each class, remain part of the open analytic program for Conjectures~\ref{conj:nondiag}--\ref{conj:5-torsion}.)
+
+For~(ii), choose $g_\mathfrak{a} \in \GL_n(\mathbb{A}_F^f)$ with $L_\mathfrak{a} \otimes_{\OO_F} \widehat{\OO}_F = g_\mathfrak{a} \widehat{\OO}_F^n$. Splitting $M_n(\mathbb{A}_F^f)$ as $\mathfrak{sl}_n(\mathbb{A}_F^f) \oplus \mathbb{A}_F^f I_n$, conjugation $\operatorname{Ad}(g_\mathfrak{a}) = L_{g_\mathfrak{a}} \circ R_{g_\mathfrak{a}^{-1}}$ has determinant $(\det g_\mathfrak{a})^n (\det g_\mathfrak{a})^{-n} = 1$ and fixes the scalar line $\mathbb{A}_F^f I_n$, so $\det(\operatorname{Ad}(g_\mathfrak{a})|_{\mathfrak{sl}_n}) = 1$. Thus conjugation preserves Haar measure $\mu_f$ on $\SL_n(\mathbb{A}_F^f)$, leaving every local density $\tau_\mathfrak{p}$ independent of $[\mathfrak{a}]$. Setting $K_0 := \SL_n(\widehat{\OO}_F)$ and $K_\mathfrak{a} := g_\mathfrak{a} K_0 g_\mathfrak{a}^{-1}$, we have $\mu_f(K_\mathfrak{a}) = \mu_f(K_0)$. Because $\SL_n$ is simply connected and semisimple and $\SL_n(\CC)$ is noncompact, strong approximation gives
+\[
+\SL_n(F)\backslash \SL_n(\mathbb{A}_F)/K_\mathfrak{a} \cong \SL(L_\mathfrak{a})\backslash \SL_n(\CC).
+\]
+Comparing Tamagawa volumes,
+\begin{align*}
+\operatorname{vol}\bigl(\SL(L_\mathfrak{a})\backslash \SL_n(\CC)\bigr)\,\mu_f(K_\mathfrak{a})
+&= \operatorname{vol}\bigl(\SL_n(F)\backslash \SL_n(\mathbb{A}_F)\bigr) \\
+&= \operatorname{vol}\bigl(\SL_n(\OO_F)\backslash \SL_n(\CC)\bigr)\,\mu_f(K_0),
+\end{align*}
+yields exact equality of archimedean covolumes. In rank~$2$, the lattice $V_\mathfrak{a} = \mathfrak{a} \oplus \OO_F \oplus \mathfrak{a}^{-1} \oplus \mathfrak{a}^{-2} \subset \CC^4$ has relative covolume $N(\mathfrak{a}) \cdot 1 \cdot N(\mathfrak{a})^{-1} \cdot N(\mathfrak{a})^{-2} = N(\mathfrak{a})^{-2}$, while the bound $N_{F/\QQ}(\mathfrak{d}_{K/F}) \le T$ with $\mathfrak{d}_{K/F} = (\Delta(\phi))\mathfrak{a}^{+2}$ restricts $|N_{F/\QQ}(\Delta(\phi))| \le T/N(\mathfrak{a})^2$, whose real volume scales by $T/N(\mathfrak{a})^2$ (since $\deg\Delta = 4$ and $\dim_\RR \CC^4 = 8$). Dividing by $\operatorname{covol}(V_\mathfrak{a}) = N(\mathfrak{a})^{-2}\operatorname{covol}(V_{\OO_F})$ cancels $N(\mathfrak{a})^2$ identically.
+
+For~(iii), for each fixed $[\mathfrak{a}] \in \Cl(F)$, $\mathfrak{d}_{K/F} = (\alpha)\mathfrak{a}^{+2}$ with $\alpha \in \mathfrak{a}^{-2}$ determined up to $(\OO_F^\times)^2$ ($|\OO_F^\times/(\OO_F^\times)^2| = 2$). The norm cutoff $|N_{F/\QQ}(\alpha)| \le T/N(\mathfrak{a})^2$ cancels $\operatorname{covol}(\mathfrak{a}^{-2})/\operatorname{covol}(\OO_F) = N(\mathfrak{a})^{-2}$, so standard Tauberian counting gives $\#\mathcal{F}_F^{[\mathfrak{a}]}(T) \sim \frac{c_F \Res_{s=1}\zeta_F(s)}{h_F}\,T$ with $c_F$ independent of $[\mathfrak{a}]$. Equivalently, grouping by $[\mathfrak{d}] \in \Cl(F)^2$ multiplies each class by $|\Cl(F)[2]|$ Steinitz lifts while $|\Cl(F)^2| = h_F/|\Cl(F)[2]|$, cancelling $|\Cl(F)[2]|$ identically and giving $\#\mathcal{F}_F(T) \sim c_F \Res_{s=1}\zeta_F(s)\,T$. Summing $N_{[\mathfrak{a}]}(T)$ over $[\mathfrak{a}] \in \Cl(F)$ cancels $h_F$ identically.
+
+For~(iv), since $\ell$ is odd, $2 \cdot \frac{\ell+1}{2} \equiv 1 \pmod \ell$, so the displayed homomorphism has two-sided inverse $(b, c) \mapsto \iota(b) + c$.
+\end{proof}
+
+\begin{remark}[Single-place EMV geometry for $\mathrm{SO}_3(\CC) \subset \SL_3(\CC)$]\label{rem:emv}
+Over an imaginary quadratic field $F$, the Weil restriction $G = \Res_{F/\QQ}\SL_3$ has $G(\RR) \cong \SL_3(\CC)$, a \emph{single} simple Lie group at the unique archimedean place $F_\infty \cong \CC$. Moreover, $G(\RR)$ has Property~$(T)$, and the subgroup $H(\RR) \cong \mathrm{SO}_3(\CC) \cong \operatorname{PSL}_2(\CC)$ is connected, simple, noncompact, and strictly maximal in $\SL_3(\CC)$ with finite centralizer $\mu_3$ and irreducible symmetric-space complement $\operatorname{Sym}^2_0(\CC^3)$. Every Lie-theoretic hypothesis of Einsiedler--Margulis--Venkatesh~\cite{EMV} therefore holds cleanly for $H \subset G$, supplying the homogeneous-dynamics backbone for Conjecture~\ref{conj:nondiag}.
+\end{remark}
+
+\begin{remark}[Why $r_1(F) + r_2(F) > 1$ breaks down]\label{rem:multi-place}
+If $F$ has more than one archimedean place---for example, any real quadratic field, any field of degree $\ge 3$, or any cyclotomic field $\QQ(\zeta_p)$ with $p \ge 5$ (by Theorem~\ref{thm:uniqueness})---then $(\Res_{F/\QQ}\SL_3)(\RR) \cong \SL_3(\RR)^{r_1} \times \SL_3(\CC)^{r_2}$ is a nontrivial product of simple groups. The resulting lattice-counting problem acquires independent scaling directions and non-prehomogeneous multi-place mixed cusps, placing it outside both standard box-shaping and single-place EMV equidistribution.
+\end{remark}
+
+\begin{remark}[Fixed-$q$ function fields $\FF_q(t)$]\label{rem:function-fields}
+Over $F = \FF_q(t)$ with $\gcd(q, 30) = 1$, every algebraic result in Section~\ref{sec:algebra} carries over verbatim: twisted $\GL_2(\FF_q[t])$ covariance, the unit dichotomy ($\mu_3 \subset \FF_q^\times \iff q \equiv 1 \pmod 3$), the Schur-multiplier jump $1 \mapsto 3$, and the Hessian-cube identity. In the large-$q$ limit these match Malle's heuristic and the homological stabilization of Ellenberg--Venkatesh--Westerland~\cite{EVW}, whereas for \emph{fixed} $q$ the analytic equidistribution step remains open.
+\end{remark}
+
+\begin{remark}[Scope of the Lean~4 formalization]\label{rem:lean}
+{\sloppy
+The directory \texttt{lean/\allowbreak CohenLenstraIQ/} contains a seven-module, \texttt{sorry}-free Lean~4 (v4.34.1) formalization (2{,}913 lines, 180 public theorems/lemmas, 6 private lemmas, 0 \texttt{sorry}/\allowbreak\texttt{admit}/\allowbreak\texttt{axiom}):
+\begin{itemize}
+\item \texttt{BinaryCubic.lean} (319 lines, 28 theorems): twisted $\GL_2(R)$ covariance, the $C_4$ vs.\ $C_6$ dichotomy (Proposition~\ref{prop:binary-cubic}), and the mirror-collapse geometry (\texttt{diagonal\_\allowbreak cubic\_\allowbreak surface\_\allowbreak three\_\allowbreak lines}, \texttt{mirror\_\allowbreak disc\_\allowbreak collapse});
+\item \texttt{BinaryQuintic\allowbreak Hessian.lean} (239 lines, 13 theorems): normalized Hessian, Hessian-cube identity, and norm cancellation (Theorem~\ref{thm:quintic});
+\item \texttt{MalleMoments.lean} (203 lines, 18 theorems): Gaussian $q$-binomial product theorem, first-moment invariance, second-moment shift, and exact rational evaluations (Lemma~\ref{lem:qbinom});
+\item \texttt{SchurMultiplier.lean} (578 lines, 35 theorems): alternating bilinear forms on $\FF_\ell^k$ for all odd primes $\ell$ and all $k \ge 0$, trivial $C_2$-action, general $c \neq 1$ cyclotomic invariance, cardinalities $1$ vs.\ $\ell^{\binom{k}{2}}$ (Proposition~\ref{prop:schur}), and the Scholz identities (Proposition~\ref{prop:scholz});
+\item \texttt{MainTheorems.lean} (573 lines, 36 theorems): Theorem~\ref{thm:uniqueness} (\texttt{unique\_\allowbreak minimal\_\allowbreak mu\_\allowbreak p\_\allowbreak field}), general-$\ell$ and $(\ell, u) = (3, 1)$ LP inequalities and sharpness witnesses (Theorem~\ref{thm:lp-separation}(i)--(ii)), and the mirror-collapse implications from \texttt{Universal\allowbreak NonDiagonal\allowbreak Input} to $\frac{22}{9}$ and $\frac{8}{3}$ (\texttt{theorem\_\allowbreak A\_\allowbreak via\_\allowbreak mirror\_\allowbreak collapse}, \texttt{theorem\_\allowbreak B\_\allowbreak via\_\allowbreak mirror\_\allowbreak collapse});
+\item \texttt{Advanced\allowbreak Generalizations.lean} (321 lines, 8 public + 2 private lemmas): odd-$\ell$ relative torsion splitting (\texttt{relative\_\allowbreak torsion\_\allowbreak splitting}, Theorem~\ref{thm:steinitz-cancel}(iv)), the arithmetic parity criterion in $(\ZZ/q\ZZ)^\times$ (\texttt{cq\_\allowbreak parity\_\allowbreak criterion}), finite-coupling Gelbrich $W_2$ separation (\texttt{finite\_\allowbreak coupling\_\allowbreak mu3\_\allowbreak separation}, \texttt{w2\_\allowbreak separation\_\allowbreak lower\_\allowbreak bound}), and finite-sum Cauchy--Schwarz tail kill ($\eta = 2$ specialization of Theorem~\ref{thm:lp-separation}(iv));
+\item \texttt{Heisenberg\allowbreak Stabilizer.lean} (680 lines, 42 public + 4 private lemmas): full Hesse-pencil stabilizer $\widetilde{\mathcal{H}}_3 = \mathcal{H}_3 \rtimes C_2$ of order $54$, exact multiplication cocycle (\texttt{heisElem\_\allowbreak mul}), non-abelianness, center $\langle Z_\omega \rangle$, and trivial center of $\SL_3(R)$ when $\mu_3(R) = \{1\}$ (Theorem~\ref{thm:heisenberg-stabilizer}).
+\end{itemize}
+The open analytic Conjectures~\ref{conj:nondiag}--\ref{conj:5-torsion}, the naive local-global mass audit (Theorem~\ref{thm:naive-mass}), Remark~\ref{rem:picard-brauer}, the Tamagawa/strong-approximation parts of Steinitz-class cancellation (Theorem~\ref{thm:steinitz-cancel}(i)--(iii)), the $\Lambda^2 W$ module-dimension half of Theorem~\ref{thm:schur-cq}, truncated $d_{\mathrm{TV}}$, and the general-$(2+\eta)$ H\"older bound are proved in this paper and are not formalized in Lean.
+}
+\end{remark}
+
+\section{Proofs of Theorems~\ref{thm:uniqueness} and~\ref{thm:lp-separation}, Corollary~\ref{cor:Q-applications}, and Scholz Consequences}\label{sec:proofs}
+
+\begin{proof}[Proof of Theorem~\ref{thm:uniqueness}]
+Since $\mu_p \subset F$, we have $\QQ(\zeta_p) \subseteq F$. Because $p$ is odd, $\QQ(\zeta_p)$ is totally complex of degree $p - 1$, so $r_1(F) = 0$ and
+\[
+2 r_2(F) = [F : \QQ] = [F : \QQ(\zeta_p)] \cdot (p - 1),
+\]
+giving $(p - 1) \mid 2 r_2(F)$ and $r_2(F) \ge (p - 1)/2 \ge 1$. Any quadratic extension $K/F$ is totally complex of degree $4 r_2(F)$, so $r_1(K) = 0$ and $r_2(K) = 2 r_2(F)$. By Dirichlet's unit theorem,
+\[
+u(K/F) = \operatorname{rank}\OO_K^\times - \operatorname{rank}\OO_F^\times = (2 r_2(F) - 1) - (r_2(F) - 1) = r_2(F).
+\]
+Finally, $r_1(F) + r_2(F) = 1$ is equivalent to $r_2(F) = 1$. Together with $1 \le (p - 1)/2 \le r_2(F) = 1$, this forces $p = 3$ and $[F : \QQ] = 2$, hence $F = \QQ(\zeta_3) = \QQ(\sqrt{-3})$. The converse is immediate.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:lp-separation}]
+\emph{(i) Surplus amplification.} The quadratic $S_\ell = (X_\ell - 1)(X_\ell - \ell) = X_\ell^2 - (\ell+1)X_\ell + \ell$ vanishes at $r_\ell \in \{0, 1\}$, is strictly increasing for $X_\ell \ge \ell$, equals $(\ell^2 - 1)(\ell^2 - \ell) = \ell(\ell - 1)^2(\ell + 1)$ at $r_\ell = 2$, and satisfies
+\[
+\EE[S_\ell] = \bigl(1 + (\ell + 1)\ell^{-u} + c\bigr) - (\ell + 1)(1 + \ell^{-u}) + \ell = c.
+\]
+
+\emph{(ii) Sharp Lagrange LP bounds and $L$-indivisibility.} For every integer $r_\ell \ge 0$ ($X_\ell = \ell^{r_\ell}$), we have the pointwise Lagrange inequalities
+\begin{align*}
+\mathbf{1}_{r_\ell = 0} &\le \frac{(X_\ell - \ell)(X_\ell - \ell^2)}{(\ell - 1)(\ell^2 - 1)} = 1 - \frac{X_\ell - 1}{\ell - 1} + \frac{S_\ell}{(\ell - 1)(\ell^2 - 1)}, \\
+\mathbf{1}_{r_\ell = 1} &\ge \frac{(X_\ell - 1)(\ell^2 - X_\ell)}{\ell(\ell - 1)^2} = \frac{X_\ell - 1}{\ell - 1} - \frac{S_\ell}{\ell(\ell - 1)^2}, \\
+\mathbf{1}_{r_\ell \ge 2} &\le \frac{S_\ell}{\ell(\ell - 1)^2(\ell + 1)}, \qquad
+\mathbf{1}_{r_\ell \ge 1} \le \frac{X_\ell - 1}{\ell - 1}.
+\end{align*}
+The first three hold with equality at $r_\ell \in \{0, 1, 2\}$, and for $r_\ell \ge 3$ ($X_\ell \ge \ell^3$) their right-hand sides are $> 0$, $< 0$, and $> 1$, respectively; the fourth is immediate since $(X_\ell - 1)/(\ell - 1) \ge 1$ for $r_\ell \ge 1$. Taking expectations and substituting $\EE[X_\ell - 1] = \ell^{-u}$ and $\EE[S_\ell] = c$ yields every stated bound (and $\mathbf{1}_{r_\ell = 0} = 1 - \mathbf{1}_{r_\ell \ge 1}$ gives the complementary inequalities).
+
+Sharpness for $\overline{\delta}(r_\ell = 0)$, $\underline{\delta}(r_\ell \ge 1)$, $\underline{\delta}(r_\ell = 1)$, and $\overline{\delta}(r_\ell \ge 2)$ is attained simultaneously by the three-point measure on $\{0, 1, 2\}$ with weights
+\begin{align*}
+q_0 &= 1 - \frac{1}{\ell^u(\ell - 1)} + \frac{c}{(\ell - 1)(\ell^2 - 1)}, &
+q_1 &= \frac{1}{\ell^u(\ell - 1)} - \frac{c}{\ell(\ell - 1)^2}, \\
+q_2 &= \frac{c}{\ell(\ell - 1)^2(\ell + 1)}.
+\end{align*}
+Since $c \in \{\ell^{-2u}, \ell^{1 - 2u}\}$ and $\ell^u(\ell - 1) \ge 2$, all three weights are strictly positive, sum to $1$, and satisfy $\EE[X_\ell - 1] = \ell^{-u}$ and $\EE[S_\ell] = c$. For the remaining first-moment bounds, let $r \ge 2$, $R = \ell^r$, and $\varepsilon_r := \frac{c}{(R - 1)(R - \ell)}$. Placing weights
+\[
+p_0 = 1 - \frac{1}{\ell^u(\ell - 1)} + \frac{R - \ell}{\ell - 1}\,\varepsilon_r, \quad
+p_1 = \frac{1}{\ell^u(\ell - 1)} - \frac{R - 1}{\ell - 1}\,\varepsilon_r, \quad
+p_r = \varepsilon_r
+\]
+on $\{0, 1, r\}$ preserves both moments identically, satisfies $p_1 \ge q_1 > 0$, and converges to $(1 - \frac{1}{\ell^u(\ell - 1)}, \frac{1}{\ell^u(\ell - 1)}, 0)$ as $r \to \infty$, proving sharpness of $\underline{\delta}(r_\ell = 0)$, $\overline{\delta}(r_\ell = 1)$, $\overline{\delta}(r_\ell \ge 1)$, and $\underline{\delta}(r_\ell \ge 2) = 0$.
+
+For $L$-indivisibility, summing $\mathbf{1}_{r_\ell \ge 1} \le \frac{X_\ell - 1}{\ell - 1}$ over $\ell \in L$ gives
+\[
+\mathbf{1}_{\forall \ell \in L,\, r_\ell = 0} \ge 1 - \sum_{\ell \in L} \mathbf{1}_{r_\ell \ge 1} \ge 1 - \sum_{\ell \in L} \frac{X_\ell - 1}{\ell - 1}.
+\]
+Taking expectations yields $\underline{\delta}(\forall \ell \in L,\, r_\ell = 0) \ge 1 - \sum_{\ell \in L} \frac{1}{\ell^u(\ell - 1)}$. Since $\sum_{k=1}^\infty \frac{1}{2k(2k+1)} = 1 - \ln 2 < 1$, the right-hand side is positive for every $u \ge 1$ and every finite set $L$ of odd primes; sharpness for the first-moment LP holds by placing mass $\frac{1}{\ell^u(\ell - 1)}$ on the unit vector $e_\ell$ for each $\ell \in L$ and the remainder at $0$. At $u = 1$, this gives $1 - \frac{1}{6} - \frac{1}{20} = \frac{47}{60}$ for $L = \{3, 5\}$ and $1 - \frac{1}{6} - \frac{1}{20} - \frac{1}{42} = \frac{319}{420}$ for $L = \{3, 5, 7\}$. To verify that $\frac{47}{60}$ remains sharp for $L = \{3, 5\}$ even when $\EE[X_3^2] = E_2 \in \{\frac{22}{9}, \frac{8}{3}\}$ is added, let $r \ge 2$, $R = 3^r \ge 9$, $\varepsilon_r := \frac{E_2 - 7/3}{(R - 1)(R - 3)}$, and place masses
+\[
+p_{0,0} = \frac{47}{60} + \frac{R - 3}{2}\,\varepsilon_r, \quad
+p_{1,0} = \frac{1}{6} - \frac{R - 1}{2}\,\varepsilon_r, \quad
+p_{0,1} = \frac{1}{20}, \quad
+p_{r,0} = \varepsilon_r
+\]
+on $(0,0), (1,0), (0,1), (r,0) \in \ZZ_{\ge 0}^2$. All four weights are positive ($p_{1,0} \ge \frac{5}{36} > 0$), sum to $1$, satisfy $\EE[X_3] = \frac{4}{3}$, $\EE[X_5] = \frac{6}{5}$, and $\EE[X_3^2] = \frac{7}{3} + (R-1)(R-3)\varepsilon_r = E_2$, and have $p_{0,0} \to \frac{47}{60}$ as $r \to \infty$. Likewise, shifting mass $\frac{1}{20}$ from $(1, 0)$ to $(1, 1)$ in the three-point measure $(q_0, q_1, q_2)$ (valid since $q_1 \ge \frac{5}{36} > \frac{1}{20}$) attains $\overline{\delta}(15 \nmid h) = q_0$ ($\frac{121}{144}$ resp.\ $\frac{41}{48}$). Finally, at $(\ell, u) = (3, 1)$, $\Var(X_3) = E_2 - (\frac{4}{3})^2$ equals $\frac{2}{3}$ for $E_2 = \frac{22}{9}$ and $\frac{8}{9}$ for $E_2 = \frac{8}{3}$.
+
+\emph{(iii) Exact statistical separation.} For $r \ge 2$, set $R = 3^r \ge 9$ and $\varepsilon_r := \frac{1/9}{(R - 1)(R - 3)}$. Define two probability measures on $\{1, 3, R\}$ by
+\begin{align*}
+P_r &: \bigl(\tfrac{5}{6} + \tfrac{R-3}{2}\varepsilon_r,\; \tfrac{1}{6} - \tfrac{R-1}{2}\varepsilon_r,\; \varepsilon_r\bigr), \\
+Q_r &: \bigl(\tfrac{5}{6} + \tfrac{3(R-3)}{2}\varepsilon_r,\; \tfrac{1}{6} - \tfrac{3(R-1)}{2}\varepsilon_r,\; 3\varepsilon_r\bigr).
+\end{align*}
+By~(ii), both have mean $\frac{4}{3}$ and second moments $\frac{22}{9}$ and $\frac{8}{3}$, respectively. Their total variation distance is $d_{\mathrm{TV}}(P_r, Q_r) = (R - 1)\varepsilon_r = \frac{1}{9(R - 3)} \to 0$. Transporting mass $(R - 3)\varepsilon_r$ from $3$ to $1$ (distance $2$) and mass $2\varepsilon_r$ from $3$ to $R$ (distance $R - 3$) gives $W_1(P_r, Q_r) \le 4(R - 3)\varepsilon_r = \frac{4}{9(R - 1)} \to 0$.
+
+For $W_2$, let $(X, Y)$ be any coupling of $(P, Q)$ and set $\mu := \frac{4}{3}$. By Cauchy--Schwarz, $\operatorname{Cov}(X, Y) \le \sigma_P \sigma_Q$, so
+\[
+\EE[(X - Y)^2] = \sigma_P^2 + \sigma_Q^2 - 2\operatorname{Cov}(X, Y) \ge (\sigma_Q - \sigma_P)^2.
+\]
+Taking square roots and the infimum over couplings yields $W_2(P, Q) \ge \sigma_Q - \sigma_P = \frac{2\sqrt{2} - \sqrt{6}}{3}$, attained over $\RR$ when $Y - \mu = \frac{\sigma_Q}{\sigma_P}(X - \mu)$ a.s. For truncated $d_{\mathrm{TV}}$, on $\{3^r \le M\}$ we have $0 \le S_3(x) \le (M - 1)(M - 3)$, so applying $d_{\mathrm{TV}}(P, Q) = \sup_{0 \le f \le 1}(\EE_Q[f] - \EE_P[f])$ to $f = S_3/((M - 1)(M - 3))$ yields
+\[
+d_{\mathrm{TV}}(P, Q) \ge \frac{\EE_Q[S_3] - \EE_P[S_3]}{(M - 1)(M - 3)} = \frac{2/9}{(M - 1)(M - 3)}.
+\]
+
+\emph{(iv) Infinitude and H\"older de-conditionalization.} Since $S_3(K) = 0$ for $r_3(K) \le 1$, we have
+\begin{equation}\label{eq:surplus-sum}
+\sum_{\substack{K \in \mathcal{F}(T) \\ r_3(K) \ge 2}} S_3(K)
+= \sum_{K \in \mathcal{F}(T)} S_3(K)
+\sim \EE[S_3]\,|\mathcal{F}(T)| \asymp T
+\end{equation}
+as $T \to \infty$. Since $\EE[S_3] \in \{\frac{1}{9}, \frac{1}{3}\} > 0$, this diverges as $T \to \infty$, so infinitely many $K$ satisfy $r_3(K) \ge 2$.
+
+Now assume $\sum_{K \in \mathcal{F}(T)} X_3(K)^{2+\eta} \ll T$ and $X_3(K) \ll_\varepsilon T^{\frac{1}{2} - \delta + \varepsilon}$ outside $\mathcal{E}(T)$ of size $o(T)$. Since $S_3(K) \le X_3(K)^2$, H\"older's inequality with conjugate exponents $p = \frac{2+\eta}{2}$ and $p' = \frac{2+\eta}{\eta}$ gives
+\begin{align*}
+\sum_{K \in \mathcal{E}(T)} S_3(K)
+&\le \left(\sum_{K \in \mathcal{E}(T)} X_3(K)^{2+\eta}\right)^{\frac{2}{2+\eta}} |\mathcal{E}(T)|^{\frac{\eta}{2+\eta}} \\
+&\ll T^{\frac{2}{2+\eta}}\bigl(o(T)\bigr)^{\frac{\eta}{2+\eta}} = o(T).
+\end{align*}
+By~\eqref{eq:surplus-sum}, the good set $\mathcal{G}(T) := \mathcal{F}(T) \setminus \mathcal{E}(T)$ still captures $\sum_{K \in \mathcal{G}(T)} S_3(K) \gg T$. Setting $M := C_\varepsilon T^{\frac{1}{2} - \delta + \varepsilon}$ on $\mathcal{G}(T)$, we have $S_3(K) \le M^2\,\mathbf{1}_{r_3(K) \ge 2}$, hence
+\[
+\#\{K \in \mathcal{F}(T) : r_3(K) \ge 2\}
+\ge \frac{1}{M^2} \sum_{K \in \mathcal{G}(T)} S_3(K)
+\gg_\varepsilon \frac{T}{T^{1 - 2\delta + 2\varepsilon}} = T^{2\delta - 2\varepsilon}.
+\]
+Replacing $2\varepsilon$ by $\varepsilon$ gives $T^{2\delta - \varepsilon}$. For $\mathcal{F}_F(T)$, every $K$ has degree $n = 4$ and $|D_K| = |D_F|^2 N_{F/\QQ}(\mathfrak{d}_{K/F}) \ll_F T$; under GRH for $\widetilde{K}/\QQ$, Ellenberg--Venkatesh~\cite[Prop.~3.1]{EV} gives $X_3(K) \ll_{F,\varepsilon} |D_K|^{\frac{1}{2} - \frac{1}{2 \cdot 3 \cdot 3} + \varepsilon} \ll_{F,\varepsilon} T^{\frac{4}{9} + \varepsilon}$ with $\mathcal{E}(T) = \emptyset$, i.e., $\delta = \frac{1}{18}$, yielding $\#\{K \in \mathcal{F}_F(T) : r_3(K/F) \ge 2\} \gg_{F,\varepsilon} T^{1/9 - \varepsilon}$ directly from~\eqref{eq:surplus-sum}.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:Q-applications}]
+For real quadratic fields $K = \QQ(\sqrt{d})$ ($d > 1$ fundamental discriminant, $d \le X$), the relative unit rank is $u(K/\QQ) = 1$ and the number of fields satisfies $\sim \frac{3}{\pi^2} X \asymp X$. The verbatim theorems of Davenport--Heilbronn~\cite{DH} ($\EE[X_3] = \frac{4}{3}$), Bhargava~\cite{Bhargava3} ($\EE[X_3^2] = \frac{22}{9}$), and Bhargava--Janbazi~\cite{BhargavaJanbazi} ($\EE[|\Cl(K)[5]|] = \frac{6}{5}$) supply the exact moment inputs of Theorem~\ref{thm:lp-separation} with $(\ell, u) = (3, 1)$, $c = \frac{1}{9}$ (CLM regime), and $L = \{3, 5\}$. Every claim of Corollary~\ref{cor:Q-applications} then follows directly from Theorem~\ref{thm:lp-separation}(i), (ii), and~(iv).
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:scholz}]
+Fix a squarefree integer $d > 1$. By Scholz's reflection theorem, $r^-(d) \in \{r^+(d), r^+(d) + 1\}$. If $r^- = r^+$, then $\frac{3 \cdot 3^{2r^+} + 3^{2r^-}}{4} = 3^{2r^+} = 3^{r^+} 3^{r^-}$; if $r^- = r^+ + 1$, then $3^{2r^-} = 9 \cdot 3^{2r^+}$ and $\frac{3 \cdot 3^{2r^+} + 9 \cdot 3^{2r^+}}{4} = 3 \cdot 3^{2r^+} = 3^{r^+} 3^{r^-}$. Splitting fundamental discriminants $d \le X$ into $3 \nmid d$ ($D' = -3d$, $|D'| \le 3X$, $3 \mid D'$) and $3 \mid d$ ($D' = -d/3$, $|D'| \le X/3$, $3 \nmid D'$), taking expectations under the local-at-$3$ marginal assumption $\EE[9^{r^+}] = \frac{22}{9}$ and $\EE[9^{r^-}] = 6$ on each subfamily yields $\EE[3^{r^+} 3^{r^-}] = \frac{3 \cdot \frac{22}{9} + 6}{4} = \frac{10}{3}$.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:thin-set-bias}]
+Let $F = \QQ(\sqrt{-3})$ and let $d > 1$ be a positive fundamental discriminant. Then $K = \QQ(\sqrt{-3}, \sqrt{d})$ is a $V_4$ Galois extension of $\QQ$ with quadratic subfields $F$, $K^+ := \QQ(\sqrt{d})$, and $K^- := \QQ(\sqrt{-3d})$, and distinct $d$ yield distinct $F$-isomorphism classes (as $-3 d_1 d_2 < 0$ is never a rational square). Write $V_4 = \{1, \sigma_F, \sigma_+, \sigma_-\}$ where $\sigma_F, \sigma_+, \sigma_-$ fix $F, K^+, K^-$, respectively. Since $|V_4| = 4 \in \FF_3^\times$, the four orthogonal idempotents
+\begin{align*}
+e_1 &= \tfrac{1}{4}(1+\sigma_F)(1+\sigma_+), &
+e_F &= \tfrac{1}{4}(1+\sigma_F)(1-\sigma_+), \\
+e_+ &= \tfrac{1}{4}(1-\sigma_F)(1+\sigma_+), &
+e_- &= \tfrac{1}{4}(1-\sigma_F)(1-\sigma_+)
+\end{align*}
+decompose $\Cl(K)[3]$. Because $h_\QQ = h_F = 1$, $e_1 \Cl(K)[3] = e_F \Cl(K)[3] = 0$, while $N_{K/F} = 1 + \sigma_F$ vanishes on $e_+ + e_- = \frac{1}{2}(1 - \sigma_F)$. Since $N_{K/K^\pm} \circ \iota_{K^\pm/K} = 2 \in \FF_3^\times$, we obtain $e_\pm \Cl(K)[3] \cong \Cl(K^\pm)[3]$ and hence
+\[
+\Cl(K/F)[3] = e_+ \Cl(K)[3] \oplus e_- \Cl(K)[3] \cong \Cl\bigl(\QQ(\sqrt{d})\bigr)[3] \oplus \Cl\bigl(\QQ(\sqrt{-3d})\bigr)[3],
+\]
+so $|\Cl(K/F)[3]| = 3^{r^+(d)} \cdot 3^{r^-(d)}$.
+
+By the conductor-discriminant formula for $V_4$, $D_K = D_F \cdot d \cdot D' = D_F^2 N_{F/\QQ}(\mathfrak{d}_{K/F})$, giving $N_{F/\QQ}(\mathfrak{d}_{K/F}) = d^2$ if $3 \nmid d$ and $d^2/9$ if $3 \mid d$. Ordering by $N_{F/\QQ}(\mathfrak{d}_{K/F}) \le T$ therefore restricts to $d \le T^{1/2}$ ($3 \nmid d$) and $d \le 3T^{1/2}$ ($3 \mid d$), a thin set of size $\asymp T^{1/2}$ inside $\mathcal{F}_F(T)$. Because fundamental discriminants have $3$-adic proportions $(3/4, 1/4)$, shifting from $d \le X$ to $N_{F/\QQ}(\mathfrak{d}_{K/F}) \le T$ shifts the $(3 \nmid d, 3 \mid d)$ weights from $(3/4, 1/4)$ to $(1/2, 1/2)$, leaving the limit $\frac{10}{3}$ invariant because both subfamilies have limit $\frac{10}{3}$ by Proposition~\ref{prop:scholz}. Comparing with Datskovsky--Wright's generic mean $\frac{4}{3}$ gives the exact $2.5\times$ ratio $\frac{10/3}{4/3} = \frac{5}{2}$.
+\end{proof}
+
+\begin{thebibliography}{99}
+
+\bibitem{AM}
+M.~Adam and G.~Malle, \emph{A class group heuristic based on the distribution of $1$-eigenspaces in matrix groups}, J.~Number Theory \textbf{149} (2015), 225--235.
+
+\bibitem{Bhargava3}
+M.~Bhargava, \emph{Ternary cubic forms and the second moment of $3$-torsion in class groups of quadratic fields}, preprint \texttt{hexagon:2612.02815v1} (2026).
+
+\bibitem{BhargavaJanbazi}
+M.~Bhargava and F.~Janbazi, \emph{Binary quintic forms and the mean number of $5$-torsion elements in class groups of quadratic fields}, preprint \texttt{hexagon:2612.02827v1} (2026).
+
+\bibitem{CLM}
+H.~Cohen and J.~Martinet, \emph{\'Etude heuristique des groupes de classes des corps de nombres}, J.~Reine Angew.\ Math.\ \textbf{404} (1990), 39--76.
+
+\bibitem{DW}
+B.~Datskovsky and D.~J.~Wright, \emph{Density of discriminants of cubic extensions}, J.~Reine Angew.\ Math.\ \textbf{386} (1988), 116--138.
+
+\bibitem{DH}
+H.~Davenport and H.~Heilbronn, \emph{On the density of discriminants of cubic fields.~II}, Proc.\ Roy.\ Soc.\ London Ser.~A \textbf{322} (1971), 405--420.
+
+\bibitem{EMV}
+M.~Einsiedler, G.~Margulis, and A.~Venkatesh, \emph{Effective equidistribution for closed orbits of semisimple groups on homogeneous spaces}, Invent.\ Math.\ \textbf{177} (2009), 137--212.
+
+\bibitem{EV}
+J.~S.~Ellenberg and A.~Venkatesh, \emph{Reflection principles and bounds for class group torsion}, Int.\ Math.\ Res.\ Not.\ IMRN (2007), no.~1, Art.~ID rnm002, 18~pp.
+
+\bibitem{EVW}
+J.~S.~Ellenberg, A.~Venkatesh, and C.~Westerland, \emph{Homological stability for Hurwitz spaces and the Cohen--Lenstra conjecture over function fields}, Ann.\ of Math.\ (2) \textbf{183} (2016), 729--786.
+
+\bibitem{LWZB}
+Y.~Liu, M.~M.~Wood, and D.~Zureick-Brown, \emph{A predicted distribution for Galois groups of maximal unramified extensions}, Invent.\ Math.\ \textbf{237} (2024), 49--116.
+
+\bibitem{Malle}
+G.~Malle, \emph{Cohen--Lenstra heuristic and roots of unity}, J.~Number Theory \textbf{128} (2008), 2823--2835.
+
+\bibitem{SW}
+W.~Sawin and M.~M.~Wood, \emph{The moment problem for random objects in a category}, arXiv:2210.06279 (2022).
+
+\end{thebibliography}
+
+\end{document}
