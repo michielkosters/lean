@@ -5,3 +5,5 @@ import CohenLenstraIQ.BinaryQuinticHessian
 import CohenLenstraIQ.MainTheorems
 import CohenLenstraIQ.AdvancedGeneralizations
 import CohenLenstraIQ.HeisenbergStabilizer
+import CohenLenstraIQ.Sl3KillingForm
+import CohenLenstraIQ.TrialityOrbits
