@@ -1,7 +1,7 @@
 # The Second Moment of 3-Torsion in Class Groups over Imaginary Quadratic Fields
 
 **Author:** Michiel Kosters  
-**Preprint:** [`paper.tex`](paper.tex) | [`paper.pdf`](paper.pdf) (40 pages, self-contained `amsart`, pure 7-bit ASCII)  
+**Preprint:** [`paper.tex`](paper.tex) | [`paper.pdf`](paper.pdf) (42 pages, self-contained `amsart`, pure 7-bit ASCII)  
 **Lean 4 Library:** `lean/CohenLenstraIQ/` (9 modules, 4,865 lines, 353 public + 31 private theorems, 0 `sorry`, 0 `axiom`, 0 `admit`, 0 warnings)
 
 ## Main Results

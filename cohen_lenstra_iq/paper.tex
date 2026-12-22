@@ -212,7 +212,7 @@ Resulting $\E[h_3(K/F)^2]$ & $6$ ($D<0$), $\frac{22}{9}$ ($D>0$) & $\mathbf{\fra
 \label{tab:compare}
 \end{table}
 
-\subsection*{Proof overview and reference map to \cite{Bha26}}
+\subsection*{Proof overview and reference map to \texorpdfstring{\cite{Bha26}}{[Bha26]}}
 Over any imaginary quadratic field $F \neq \Q(\sqrt{-3})$, the Killing quadratic space $(\sll_3(F), q)$ has Witt index $3$, and every algebraic and analytic step of \cite{Bha26} lifts cleanly over $\OO_F$ via Weil restriction $\Res_{F/\Q}$ and Steinitz-class summation (with all Euclidean exponents doubled because $\dim_\R \C = 2$). Over $F = \Q(\sqrt{-3})$, however, $-3 \in (F^\times)^2$ splits $(\sll_3(F), q)$ to Witt index $4$, creating two genuinely new phenomena:
 \begin{enumerate}[label=(\alph*),leftmargin=2em]
 \item \emph{Algebraic ($\Spin_8$-triality):} The diagonal locus $\LL_2(K)$ (where $[L_G] = [L_{F_1}]^{\pm 1}$) is characterized precisely by the reducibility of one of the two Okubo-kernel spinor cubics $(F_+, F_-)$ on $U_2^\pm \subset V^\pm$, and escapes into the Witt-index-$4$ cusp. Isolating the triality-irreducible stratum $\LL_1(K)$ of unoriented cardinality $\frac{3}{2}(h_3-1)^2$ via four disjoint sets of auxiliary splitting primes yields $\E[3(h_3-1)^2] = 3$, whence $\E[h_3^2] = 2\E[h_3] = 8/3$.
@@ -237,7 +237,7 @@ For ease of line-by-line verification against \cite{Bha26}, the paper is organiz
 
 Let $F$ be any imaginary quadratic field. Throughout, $V := \sll_3$ equipped with the quadratic form $q(Z) = -\frac{1}{2}\Tr(Z^2)$ and polar bilinear form $(X,Y) = -\Tr(XY)$, $G := \Spin(V,q)$, and $H := \PGL_3$ acting on $V$ by conjugation $\Ad$. At the unique archimedean place $F_\infty = \C$, we use the normalized absolute value $|z|_\C := |z|^2$ (so $\Nm(\alpha) = |\alpha|_\C$ for $\alpha \in F^\times$) and the Tamagawa additive measure $d_\infty z := \frac{2}{\sqrt{|D_F|}}\,dx\,dy$ on $\C$ (so $\vol(\C/\OO_F) = 1$, and a disk $\{|z|_\C \le R\}$ has $d_\infty$-volume $\frac{2\pi}{\sqrt{|D_F|}}R$). At every finite place $\pp$ of $F$, $q_\pp := \Nm(\pp)$ and $d_\pp$ gives $\OO_\pp$ volume $1$.
 
-\subsection{Steinitz classes, relative $3$-torsion, and the unit kernel $\nu = 3$}\label{subsec:steinitz}
+\subsection{Steinitz classes, relative \texorpdfstring{$3$}{3}-torsion, and the unit kernel \texorpdfstring{$\nu = 3$}{nu = 3}}\label{subsec:steinitz}
 Every quadratic field extension $K/F$ has ring of integers $\OO_K \cong \OO_F \oplus \fj$ as an $\OO_F$-module for a unique Steinitz class $[\fj] \in \Cl(F)$, and relative discriminant ideal $\fd_{K/F} = (D)\fj^2$ for a nonzero $D \in \fj^{-2}$ unique up to $(\OO_F^\times)^2$ (a subgroup of index $2$ in $\OO_F^\times$, of order $w_F/2$). Fix once and for all a set of integral ideal representatives $\fj$ (coprime to $6$) for $\Cl(F)$, and set $M_2(\fj) := \OO_F \oplus \fj$.
 
 \begin{lemma}[Unit kernel order $\nu = 3$ for all imaginary quadratic $F$]\label{lem:nu3}
@@ -308,7 +308,7 @@ Part~(i) is purely algebraic over any field of characteristic $0$, identical to 
 For part~(iii), at the archimedean place $F_\infty = \C$ we have $H^1(\C, \PGL_3) = 0$, while at every finite place $\pp$, part~(ii) supplies a local point of the $\PGL_3$-torsor. By the Albert--Brauer--Hasse--Noether theorem and the injection $H^1(F, \PGL_3) \hookrightarrow \Br(F)$, the torsor has a global $F$-rational point $(X_0, Y_0)$. The local integral lattices $\Lambda_\pp$ from part~(ii) specify a global rank-$3$ $\OO_F$-lattice $M_3 \subset F^3$ (up to homothety in $F^\times$), whose Steinitz class $[\det M_3] \in \Cl(F)/\Cl(F)^3$ is uniquely determined and selects the unique representative $[\fa] \in \Cl(F)/\Cl(F)^3$ with $M_3 \cong M_3(\fa)$. Conjugating $(X_0,Y_0)$ by the resulting isomorphism puts $(X,Y)$ into $\Lambda \in \LL_\fa(\fc)$, uniquely up to $H_\fa(\OO_F)$ by triviality of the rational stabilizer \cite[\S4.4]{Bha26}. Finally, Lemma~\ref{lem:mark-inj} guarantees that the bijection is $1$-to-$1$ on $z \in J^{-1}_\pr$ for all $w_F \in \{2,4,6\}$.
 \end{proof}
 
-\subsection{Removal of the mark over $\C$}\label{subsec:unmark}
+\subsection{Removal of the mark over \texorpdfstring{$\C$}{C}}\label{subsec:unmark}
 Fix a nonnegative radial ($S^1 \times S^1$-invariant) test function $W_0(u, c) = \psi_1(|u|_\C)\psi_2(|c|_\C) \in C_c^\infty(\{(u,c) \in \C^2 : 0 < 4|u|^3 < |c|^2\})$ (so $u \neq 0$, $c \neq 0$, and $4u^3 + c^2 \neq 0$ everywhere on $\operatorname{supp}(W_0)$, and $W_0$ is independent of the complex phases of $u, c, D, \sqrt{D}, D^{1/4}$) and $\Phi \in C_c^\infty(\R_{>0})$, neither identically zero. In $K_\infty = \C \times \C$, put $(z_1, z_2) := (\alpha^{1/3} z^{(1)}, \bar\alpha^{1/3} z^{(2)})$ so that $u = z_1 z_2$ and $c = (z_1^3 - z_2^3)/\sqrt{D}$, with $y = z_1^3 + z_2^3 = \pm\sqrt{4u^3 + c^2 D}$.
 
 \begin{lemma}[Complex mark Jacobian and lift of {\cite[Theorem~5]{Bha26}}]\label{lem:unmark-C}
@@ -350,12 +350,12 @@ since $u^4/u^{7/2} = u^{1/2}$ is integrable at $0$ and $R^{-2}(R^{4/5})^{5/2} = 
 \end{proof}
 
 %======================================================================
-\section{The $\Spin_8$-Triality Correspondence over $F = \Q(\sqrt{-3})$}\label{sec:triality}
+\section{The \texorpdfstring{$\Spin_8$}{Spin8}-Triality Correspondence over \texorpdfstring{$F = \Q(\sqrt{-3})$}{F = Q(sqrt(-3))}}\label{sec:triality}
 %======================================================================
 
 In this section we specialize to $F = \Q(\sqrt{-3})$, with $\OO_F = \Z[\omega]$, $\omega = \frac{-1+\sqrt{-3}}{2}$, and $\sqrt{-3} = \omega - \omega^2$. Because $-3 \in (F^\times)^2$, the Killing quadratic form $q(Z) = -\frac{1}{2}\Tr(Z^2)$ on $V = \sll_3(F)$ splits completely into four hyperbolic planes $\mathbb{H}^{\perp 4}$: indeed, the diagonal traceless subspace $\{ \operatorname{diag}(a,b,-a-b) \}$ contains the isotropic basis $D_\omega := \operatorname{diag}(1, \omega, \omega^2)$ and $D_{\omega^2} := \operatorname{diag}(1, \omega^2, \omega)$.
 
-\subsection{Okubo multiplication and spinor cubics $(F_+, F_-)$}\label{subsec:okubo}
+\subsection{Okubo multiplication and spinor cubics \texorpdfstring{$(F_+, F_-)$}{(F+, F-)}}\label{subsec:okubo}
 Following \cite[\S9]{Bha26}, define the \emph{Okubo product} on $V = \sll_3(F)$ by
 \begin{equation}\label{eq:okubo}
 u * v := \omega u v - \omega^2 v u - \frac{\omega - \omega^2}{3}\Tr(uv)\, I_3 \in \sll_3(F).
@@ -493,7 +493,7 @@ Let $F = \Q(\sqrt{-3})$ and let $K/F$ be any quadratic extension with $h_3 := |\
 For a fixed unramified $S_3$-cubic extension $L_1/F$ with resolvent $K$, Kummer theory over $K$ ($\mu_3 \subset F \subset K$) gives $L_1 K = K(\sqrt[3]{\alpha_1})$ for a unique order-$3$ subgroup $\{1, \alpha_1, \alpha_1^{-1}\} \subset K^\times / (K^\times)^3$. Because $L_1 K / K$ is unramified everywhere, $(\alpha_1) = \fb_1^3$ for a fractional $\OO_K$-ideal $\fb_1$, and because $L_1 K / F$ is $S_3$, $\sigma(\alpha_1) \equiv \alpha_1^{-1} \pmod{(K^\times)^3}$, whence $\Nm_{K/F}(\alpha_1) \in (K^\times)^3 \cap F^\times = (F^\times)^3$ (since $[K:F] = 2$ is coprime to $3$ and $\mu_9 \not\subset K$). Thus $\alpha_1, \alpha_1^{-1}$ are two distinct elements of $U_3(K/F) \setminus \{1\}$. By Theorem~\ref{thm:triality-law}, $F_+$ is reducible over $F$ iff $\chi_G = \chi_1^{-1}$ ($\alpha = \alpha_1^{-1}$), and $F_-$ is reducible over $F$ iff $\chi_G = \chi_1$ ($\alpha = \alpha_1$). This proves (i) and (ii). For (iii), if $U_2 \subset U_4^\pm(u_0)$, then $u_0 \in U_2^\pm \setminus \{0\}$, so $\det(u_0) = F_\pm(u_0) \neq 0$ because $F_\pm$ has no $F$-rational root.
 \end{proof}
 
-\subsection{Classification of rational nilpotent $2$-planes over $\Q(\sqrt{-3})$}\label{subsec:nilpotent-2planes}
+\subsection{Classification of rational nilpotent \texorpdfstring{$2$}{2}-planes over \texorpdfstring{$\Q(\sqrt{-3})$}{Q(sqrt(-3))}}\label{subsec:nilpotent-2planes}
 In Section~\ref{sec:witt4} we will repeatedly encounter rational totally isotropic $2$-planes $P_2 \subset V = \sll_3(\Q(\sqrt{-3}))$ on which $\det|_{P_2} \equiv 0$. We call such a $2$-plane \emph{nilpotent}.
 
 \begin{proposition}[5-orbit classification of rational nilpotent $2$-planes]\label{prop:5orbits}
@@ -507,7 +507,7 @@ Over $F = \Q(\sqrt{-3})$, every rational nilpotent $2$-plane $P_2 \subset \sll_3
 \end{enumerate}
 In particular:
 \begin{itemize}[leftmargin=1.8em]
-\item If $P_2$ is a rational nilpotent $2$-plane orthogonal to a triality-irreducible plane $U_2$ (with $P_2 \cap U_2 = \{0\}$), then $U_4' := U_2 \oplus P_2$ is a rational totally isotropic $4$-space containing $U_2$, so by Corollary~\ref{cor:L1-L2}(iii) its spinor $u_0' \in U_2^\pm \cap P_2^\pm$ has $\det(u_0') \neq 0$. Consequently, \textbf{$P_2$ must be of type} {\normalfont\texttt{Fam1b}}, and determines a unique rational complete flag $0 \subset \operatorname{im}(E_{12}) \subset \ker(E_{12}) \subset F^3$.
+\item If $P_2$ is a rational nilpotent $2$-plane orthogonal to a triality-irreducible plane $U_2$ (with $P_2 \cap U_2 = \{0\}$), then $U_4' := U_2 \oplus P_2$ is a rational totally isotropic $4$-space containing $U_2$, so by Corollary~\ref{cor:L1-L2}(iii) its spinor $u_0' \in U_2^\pm \cap P_2^\pm$ has $\det(u_0') \neq 0$. Consequently, \textbf{$P_2$ must be of type} {\normalfont\texttt{Fam1b}}, and determines a unique rational complete flag $0 \subset \operatorname{im}(E_{12}) \subset \ker(E_{23}) \subset F^3$.
 \item No rational nilpotent $3$-space $P_3$ ($q|_{P_3} \equiv 0$, $\det|_{P_3} \equiv 0$) can be perpendicular to a triality-irreducible plane $U_2$.
 \end{itemize}
 \end{proposition}
@@ -533,7 +533,7 @@ Direct linear algebra using \eqref{eq:okubo} computes the Okubo-kernel spinor su
 \texttt{Fam1b}:\quad & P_2^+ = \operatorname{span}_F(D_{\omega^2}, E_{13}), & &\det(s D_{\omega^2} + t E_{13}) = s^3,\\
 & P_2^- = \operatorname{span}_F(D_\omega, E_{13}), & &\det(s D_\omega + t E_{13}) = s^3.
 \end{align*}
-In \texttt{Fam1b}, the unique lines of rank-$1$ matrices in $P_2$ are $F E_{12}$ and $F E_{23}$ (since $\operatorname{rk}(s E_{12} + t E_{23}) = 2$ for $st \neq 0$), and $E_{12} E_{23} = E_{13} \neq 0$ while $E_{23} E_{12} = 0$, uniquely determining the complete rational flag $0 \subset \operatorname{im}(E_{12}) \subset \ker(E_{12}) \subset F^3$. Finally, if $P_3 \perp U_2$ were a nilpotent $3$-space, then $U_2 \cap P_3 = \{0\}$ (as $\det|_{U_2} \not\equiv 0$), contradicting Witt index $4$ since $\dim(U_2 + P_3) = 5 > 4$.
+In \texttt{Fam1b}, the unique lines of rank-$1$ matrices in $P_2$ are $F E_{12}$ and $F E_{23}$ (since $\operatorname{rk}(s E_{12} + t E_{23}) = 2$ for $st \neq 0$), and $E_{12} E_{23} = E_{13} \neq 0$ while $E_{23} E_{12} = 0$, uniquely determining the complete rational flag $0 \subset \operatorname{im}(E_{12}) \subset \ker(E_{23}) \subset F^3$ (the standard flag $0 \subset F e_1 \subset F e_1 + F e_2 \subset F^3$). Finally, if $P_3 \perp U_2$ were a nilpotent $3$-space, then $U_2 \cap P_3 = \{0\}$ (as $\det|_{U_2} \not\equiv 0$), contradicting Witt index $4$ since $\dim(U_2 + P_3) = 5 > 4$.
 \end{proof}
 
 %======================================================================
@@ -547,7 +547,7 @@ We now lift \cite[\S\S5--6, \S11]{Bha26} to any imaginary quadratic field $F$. L
 \mathbf{H}(\R) = \PGL_3(\C).
 \]
 
-\subsection{Hypotheses of Einsiedler--Margulis--Venkatesh \cite[Theorem~1.3]{EMV09}}\label{subsec:emv-hyp}
+\subsection{Hypotheses of Einsiedler--Margulis--Venkatesh \texorpdfstring{\cite[Theorem~1.3]{EMV09}}{[EMV09, Theorem 1.3]}}\label{subsec:emv-hyp}
 
 \begin{proposition}[Real maximality of $\PGL_3(\C)$ in $\Spin_8(\C)$]\label{prop:real-max}
 The subgroup $\mathbf{H}(\R) = \PGL_3(\C)$ is connected, semisimple with no compact factor, has trivial Lie centralizer in $\mathbf{G}(\R) = \Spin_8(\C)$, and is a \emph{maximal connected real Lie subgroup} of $\mathbf{G}(\R)$.
@@ -666,7 +666,7 @@ To obtain the matching lower bound in \cite[\S11.3]{Bha26}:
 Because the Okubo product \eqref{eq:okubo} is $\OO_F[\frac{1}{3}]$-integral, at every odd prime $\pp \nmid 3$ the reductions of $F_+, F_-$ depend only on the reduction of $(X, Y)$ modulo $\pp$. By Theorem~\ref{thm:triality-law} and local independence of the splitting types $(3)$ of $(F_1, F_+, F_-)$ at distinct primes, for any odd $\pp \nmid 3$ the relative mass of type $(3)$ for $F_\pm$ on the locally fundamental locus is $\frac{q_\pp}{3(q_\pp+1)} > \frac{1}{4}$ (identical to $F_1$ by triality symmetry). Thus the product measure of the set failing any of the four conditions tends to $0$ as $|\mathcal{P}_i| \to \infty$, while every pair satisfying all four conditions has $F_1, F_+, F_-$ all three irreducible over $F$ with nonsquare discriminant $D$, isolating $\LL_1(K)$ exactly.
 
 %======================================================================
-\section{Cusp Estimates and Sieving for $F \neq \Q(\sqrt{-3})$ (Witt Index $3$)}\label{sec:witt3}
+\section{Cusp Estimates and Sieving for \texorpdfstring{$F \neq \Q(\sqrt{-3})$}{F != Q(sqrt(-3))} (Witt Index \texorpdfstring{$3$}{3})}\label{sec:witt3}
 %======================================================================
 
 When $F \neq \Q(\sqrt{-3})$, we have $-3 \notin (F^\times)^2$, so the diagonal subspace $\operatorname{diag}(a,b,-a-b)$ of $(\sll_3(F), q)$ is anisotropic (representing $a^2 + ab + b^2$). Hence $(\sll_3(F), q)$ has \textbf{Witt index $3$}, identical to $(\sll_3(\Q), q)$.
@@ -692,19 +692,19 @@ where regular vectors ($\det z \neq 0$) contribute $O_\eps(B^\eps R^{-12})$, ran
 \item \emph{Sieving for fundamental discriminants \cite[\S15]{Bha26}:} The $\pp^2$-tail estimate \cite[Theorem~26]{Bha26} lifts uniformly to arbitrary imaginary quadratic fields $F$ (including $F = \Q(\sqrt{-3})$ and $h_F > 1$), independently of the Witt index at $\infty$. Write the discriminant ideal of a nonmaximal quadratic order as $\fd = \fd_0 \mathfrak{f}^2$ with $\fd_0 = \fd_{K/F}$ fundamental and conductor $\mathfrak{f} \neq (1)$ supported on prime ideals $\pp$ with $\Nm(\pp) > H$ (taking $H > 3$ so $\pp \nmid 6$, and $v_\pp(\fc) \le 1$ for all $\pp \mid \mathfrak{f}$). Fixing $\fd_0$, $\mathfrak{f}$, and the content exponents $k_\pp = v_\pp(\operatorname{cont} F_1)$ ($2k_\pp \le e_\pp := v_\pp(\mathfrak{f})$):
 \begin{itemize}[leftmargin=1.5em]
 \item \emph{Local lattices (\cite[\S15.1--\S15.2, Proposition~27]{Bha26}):} At every $\pp^e \parallel \mathfrak{f}$ ($\pp \nmid 6$), the local lattice and graph count in \cite[Proposition~27]{Bha26} operates purely over the DVR $\OO_\pp$, yielding $\ll (1+e)^4 q_\pp^{\lambda(k)}$ with $\lambda(k) := \lceil 4k/3 \rceil$ (independent of $h_F$).
-\item \emph{Cubic forms (\cite[\S15.3]{Bha26}):} Counting non-Galois $S_3$-cubic fields over $F$ of resolvent $K$ and conductor dividing $\mathfrak{f}$ via the ray class sequence gives $\ll 9^{\omega(\mathfrak{n})} h_3(K/F)$, and local suborder counting at each $\pp^e \parallel \mathfrak{f}$ (over the DVR $\OO_\pp$, summing over the $h_F$ Steinitz classes $[\fj]$) yields $\ll_F h_3(K/F) \prod_{\pp^e \parallel \mathfrak{f}} C_1 (1+e)^2 q_\pp^{\lfloor(e-2k)/3\rfloor}$ $\SL(M_2(\fj))$-orbits of binary cubics $F_1$.
+\item \emph{Cubic forms (\cite[\S15.3]{Bha26}):} Writing $\mathfrak{g} := \prod_{\pp \mid \mathfrak{f}} \pp^{k_\pp}$, counting non-Galois $S_3$-cubic fields over $F$ of resolvent $K$ and field discriminant $\fd_0 \mathfrak{n}^2$ (with conductor $\mathfrak{n} \mid \mathfrak{f}/\mathfrak{g}^2$) via the ray class sequence gives $\ll 9^{\omega(\mathfrak{n})} h_3(K/F)$, and local suborder counting at each $\pp^e \parallel \mathfrak{f}$ (over the DVR $\OO_\pp$, summing over the $h_F$ Steinitz classes $[\fj]$) yields $\ll_F h_3(K/F) \prod_{\pp^e \parallel \mathfrak{f}} C_1 (1+e)^2 q_\pp^{\lfloor(e-2k)/3\rfloor}$ $\SL(M_2(\fj))$-orbits of binary cubics $F_1$.
 \item \emph{Quadratic marks (\cite[\S15.3, Proposition~28]{Bha26}):} Extracting the ideal $\fa$ above $\mathfrak{f}$ with $(\beta) = \fa \mathfrak{j}^3$ ($\Nm_{K/F}(\fa) = \fa_0^3$) and imposing the local projective congruence modulo $\pp^{e-s}$ (at most $3^{\omega(\mathfrak{f})}$ sublattices of index $\mathfrak{m} = \prod_{\pp^e \parallel \mathfrak{f},\, s < e} \pp^{e-s}$) gives rank-$2$ $\OO_F$-lattices of $d_\infty$-covolume $\asymp_F \Nm(\fa_0)\Nm(\mathfrak{m})\Nm(\fd_0)^{1/2}$. Applying our rank-$2$ $\OO_F$-lattice primitive vector bound $\#((M_0)_\pr \cap B(0,R)) \ll_F 1 + R^4/\Delta$ from Lemma~\ref{lem:unmark-C} (with $R \asymp B = X^{1/8}$ and $\Nm(\fd_0) \Nm(\mathfrak{f})^2 \asymp B^8$) yields $\ll_F 1 + \Nm(\mathfrak{f})/(\Nm(\fa_0)\Nm(\mathfrak{m}))$ per lattice, and hence $\ll_F h_3(K/F) \prod_{\pp^e \parallel \mathfrak{f}} C_2 (1+e) q_\pp^{\lfloor e/3 \rfloor}$ marks in total.
 \item \emph{Summation (\cite[\S15.4]{Bha26}):} At every $\pp^e \parallel \mathfrak{f}$, the combined exponent satisfies $\lambda(k) + \lfloor e/3 \rfloor + \lfloor (e-2k)/3 \rfloor \le e \cdot \ind_{e \ge 2}$ (since $e = 1 \implies k = 0$). Summing over $\Nm(\fd_0) \ll X / \Nm(\mathfrak{f})^2$ via the pre-sieve linear bound $\sum_{\Nm(\fd_{K/F}) \le T} h_3(K/F)^2 \ll_F T$ and then over all $\mathfrak{f} \neq (1)$ supported on $\Nm(\pp) > H$ yields $O_{F,W}\bigl(X \bigl(\prod_{\Nm(\pp) > H} (1 + O(q_\pp^{-2})) - 1\bigr)\bigr) = O_{F,W}(X / H)$ uniformly for \emph{all} imaginary quadratic fields $F$ (including $F = \Q(\sqrt{-3})$ and $h_F > 1$).
 \end{itemize}
 \end{enumerate}
 
 %======================================================================
-\section{Witt-Index-$4$ Cusp Estimates over $F = \Q(\sqrt{-3})$}\label{sec:witt4}
+\section{Witt-Index-\texorpdfstring{$4$}{4} Cusp Estimates over \texorpdfstring{$F = \Q(\sqrt{-3})$}{F = Q(sqrt(-3))}}\label{sec:witt4}
 %======================================================================
 
 We now fix $F = \Q(\sqrt{-3})$, $\OO_F = \Z[\omega]$, and close \emph{every} step of \cite[\S\S7--14]{Bha26} where Witt index $3$ was invoked. Throughout this section, we retain the polynomial height truncation $\|h\|, \|h^{-1}\| \le C^K$ on the reduced fundamental domain of $H(\C)/H(\OO_F)$ from \cite[\S8]{Bha26} (which keeps the noncompact centralizer torus $(\C^\times)^2$ of split elements such as $D_\omega$ to logarithmic volume $O_K((\log C)^2) \ll_\eps B^\eps$, and bounds $R_4 \le C^{O_K(1)}$ so divisor factors $(T R_4)^\eps$ are absorbed into $B^\eps$). Every pair $(X,Y)$ counted lies in the triality-irreducible stratum $\LL_1(K)$ (so $F_1, F_+, F_-$ are all three irreducible over $F$ with nonsquare discriminant $D$), and we write $C := |c| = \Nm(\fc)^{1/2}$ and $c_{\ge 3} := |\tilde{c}_{\ge 3}| = \Nm(\fc_{\ge 3})^{1/2}$, where $\fc_{\ge 3} := \prod_{\pp^e \parallel \fc,\, e \ge 3} \pp^e$ is the cube-full part of $\fc = (c)$ (with generator $\tilde{c}_{\ge 3} \in \OO_F$, as $\Z[\omega]$ is a PID).
 
-\subsection{Triality $4$-plane bound, Pl\"ucker quadric bound, and $\pp_3$-radical handling}\label{subsec:4plane}
+\subsection{Triality \texorpdfstring{$4$}{4}-plane bound, Pl\"ucker quadric bound, and \texorpdfstring{$\pp_3$}{p3}-radical handling}\label{subsec:4plane}
 
 \begin{remark}[Handling the triadic prime $\pp_3 = (\sqrt{-3})$]\label{rem:p3}
 Unlike over $\Z$, over $\Z[\omega]$ the primitive isotropic vector $D_\omega = \operatorname{diag}(1, \omega, \omega^2) \in L = \sll_3(\Z[\omega])$ reduces to $I_3 \pmod{\pp_3}$, so its polar pairing ideal is $(D_\omega, L) = \pp_3$ rather than $\OO_F$. Consequently, whenever we split off a hyperbolic plane from a primitive isotropic vector $e \in \Lambda$ in \cite[\S7, \S13]{Bha26}, we choose $f \in \Lambda$ with $(e, f) = \delta \in \{1, \sqrt{-3}\}$. This alters the discriminant of the orthogonal complement $(e,f)^\perp$ by at most the fixed factor $|\sqrt{-3}|_\C = 3$ at the single fixed prime $\pp_3$, which affects all metric comparisons, divisor bounds, and covolume bounds in Sections~\ref{subsec:subcase1}--\ref{subsec:subcase3} only by an absolute multiplicative constant.
@@ -860,7 +860,7 @@ Direct linear algebra on the equation $u_0' * M = 0$ shows that every matrix $M 
 \[
 M_{31} = 0, \qquad M_{21} = -\omega \frac{\beta}{\alpha} M_{32},
 \]
-and that the \emph{unique} rank-$1$ nilpotent line in $U_4^+(u_0')$ is $F \cdot E_{13}$ (indeed, if $M_{32} \neq 0$ then rows $2$ and $3$ are linearly independent; if $M_{32} = 0$ then $M$ is upper triangular with diagonal $(\omega^2 e, e, \omega e)$, which has rank $1$ iff $e = 0$ and the $(1,2)$ and $(2,3)$ entries both vanish, leaving $M \in F E_{13}$).
+and that the \emph{unique} rank-$1$ nilpotent line in $U_4^+(u_0')$ is $F \cdot E_{13}$ (indeed, if $M_{32} \neq 0$ then $M_{21} M_{32} \neq 0$ and $M_{31} = 0$, so rows $2$ and $3$ are linearly independent; if $M_{32} = 0$ then $M$ is upper triangular with diagonal $(\omega^2 e, e, \omega e)$, so nilpotency forces $e = 0$, and then $u_0' * M = 0$ forces $M_{12} = \omega^2 (\alpha/\beta) M_{23}$, which has rank $1$ iff $M_{12} = M_{23} = 0$, leaving $M \in F E_{13}$).
 
 Write $\Lambda' := g_0 \Lambda g_0^{-1} \in \LL(\fc)$ and replace $h$ by $h' := h g_0^{-1}$ (so $\Lambda_h = \Ad(h')\Lambda'$). Take the Iwasawa decomposition $h' = k \operatorname{diag}(t_1, t_2, t_3) n$ with $k \in \SU(3)$, $t_i > 0$, $t_1 t_2 t_3 = 1$, and $n$ upper unitriangular, and set $r := t_2/t_1 > 0$, $s := t_3/t_2 > 0$.
 \begin{enumerate}[label=(\arabic*),leftmargin=2em]
@@ -981,7 +981,7 @@ Replacing \cite[Lemma~15]{Bha26} by Lemma~\ref{lem:qcount-split} closes all five
 \item \textbf{\cite[\S7.3]{Bha26} ($T = 1$, $A > C^\eta$, $k \le 2$, counting $Y$ in $\Lambda_n = (W_k^\perp \cap \Lambda_h)/(W_k \cap \Lambda_h)$, $n = 8 - 2k$):} Vectors in $\mathcal{G}_n(J)$ obey the exact doubled bound $O(J^{2n-4}(\log(2J))^2) = O(J^{12-4k}(\log(2J))^2)$ of \cite[\S7.3]{Bha26}. For $Y$ lifting to $U_4^{(i)} \supset W_k$ ($i = 1, 2$):
   \begin{itemize}[leftmargin=1.5em]
   \item If $X \notin U_4^{(i)}$: then $Y \in U_4^{(i)} \cap X^\perp$, whose image $(U_4^{(i)} \cap X^\perp)/W_k \subset \Lambda_n$ has complex dimension $3 - k$. Because every nonzero vector in $\Lambda_n$ has length $\gg J^{-1}$, the number of points in $B(0, J)$ is at most $O((J/J^{-1})^{2(3-k)}) = O(J^{12-4k})$, matching the generic bound!
-  \item If $X \in U_4^{(i)}$: then $U_2 \subset U_4^{(i)}$ is admissible, with $r_1, \dots, r_k > KJ$ and $r_{k+1}, \dots, r_4 \ll J$, and its count in $U_4^{(i)}/W_k$ exceeds $J^{12-4k}$ only when $R_4(U_4^{(i)}) > J^2$ ($k=0$), $R_4 > A J$ ($k=1$), or $R_4 > A B_1$ ($k=2$). Applying Proposition~\ref{prop:4plane}(vi) with $U = J^{-1}$, $V = J$: if $U_2 \not\subset W_3$ (so $r_4 \gg J^{-1}$), then $\prod_{i=1}^4 \max(1, J^{-1} r_i)^2 = 1$ ($k=0$), $r_1^2 J^{-2}$ ($k=1$), or $r_1^2 r_2^2 J^{-4}$ ($k=2$), so \eqref{eq:direct-4plane} gives $R_4^{-4} J^4 \le J^{-4} \le A^{-4}$ ($k=0$), $R_4^{-4} r_1^2 J^2 \le (A J)^{-2} \le A^{-2}$ ($k=1$), and $R_4^{-4} (r_1 r_2)^2 \le (A B_1)^{-2} \le A^{-2}$ ($k=2$), all $O_\eps(B^\eps C^{-2\eta})$! The same holds if $U_2 \subset W_3$ ($r_3 \gg J^{-1}$, where $P_3 = R_4 / r_4 > R_4 J$ gives $\le A^{-2}$) or $U_2 = \operatorname{span}(e_1, e_2)$ ($\ll R_4^{-6}$).
+  \item If $X \in U_4^{(i)}$: then $U_2 \subset U_4^{(i)}$ is admissible, with $r_1, \dots, r_k > KJ$ and $r_{k+1}, \dots, r_4 \ll J$, and its count in $U_4^{(i)}/W_k$ exceeds $J^{12-4k}$ only when $R_4(U_4^{(i)}) > J^2$ ($k=0$), $R_4 > A J$ ($k=1$), or $R_4 > A B_1$ ($k=2$). Applying Proposition~\ref{prop:4plane}(vi) with $U = J^{-1}$, $V = J$: if $U_2 \not\subset W_3$ (so $r_4 \gg J^{-1}$), then $\prod_{i=1}^4 \max(1, J^{-1} r_i)^2 = 1$ ($k=0$), $r_1^2 J^{-2}$ ($k=1$), or $r_1^2 r_2^2 J^{-4}$ ($k=2$), so \eqref{eq:direct-4plane} gives $R_4^{-4} J^4 \le J^{-4} \le A^{-4}$ ($k=0$), $R_4^{-4} r_1^2 J^2 \le (A J)^{-2} \le A^{-2}$ ($k=1$), and $R_4^{-4} (r_1 r_2)^2 \le (A B_1)^{-2} \le A^{-2}$ ($k=2$), all $O_\eps(B^\eps C^{-2\eta})$! The same holds if $U_2 \subset W_3$ ($r_3 \gg J^{-1}$, where $r_4 \le r_3$ gives $P_3 \ge R_4^{3/4} > J^{3/2}$ for $k=0$, $r_2 r_3 \ge (R_4/A)^{2/3} > J^{2/3}$ for $k=1$, and $r_3^2 \ge R_4/(AB_1) > 1$ for $k=2$, yielding $P_3^{-4}\bigl(\prod_{i=1}^3 \max(1, J^{-1}r_i)^2\bigr) J^2 \ll A^{-2}$ in all three cases) or $U_2 = \operatorname{span}(e_1, e_2)$ ($\ll R_4^{-6}$).
   \end{itemize}
 \item \textbf{\cite[\S12.2]{Bha26} (moderate covolume $T \le C^\delta$, $A > C^\xi$, $k \le 2$):} Identical to~(1), scaling $U = T/J$ and $V = TJ$ (multiplying by at most $T^{16}$), giving $O_\eps(B^\eps T^{16} C^{-2\xi})$, which saves a power of $C$ for $\delta \ll \xi$.
 \item \textbf{\cite[\S13.4]{Bha26} ($k = 1, 2$, $U \ge u_0$, counting first vectors $X$):} Here $W_k$ is the span of \emph{all} lattice vectors in $X^\perp$ of length $\le \tau$. Hence every vector in the distinguished $4$-space $U_4^{(i)}$ outside $W_k$ has length $> \tau$ (so its inverse successive minima outside $W_k$ are $O(1)$). Consequently $\#(U_4^{(i)} \cap B(0, U)) \ll r^2 U^8$ (for $k=1$) or $r^2 s^2 U^8$ (for $k=2$), which is \emph{already} bounded by the doubled bound of \cite[\S13.4]{Bha26}, $O_\eps(B^\eps r^2 U^{10} (1 + s^2/U^2))$ (as $U \ge u_0$).
@@ -990,12 +990,12 @@ Replacing \cite[Lemma~15]{Bha26} by Lemma~\ref{lem:qcount-split} closes all five
 R_4^{-4} \cdot \left(\prod_{i=1}^4 \max(1, U r_i)^2\right) \cdot \frac{V^8}{J^4}
 = R_4^{-4} \left(\prod_{i=1}^4 \max(1, U r_i)^2\right) U^2 V^6.
 \]
-Checking each index threshold $U r_m \ge 1 > U r_{m+1}$ ($m \in \{1, 2, 3, 4\}$, using $r_1 \le V$ for $m \le 2$ and $r_4 \gg V^{-1}$ for $m = 3, 4$) bounds this uniformly by $O(U^4 T^{12}) \ll T^{12} \ll T^{24-4}/S^8$ (for instance, for $m = 2$, $U^4(r_1 r_2)^2 U^2 V^6 R_4^{-4} \le U^6 V^{10} (V/U)^{-4} = U^{10} V^6 = U^4 T^{12}$; for $m = 3$, $U^6 (R_4/r_4)^2 U^2 V^6 R_4^{-4} \ll U^8 V^8 R_4^{-2} \le T^{16} (V/U)^{-2} \le T^{12}$). When $U_2 \subset W_3$ ($r_3 \gg V^{-1}$, so $P_3 = R_4 / r_4 > V^2/U$), the analogous $3$-space bound in Proposition~\ref{prop:4plane}(vi) likewise gives $O_\eps(B^\eps T^{12})$.
+Checking each index threshold $U r_m \ge 1 > U r_{m+1}$ ($m \in \{1, 2, 3, 4\}$, using $r_1 \le V$ for $m \le 2$ and $r_4 \gg V^{-1}$ for $m = 3, 4$) bounds this uniformly by $O(U^4 T^{12}) \ll T^{12} \ll T^{24-4}/S^8$ (for instance, for $m = 2$, $U^4(r_1 r_2)^2 U^2 V^6 R_4^{-4} \le U^6 V^{10} (V/U)^{-4} = U^{10} V^6 = U^4 T^{12}$; for $m = 3$, $U^6 (R_4/r_4)^2 U^2 V^6 R_4^{-4} \ll U^8 V^8 R_4^{-2} \le T^{16} (V/U)^{-2} \le T^{12}$). When $U_2 \subset W_3$ ($r_3 \gg V^{-1}$), the analogous $3$-space bound $P_3^{-4}\bigl(\prod_{i=1}^3 \max(1, U r_i)^2\bigr) U^2 V^4$ in Proposition~\ref{prop:4plane}(vi) likewise gives $O_\eps(B^\eps T^8) \ll_\eps B^\eps T^{12}$ (checking $U r_m \ge 1 > U r_{m+1}$ for $m \in \{1, 2, 3\}$ using $r_4 \le r_3$: for $m = 3$, $P_3 \ge U^{-3}$ gives $U^{14}V^4 \le T^8$; for $m = 2$, $(r_1 r_2) r_3^2 \ge R_4 > V/U$ gives $U^8 V^2 \le T^4$; for $m = 1$, $r_1 \le V$ implies $r_2 r_3 \ge (r_2 r_3 r_4)^{2/3} > U^{-2/3}$ and $r_1 \ge U^{-1}$, giving $U^{26/3} V^4 \le T^8$).
 \item \textbf{\cite[\S13.6]{Bha26} ($U < u_0$, $a > K_2 V$, $b \le K_2 V$, counting $Y$ in rank-$4$ quotient $L_4 = U_4/(X, Z_1)$):} Vectors in $\mathcal{G}_4(V)$ give $O_\eps(B^\eps a^2 V^6)$ (the doubled bound of \cite[\S13.6]{Bha26}). Any $Y$ lifting to $U_4^{(i)} \supset \operatorname{span}(X, Z_1)$ makes $U_2 \subset U_4^{(i)}$ admissible with $r_1 \ge r_2 \gg U^{-1}$, $r_3, r_4 \ll V$ (since $b \le K_2 V$), and the count in $U_4^{(i)}/(X, Z_1)$ exceeds $V^4$ only when $\covol_\C(U_4^{(i)}/(X, Z_1))^{-1} > 1$ (so $R_4 > a/U \gg V/U$, and if $X \in \operatorname{span}(e_1, e_2)$ then $r_3 r_4 > 1$). Applying Proposition~\ref{prop:4plane}(vi) with $r_4 \gg V^{-1}$: when $U r_3 \ge 1$, \eqref{eq:direct-4plane} gives $\ll U^8 V^8 R_4^{-2} \le T^{12}$; when $U r_3 < 1$ and $r_2 > K_2 V$, $b \le K_2 V$ forces $\operatorname{span}(e_1, e_2) = \operatorname{span}(X, Z_1)$, so $r_3 r_4 > 1$, whence $\prod_{i=1}^4 \max(1, U r_i)^2 = U^4(r_1 r_2)^2 = U^4 R_4^2 (r_3 r_4)^{-2} \le U^4 R_4^2$ and \eqref{eq:direct-4plane} gives $U^6 V^6 R_4^{-2} = T^{12} R_4^{-2} \ll T^8$; when $U r_3 < 1$ and $r_2 \le K_2 V$, either $r_1 \le V$ (already covered by~(4)) or $r_1 > V \ge U^{-1}$, in which case $e_1 \not\parallel X$ forces $a \ge r_1$ and $R_4 > a/U \ge r_1/U$ (i.e., $r_2 r_3 r_4 > U^{-1}$), so $r_3 r_4 > (U r_2)^{-1} \gg (UV)^{-1} = T^{-2}$ and \eqref{eq:direct-4plane} gives $R_4^{-4} U^4 (r_1 r_2)^2 U^2 V^6 = U^6 V^6 (r_1 r_2)^{-2} (r_3 r_4)^{-4} = U^6 V^6 r_1^{-2} (r_2 r_3 r_4)^{-2} (r_3 r_4)^{-2} \ll U^6 V^6 V^{-2} U^2 T^4 = U^8 V^4 T^4 = U^4 T^{12} \le T^{12}$. The $U_2 \subset W_3$ ($r_3 \gg V^{-1}$) case likewise gives $O_\eps(B^\eps T^{12})$.
 \end{enumerate}
 \end{proposition}
 
-\subsection{Short-direction regimes (\cite[\S13]{Bha26}, $k = 2, 3, 4$, both $U \ge u_0$ and $U < u_0$)}\label{subsec:subcase2}
+\subsection{Short-direction regimes (\texorpdfstring{\cite[\S13]{Bha26}}{[Bha26, S13]}, \texorpdfstring{$k = 2, 3, 4$}{k = 2, 3, 4}, both \texorpdfstring{$U \ge u_0$}{U >= u0} and \texorpdfstring{$U < u_0$}{U < u0})}\label{subsec:subcase2}
 
 We now prove \cite[Proposition~23]{Bha26} for $C \ge T^{1/100000}$ over $F = \Q(\sqrt{-3})$ across all Witt-index-$4$ regimes. Following \cite[\S13]{Bha26}, fix sufficiently small absolute constants $0 < u_0 \ll \tau \ll 1$ (so $\tau$ is the ball-diameter cutoff defining $W_k = \operatorname{span}_F\{v \in X^\perp \cap \Lambda_h : \|v\| \le \tau\}$, and $u_0$ separates $U \ge u_0$ from $U < u_0$) and sufficiently large absolute constants $K, K_2 \gg 1$ (so $a_2 > K C^{1/3}$ forces $\det|_{P_2} \equiv 0$, and $a > K_2 V$ in \cite[\S13.6]{Bha26} forces lifts of length $O(U)$). Throughout this subsection, we sum over the $O(\log C)$ dyadic ranges $c_{\ge 3} \asymp C_3 \in [1, C]$, writing $\PP(\mathcal{E}) := \PP_{C_3}(\mathcal{E}) = \PP(\mathcal{E} \cap \{c_{\ge 3} \asymp C_3\})$ so that Lemma~\ref{lem:rk1-denom}(ii) and Proposition~\ref{prop:4plane}(ii) apply on every slice.
 
@@ -1004,7 +1004,7 @@ First, we establish the exact flag-unfolding probability of a \texttt{Fam1b} pla
 \begin{lemma}[\texttt{Fam1b} plane probability and closure of Witt-index-$4$ $k = 2, 3$ regimes]\label{lem:k23-witt4}
 For $C \ge T^{1/100000}$ and $1 \le S \le T$:
 \begin{enumerate}[label=(\roman*),leftmargin=2.2em]
-\item For every rational \texttt{Fam1b} plane $W_2 \subset V$ and every $\Lambda \in \LL(\fc)$, we have $\covol_\C(W_2 \cap \Lambda) \ge 1$. Consequently, unfolding the unique complete rational flag of $W_2$ over $\SL_3(\Z[\omega])$ yields
+\item Unfolding the unique complete rational flag of a \texttt{Fam1b} plane $W_2 \subset V$ over $\SL_3(\Z[\omega])$ yields
 \begin{equation}\label{eq:fam1b-prob}
 \PP\bigl(\exists\, W_2 \subset \Lambda_h \text{ of type \texttt{Fam1b} with } \covol_\C(W_2 \cap \Lambda_h)^{-1} \asymp P_2\bigr)
 \ll_\eps B^\eps P_2^{-4}
@@ -1017,15 +1017,21 @@ For $C \ge T^{1/100000}$ and $1 \le S \le T$:
 \end{lemma}
 
 \begin{proof}
-For~(i), conjugate $W_2$ by $\SL_3(\Z[\omega])$ to $\operatorname{span}_F(E_{12}, E_{23})$. Locally at each $\pp^e \parallel (c)$, write $\Lambda_\pp = n_b(\kappa/\pi_\pp^e) L_\pp$. A matrix $Z = \alpha E_{12} + \gamma E_{23}$ lies in $\Lambda_\pp$ iff $Z - \kappa\pi_\pp^{-e} N_b(Z) \in L_\pp$. Reading the $(1,2)$- and $(2,3)$-entries, and separately the $(1,3)$- and $(3,3)$-entries, gives the two $2 \times 2$ integral systems
-\[
-\begin{pmatrix} 1 - \kappa\pi_\pp^{-e} b_1 b_2 b_3 & \kappa\pi_\pp^{-e} b_2^3 \\ 0 & 1 - \kappa\pi_\pp^{-e} b_1 b_2 b_3 \end{pmatrix}
-\begin{pmatrix} \alpha \\ \gamma \end{pmatrix} \in \OO_\pp^2,
-\qquad
-\begin{pmatrix} -\kappa\pi_\pp^{-e} b_1 b_3^2 & \kappa\pi_\pp^{-e} b_2^2 b_3 \\ \kappa\pi_\pp^{-e} b_1^2 b_3 & 0 \end{pmatrix}
-\begin{pmatrix} \alpha \\ \gamma \end{pmatrix} \in \OO_\pp^2.
-\]
-For any $\OO_\pp$-basis $Z_1, Z_2$ of $W_2 \cap \Lambda_\pp$ with determinant $\Delta := \alpha_1 \gamma_2 - \alpha_2 \gamma_1$, taking determinants gives both $(1 - \kappa\pi_\pp^{-e} b_1 b_2 b_3)^2 \Delta \in \OO_\pp$ and $-\kappa^2(\pi_\pp^{-e} b_1 b_2 b_3)^2 \Delta \in \OO_\pp$. When $v_\pp(b_1 b_2 b_3) \neq e$, the first coefficient has valuation $\le 0$ (so its inverse lies in $\OO_\pp$), forcing $\Delta \in \OO_\pp$; when $v_\pp(b_1 b_2 b_3) = e$, the second coefficient $-\kappa^2(\pi_\pp^{-e} b_1 b_2 b_3)^2$ is a unit in $\OO_\pp^\times$, again forcing $\Delta \in \OO_\pp$. Thus $\covol_\C(W_2 \cap \Lambda) \ge 1$ globally. Unfolding the complete flag of $W_2$ over $\SL_3(\Z[\omega])$ in Iwasawa coordinates $h = k\operatorname{diag}(r_0^{-1}, 1, s_0)n \in \PGL_3(\C)$ (Haar density $(r_0 s_0)^{-4}$, with $r_0 s_0 \ge P_2$ since $\covol_\C(W_2 \cap \Lambda) \ge 1$) yields \eqref{eq:fam1b-prob}.
+For~(i), by Proposition~\ref{prop:5orbits}, any rational \texttt{Fam1b} plane $W_2 \subset V$ determines a unique complete rational flag $0 \subset V_1 \subset V_2 \subset F^3$. Unfolding this complete flag over $\SL_3(\Z[\omega])/B(\Z[\omega])$ conjugates it to the standard flag $0 \subset F e_1 \subset F e_1 + F e_2 \subset F^3$ and puts $h$ into the Siegel domain $h = k\operatorname{diag}(r_0^{-1}, 1, s_0)n$ ($k \in \SU(3)$, $r_0, s_0 > 0$, $n \in N(\C)/N(\OO_F)$ bounded, with $r_0, s_0 \le C^K$ from the height truncation $\|h\|, \|h^{-1}\| \le C^K$ and Haar density $(r_0 s_0)^{-4}\frac{dr_0}{r_0}\frac{ds_0}{s_0}\,dn\,dk$), while placing $W_2$ inside the standard nilradical $N_3 = \operatorname{span}_F(E_{12}, E_{23}, E_{13})$ as $W_2 = \operatorname{span}_F(E_{12} + \lambda E_{13},\, E_{23} + \mu E_{13})$ for some $\lambda, \mu \in F$. Let $Z_1, Z_2$ be an $\OO_F$-basis of $W_2 \cap \Lambda$ with $(1,2)$- and $(2,3)$-coordinates $(\alpha_i, \gamma_i)$ and determinant $\Delta := \alpha_1 \gamma_2 - \alpha_2 \gamma_1 \in F^\times$. Because $n$ is upper unitriangular, $(\Ad(h) Z_i)_{12} = r_0^{-1}\alpha_i$ and $(\Ad(h) Z_i)_{23} = s_0^{-1}\gamma_i$, so projecting $\Ad(h)(W_2 \cap \Lambda)$ onto the $(1,2)$--$(2,3)$ coordinates gives $P_2^{-1} \asymp \covol_\C(W_2 \cap \Lambda_h) \ge (r_0 s_0)^{-1}|\Delta|$. Let $d \in \OO_F$ be the denominator of $\Delta$ (with $f_\pp := v_\pp(d) = \max(0, -v_\pp(\Delta))$), so $r_0 s_0 \gg |d|^{-1} P_2$.
+
+We bound the local proportion of $\Lambda_\pp = n_b(\kappa/\pi_\pp^e) L_\pp \in \LL_\pp(\pp^e)$ admitting $f = f_\pp > 0$ for \emph{some} $(\lambda, \mu) \in F_\pp^2$. At $\pp \nmid (c)$, $M = Z \in M_3(\OO_\pp)$ immediately gives $f_\pp = 0$. For $\pp^e \parallel (c)$, set $t := \kappa\pi_\pp^{-e}$, $B_2 := b_1\mu + b_2$, $D_3 := b_2\lambda - b_3$, $s := t b_1 b_2 b_3$, $u := t b_1 b_3 B_2$, and $x := t b_1 b_2 D_3$. Every $Z = \alpha(E_{12} + \lambda E_{13}) + \gamma(E_{23} + \mu E_{13}) \in W_2 \cap \Lambda_\pp$ satisfies $M := Z - t N_b(Z) \in M_3(\OO_\pp)$, so every $2 \times 2$ minor of the linear map $(\alpha, \gamma) \mapsto M$ (and of its $\OO_\pp$-linear combinations) must lie in $\pp^f$. Direct expansion gives five exact $2 \times 2$ minors of $M$:
+\begin{align*}
+d_1 &:= \det(M_{12}, M_{23}) = 1 + x + u(s - 1), &
+d_2 &:= \det(M_{13}, M_{22}) = s(u - 1) - x, \\
+d_3 &:= \det(M_{13}, M_{33}) = s - u(1 + s), &
+d_4 &:= \det(M_{23}, M_{33}) = t b_1^2 b_3 (u - 1),
+\end{align*}
+together with $d_5 := \det(M_{11}, M_{12}) = -t b_1 b_2 B_2$ (so $b_3 d_5 = -b_2 u$), and from $b^t M = b^t Z$ and $M u_0 = Z u_0$ ($u_0 = (-b_3, 0, b_1)^t \perp b$) the minor $\det((b^t M)_2, (M u_0)_2) = b_1^2 \in \pp^f$. Setting $\delta := d_1 + d_2 + 2d_3 = 1 + s - 3u \in \pp^f$ gives $d_3 = -(3u^2 - 3u + 1) + \delta(1 - u) \in \pp^f$.
+\begin{itemize}[leftmargin=1.5em]
+\item For $\pp \nmid 3$ and $f \ge 1$: we cannot have $v_\pp(u) < 0$ (otherwise $v_\pp(d_3) = 2v_\pp(u) < 0$), so $3u^2 - 3u + 1 \in \pp^f$ and $s \equiv 3u - 1 \pmod{\pp^f}$, whence $s^2 - s + 1 = 3(3u^2 - 3u + 1) \equiv 0 \pmod{\pp^f}$. Thus $v_\pp(s) = v_\pp(u) = v_\pp(u - 1) = 0$ and $s \equiv -\omega$ or $-\omega^2 \pmod{\pp^f}$. Then $b_1^2 \in \pp^f \implies v_\pp(b_1) \ge 1$ and $b_3 d_5 = -b_2 u \in \pp^f \implies v_\pp(b_2) \ge f \ge 1$, so primitivity of $b$ forces $v_\pp(b_3) = 0$. Now $v_\pp(s) = 0$ gives $v_\pp(b_1) + v_\pp(b_2) = e$, and $d_4 \in \pp^f$ gives $2v_\pp(b_1) - e \ge f$; adding $2v_\pp(b_2) \ge 2f$ yields $3f \le e$.
+\item For $\pp = \pp_3 = (\sqrt{-3})$ (where $v_{\pp_3}(3) = 2$) and $f \ge 3$: $d_3 \in \pp_3^f$ forces $v_{\pp_3}(u) = -1$ (so $v_{\pp_3}(u - 1) = -1$), whence $v_{\pp_3}(s) = 0$, $s^2 - s + 1 \in \pp_3^f$ (fixing $s \bmod \pp_3^{f-1}$ to at most $2$ classes), $v_{\pp_3}(b_2) \ge f + 1$, $v_{\pp_3}(b_3) = 0$, $v_{\pp_3}(b_1) + v_{\pp_3}(b_2) = e$, and $2v_{\pp_3}(b_1) - e \ge f + 1$, giving $3(f+1) \le e$.
+\end{itemize}
+In all cases, write $d = d_3' d_0$ with $d_3' \mid \pp_3^2$ (absorbing $|d_3'| \le 3$ into the implied constant) and $d_0^3 \mid \fc_{\ge 3}$. Crucially, the resulting constraints on $(b, \kappa)$ are independent of $(\lambda, \mu)$: at each $\pp^f \parallel d_0$ ($f > 0$), $v_\pp(b_1) = k \in [\lceil (e+f)/2 \rceil, e-f]$, $v_\pp(b_2) = e-k$, $v_\pp(b_3) = 0$, and $\kappa \bmod \pp^f$ (or $\pp_3^{f-1}$) lies in at most $2$ classes, giving local proportion $O(e q_\pp^{-e-f})$. Multiplying the flag Haar integral $\int_{r_0 s_0 \gg |d|^{-1} P_2,\, r_0, s_0 \le C^K} (r_0 s_0)^{-4} \frac{dr_0}{r_0}\frac{ds_0}{s_0} \ll_\eps B^\eps |d|^4 P_2^{-4}$ (noting $|d_0|^4 = \prod_{\pp^f \parallel d_0} q_\pp^{2f}$) by the local proportion $\prod_{\pp^f \parallel d_0} O(e_\pp q_\pp^{-e_\pp - f})$ yields $O_\eps\bigl(B^\eps P_2^{-4} \prod_{\pp^f \parallel d_0} e_\pp q_\pp^{-(e_\pp - f)}\bigr) \ll_\eps B^\eps P_2^{-4}$ (since $e_\pp - f \ge 2e_\pp/3 > 0$), and summing over all $O_\eps(B^\eps)$ divisors $d_0$ with $d_0^3 \mid \fc_{\ge 3}$ proves \eqref{eq:fam1b-prob}.
 
 For~(ii), since $W_2 \perp U_2$ is \texttt{Fam1b} with inverse covolume $P_2 = r s$, \eqref{eq:fam1b-prob} gives $\PP(W_2) \ll_\eps B^\eps (rs)^{-4}$. In $W_2^\perp$, the quotient $W_2^\perp/W_2$ has no vectors of length $\le \tau$ (since $k = 2$), so Lemma~\ref{lem:qcount-split} gives $\# X \ll_\eps B^\eps r^2 s^2 U^8$. Meanwhile $Y \in W_2^\perp \cap X^\perp$ lies in a codimension-$2$ slice of $X^\perp$ (where $q$ is nonconstant since $\operatorname{span}(X, W_2)$ is $3$-dimensional), covered by $O(V^8/S^2)$ balls of diameter $\tau$ (by \cite[\S13.2]{Bha26}, doubled) with ball multiplicity $O(r^2 s^2)$ in $W_2$. Dividing by $J^4$ and $T^{24}/S^8$ cancels $(rs)^4$ identically, leaving $(U^8 V^8 / (S^2 J^4)) / (T^{24}/S^8) = S^6/(T^8 J^4) \le T^{-2}$.
 
@@ -1051,7 +1057,7 @@ E_4^{-4} & \text{if } |I| = 4
   \begin{itemize}[leftmargin=1.5em]
   \item $\det(u^-) \neq 0$: $\PP(W_4') \ll_\eps B^\eps (R_4')^{-6}$. Since $\mathrm{mult}_{P_2} \le P^2 = (R_4' E_4)^2$ and $R_4' = P E_4^{-1} \ge E_4^{-1}$, we have $M(W_3 \mid W_4')(P E_4)^2 \cdot \mathrm{mult}_{P_2} \ll (R_4')^4$ for all $|I| \in \{1,2,3,4\}$ (for $|I|=4$, $E_4^{-4}(R_4' E_4)^2 = E_4^{-2}(R_4')^2 \le (R_4')^4$), giving $\mathrm{Ratio}_1 \ll_\eps B^\eps (S^2/T^4)(R_4')^{-2} \le B^\eps T^{-2}$.
   \item $u^-$ rank-$2$ nilpotent: $\PP(W_4') \ll_\eps B^\eps C^{-2} (R_4')^{-3}$. By Proposition~\ref{prop:5orbits}, $P_2 \subset W_4'$ cannot be \texttt{Fam1b} (since $P_2^\pm = \operatorname{span}(D_{\omega^{\mp 1}}, E_{13})$ contains no rank-$2$ nilpotent), so $a_2 \le K C^{1/3}$ and $\mathrm{mult}_{P_2} \ll r^2 C^{2/3}$. If $|I| = 4$, using $r \le P = R_4' E_4$, $R_4' \ge E_4^{-1}$, and $E_4^{-1} \ll U \le T$ gives $\mathrm{Ratio}_1 \ll_\eps B^\eps (S^2/T^4) E_4^{-4} (R_4' E_4)^2 C^{2/3} \cdot C^{-2}(R_4')^{-3} = B^\eps (S^2/T^4) E_4^{-2}(R_4')^{-1} C^{-4/3} \le B^\eps (S^2/T^4) E_4^{-1} C^{-4/3} \le B^\eps T^{-1} C^{-4/3}$. If $|I| \le 3$, then $M(W_3 \mid W_4')(P E_4)^2 \ll (R_4')^2$; taking $\PP(e_1)^{1/3}(C^{-2}(R_4')^{-3})^{2/3}$ cancels $(R_4')^2$, leaving $(S^2/T^4) r^2 C^{-2/3} \PP(e_1)^{1/3} \ll_\eps B^\eps T^{-2} C^{-2/3}$ for all three types of $e_1$ (applying Lemma~\ref{lem:rk2-minor} to $e_1 \in W_4'$ with $r_4' \gg 1$ when $e_1$ is rank-$1$ nilpotent).
-  \item $u^-$ rank-$1$ nilpotent: $\PP(W_4') \ll_\eps B^\eps C^{-2} (R_4')^{-2} C_3^{-2/3}$. If $P_2$ IS \texttt{Fam1b}, then $P_2 \perp X, Y$, so unfolding the flag of $P_2$ via~(i) ($\PP(P_2) \ll_\eps B^\eps p_2^{-4}$) closes it identically to~(ii) with Ratio $\le T^{-2}$. Otherwise $P_2$ is non-\texttt{Fam1b}, so $a_2 \le K C_3^{1/3}$ (by Lemma~\ref{lem:rk1-spinor}(i) on $W_4'$) and $\mathrm{mult}_{P_2} \ll r^2 C_3^{2/3}$. If $|I| = 4$, using $R_4' = P E_4^{-1} \ge r E_4^{-1}$ and $E_4^{-1} \ll U \le T$ gives $\mathrm{Ratio}_1 \ll_\eps B^\eps (S^2/T^4) E_4^{-4} (r^2 C_3^{2/3}) \cdot C^{-2} (r^{-2} E_4^2) C_3^{-2/3} = B^\eps (S^2/T^4) E_4^{-2} C^{-2} \le B^\eps C^{-2}$. If $|I| \le 3$ (so $M(W_3 \mid W_4')(P E_4)^2 \ll (R_4')^2$): when $r \le V$, single slice $\mathrm{sl}(r)$ gives $r^2 \mathrm{sl}(r) \le S^2$ and $\PP(W_4')$ cancels $(R_4')^2$ and $C_3^{2/3}$ to yield $\mathrm{Ratio}_1 \ll_\eps B^\eps (S^4/T^4) C^{-2} \le B^\eps C^{-2}$; when $V < r \le K C_3^{1/3}$, $\PP(W_4')$ with $\mathrm{sl} \le 1$ gives $\mathrm{Ratio}_1 \ll_\eps B^\eps (S^2/T^4) C_3^{2/3} C^{-2} \le B^\eps T^{-2} C^{-4/3}$; finally, when $r > \max(V, K C_3^{1/3})$, Lemma~\ref{lem:rk1-spinor}(i) forces $\det(e_1) = 0$ (so $\PP(e_1) \ll_\eps B^\eps C^{-2} r^{-4} C_3^{-2/3}$), and $r > V \ge U \gg E_4^{-1}$ implies $1 \notin I$ (so $r = r_1'$), whence $M(W_3 \mid W_4')(P E_4)^2 \ll \max(P^2, r^2 E_4^{-2}) \ll V^2 r^2 C_3^{2/3}$ (using $P \ll V a_1 a_2 \ll V r C_3^{1/3}$ and $E_4^{-1} \ll U \le V$), so $\mathrm{sl}(r) = S^2/V^2$ and $\PP(e_1)$ yield $\mathrm{Ratio}_1 \ll_\eps B^\eps (S^4/T^4) C_3^{2/3}/C^2 \le B^\eps C^{-4/3}$.
+  \item $u^-$ rank-$1$ nilpotent: $\PP(W_4') \ll_\eps B^\eps C^{-2} (R_4')^{-2} C_3^{-2/3}$. If $P_2$ IS \texttt{Fam1b}, then $P_2 \perp X, Y$, so $U_4'' := U_2 \oplus P_2$ is admissible with $p_{34} \neq 0$ (Proposition~\ref{prop:4plane}(iv)), closing $p_2 > T^{2+\delta_0}$ via \eqref{eq:admissible-4plane}; assume $p_2 \le T^{2+\delta_0}$. Applying Lemma~\ref{lem:qcount-split} to $X \in P_2^\perp / P_2$, the generic locus $\mathcal{G}_4(U)$ and any distinguished $U_4^{(i)} \supset P_2$ with $U_4^{(i)} \cap W_3 = P_2$ satisfy $\#X \ll_\eps B^\eps p_2^2 U^8$ and close identically to~(ii) via \eqref{eq:fam1b-prob} with Ratio $\le T^{-2}$. The remaining case $X \in U_4^{(i)} = W_4 = U_4^+(u^+)$ with $t E_4 > 1$ (if $t E_4 \le 1$, then $\#X \ll U^8(PE_4)^2 \le p_2^2 U^8$ again matches~(ii)) has $u^+ \in P_2^+ = \operatorname{span}(D_{\omega^2}', E_{13})$: if $\det(u^+) \neq 0$, then $R_4 = P E_4 > p_2 \ge 1$ and $\PP(W_4) \ll_\eps B^\eps R_4^{-6}$ gives $\mathrm{Ratio}_1 \ll_\eps B^\eps (S^2/T^4) R_4^{-2} \le B^\eps T^{-2}$; if $u^+ \in F E_{13}$, then $W_3 = W_4 \cap W_4' = N_3$ is uniquely determined by $W_4'$ ($M(W_3 \mid W_4') = 1$), $E_4 < \tau^{-1} = O(1)$, and applying \eqref{eq:rk1-X-exact} to $X \in W_4$ with $\mathrm{sl}(A) = S^2/\min(V, A)^2$, $\PP(W_4') \ll_\eps B^\eps C^{-2} (E_4/P)^2 C_3^{-2/3}$, and \eqref{eq:rk1-fam1b-geom} gives $E_4^2 p_2^2 / \min(V, A)^2 \ll \min(T^{2+2\delta_0}, C_3^{8/3}) \le T^{\frac{1}{2}+\frac{\delta_0}{2}} C_3^2$, yielding $\mathrm{Ratio}_1 \ll_\eps B^\eps T^{-\frac{1}{6}+\frac{\delta_0}{2}}$ (for both terms of \eqref{eq:rk1-X-exact}, noting $(A B_1)^2/(R_4')^2 = E_4^2/t^2 \le E_4^2$ and $J \le T$ when $A < V$). Otherwise $P_2$ is non-\texttt{Fam1b}, so $a_2 \le K C_3^{1/3}$ (by Lemma~\ref{lem:rk1-spinor}(i) on $W_4'$) and $\mathrm{mult}_{P_2} \ll r^2 C_3^{2/3}$. If $|I| = 4$, using $R_4' = P E_4^{-1} \ge r E_4^{-1}$ and $E_4^{-1} \ll U \le T$ gives $\mathrm{Ratio}_1 \ll_\eps B^\eps (S^2/T^4) E_4^{-4} (r^2 C_3^{2/3}) \cdot C^{-2} (r^{-2} E_4^2) C_3^{-2/3} = B^\eps (S^2/T^4) E_4^{-2} C^{-2} \le B^\eps C^{-2}$. If $|I| \le 3$ (so $M(W_3 \mid W_4')(P E_4)^2 \ll (R_4')^2$): when $r \le V$, single slice $\mathrm{sl}(r)$ gives $r^2 \mathrm{sl}(r) \le S^2$ and $\PP(W_4')$ cancels $(R_4')^2$ and $C_3^{2/3}$ to yield $\mathrm{Ratio}_1 \ll_\eps B^\eps (S^4/T^4) C^{-2} \le B^\eps C^{-2}$; when $V < r \le K C_3^{1/3}$, $\PP(W_4')$ with $\mathrm{sl} \le 1$ gives $\mathrm{Ratio}_1 \ll_\eps B^\eps (S^2/T^4) C_3^{2/3} C^{-2} \le B^\eps T^{-2} C^{-4/3}$; finally, when $r > \max(V, K C_3^{1/3})$, Lemma~\ref{lem:rk1-spinor}(i) forces $\det(e_1) = 0$ (so $\PP(e_1) \ll_\eps B^\eps C^{-2} r^{-4} C_3^{-2/3}$), and $r > V \ge U \gg E_4^{-1}$ implies $1 \notin I$ and $r = r_1'$ (since every $v \in W_4'\setminus W_3$ has $\|v\| \ge E_4$), whence $M(W_3 \mid W_4')(P E_4)^2 \ll \max(P^2, r^2 E_4^{-2}) \ll V^2 r^2 C_3^{2/3}$ (using $P \ll V a_1 a_2 \ll V r C_3^{1/3}$ and $E_4^{-1} \ll U \le V$), so $\mathrm{sl}(r) = S^2/V^2$ and $\PP(e_1)$ yield $\mathrm{Ratio}_1 \ll_\eps B^\eps (S^4/T^4) C_3^{2/3}/C^2 \le B^\eps C^{-4/3}$.
   \end{itemize}
 \end{itemize}
 This completes the proof of Lemma~\ref{lem:k23-witt4}.
@@ -1244,111 +1250,70 @@ Checking $e_1$ regular ($\PP \ll A^{-12}$), rank-$2$ ($\PP \ll C^{-2} A^{-6}$), 
 This completes the proof of Theorem~\ref{thm:11-5} and therefore proves \cite[Proposition~23]{Bha26} for $C \ge T^{1/100000}$ over $F = \Q(\sqrt{-3})$.
 \end{proof}
 
-\subsection{Two-plane of short nilpotent differences (\cite[\S14.1]{Bha26})}\label{subsec:subcase3}
+\subsection{Two-plane of short nilpotent differences (\texorpdfstring{\cite[\S14.1]{Bha26}}{[Bha26, S14.1]})}\label{subsec:subcase3}
 
-It remains to lift \cite[\S14]{Bha26} ($C < T^{1/100000}$, where we rescale $\Lambda_h$ by $c$ into $L = \sll_3(\OO_F)$ with $Q = cT$, $U = Q/J$, $V = QJ$). In \cite[\S14.1]{Bha26}, close neighbors $Y_1, Y_2$ in a ball of diameter $\tau_0 = c^{-2} \tau$ differ by a short isotropic vector $v = Y_1 - Y_2 \in L_h = \Ad(h) L$ perpendicular to $X$ and $Y_1$, with $\det(v) = 0$ (since $v$ is shorter than $\tau_0$). Let $P := \operatorname{span}_F\{v \in L_h : \|v\| \le \tau_0,\ v \perp X, Y_1\}$ be the rational span of these short nilpotent differences.
+It remains to lift \cite[\S14]{Bha26} ($C < T^{1/100000}$, where we rescale $\Lambda_h$ by $c$ into $L = \sll_3(\OO_F)$ with $Q = cT$, $U = Q/J$, $V = QJ$, and set the close-neighbor cutoff $\eta := T^{-1/4000}$ as in \cite[\S14.2]{Bha26}). In \cite[\S14.1]{Bha26}, close neighbors $Y_1, Y_2$ in a ball of diameter $\eta$ differ by a short isotropic vector $v = Y_1 - Y_2 \in L_h = \Ad(h) L$ perpendicular to $X$ and $Y_1$, with $\det(v) = 0$ (by integrality). Let $P := \operatorname{span}_F\{v \in L_h : \|v\| \le \eta,\ v \perp X, Y_1\}$ be the rational span of these short nilpotent differences.
 \begin{itemize}[leftmargin=1.8em]
-\item If $\dim P = 0$: separated vectors, closed by \cite[Lemma~24]{Bha26} (doubled).
-\item If $\dim P = 1$: lifts verbatim from \cite[\S14.1]{Bha26} (doubled exponents).
+\item If $\dim P = 0$: $\eta$-separated vectors, closed by \cite[Lemma~24]{Bha26} (doubled).
+\item If $\dim P = 1$: lifts verbatim from \cite[\S14.1, Proposition~25]{Bha26} (doubled exponents, saving $T^{-2/3} + \eta^2 = T^{-1/2000}$).
 \item By Proposition~\ref{prop:5orbits}, $\dim P \ge 3$ is \emph{impossible} (no nilpotent $3$-space is perpendicular to $U_2$), and when \textbf{$\dim P = 2$}, the nilpotent $2$-plane $P$ must be of type {\normalfont\texttt{Fam1b}}.
 \end{itemize}
 
 \begin{theorem}[Closure of {\cite[\S14]{Bha26}} for $\dim P = 2$ over $\Q(\sqrt{-3})$]\label{thm:12-fam1b}
-For $C < T^{1/100000}$ and $Q = cT$, the expected contribution of pairs $(X,Y) \in \LL_1(K)$ for which the short nilpotent differences in $X^\perp \cap Y^\perp \cap L_h$ span a $2$-plane $P$ of type \texttt{Fam1b} is $O_\eps(B^\eps C^{18} T^{24 - 2/3}/S^8) \ll_\eps B^\eps T^{24 - 1/2}/S^8$.
+For $C < T^{1/100000}$, $Q = cT$, and $\eta = T^{-1/4000}$, the expected contribution of pairs $(X,Y) \in \LL_1(K)$ for which the short nilpotent differences in $X^\perp \cap Y^\perp \cap L_h$ of length $\le \eta$ span a $2$-plane $P$ of type \texttt{Fam1b} is $O_\eps(B^\eps C^{20} T^{24 - 1/500}/S^8) \ll_\eps B^\eps T^{24 - 1/1000}/S^8$.
 \end{theorem}
 
 \begin{proof}
-By Proposition~\ref{prop:5orbits}, $P$ determines a \emph{unique} rational complete flag in $F^3$. Unfolding this flag over $\SL_3(\OO_F)$ (which is transitive on rational complete flags since $\Z[\omega]$ is a PID) conjugates $P$ to $\operatorname{span}_F(E_{12}, E_{23})$ and restricts $h \in \PGL_3(\C)$ to a Siegel domain in Iwasawa coordinates
+By Proposition~\ref{prop:5orbits}, $P$ determines a \emph{unique} rational complete flag $0 \subset \operatorname{im}(A_1) \subset \ker(A_2) \subset F^3$. Unfolding this complete flag over $\SL_3(\OO_F)/B(\OO_F)$ (which is transitive since $\Z[\omega]$ is a PID) conjugates the flag to the standard flag $0 \subset F e_1 \subset F e_1 + F e_2 \subset F^3$ and restricts $h \in \PGL_3(\C)$ to the Siegel domain
 \[
 h = k \operatorname{diag}(r^{-1}, 1, s) n \in \PGL_3(\C), \qquad k \in \SU(3),\quad r, s > 0,
 \]
-with Haar measure $dh = (rs)^{-4} \frac{dr}{r} \frac{ds}{s}\, dn\, dk$ (in $\PGL_3(\C)$, the three positive roots have real dimension $2$ each, giving $r^{-2} s^{-2} (rs)^{-2} = (rs)^{-4}$). Set $\mathcal{P} := r s$.
-Since $E_{12}, E_{23} \in L$ have lengths $r^{-1}, s^{-1}$ under $\Ad(h)$, the condition $\|E_{12}\|_h, \|E_{23}\|_h \le \tau_0$ forces
-\begin{equation}\label{eq:rs-range}
-r \gg \tau_0^{-1}, \qquad s \gg \tau_0^{-1}.
-\end{equation}
-Furthermore, $P^\perp$ consists of all traceless matrices $M$ with $M_{21} = M_{32} = 0$, so both $X$ and $Y$ have the form
+with $n \in N(\C)/N(\OO_F)$ bounded and Haar measure $dh = \mathcal{P}^{-4} \frac{dr}{r} \frac{ds}{s}\, dn\, dk$, where $\mathcal{P} := r s$ (in $\PGL_3(\C)$, the three positive roots have real dimension $2$ each, giving $r^{-2} s^{-2} (rs)^{-2} = \mathcal{P}^{-4}$). In these coordinates, $P$ lies inside the standard nilradical $N_3 = \operatorname{span}_F(E_{12}, E_{23}, E_{13})$ as
 \[
-X = \begin{pmatrix} A & u & z_1 \\ 0 & D & z_2 \\ y & 0 & -A-D \end{pmatrix} \in L,
-\qquad
-\begin{aligned}
-q(X) &= -(A^2 + AD + D^2) - y z_1 = 0,\\
-\det(X) &= -A D(A+D) + y u z_2 - y D z_1.
-\end{aligned}
+P = \operatorname{span}_F(E_{12} + \lambda E_{13},\; E_{23} + \mu E_{13})
 \]
-Let us check the norm bounds on every entry of $X \in L$ under $\Ad(h) X$ (length $\ll U$):
-\begin{itemize}[leftmargin=1.8em]
-\item $y$ (entry $(3,1)$, scaled by $\mathcal{P} = rs$): $|y| \ll U / \mathcal{P}$.
-\item $A, D$ (diagonal, scaled by $1$): $|A|, |D| \ll U$.
-\item $u, z_2$ (entries $(1,2), (2,3)$, scaled by $r^{-1}, s^{-1}$): $|u| \ll r U$, $|z_2| \ll s U$.
-\item $z_1$ (entry $(1,3)$, scaled by $\mathcal{P}^{-1}$): $|z_1| \ll \mathcal{P} U$.
-\end{itemize}
-Observe also that $E_{13} \notin X^\perp \cap Y^\perp$ (otherwise $X_{31} = Y_{31} = 0$ would make $E_{13} \perp X, Y$, giving a $3$-dimensional nilpotent space $\operatorname{span}(E_{12}, E_{23}, E_{13}) \perp U_2$, impossible by Proposition~\ref{prop:5orbits}). Hence at least one of $X_{31}, Y_{31}$ is a nonzero element of $\OO_F$, so $1 \le \max(|X_{31}|, |Y_{31}|) \ll V / \mathcal{P}$, giving
+for some $\lambda, \mu \in F$, so $P^\perp = \{M \in \sll_3(F) : M_{21} = -\lambda M_{31},\ M_{32} = -\mu M_{31}\}$.
+
+Since $P$ is spanned by integral vectors in $L_h$ of length $\le \eta$, its Minkowski-reduced basis $v_1, v_2 \in P \cap L$ has lengths $\tau_1 \le \tau_2 \le \eta$ under $\Ad(h)$. Writing $v_i = \alpha_i E_{12} + \gamma_i E_{23} + \delta_i E_{13} \in L$ (with $\Delta = \alpha_1 \gamma_2 - \alpha_2 \gamma_1 \in \OO_F \setminus \{0\}$), at least one $\alpha_i \neq 0$ and at least one $\gamma_j \neq 0$, giving $r, s \gg \eta^{-1}$; projecting $P \cap L \subset N_3 \cap L$ onto the $(1,2)$--$(2,3)$ coordinates yields $P_2 := \covol_\C(P \cap L_h)^{-1} = (\tau_1 \tau_2)^{-1} \le \mathcal{P}$. Consequently, inside any ball of diameter $\eta$, differences $Y_1 - Y_2 \in P \cap L_h$ have multiplicity
+\[
+O\bigl((\eta/\tau_1)^2 (\eta/\tau_2)^2\bigr) = O(P_2^2 \eta^4) \le O(\mathcal{P}^2 \eta^4).
+\]
+Furthermore, $E_{13} \notin X^\perp \cap Y^\perp$ (otherwise $N_3 = \operatorname{span}(P, E_{13})$ would be a $3$-dimensional nilpotent space perpendicular to $U_2$, impossible by Proposition~\ref{prop:5orbits}). Since $(n M n^{-1})_{31} = M_{31}$ for every upper unitriangular $n$, at least one of $X_{31}, Y_{31}$ lies in $\OO_F \setminus \{0\}$, so $1 \le \max(|X_{31}|, |Y_{31}|) \ll V/\mathcal{P}$, giving
 \begin{equation}\label{eq:P-upper}
 \mathcal{P} \ll V.
 \end{equation}
-For fixed $X$, $Y$ lies in the codimension-$2$ slice $(E_{12}, Y) = (E_{23}, Y) = 0$ inside $X^\perp$ (where $q$ is nonconstant because $\operatorname{span}(X, E_{12}, E_{23})$ is a $3$-dimensional isotropic subspace of $\mathbb{H}^{\perp 4}$, whose orthogonal complement contains a hyperbolic plane). By the covering argument of \cite[\S13.2]{Bha26} (doubled), the possible $Y$ are covered by
-\[
-O\!\left(S^6 (V/S)^8\right) = O\!\left(\frac{V^8}{S^2}\right)
-\]
-balls of diameter $\tau_0$. Inside each ball, differences $Y_1 - Y_2 \in P \cap L_h = \OO_F E_{12} \oplus \OO_F E_{23}$ have $|m_1| \ll r \tau_0$ and $|m_2| \ll s \tau_0$, giving multiplicity
-\[
-O\bigl((r \tau_0)^2 (s \tau_0)^2\bigr) = O\bigl(\mathcal{P}^2 \tau_0^4\bigr)
-\]
-per ball.
+Write $X = \begin{pmatrix} A & u & w \\ x & D & z_1 \\ y & z & -A-D \end{pmatrix} \in P^\perp \cap L$ and split into $y \neq 0$ and $y = 0$:
 
-Now we count the integral matrices $X \in L$ with $\|\Ad(h) X\| \ll U$, $q(X) = 0$, and $0 < |\det(X)| \ll U^3/S$, splitting into $y \neq 0$ and $y = 0$:
+\medskip\noindent\textbf{Subcase A: $y = X_{31} \neq 0$.}
+Here $1 \le |y| \ll U/\mathcal{P}$ forces $\mathcal{P} \ll U$ (hence $U/r, U/s \gg 1$ since $r, s \gg \eta^{-1} \ge 1$), and $X$ \emph{uniquely determines} $P = N_3 \cap X^\perp$ (via $\lambda = -x/y$, $\mu = -z/y$). Thus for fixed $X$, $Y$ lies in the fixed codimension-$2$ slice $P^\perp \cap X^\perp$ (where $q$ is nonconstant since $\operatorname{span}(X, P)$ is $3$-dimensional isotropic in $\mathbb{H}^{\perp 4}$), which by \cite[\S13.2]{Bha26} (doubled) is covered by $O(S^6 (V/S)^8) = O(V^8/S^2)$ balls of diameter $\eta$, each of multiplicity $O(\mathcal{P}^2 \eta^4)$.
 
-\medskip\noindent\textbf{Subcase A: $y \neq 0$.}
-In particular $\mathcal{P} \ll U$ (since $1 \le |y| \ll U/\mathcal{P}$). Fix $A, D \in \OO_F$ ($O(U^4)$ choices) and $N = \det(X) \in \OO_F \setminus \{0\}$ ($O(U^6/S^2)$ choices).
+Because $P$ is \texttt{Fam1b}, its only rank-$1$ lines are $F(E_{12} + \lambda E_{13})$ and $F(E_{23} + \mu E_{13})$, so among the reduced basis vectors $v_1, v_2$ and $v_1 + v_2$ there exists a primitive \emph{rank-$2$} nilpotent $v = \ell E_{12} + j E_{23} + b E_{13} \in P \cap L$ ($\ell j \neq 0$) of length $\tau_v := \|\Ad(h) v\| \le 2\eta$ (forcing $r, s \gg \tau_v^{-1}$). Fixing dyadic $r, s, \tau_v$, and $\lambda_0 \asymp \mathcal{P}|y|/U \in (0, 1]$, we apply the doubled rank-$2$, $y \neq 0$ count of \cite[\S14.1, Proposition~25]{Bha26} to $(v, X)$:
 \begin{itemize}[leftmargin=1.8em]
-\item If $A^2 + AD + D^2 \neq 0$: $y z_1 = -(A^2 + AD + D^2) \neq 0$ determines $(y, z_1)$ in $O_\eps(B^\eps)$ ways by the divisor bound in $\Z[\omega]$. Then $y u z_2 = N + AD(A+D) + y D z_1$ determines $(u, z_2)$: if the right-hand side is nonzero, the divisor bound gives $O_\eps(B^\eps)$ choices; if it is zero, then $u z_2 = 0$, giving $O((rU)^2 + (sU)^2) \ll O(\mathcal{P}^2 U^2)$ choices (while $N$ was uniquely determined by $A, D, y, z_1$, saving $U^6/S^2$).
-\item If $A^2 + AD + D^2 = 0$: then $z_1 = 0$ (since $y \neq 0$) and $A = \omega^{\pm 1} D$, so there are only $O(U^2)$ choices for $(A, D)$ and $O((U/\mathcal{P})^2)$ choices for $y$; then $y u z_2 = N + A D(A+D) = N - D^3$, which for $N \neq D^3$ gives $O_\eps(B^\eps)$ choices for $(u, z_2)$ (and for $N = D^3$ fixes $N$, giving $O(\mathcal{P}^2 U^2)$ choices for $(u, z_2)$).
+\item Since $|\ell| \ll r\tau_v$, $|j| \ll s\tau_v$, $|b| \ll \mathcal{P}\tau_v$, $|x| \ll U/r$, $|z| \ll U/s$, $|y| \asymp \lambda_0 U/\mathcal{P}$, and $\ell x + b y + j z = 0$, for fixed $(\ell, j, y, z)$ there are $O\bigl(1 + (\mathcal{P}\tau_v |\gcd(\ell, y)|/|\ell|)^2\bigr)$ pairs $(x, b)$; summing over $\ell$ by the divisor bound gives $O_\eps(B^\eps (\mathcal{P}\tau_v)^2)$, and multiplying by the choices of $j, z, y$ yields $\#(v, x, y, z) \ll_\eps B^\eps \lambda_0^2 U^4 \tau_v^4$.
+\item Choosing $(A, D)$ ($O(U^4)$ ways), solving $q(X) = 0$ for $w$ over $F$, and counting $(u, z_1)$ via the linear determinant coefficient $y u + z(D - A) - x z^2/y$ (spacing $|y|$ as $u$ varies) gives $\#(u, z_1, w) \ll_\eps B^\eps \bigl((r^2 + s^2)U^2 + U^4 \mathcal{P}^2/(S^2 \lambda_0^2)\bigr)$.
 \end{itemize}
-In all subcases of $y \neq 0$, the count of $X$ is bounded by
+Combining these bounds gives $\#(v, X) \ll_\eps B^\eps \tau_v^4 \bigl(\lambda_0^2 U^{10}(r^2 + s^2) + U^{12}\mathcal{P}^2/S^2\bigr)$. Multiplying by the Haar density $\mathcal{P}^{-4}$, cover $O(V^8/S^2)$, and ball multiplicity $O(\mathcal{P}^2 \eta^4)$, dividing by $J^4$ and the baseline $T^{24}/S^8$, and using $(r^2+s^2)/\mathcal{P}^2 = s^{-2} + r^{-2} \ll \tau_v^2 \le 4\eta^2$, $\tau_v \le 2\eta$, $\lambda_0 \le 1$, $S \le T$, and $J \ge 1$ yields a ratio of at most
 \[
-\# X_{y \neq 0} \ll_\eps B^\eps \left(\frac{U^{10}}{S^2} + U^6 \mathcal{P}^2\right)
+O_\eps\!\left(B^\eps \left(c^{18} \eta^{10} \frac{S^6}{T^6 J^6} + c^{20} \eta^8 \frac{S^4}{T^4 J^8}\right)\right)
+\ll_\eps B^\eps c^{20} \eta^8 = B^\eps c^{20} T^{-1/500}.
 \]
-(for $A^2+AD+D^2 \neq 0,\ u z_2 = 0$: $U^4 \cdot \mathcal{P}^2 U^2 = U^6 \mathcal{P}^2$; for $A^2+AD+D^2 = 0,\ N \neq D^3$: $U^2 (U/\mathcal{P})^2 (U^6/S^2) \le U^{10}/S^2$; for $N = D^3$: $U^2 (U/\mathcal{P})^2 \mathcal{P}^2 U^2 = U^6$).
-Now multiply $\# X_{y \neq 0}$ by the cover $O(V^8/S^2)$, ball multiplicity $O(\mathcal{P}^2 \tau_0^4)$, and Haar density $\mathcal{P}^{-4}$ (integrating over $r, s \gg \tau_0^{-1}$ with $\mathcal{P} = rs \ll U$, which contributes at most $O(\log B)$), and divide by $J^4$:
-\begin{itemize}[leftmargin=1.8em]
-\item The first term $\frac{U^{10}}{S^2}$ has $\mathcal{P}$-integrand $\mathcal{P}^2 \cdot \mathcal{P}^{-4} = \mathcal{P}^{-2} \ll \tau_0^4$ (since $\mathcal{P} = rs \gg \tau_0^{-2}$), contributing $O_\eps(B^\eps \tau_0^8 \frac{U^{10} V^8}{S^4 J^4}) = O_\eps(B^\eps \tau_0^8 \frac{Q^{18}}{S^4 J^6})$. Dividing by the baseline $T^{24}/S^8$ (with $Q = cT$, $S \le T$, $J \ge 1$) yields
-\[
-\frac{c^{18} T^{18} S^4}{T^{24} J^6} \le c^{18} T^{-2}.
-\]
-\item The second term $U^6 \mathcal{P}^2$ has $\mathcal{P}$-integrand $\mathcal{P}^4 \cdot \mathcal{P}^{-4} = 1$, contributing $O_\eps(B^\eps \tau_0^4 \frac{U^6 V^8}{S^2 J^4}) = O_\eps(B^\eps \tau_0^4 \frac{Q^{14}}{S^2 J^2})$. Dividing by $T^{24}/S^8$ yields
-\[
-\frac{c^{14} T^{14} S^6}{T^{24} J^2} \le c^{14} T^{-4}.
-\]
-\end{itemize}
 
-\medskip\noindent\textbf{Subcase B: $y = 0$.}
-Then $q(X) = -(A^2 + AD + D^2) = 0$, so $A = \omega^{\pm 1} D$, and $\det(X) = -A D(A+D) = D^3$. The condition $0 < |\det(X)| \ll U^3/S$ forces
-\[
-0 < |D| \ll \frac{U}{S^{1/3}},
-\]
-giving $O(U^2 / S^{2/3})$ choices for $(A, D)$. Meanwhile $(u, z_2, z_1)$ satisfy $|u| \ll rU$, $|z_2| \ll sU$, $|z_1| \ll \mathcal{P} U$, giving
+\medskip\noindent\textbf{Subcase B: $y = X_{31} = 0$.}
+Because $X \in P^\perp$, $y = 0$ forces $x = -\lambda y = 0$ and $z = -\mu y = 0$ identically (for all $\lambda, \mu \in F$). Thus $X$ is upper triangular with $q(X) = -(A^2 + AD + D^2) = 0$, so $A = \omega^{\pm 1} D$ and $\det(X) = -A D(A+D) = D^3$. The condition $0 < |\det(X)| \ll U^3/S$ forces $0 < |D| \ll U/S^{1/3}$ ($O(U^2/S^{2/3})$ choices for $(A, D)$), while $|u| \ll rU$, $|z_1| \ll sU$, and $|w| \ll \mathcal{P} U$ give
 \[
 \# X_{y = 0} \ll \frac{U^2}{S^{2/3}} \cdot (rU)^2 (sU)^2 (\mathcal{P} U)^2 = \frac{U^8 \mathcal{P}^4}{S^{2/3}}.
 \]
-Multiply by the cover $O(V^8/S^2)$, ball multiplicity $O(\mathcal{P}^2 \tau_0^4)$, and Haar density $\mathcal{P}^{-4}$, divide by $J^4$, and integrate over $\mathcal{P} \ll V$ \eqref{eq:P-upper}:
+Moreover, since $X_{31} = 0$, the primitive nilpotent matrix $E_{13} \in L_h$ is perpendicular to $X$ and has length $\mathcal{P}^{-1}$ with $\mathcal{P} \ll V$ by \eqref{eq:P-upper}. Applying the single-slice covering bound of \cite[\S13.2]{Bha26} (doubled) to $Y \in X^\perp$, the possible $Y$ are covered by $O\bigl((V^{12}/S^6)\min(1, (S/\mathcal{P})^2)\bigr)$ balls of diameter $\eta$, each of multiplicity $O(\mathcal{P}^2 \eta^4)$. Multiplying by $\# X_{y=0}$ and Haar density $\mathcal{P}^{-4}$ (which cancels $\mathcal{P}^4$), noting $\mathcal{P}^2 \min(1, (S/\mathcal{P})^2) = \min(\mathcal{P}^2, S^2) \le S^2$, dividing by $J^4$ and $T^{24}/S^8$, and summing over the $O((\log B)^2)$ dyadic ranges of $(r, s)$ gives a ratio of at most
 \[
-\int_{\mathcal{P} \ll V} \frac{U^8 \mathcal{P}^4}{S^{2/3}} \cdot \frac{V^8}{S^2} \cdot \frac{\mathcal{P}^2 \tau_0^4}{J^4} \cdot \frac{1}{\mathcal{P}^4} \frac{d\mathcal{P}}{\mathcal{P}}
-\ll_\eps B^\eps \tau_0^4 \frac{U^8 V^8}{S^{8/3} J^4} \int_{\mathcal{P} \ll V} \mathcal{P}^2 \frac{d\mathcal{P}}{\mathcal{P}}
-\ll_\eps B^\eps \tau_0^4 \frac{U^8 V^{10}}{S^{8/3} J^4}
-= B^\eps \tau_0^4 \frac{Q^{18}}{S^{8/3} J^2}.
+O_\eps\!\left(B^\eps \eta^4 \cdot \frac{U^8 V^{12}}{S^{20/3} J^4} \cdot \frac{S^2 \cdot S^8}{T^{24}}\right)
+= O_\eps\!\left(B^\eps \eta^4 \frac{c^{20} S^{10/3}}{T^4}\right)
+\ll_\eps B^\eps c^{20} \eta^4 T^{-2/3}.
 \]
-Dividing by the target baseline $T^{24}/S^8$ (with $Q = cT$, $S \le T$, $J \ge 1$, $\tau_0 \le 1$) gives
-\[
-\frac{Q^{18} / (S^{8/3} J^2)}{T^{24} / S^8}
-= \frac{c^{18} S^{16/3}}{T^6 J^2}
-\le c^{18} T^{-2/3}.
-\]
-Since $C < T^{1/100000}$, we have $c^{18} = C^{18} < T^{18/100000}$, so $c^{18} T^{-2/3} \ll T^{-1/2}$, completing the proof of Theorem~\ref{thm:12-fam1b}.
+Since $C = c < T^{1/100000}$, we have $C^{20} < T^{1/5000}$, so $C^{20}(T^{-1/500} + T^{-2/3}) \ll T^{-1/1000}$, completing the proof of Theorem~\ref{thm:12-fam1b}.
 \end{proof}
 
 %======================================================================
-\section{Completion of the Proof of Theorem~\ref{thm:main}}\label{sec:completion}
+\section{Completion of the Proof of \texorpdfstring{Theorem~\ref{thm:main}}{Theorem 1.1}}\label{sec:completion}
 %======================================================================
 
 We now assemble Sections~\ref{sec:param}--\ref{sec:witt4} following \cite[\S16.1]{Bha26}.
