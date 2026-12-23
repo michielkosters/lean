@@ -1,0 +1,625 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{definition}[theorem]{Definition}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Cl}{\mathrm{Cl}}
+\newcommand{\U}{\mathrm{U}}
+\newcommand{\PU}{\mathrm{PU}}
+\newcommand{\RM}{\mathrm{RM}}
+\newcommand{\Comm}{\mathrm{Comm}}
+\newcommand{\Tr}{\mathrm{Tr}}
+\newcommand{\supp}{\mathrm{supp}}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\Stab}{\mathrm{Stab}}
+
+\title{Universal Non-Clifford Contraction via Reed--Muller Codes and Alternating Forms:\\
+Arbitrary $\U(2)$ Gates, Constant-Depth Phase Transitions, and Prime-Qudit Designs}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We prove elementary, $t$-independent universal contraction bounds for non-Clifford gates on the Gross--Nezami--Walter commutant basis $\{r(T) : T \in \Sigma_{t,t}\}$ of the $n$-qubit Clifford group, requiring no representation theory or universality theorems. Via third-order Reed--Muller codes $\RM(3,t)$ and a 5-line Boolean-subalgebra lemma, every $T \in \Sigma_{t,t}\setminus S_t$ contracts by at most $3/4$ under $T_{\mathrm{gate}}$ (tight for all $t \ge 4$). Combining an exact weight-enumerator identity with a Gowers-$U^2$ MacWilliams bound extends this to \emph{every} single-qubit non-Clifford gate $V \in \U(2)\setminus\Cl_1$ with asymptotically optimal gap $\Theta(\mathrm{dist}(V,\Cl_1)^2)$, while alternating trilinear forms yield exact tight contractions $11/32$ for $CCZ$/Toffoli and $7/16$ for $CS$, plus $1 - \frac{63}{8}2^{-m}$ for $C^{m-1}Z$.
+
+Through an exact $q$-binomial Gram bound and a Schur-complement diagonal similarity, we obtain: (i) $n$-independent additive diamond-norm $t$-designs using $O_V(t^2 + \log(1/\epsilon))$ single $V$-gates for every $V \in \U(2)\setminus\Cl_1$ down to $n \ge t + O(\log(1/\theta_V))$ ($n \ge t+3$ for $T, CS, CCZ$), strictly improving Haferkamp et al.\ (CMP 2023) in every parameter; (ii) a \emph{complete, exact constant-depth classification} $r^*(t)$ for additive diamond-norm designs at $n \ge O(t^2 + \log(1/\epsilon))$—for all canonical 3rd-level gates ($T, CS, CCZ$), $r^*(t) = 0, 1, 2, 3$ with sharp thresholds $t = 4, 6, 16$, whereas 4th-level gates ($R_m, C^{m-1}Z, m \ge 4$) satisfy $r^*(t) = 2$ for all $t \ge 6$ (contrasting with $r^* = 1$ for additive \emph{state} $t$-designs for all $t \ge 1$); (iii) unified $k$-parallel strong relative-error $t$-designs (and strong adaptive $(U, U^\dagger, U^*, U^T)$ $t$-query indistinguishability) in linear $T$-depth $O_\delta(t + \frac{\log(1/\epsilon)}{n})$ (plus 1D-local $n$-independent $O(t)$ $T$-depth via gluing), matched by $\Omega(n+t)$ and multi-qubit lower bounds (including $>0.3932\,n$ even for global $C^{n-1}Z$); and (iv) a complete odd-prime qudit generalization over $\F_p$. The discrete and algebraic core (55 theorems, including end-to-end proofs of Lemma~\ref{lem:subalg} and Theorem~\ref{thm:rm3}) is formally certified in pure Lean~4 with zero \texttt{sorry}s.
+\end{abstract}
+
+\section{Introduction and Main Results}
+Unitary $t$-designs are distributions $\nu$ on $\U(2^n)$ whose $t$-th moment channel
+\[
+  \Phi_\nu^{(t)}(\rho) := \E_{U \sim \nu}\!\left[U^{\otimes t}\,\rho\,(U^\dagger)^{\otimes t}\right]
+\]
+approximates the Haar moment channel $\Phi_{\mathrm{Haar}}^{(t)}$. They play a foundational role across quantum information, randomized benchmarking, shadow tomography, and quantum cryptography~\cite{Low2010,BHH2016,Haferkamp2022,Chen2024}. In fault-tolerant quantum computation, Clifford operations are comparatively cheap while non-Clifford gates—especially the $T$-gate $T_{\mathrm{gate}} = \mathrm{diag}(1, e^{i\pi/4})$—dominate cost. Because the $n$-qubit Clifford group $\Cl_n$ is an exact $3$-design~\cite{Webb2016,Zhu2017} but fails at $t \ge 4$, a central problem is determining the minimal $T$-count and $T$-depth needed to upgrade random Clifford circuits to approximate unitary $t$-designs.
+
+Haferkamp, Montealegre-Mora, Heinrich, Eisert, Gross, and Roth~\cite{Haferkamp2023} proved that random Clifford layers interleaved with single non-Clifford gates form additive $\epsilon$-approximate $t$-designs (in diamond norm) using $O(\log^2(t)(t^4 + t\log(1/\epsilon)))$ single non-Clifford gates for $n \ge \Omega(t^2)$ (``quantum homeopathy'', valid for any single-qubit non-Clifford gate). Their analysis relies on the Gross--Nezami--Walter (GNW) characterization~\cite{GNW2021} of the Clifford commutant $\Comm_t(\Cl_n)$ by the set $\Sigma_{t,t}$ of \emph{stochastic Lagrangian subspaces} of $\F_2^{2t}$. More recently, Schuster, Haferkamp, and Huang~\cite{Schuster2025} constructed extremely low-depth unitary $t$-designs by gluing local Haar patches, and Zhang, Vijay, Gu, and Bao~\cite{Zhang2026} analyzed magic-augmented Clifford circuits, proving relative-error designs in $2^{O(t\log t)}$ $T$-depth, additive-error \emph{state} $t$-designs with $O(t^2)$ single-qubit magic gates, and no-go theorems for relative-error designs from finite-depth local unitaries sandwiched by Cliffords. Meanwhile, Grevink et al.~\cite{Grevink2025} established linear-depth obstructions to gluing relative-error Clifford $t$-designs at $t \ge 4$, Leone, Oliviero, Hamma, Eisert, and Bittel~\cite{Leone2025} analyzed $T$-doped Clifford circuits via doped-Clifford Weingarten functions (establishing $\tilde{\Theta}(t^2)$ frame-potential and $\tilde{\Theta}(nt)$ relative-error bounds), and Bittel and Leone~\cite{BittelLeone2025} (``adaptive quantum homeopathy'') achieved adaptive security with $n$-independent non-Clifford cost by diluting a $\Theta(t)$-qubit design block inside random Cliffords.
+
+We sharpen and complete this picture via elementary, $t$-independent contraction theorems proved using Reed--Muller codes, weight enumerators, Gowers $U^2$ norms and MacWilliams' identity, and alternating trilinear forms—covering \emph{every} $V \in \U(2)\setminus\Cl_1$, exact tight multi-qubit gates, and all odd-prime qudits $\F_p$—together with a Schur-complement diagonal-similarity analysis on the GNW basis (giving log-free $O_V(t^2+\log(1/\epsilon))$ diamond-norm designs down to $n \ge t+O(\log(1/\theta_V))$), a complete exact constant-depth classification $r^*(t)$ for 3rd- and 4th-level gates, unified $k$-parallel relative-error designs in linear $T$-depth, and $\Omega(n + t)$ and global-$C^{n-1}Z$ lower bounds. Table~\ref{tab:comparison} summarizes our main qubit results.
+
+\begin{table}[ht]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{lllll}
+\hline
+\textbf{Work} & \textbf{Metric} & \textbf{Non-Clifford Count} & \textbf{Non-Clifford Depth} & \textbf{Regime} \\
+\hline
+Haferkamp et al.~\cite{Haferkamp2023} & Add.\ $\diamond$ & $O_V(\log^2(t)(t^4+t\log\frac{1}{\epsilon}))$ & $O_V(\log^2(t)(t^4+t\log\frac{1}{\epsilon}))$ & $n \ge \Omega(t^2)$, any $V \notin \Cl_1$ \\
+Leone et al.~\cite{Leone2025} & Frame / Rel. & $\tilde{\Theta}(t^2)$ / $\tilde{\Theta}(nt)$ & $\tilde{\Theta}(t^2)$ / $\tilde{\Theta}(nt)$ & doped Clifford Weingarten \\
+Zhang et al.~\cite{Zhang2026} & Relative & $O(n)\,2^{O(t\log t)}$ & $2^{O(t\log t)}$ & $t = O(1)$ \\
+\textbf{Thm.~\ref{thm:diamond} ($k=1$)} & \textbf{Add.\ $\diamond$} & $\mathbf{O_V(t^2 + \log\frac{1}{\epsilon})}$ & $\mathbf{O_V(t^2 + \log\frac{1}{\epsilon})}$ & $\mathbf{n \ge t + O(\log\frac{1}{\theta_V})}$, any $V \notin \Cl_1$ \\
+\textbf{Thm.~\ref{thm:diamond} ($k=t$)} & \textbf{Add.\ $\diamond$} & $\mathbf{O(t^2 + \log\frac{1}{\epsilon})}$ & $\mathbf{O(t + \frac{\log(1/\epsilon)}{t})}$ & $\mathbf{n \ge \frac{3}{2}t + 4}$ \\
+\textbf{Thm.~\ref{thm:depth-transition}} & \textbf{Add.\ $\diamond$} & $\mathbf{3n}$ ($\mathbf{2n}$ for $\sqrt{T}$) & \textbf{Exact $r^*=3$ ($2$ for $\sqrt{T}$)} & $\mathbf{n \ge O(t^2+\log\frac{1}{\epsilon})}$; sharp $t=4,6,16$ \\
+\textbf{Cor.~\ref{cor:relative}} & \textbf{Rel.\ (adapt.)} & $\mathbf{O(nt + \log\frac{1}{\epsilon})}$ & $\mathbf{O(\frac{nt+\log(1/\epsilon)}{k})}$ ($k\le n-t$) & $\mathbf{n\ge t+6}$; $O_\delta(t+\frac{\log(1/\epsilon)}{n})$ at $k=n$ \\
+\textbf{Prop.~\ref{prop:lower}} & \textbf{Rel.\ (LB)} & $\mathbf{\Omega(n + t)}$ ($1.094\,n$ for $T$) & — & $4 \le t \le 2^n$; $>0.3932\,n$ for $C^{m-1}Z$ \\
+\hline
+\end{tabular}
+\caption{Comparison of Clifford+non-Clifford unitary $t$-design bounds. Theorem~\ref{thm:diamond} and Corollary~\ref{cor:relative} apply to \emph{every} $V \in \U(2)\setminus\Cl_1$ (matching the full single-qubit gate generality of~\cite{Haferkamp2023}), as well as $CS$, $CCZ$/Toffoli, $C^{m-1}Z$, all $R_m$, and odd-prime qudits $\F_p$ (Theorem~\ref{thm:qudits}). Theorem~\ref{thm:approx-cl} and Corollary~\ref{cor:approx-diamond} provide black-box reductions to approximate Clifford layers.}\label{tab:comparison}
+\end{table}
+
+\subsection{Norm Conventions and Preliminaries}
+Throughout, $\|\cdot\|_2$ denotes the Hilbert--Schmidt norm on $\mathrm{End}((\C^{2^n})^{\otimes t})$ (and the Euclidean $\ell_2$ norm on $\C^{\Sigma_{t,t}}$), $\|\cdot\|_1$ denotes the trace norm, $\|\cdot\|_{\op}$ denotes the spectral ($\ell_2 \to \ell_2$) operator norm on both operators and superoperators, $\|A\|_{\infty\to\infty} := \max_i \sum_j |A_{ij}|$ denotes the maximum row-sum norm on matrices, and $\|\mathcal{D}\|_\diamond := \sup_{\|X_{SA}\|_1 = 1} \|(\mathcal{D} \otimes \mathrm{id}_A)(X_{SA})\|_1$ denotes the diamond norm. A distribution $\nu$ on $\U(2^n)$ is an \emph{$\epsilon$-relative-error unitary $t$-design} if $(1-\epsilon)\Phi_{\mathrm{Haar}}^{(t)} \preceq_{\mathrm{cp}} \Phi_\nu^{(t)} \preceq_{\mathrm{cp}} (1+\epsilon)\Phi_{\mathrm{Haar}}^{(t)}$ in the completely positive (Choi) order, where $J(\Phi) := (\Phi \otimes \mathrm{id})(|\Omega\rangle\langle\Omega|)$ denotes the normalized Choi state ($|\Omega\rangle = d^{-t/2}\sum_{x\in\F_2^{nt}}|x\rangle|x\rangle$ for $d = 2^n$, so $\|J(\Psi)\|_2 = d^{-t}\|\Psi\|_2$). We reserve $M$ strictly for the $\Sigma_{t,t}\times \Sigma_{t,t}$ matrix $M_{T,T'} := \langle r(T)^{\otimes n}, \mathcal{T}_U(r(T')^{\otimes n})\rangle$, and denote moment superoperators by $\Phi_\nu^{(t)}$. The $t$-th frame potential of $\nu$ is $F_\nu^{(t)} := \E_{U,V\sim\nu}[|\Tr(U^\dagger V)|^{2t}] = \|\Phi_\nu^{(t)}\|_2^2$. We write $\mathcal{P}_n := \{I,X,Y,Z\}^{\otimes n}$ for the $n$-qubit unsigned Pauli basis and $\Stab_n$ for the set of $n$-qubit pure stabilizer states.
+
+\begin{definition}[Stochastic Lagrangian subspaces and GNW operators~\cite{GNW2021}]
+A subspace $T \subseteq \F_2^t \times \F_2^t$ is \emph{stochastic Lagrangian} ($T \in \Sigma_{t,t}$) if:
+(i) $\dim_{\F_2}(T) = t$,
+(ii) $(1^t, 1^t) \in T$, and
+(iii) $|x| \equiv |y| \pmod{4}$ for all $(x,y) \in T$, where $|x| \in \{0,\dots,t\}$ denotes Hamming weight.
+The symmetric group $S_t$ embeds in $\Sigma_{t,t}$ via permutation graphs $T_\pi = \{(\pi(y), y) : y \in \F_2^t\}$.
+For each $T \in \Sigma_{t,t}$, define the normalized single-qubit operator
+\[
+  r(T) := 2^{-t/2}\sum_{(x,y)\in T} |x\rangle\langle y| \in \mathrm{End}((\C^2)^{\otimes t}),
+  \qquad \|r(T)\|_2 = 1.
+\]
+We also write $\kappa(T) := \dim\{x : (x,0)\in T\} + \dim\{y : (0,y)\in T\} \in \{0,\dots,t\}$, and denote by $T_4 := \{(x,y)\in\F_2^4\times\F_2^4 : |x|\equiv 0\pmod 2,\, y\in\{x, x\oplus 1^4\}\} \in \Sigma_{4,4}\setminus S_4$ the canonical $4$-copy non-permutation subspace. By~\cite{GNW2021}, $\Comm_t(\Cl_n) = \mathrm{span}\{r(T)^{\otimes n} : T \in \Sigma_{t,t}\}$, while $\Comm_t(\U(2^n)) = \mathrm{span}\{r(T_\pi)^{\otimes n} : \pi \in S_t\}$ by Schur--Weyl duality.
+\end{definition}
+
+Let $\mathcal{T}_U(X) := U^{\otimes t} X (U^\dagger)^{\otimes t}$ denote the $t$-copy conjugation superoperator on $\mathrm{End}((\C^{2^n})^{\otimes t})$ with Hilbert--Schmidt inner product $\langle A, B\rangle = \Tr(A^\dagger B)$. For a subgroup $H \le \U(d)$, let $\Pi_H$ denote the orthogonal projector onto $\Comm_t(H)$ (so $\Pi_{\U(2^n)} = \Phi_{\mathrm{Haar}}^{(t)}$ and $\Pi_{\Cl_n} = \Phi_{\Cl_n}^{(t)}$).
+
+\subsection{Technical Overview and Proof Roadmap}
+Our proofs rest on five elementary, self-contained mechanisms:
+\begin{enumerate}
+  \item \textbf{Boolean-subalgebra lemma, $\RM(3,t)$, Gowers $U^2$, and alternating forms (§\ref{sec:rm3}):} A 5-line Boolean-subalgebra lemma (Lemma~\ref{lem:subalg}) shows that any $T \in \Sigma_{t,t}$ whose alternating trilinear form $\omega_T(u_1,u_2,u_3) = |x_1\wedge x_2\wedge x_3| \oplus |y_1\wedge y_2\wedge y_3|$ vanishes identically must lie in $S_t$. For $T_{\mathrm{gate}}$, vanishing fourth discrete derivatives place $q_T \in \RM(3,t)$ ($\mathrm{dist} = 2^{t-3} \implies 3/4$). For \emph{arbitrary} $V \in \U(2)\setminus\Cl_1$, an exact weight-enumerator identity $P_T(\cos\beta, \sin\beta) = \langle r(T), \mathcal{T}_{R_{2\beta}}(r(T))\rangle$ reduces $V$ to $R_{\theta_V}$, and a Gowers-$U^2$ character identity with MacWilliams' identity together with $P_2 = 2\Pr[\omega_T=1] \ge 21/32$ yields universal $t$-independent contraction $\le \gamma(\theta_V) < 1$. For multi-qubit gates, $\omega_T$ gives exact tight contraction $11/32$ for $CCZ$, a signed Gauss-sum and Pfaffian-slice argument sharpens $CS$ to exact tight $7/16$, and a codimension-$2$ exclusion bound sharpens $C^{m-1}Z$ to $1 - \frac{63}{8}\cdot 2^{-m}$.
+  \item \textbf{Schur-complement diagonal similarity $W = D S_\gamma$ (§\ref{sec:diamond}):} Because $M_{S,\text{all}} = G_{S,\text{all}}$ identically for every unitary $U$, the error matrix factors through the Schur complement $\Sigma = G_{\bar{S}\bar{S}} - G_{\bar{S}S}G_{SS}^{-1}G_{S\bar{S}}$. Conjugating by $W = D S_\gamma$ ($D_{T,T} = 2^{\frac{n}{2}\kappa(T)}$, $\gamma = 2^{-(t+\Delta)/2}$) shrinks $\|\widetilde{\Sigma} - I\|_{\infty\to\infty} \le \tilde{\varepsilon}(\Delta)$, giving $O_V(t^2 + \log(1/\epsilon))$ single-$V$ diamond-norm designs for every $V \in \U(2)\setminus\Cl_1$ and linear $T$-depth $O(t + \frac{\log(1/\epsilon)}{t})$ at $k=t$.
+  \item \textbf{Exact constant-$T$-depth phase transition at $r^* = 3$ (§\ref{sec:diamond}):} Stabilizer weight-obstruction arguments show that $T$-depth $1$ fails for all $t \ge 6$ (sharp vs.\ $t \in \{4,5\}$) and $T$-depth $2$ fails for all $t \ge 16$ (via $H_8 \oplus H_8$). Conversely, in the $n \to \infty$ limit $D_{\bar{S}}^{-1} G_{\bar{S}\bar{S}} D_{\bar{S}}$ converges to the zeta matrix of the partial order $T \preceq T' \iff \kappa_1(T')-\kappa_1(T) = d(T,T')$ (whose intervals are subspace lattices, giving exact M\"obius inversion), and the limiting transition operator satisfies $R_\infty^3 = 0$ identically (a length-$3$ chain forces a self-dual triply-even code, contradicting Theorem~\ref{thm:rm3}), proving $T$-depth $3$ succeeds for all $t \ge 1$ at $n \ge O(t^2 + \log(1/\epsilon))$—while $R_m$ ($m \ge 4$) satisfies $(R_\infty^{(R_m)})^2 = 0$ and already succeeds at depth $2$.
+  \item \textbf{Unified $k$-parallel relative error \& $\Omega(n+t)$ / multi-qubit lower bounds (§\ref{sec:gap}):} The spectral gap $\lambda_k \le 2^{-0.24\min(k, n-t)}$ ($n \ge t+6$) gives $T$-depth $O(\frac{nt + \log(1/\epsilon)}{k})$ for all $1 \le k \le n - t$ without any $(1-\delta)n$ restriction. On the lower-bound side, $\Xi_4 = 2^{-n}\sum_P P^{\otimes 4}$ together with a 1-line sum-of-squares Householder inequality proves $K \ge \Omega(n)$ even for arbitrary global $C^{m-1}Z$ gates ($> 0.3932\,n$), while Choi-rank/frame-potential counting adds $K \ge \Omega(t)$ for $2n \le t \le 2^n$.
+  \item \textbf{Odd-prime qudits $\F_p$ (§\ref{sec:qudits}):} The subalgebra lemma, discrete-derivative $\RM_p(3,t)$ bounds, automatic Hermiticity via $C_{-1}: |x\rangle\mapsto |-x\rangle$, and $q$-binomial Gram shell counts $N_d(p) = \binom{t-1}{d}_p p^{\binom{d}{2}}$ extend the entire theory to every prime $p \ge 3$.
+\end{enumerate}
+
+\subsection{Main Statements}
+
+\begin{theorem}[Universal $3/4$ $T$-Gate Contraction via $\RM(3,t)$]\label{thm:rm3}
+For every $t \ge 1$ and every non-permutation stochastic Lagrangian subspace $T \in \Sigma_{t,t} \setminus S_t$,
+\begin{equation}\label{eq:34}
+  \bigl|\langle r(T),\, \mathcal{T}_{T_{\mathrm{gate}}}(r(T))\rangle\bigr| \le \frac{3}{4},
+\end{equation}
+and consequently
+\begin{equation}\label{eq:78}
+  \bigl\|\Pi_{\U(2)}\, r(T)\bigr\|_2^2 \;\le\; \bigl\|\Pi_{\langle T_{\mathrm{gate}}\rangle}\, r(T)\bigr\|_2^2 \;\le\; \frac{7}{8}.
+\end{equation}
+Both the $3/4$ bound in~\eqref{eq:34} and the $7/8$ bound for $\|\Pi_{\langle T_{\mathrm{gate}}\rangle} r(T)\|_2^2$ in~\eqref{eq:78} are \textbf{tight for every $t \ge 4$} (while $\|\Pi_{\U(2)} r(T_4)\|_2^2 = 7/10$ at $t=4$).
+\end{theorem}
+
+\begin{theorem}[Diagonal Clifford Hierarchy $\{R_m\}$ \& Arbitrary Single-Qubit Gates $V \in \U(2)\setminus\Cl_1$]\label{thm:hierarchy}
+\leavevmode
+\begin{enumerate}
+  \item \emph{(Diagonal Clifford hierarchy $\{R_m : m \ge 3\}$):} For every integer $m \ge 3$, $R_m := \mathrm{diag}(1, e^{i\pi/2^{m-1}})$, every $t \ge 1$, and every $T \in \Sigma_{t,t} \setminus S_t$,
+  \begin{equation}\label{eq:hierarchy}
+    0 \;<\; \langle r(T),\, \mathcal{T}_{R_m}(r(T))\rangle
+    \;\le\; \sqrt{1 - \frac{7}{16}\sin^2\!\left(\frac{\pi}{2^{m-2}}\right)}
+    \;\le\; 1 - \frac{7}{32}\sin^2\!\left(\frac{\pi}{2^{m-2}}\right),
+  \end{equation}
+  with contraction gap tight up to factor $8/7 < 1.15$ for all $m \ge 3, t \ge 4$ (exact at $m = 3$).
+  \item \emph{(Every non-Clifford single-qubit gate $V \in \U(2)\setminus\Cl_1$):} For \emph{every} $V \in \U(2)\setminus\Cl_1$, let $R_V \in \mathrm{SO}(3)$ be its Bloch rotation matrix $(R_V)_{ij} = \frac{1}{2}\Tr(\sigma_i V \sigma_j V^\dagger)$ and define its Clifford-distance angle
+  \[
+    \theta_V \;:=\; \max_{i,j \in \{1,2,3\}} \min\!\Bigl\{\arccos|(R_V)_{ij}|,\;\; \tfrac{\pi}{2} - \arccos|(R_V)_{ij}|\Bigr\} \;\in\; \left(0,\; \frac{\pi}{4}\right].
+  \]
+  Then for every $t \ge 1$ and every $T \in \Sigma_{t,t}\setminus S_t$,
+  \begin{equation}\label{eq:univ-u2}
+    \bigl|\langle r(T),\, \mathcal{T}_V(r(T))\rangle\bigr|
+    \;\le\; \langle r(T),\, \mathcal{T}_{R_{\theta_V}}(r(T))\rangle
+    \;\le\; \gamma(\theta_V) \;<\; 1,
+  \end{equation}
+  where $R_\theta := \mathrm{diag}(1, e^{i\theta})$ and
+  \[
+    \gamma(\theta) \;:=\;
+    \begin{cases}
+      (43/64)^{1/4} \approx 0.90537 & \text{if } \theta \in [\pi/8,\, \pi/4], \\[3pt]
+      1 - \dfrac{1 - (43/64)^{1/4}}{\lceil \pi/(8\theta)\rceil^2} \;\le\; 1 - 0.153\,\theta^2 & \text{if } \theta \in (0,\, \pi/8).
+    \end{cases}
+  \]
+  As $V \to \Cl_1$, the contraction gap $1 - \gamma(\theta_V) = \Theta(\theta_V^2) = \Theta(\mathrm{dist}(V,\Cl_1)^2)$ (where $\mathrm{dist}(V,\Cl_1) := \inf_{C\in\Cl_1,\,\phi\in\mathbb{R}}\|V - e^{i\phi}C\|_{\op}$) is asymptotically optimal (matching $T_4$).
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Sharp Multi-Qubit Contractions: $CCZ$/Toffoli, $CS$, and $C^{m-1}Z$]\label{thm:multiqubit}
+For every $t \ge 1$ and every $T \in \Sigma_{t,t} \setminus S_t$:
+\begin{enumerate}
+  \item \emph{($CCZ$/Toffoli, exact and tight for all $t \ge 4$):}
+  \[
+    0 \;<\; \bigl\langle r(T)^{\otimes 3},\, \mathcal{T}_{CCZ}(r(T)^{\otimes 3})\bigr\rangle \;\le\; \frac{11}{32} \;=\; 0.34375,
+  \]
+  with equality $11/32$ achieved on $T = T_4 \oplus T_{\mathrm{id}_{t-4}}$ for every $t \ge 4$.
+  \item \emph{($CS = \mathrm{diag}(1,1,1,i)$, exact and tight for all $t \ge 4$):}
+  \[
+    -\frac{1}{4} \;<\; \bigl\langle r(T)^{\otimes 2},\, \mathcal{T}_{CS}(r(T)^{\otimes 2})\bigr\rangle \;\le\; \frac{7}{16} \;=\; 0.4375,
+  \]
+  with equality $7/16$ achieved on $T = T_4 \oplus T_{\mathrm{id}_{t-4}}$ for every $t \ge 4$.
+  \item \emph{($C^{m-1}Z = \mathrm{diag}(1,\dots,1,-1)$, all $m \ge 4$):}
+  \[
+    0 \;<\; \bigl\langle r(T)^{\otimes m},\, \mathcal{T}_{C^{m-1}Z}(r(T)^{\otimes m})\bigr\rangle \;\le\; 1 - \frac{63}{8}\cdot 2^{-m}.
+  \]
+\end{enumerate}
+Moreover, $\Pi_{\Cl_n}\mathcal{T}_{CS \otimes I^{\otimes(n-2)}}\Pi_{\Cl_n}$ ($n \ge 2$, via $CS^\dagger = CS \cdot CZ$) and $\Pi_{\Cl_n}\mathcal{T}_{C^{m-1}Z \otimes I^{\otimes(n-m)}}\Pi_{\Cl_n}$ ($n \ge m$, via $(C^{m-1}Z)^\dagger = C^{m-1}Z$) are automatically Hermitian.
+\end{theorem}
+
+\begin{lemma}[Exact $q$-Binomial Gram Matrix Bound]\label{lem:gram}
+Let $G \in \mathbb{R}^{\Sigma_{t,t}\times \Sigma_{t,t}}$ be the Gram matrix $G_{T,T'} := \langle r(T)^{\otimes n}, r(T')^{\otimes n}\rangle = 2^{-n(t - \dim(T\cap T'))}$. For every $T \in \Sigma_{t,t}$ and every $0 \le d \le t-1$, the number of $T' \in \Sigma_{t,t}$ with $\dim(T \cap T') = t - d$ is exact and independent of $T$:
+\begin{equation}\label{eq:Nd}
+  N_d \;=\; \binom{t-1}{d}_{\!2}\, 2^{\binom{d}{2}},
+  \qquad
+  \binom{s}{d}_{\!2} := \prod_{j=0}^{d-1}\frac{2^{s-j}-1}{2^{d-j}-1}.
+\end{equation}
+Consequently, whenever $t \le n+1$, setting $\Delta := n - t$, $c_\infty := \prod_{j=1}^\infty (1 - 2^{-j})^{-1} \approx 3.46275 < 3.47$, and
+\[
+  \tilde{\varepsilon}(\Delta) \;:=\; 2^{-(\Delta+1)} + \frac{2}{3}\,2^{-(2\Delta+3)} + c_\infty\frac{2^{-(3\Delta+9)}}{1 - 2^{-(\Delta+4)}},
+\]
+we have
+\begin{equation}\label{eq:gram-bound}
+  \varepsilon(n,t) := \|G - I\|_{\infty\to\infty}
+  \;\le\; \min\!\left\{c_\infty\,\frac{2^{-(\Delta+2)}}{1 - 2^{-(\Delta+2)}},\; \tilde{\varepsilon}(\Delta)\right\}.
+\end{equation}
+In particular, $\tilde{\varepsilon}(\Delta) \le 0.511\cdot 2^{-\Delta}$ for all $\Delta \ge 3$ ($\tilde{\varepsilon}(3) < 0.0639$, $\tilde{\varepsilon}(4) < 0.032$, $\tilde{\varepsilon}(6) < 0.00785$).
+\end{lemma}
+
+\begin{theorem}[Additive Diamond-Norm $t$-Designs: $O(t^2 + \log(1/\epsilon))$ Single $T$-Gates \& $k$-Parallel Trade-Off]\label{thm:diamond}
+Let $t \ge 1$, $\Delta \ge 3$, $n \ge t + \Delta$, $1 \le k \le n$, and $\epsilon \in (0, 1)$. Let $\nu_{r,k}$ be the distribution of $r$ rounds of $C_i (T_{\mathrm{gate}}^{\otimes k} \otimes I^{\otimes(n-k)})$ with i.i.d.\ $C_i \sim \mathrm{Unif}(\Cl_n)$ (followed by a final $C_0 \sim \mathrm{Unif}(\Cl_n)$). Then
+\begin{equation}\label{eq:diamond}
+  \bigl\|\Phi_{\nu_{r,k}}^{(t)} - \Phi_{\mathrm{Haar}}^{(t)}\bigr\|_\diamond
+  \;\le\; \frac{10}{(1 - \tilde{\varepsilon}(\Delta))^2}\, 2^{t^2 + \frac{\Delta - 3}{2}t}\, \left(\frac{(3/4)^k + \tilde{\varepsilon}(\Delta)}{1 - \tilde{\varepsilon}(\Delta)}\right)^{\!r}.
+\end{equation}
+In particular:
+\begin{enumerate}
+  \item \emph{(Single $T$-gate per round, $k=1$, ALL $n \ge t + 3$):} Taking $\Delta = 3$ ($\tilde{\varepsilon}(3) < 0.0639$) yields
+  \[
+    \bigl\|\Phi_{\nu_{r,1}}^{(t)} - \Phi_{\mathrm{Haar}}^{(t)}\bigr\|_\diamond \;\le\; 12\cdot 2^{t^2}\cdot (0.87)^r
+  \]
+  (and $\le 11\cdot 2^{t^2 + 1.5t}\cdot (0.764)^r$ at $n \ge t + 6$), giving additive $\epsilon$-approximate unitary $t$-designs in diamond norm (and state $t$-designs on $U|0^n\rangle$ in trace norm) in $r = O(t^2 + \log(1/\epsilon))$ single $T$-gates, independent of $n$.
+  \item \emph{($k$-parallel trade-off up to $k = t$):} For any $1 \le k \le t$ and $n \ge t + \lceil \log_2(4/3)\,k\rceil + 3$ (e.g.\ $n \ge \frac{3}{2}t + 4$ for $k = t$), setting $\Delta = \lceil \log_2(4/3)\,k\rceil + 3$ gives additive diamond-norm error $\le \epsilon$ in $T$-depth $r = O\bigl(\frac{t^2 + \log(1/\epsilon)}{k} + t\bigr)$ with total $T$-count $rk = O(t^2 + \log(1/\epsilon))$. At $k = t$, this achieves linear $T$-depth $O\bigl(t + \frac{\log(1/\epsilon)}{t}\bigr)$ with zero $T$-count overhead.
+  \item \emph{(Arbitrary $V \in \U(2)\setminus\Cl_1$ and multi-qubit gates):} Equation~\eqref{eq:diamond} holds with $3/4$ replaced by $7/16$ for $k$-parallel disjoint $CS$ gates ($1 \le k \le \lfloor n/2\rfloor$, $n \ge t+3$ at $k=1$), $11/32$ for $k$-parallel disjoint $CCZ$/Toffoli gates ($1 \le k \le \lfloor n/3\rfloor$, $n \ge t+3$ at $k=1$), $1 - \frac{63}{8}\cdot 2^{-m}$ for $k$-parallel disjoint $C^{m-1}Z$ gates ($m \ge 4$, $1 \le k \le \lfloor n/m\rfloor$; at $k=1, n \ge t + m + 3$, giving $r = O(2^m(t^2 + mt + \log(1/\epsilon)))$), and $\sqrt{1 - \frac{7}{16}\sin^2(\pi/2^{m-2})}$ for unsymmetrized $R_m^{\otimes k}$ ($1 \le k \le n$; at $k=1, n \ge t + 2m + 3$). Moreover, for \emph{any} (not necessarily diagonal) single-qubit gate $V \in \U(2)\setminus\Cl_1$ at $k = 1$, replacing $\tilde{\varepsilon}(\Delta)$ by $\tilde{\varepsilon}(\Delta - 1)$ in the off-diagonal bound and choosing $\Delta = \lceil \log_2\frac{4}{1-\gamma(\theta_V)}\rceil + 3 = O(\log(1/\theta_V))$ yields additive diamond-norm error $\le \epsilon$ in $r = O_V(t^2 + \log(1/\epsilon))$ single $V$-gates for all $n \ge t + \Delta$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Complete Constant-Depth Classification $r^*(t)$ for 3rd- and 4th-Level Gates]\label{thm:depth-transition}
+\leavevmode
+\begin{enumerate}
+  \item \emph{(Depth-$1$ impossibility for $t \ge 6$ against arbitrary global diagonals, sharp vs.\ $t \in \{4,5\}$):} For every $n \ge 1$ and $t \ge 6$, any distribution $\nu$ over circuits $C_1 D C_0$ ($C_0, C_1 \in \Cl_n$, $D \in \U(2^n)$ an \emph{arbitrary global} $n$-qubit diagonal unitary) satisfies $\|\Phi_\nu^{(t)} - \Phi_{\mathrm{Haar}}^{(t)}\|_\diamond \ge 1 - O(2^{-n})$. Conversely, for $t \in \{4, 5\}$, every $T \in \Sigma_{t,t}\setminus S_t$ has $\kappa(T) = 2$, so $r = 1$ round of $C_1 T_{\mathrm{gate}}^{\otimes n} C_0$ achieves $\|\Phi_{\nu_{1,n}}^{(t)} - \Phi_{\mathrm{Haar}}^{(t)}\|_\diamond = O((3/4)^n)$ (and analogously for $CS, CCZ, R_m, C^{m-1}Z$).
+  \item \emph{(Depth-$2$ impossibility for $t \ge 16$, sharp vs.\ $6 \le t \le 15$):} For every $n \ge 1$ and $t \ge 16$, any distribution $\nu$ over circuits $C_2 D_2 C_1 D_1 C_0$ ($C_i \in \Cl_n$, $D_1$ any tensor product of $T$-powers, $CS$, and $CCZ$ gates, $D_2 \in \U(2^n)$ an arbitrary global diagonal unitary) satisfies $\|\Phi_\nu^{(t)} - \Phi_{\mathrm{Haar}}^{(t)}\|_\diamond \ge 1 - O(2^{-n})$. Conversely, for every $6 \le t \le 15$ and $n \ge C t^2 + O(\log(1/\epsilon))$, $r = 2$ rounds of $T_{\mathrm{gate}}^{\otimes n}$ (or $CS^{\otimes\lfloor n/2\rfloor}$, or $CCZ^{\otimes\lfloor n/3\rfloor}$) already achieve $\|\Phi_{\nu_{2,n}}^{(t)} - \Phi_{\mathrm{Haar}}^{(t)}\|_\diamond \le 2^{O(t^2)}(3/4)^n \le \epsilon$.
+  \item \emph{(Exact depth-$3$ universality for all $t \ge 1$ and depth-$2$ for $R_m, C^{m-1}Z$ at $m \ge 4$):} For every $t \ge 1$ and $n \ge C t^2 + O(\log(1/\epsilon))$, $r = 3$ rounds of $T_{\mathrm{gate}}^{\otimes n}$ (or $CS^{\otimes\lfloor n/2\rfloor}$ with rate $(9/16)^{\lfloor n/2\rfloor} = (3/4)^{2\lfloor n/2\rfloor}$, or $CCZ^{\otimes\lfloor n/3\rfloor}$ with rate $(11/32)^{\lfloor n/3\rfloor}$) achieve $\|\Phi_{\nu_{3,n}}^{(t)} - \Phi_{\mathrm{Haar}}^{(t)}\|_\diamond \le 2^{O(t^2)}(3/4)^n \le \epsilon$. For every $m \ge 4$, $r = 2$ rounds of $R_m^{\otimes n}$ (e.g.\ $\sqrt{T}$) or $(C^{m-1}Z)^{\otimes\lfloor n/m\rfloor}$ already achieve $\le 2^{O(t^2)} c_m^n \le \epsilon$ with a $t$-independent $c_m < 1$. Thus the exact minimal constant depth is
+  \begin{align*}
+    r^*(t) &\;=\;
+    \begin{cases}
+      0 & 1 \le t \le 3,\\
+      1 & 4 \le t \le 5,\\
+      2 & 6 \le t \le 15,\\
+      3 & t \ge 16
+    \end{cases}
+    \qquad (\text{for 3rd-level Clifford-hierarchy gates } T, CS, CCZ), \\[4pt]
+    r^*(t) &\;=\;
+    \begin{cases}
+      0 & 1 \le t \le 3,\\
+      1 & 4 \le t \le 5,\\
+      2 & t \ge 6
+    \end{cases}
+    \qquad (\text{for 4th-level and higher gates } R_m, C^{m-1}Z,\; m \ge 4).
+  \end{align*}
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Unified $k$-Parallel Spectral Gap]\label{thm:gap}
+Let $1 \le k \le n$ and $t \le n-2$ (so $\varepsilon := \varepsilon(n,t) \le \tilde{\varepsilon}(2) < 0.131 < 1$). Let $U_k := T_{\mathrm{gate}}^{\otimes k} \otimes I^{\otimes(n-k)}$. Then $\Pi_{\Cl_n} \mathcal{T}_{U_k} \Pi_{\Cl_n}$ is Hermitian on $\mathrm{End}((\C^{2^n})^{\otimes t})$, and its restricted spectral norm on $\mathcal{W} := \Comm_t(\Cl_n) \cap \Comm_t(\U(2^n))^\perp$ satisfies
+\begin{equation}\label{eq:lambda-k}
+  \lambda_k \;:=\; \bigl\|\Pi_{\Cl_n}\,\mathcal{T}_{U_k}\,\Pi_{\Cl_n} - \Pi_{\U(2^n)}\bigr\|_{\op}
+  \;\le\; \frac{(3/4)^k + \varepsilon + \varepsilon^2}{1 - \varepsilon}.
+\end{equation}
+In particular, at $k=1$ and $t \le n-3$, $\varepsilon < 0.0639$ and $\lambda_1 < 0.874$ (gap $\ge 0.126$; at $t \le n-4$, $\varepsilon < 0.032$ and $\lambda_1 < 0.809$, gap $\ge 0.191$), independent of $n$ and $t$. The identical bound~\eqref{eq:lambda-k} holds for $k$-parallel $CS$ layers ($1 \le k \le \lfloor n/2\rfloor$, base $7/16$), $k$-parallel $CCZ$ layers ($1 \le k \le \lfloor n/3\rfloor$, base $11/32$), $k$-parallel $C^{m-1}Z$ layers ($m \ge 4$, $1 \le k \le \lfloor n/m\rfloor$, base $1 - \frac{63}{8}\cdot 2^{-m}$), and symmetrized $R_m$ layers $\overline{\mathcal{T}}_{R_m, k} := \frac{1}{2}(\mathcal{T}_{R_m^{\otimes k}\otimes I^{\otimes(n-k)}} + \mathcal{T}_{(R_m^\dagger)^{\otimes k}\otimes I^{\otimes(n-k)}})$ (base $\sqrt{1 - \frac{7}{16}\sin^2(\pi/2^{m-2})}$). For arbitrary (non-diagonal) $V \in \U(2)\setminus\Cl_1$ with $k \le n - t - 2$, symmetrized $\overline{\mathcal{T}}_{V,k}$ satisfies~\eqref{eq:lambda-k} with $(3/4)^k \mapsto \gamma(\theta_V)^k$ and $\varepsilon \mapsto \varepsilon(n-k, t)$ in the off-diagonal bound. Similarly, for $\mathcal{M} \in \{\Pi_{\langle T_{\mathrm{gate}}\rangle}^{\otimes n},\, \Pi_{\U(2)}^{\otimes n}\}$ (and $\Pi_{\U(4)}^{\otimes n/2}$ for even $n$),
+\begin{equation}\label{eq:lambda-proj}
+  \bigl\|\Pi_{\Cl_n}\,\mathcal{M}\,\Pi_{\Cl_n} - \Pi_{\U(2^n)}\bigr\|_{\op}
+  \;\le\; \frac{(7/8)^n + \varepsilon + \varepsilon^2}{1 - \varepsilon}.
+\end{equation}
+\end{theorem}
+
+\begin{corollary}[Strong Relative-Error $t$-Designs, Unified $k$-Parallel Trade-Off, Strong Adaptive $t$-Query Indistinguishability, \& 1D-Local $O(t)$ $T$-Depth]\label{cor:relative}
+Let $\epsilon \in (0,1)$.
+\begin{enumerate}
+  \item \emph{(Unified $k$-parallel trade-off for all $1 \le k \le n - t$, $n \ge t + 6$):} Whenever $n \ge t + 6$ and $1 \le k \le n$, $\lambda_k \le 2^{-0.24\min(k,\, n-t)}$. Consequently, for every $1 \le k \le n - t$, $\nu_{r,k}$ is an $\epsilon$-relative-error unitary $t$-design (and $\{U|0^n\rangle\}$ an $\epsilon$-relative-error state $t$-design) in $T$-depth $r = O\bigl(\frac{nt + \log(1/\epsilon)}{k}\bigr)$ with total $T$-count $rk = O(nt + \log(1/\epsilon))$ (independent of any $\delta$ parameter; in particular $k=1$ succeeds for all $t \le n - 3$ in $O(nt + \log(1/\epsilon))$ single $T$-gates).
+  \item \emph{(Full-width $k=n$ linear $T$-depth \& strong adaptive $(U, U^\dagger, U^*, U^T)$ security):} For any $\delta \in (0,1)$ and $t \le (1-\delta)n$ with $n \ge 14/\delta$, $\lambda_n \le \bar{\lambda}_n := 2^{-0.2\delta n}$, so $\nu_{r,n}$ is a \emph{strong} $\epsilon$-relative-error unitary $t$-design whenever $r \ge \frac{10}{\delta}\bigl(t + \frac{\log_2(1/\epsilon)}{n}\bigr)$: no quantum adversary making at most $t$ \emph{adaptive} oracle queries to any combination of $(U, U^\dagger, U^*, U^T)$ can distinguish $U \sim \nu_{r,n}$ from a Haar-random $U \sim \U(2^n)$ with advantage exceeding $\epsilon$. The same $O_\delta(t + \frac{\log(1/\epsilon)}{n})$ layer-depth bound holds for $\lfloor n/2\rfloor$-parallel $CS$, $\lfloor n/3\rfloor$-parallel $CCZ$/Toffoli (with diagonal contraction $(11/32)^{\lfloor n/3\rfloor} = \Theta(2^{-0.5135 n})$ beating $T_{\mathrm{gate}}^{\otimes n}$'s $2^{-0.4150 n}$ for $t < 0.585\,n$ and attaining the full $2^{-0.5135 n}$ exponent for $t < 0.486\,n$), and $\lfloor \frac{\delta}{2}n\rfloor$-parallel symmetrized layers of \emph{any} $V \in \U(2)\setminus\Cl_1$ (depth $O_{\delta,V}(t + \frac{\log(1/\epsilon)}{n})$).
+  \item \emph{(1D-local $n$-independent $O(t)$ $T$-depth via gluing):} Instantiating the two-layer brickwork gluing theorem of~\cite{Schuster2025} with the ensemble of Item~2 ($\delta = 1/2$) on overlapping 1D patches of size $m = 2\xi = \Theta(t + \log(nt/\epsilon))$ and patch error $\epsilon' = \Theta(\epsilon/n)$ yields a 1D-local $\epsilon$-relative-error unitary $t$-design on $n$ qubits with $T$-depth $O(t)$ (completely independent of $n$ and $\epsilon$) and total 1D circuit depth $O(t(t + \log(nt/\epsilon)))$.
+\end{enumerate}
+\end{corollary}
+
+\begin{theorem}[Perturbation Stability Under Approximate Clifford Layers]\label{thm:approx-cl}
+Let $\mu_{\Cl}$ be \emph{any} distribution supported on $\Cl_n$ with $\|\Phi_{\mu_{\Cl}}^{(t)} - \Pi_{\Cl_n}\|_{\op} \le \eta$, implementable in depth $D_{\Cl}(n,t,\eta)$. For every $1 \le k \le n$ and $r \ge 1$, the $r$-round ensemble in which each $U_k = T_{\mathrm{gate}}^{\otimes k} \otimes I^{\otimes(n-k)}$ is sandwiched between two i.i.d.\ draws from $\mu_{\Cl}$ satisfies
+\begin{equation}\label{eq:approx-cl}
+  \bigl\|\bigl(\Phi_{\mu_{\Cl}}^{(t)}\,\mathcal{T}_{U_k}\,\Phi_{\mu_{\Cl}}^{(t)}\bigr)^r - \Pi_{\U(2^n)}\bigr\|_{\op}
+  \;\le\; \bigl(\lambda_k + 2\eta + \eta^2\bigr)^r.
+\end{equation}
+In particular:
+\begin{enumerate}
+  \item \emph{(Operator-norm-approximate Cliffords at $k=1$):} For all $t \le n-4$, $\eta \le 0.04$, and $\epsilon \in (0,1]$, each round achieves operator-norm contraction $< 0.891$ (gap $\ge 0.109$ independent of $n,t$). Sandwiching this $r$-round circuit between two boundary Clifford layers supported on $\Cl_n$ of accuracy $\eta_{\mathrm{end}} \le 2^{-nt/2}\sqrt{\epsilon}$ yields $F_\nu^{(t)} - F_{\mathrm{Haar}}^{(t)} \le 4\epsilon^2$ in $r = O(t^2 + \log(1/\epsilon))$ single $T$-gates.
+  \item \emph{(Relative-error stability at $k=n$):} For $\delta \in (0,1)$, $t \le (1-\delta)n$ ($n \ge 14/\delta$), and $\eta \le \frac{1}{4}\bar{\lambda}_n = \frac{1}{4}2^{-0.2\delta n}$, $r = O\!\left(\frac{1}{\delta}\bigl(t + \frac{\log(1/\epsilon)}{n}\bigr)\right)$ rounds still yield an $\epsilon$-relative-error unitary $t$-design. (Note that achieving $\eta = 2^{-\Omega(n)}$ requires Clifford depth $\Omega(n)$, matching exact Clifford synthesis; cf.~\cite{Grevink2025} for gluing obstructions to sub-linear-depth Clifford $t$-designs at $t \ge 4$.)
+\end{enumerate}
+\end{theorem}
+
+\begin{corollary}[Black-Box Reduction to Diamond-Norm-Approximate Clifford Layers]\label{cor:approx-diamond}
+In the regime of Theorem~\ref{thm:diamond} (Item~1 at $k=1, n \ge t+3$, or Item~2 at $1 \le k \le t, n \ge t + \lceil\log_2(4/3)k\rceil + 3$), if $\mu_{\Cl}$ is any $\eta_\diamond$-approximate Clifford $t$-design in diamond norm ($\|\Phi_{\mu_{\Cl}}^{(t)} - \Phi_{\Cl_n}^{(t)}\|_\diamond \le \eta_\diamond$) of circuit depth $D_{\Cl,\diamond}(n,t,\eta_\diamond)$, then replacing all $r+1$ exact Clifford layers in Theorem~\ref{thm:diamond} by i.i.d.\ draws from $\mu_{\Cl}$ yields additive diamond-norm error $\le \epsilon$ whenever $r = O\bigl(\frac{t^2 + \log(1/\epsilon)}{k} + t\bigr)$ and $\eta_\diamond \le \frac{\epsilon}{2(r+1)}$ (independent of $n$), in total circuit depth $O\bigl(D_{\Cl,\diamond}(n,t,\frac{\epsilon}{2(r+1)})\cdot r\bigr)$.
+\end{corollary}
+
+\begin{proposition}[$\Omega(n + t)$ and Multi-Qubit Relative-Error Lower Bounds for All $t \ge 4$]\label{prop:lower}
+Let $n \ge 1$, $t \ge 4$, and $\epsilon > 0$. Let $\nu$ be \emph{any} $\epsilon$-relative-error unitary $t$-design (or state $t$-design prepared from $|0^n\rangle$ for Items~1--3) on $n$ qubits supported on circuits of arbitrary $n$-qubit Clifford gates and at most $K$ non-Clifford gates. Then:
+\begin{enumerate}
+  \item \emph{(Single-qubit gates):} $K \ge \frac{n - 2 - \log_2(1+\epsilon)}{\log_2 3} \ge 0.6309\,n - C_\epsilon$ for arbitrary $V \in \U(2)$; $K \ge n - 2 - \log_2(1+\epsilon)$ for arbitrary diagonal $R_\theta$; and $K \ge \frac{n - 2 - \log_2(1+\epsilon)}{-8\log_2\cos(\pi/8)} \ge 1.094\,n - C'_\epsilon$ for $T$/$T^\dagger$-gates (sharpening to $4.377\,n - o(n)$ when $t \gg n$).
+  \item \emph{(Arbitrary $m$-qubit and diagonal $m$-qubit gates):} $K \ge \frac{n - 2 - \log_2(1+\epsilon)}{\log_2(4^m - 1)}$ for arbitrary $V \in \U(2^m)$, and $K \ge \frac{n - 2 - \log_2(1+\epsilon)}{m}$ for arbitrary diagonal $m$-qubit gates (in particular $K \ge \frac{1}{2}n - O_\epsilon(1)$ for $CS$).
+  \item \emph{($CCZ$/Toffoli and ALL $C^{m-1}Z$, even global $C^{n-1}Z$):} $K \ge \frac{1}{2}(n - 2 - \log_2(1+\epsilon))$ for $CCZ$/Toffoli, and for \emph{any} mixture of multi-controlled-$Z$ gates $C^{m_j-1}Z$ ($3 \le m_j \le n$, with no bound on $m_j$!),
+  \[
+    K \;\ge\; \frac{n - 2 - \log_2(1+\epsilon)}{\log_2(3 + 2\sqrt{2})} \;>\; 0.3932\,n - O_\epsilon(1).
+  \]
+  \item \emph{($\Omega(n + t)$ scaling for $2n \le t \le 2^n$):} For any $\epsilon$-relative-error unitary $t$-design using $T$-gates (for fixed $\epsilon > 0$, or generally $K \ge \Omega(t) - O(\frac{\log(1+\epsilon)}{n})$) or arbitrary continuous single-qubit gates in $\U(2)$ (for $\epsilon < 1$), $K \ge \Omega(t)$ whenever $2n \le t \le 2^n$, yielding $K = \Omega(n + t)$ across the entire range $4 \le t \le 2^n$.
+\end{enumerate}
+\end{proposition}
+
+\begin{theorem}[Odd-Prime Qudit Generalization over $\F_p$, $p \ge 3$]\label{thm:qudits}
+Let $p \ge 3$ be an odd prime, let $\Sigma_{t,t}(p)$ denote the set of $t$-dimensional subspaces $T \subseteq \F_p^t \times \F_p^t$ containing $(1^t, 1^t)$ with $x\cdot x \equiv y\cdot y \pmod p$ for all $(x,y) \in T$ (indexing the $n$-qudit Clifford commutant $\Comm_t(\Cl_n(p))$~\cite{GNW2021}), and let $r(T) := p^{-t/2}\sum_{(x,y)\in T}|x\rangle\langle y|$. Then for every $t \ge 1$ and every $T \in \Sigma_{t,t}(p) \setminus S_t$:
+\begin{enumerate}
+  \item \emph{(Qutrits $p = 3$, exact and tight for all $t \ge 3$):} For $T_3 := \mathrm{diag}(1, \omega_9, \omega_9^{-1})$ ($\omega_9 = e^{2\pi i/9}$),
+  \[
+    -\frac{1}{2} \;\le\; \bigl\langle r(T),\, \mathcal{T}_{T_3}(r(T))\bigr\rangle \;\le\; \frac{2}{3},
+  \]
+  with equality $2/3$ achieved on $T_3^{\mathrm{qutrit}} \oplus T_{\mathrm{id}_{t-3}}$ ($T_3^{\mathrm{qutrit}} = \{(x, x + c\cdot 1^3) : \sum x_i = 0\}$) for every $t \ge 3$.
+  \item \emph{(Odd primes $p \ge 5$, cubic phase gate $T_p := \mathrm{diag}(\omega_p^{x^3})$):}
+  \[
+    \bigl|\langle r(T),\, \mathcal{T}_{T_p}(r(T))\rangle\bigr|
+    \;\le\;
+    \begin{cases}
+      \dfrac{2}{p - 1} & \text{if } p \equiv 2 \pmod 3 \quad (\text{asymptotically tight: } 2/p \text{ at } t=3), \\[6pt]
+      \dfrac{3}{p} + \left(1 - \dfrac{3}{p}\right)\dfrac{2\sqrt{p}+1}{p - 1} & \text{if } p \equiv 1 \pmod 3,\; p \ge 13,
+    \end{cases}
+  \]
+  and $|\langle r(T), \mathcal{T}_{T_7}(r(T))\rangle| \le \cos(\pi/7) < 0.901$ at $p = 7$.
+  \item \emph{($CCZ_p := \mathrm{diag}(\omega_p^{x_1 x_2 x_3})$, all odd $p \ge 3$):} $0 < \langle r(T)^{\otimes 3}, \mathcal{T}_{CCZ_p}(r(T)^{\otimes 3})\rangle \le \frac{2p - 1}{p^2}$.
+  \item \emph{(Exact $q$-binomial Gram bound and design consequences):} For every odd prime $p \ge 3$, $\Pi_{\Cl_n(p)}\mathcal{T}_{T_p\otimes I^{\otimes(n-1)}}\Pi_{\Cl_n(p)}$ is automatically Hermitian (via $C_{-1}: |x\rangle\mapsto |-x\rangle$), and the Gram shell counts are exact: $N_d(p) = \binom{t-1}{d}_p p^{\binom{d}{2}}$. Consequently, $O_p(t^2 + \log(1/\epsilon))$ single $T_p$-gates yield additive diamond-norm $\epsilon$-designs for all $n \ge t + O(1)$, and $O_{\delta,p}(t + \frac{\log(1/\epsilon)}{n})$ parallel $T_p^{\otimes n}$ layers yield $\epsilon$-relative-error $t$-designs for all $t \le (1-\delta)n$.
+\end{enumerate}
+\end{theorem}
+
+\section{Proofs of Theorems~\ref{thm:rm3}--\ref{thm:multiqubit} (Boolean Subalgebras, $\RM(3,t)$, and Alternating Forms)}\label{sec:rm3}
+
+We begin with a 5-line combinatorial lemma that eliminates representation theory and universality theorems from all three contraction theorems.
+
+\begin{lemma}[Boolean-Subalgebra Characterization of $S_t \subset \Sigma_{t,t}$]\label{lem:subalg}
+Let $T \in \Sigma_{t,t}$. If $|x_1 \wedge x_2 \wedge x_3| \equiv |y_1 \wedge y_2 \wedge y_3| \pmod 2$ for all $(x_1,y_1), (x_2,y_2), (x_3,y_3) \in T$, then $T \in S_t$.
+\end{lemma}
+
+\begin{proof}
+The hypothesis says $\langle (x_1\wedge x_2, y_1\wedge y_2), (x_3,y_3)\rangle = 0$ for all $(x_3,y_3) \in T$ under the nondegenerate $\F_2$-inner product $\langle (a,b),(c,d)\rangle = (|a\wedge c| + |b\wedge d|) \bmod 2$. Since $4 \mid (|x\oplus x'| - |y\oplus y'|) = (|x|-|y|) + (|x'|-|y'|) - 2(|x\wedge x'| - |y\wedge y'|)$ gives $T \subseteq T^\perp$ and $\dim T = t = \dim T^\perp$, we have $T^\perp = T$, so $T$ is closed under bitwise $\wedge$. Since $(1^t, 1^t) \in T$, $T$ is a $t$-dimensional Boolean subalgebra of $\F_2^{2t}$: partitioning $\{1,\dots,2t\}$ into equivalence classes $C_1,\dots,C_m$ by $i \sim j \iff \forall z \in T,\, z_i = z_j$, closure under $\wedge$ and $\oplus 1^{2t}$ yields every indicator $1_{C_r} = (u_r, v_r) \in T$, so $m = \dim T = t$. Because $|u_r| \equiv |v_r| \pmod 4$ forbids $|C_r| = 1$ (weights $(1,0),(0,1)$), we have $|C_r| \ge 2$ for all $r$; since $\sum_{r=1}^t |C_r| = 2t$, every $|C_r| = 2$. Since $(2,0),(0,2)$ also violate $|u_r| \equiv |v_r| \pmod 4$, every $|u_r| = |v_r| = 1$, giving $T = T_\pi \in S_t$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:rm3}]
+For $t \in \{1,2,3\}$, Lemma~\ref{lem:gram} gives $|\Sigma_{t,t}| = \prod_{j=0}^{t-2}(2^j + 1) = 1, 2, 6 = t!$, so $\Sigma_{t,t}\setminus S_t = \emptyset$. Assume $t \ge 4$ and fix $T \in \Sigma_{t,t}\setminus S_t$. Since $T_{\mathrm{gate}} = \mathrm{diag}(1, e^{i\pi/4})$ and $4 \mid (|x|-|y|)$ on $T$, we have $e^{i\frac{\pi}{4}(|x|-|y|)} = (-1)^{q_T(x,y)}$ with $w_T(x,y) := (|x|-|y|)/4 \in \Z$ and $q_T := w_T \bmod 2$, giving
+\[
+  \langle r(T), \mathcal{T}_{T_{\mathrm{gate}}}(r(T))\rangle = 2^{-t}\sum_{(x,y)\in T}(-1)^{q_T(x,y)} = 1 - 2\Pr_{(x,y)\sim\mathrm{Unif}(T)}[q_T(x,y)=1].
+\]
+Writing $(D_a f)(x) := f(x\oplus a) - f(x)$ for the integer discrete derivative on $\F_2^t$, the single-bit indicator $b(x) = \frac{1-(-1)^x}{2}$ satisfies $D_1((-1)^x) = -2(-1)^x$, so $D_1^4 b(x) = -8(-1)^x$ (and $0$ if any shift is $0$), whence $8 \mid D_{a_1} D_{a_2} D_{a_3} D_{a_4} b(x)$. Pulling back $|x|-|y|$ along an $\F_2$-linear isomorphism $L = (L_1,L_2) : \F_2^t \xrightarrow{\sim} T$ and dividing by $4$ mod $2$ kills every fourth Boolean derivative of $q_T \circ L$, so $q_T \circ L \in \RM(3,t)$ with $q_T(0,0) = 0$.
+
+If $q_T \equiv 0$, i.e., $8 \mid (|x|-|y|)$ on $T$, then the exact third-derivative identity $|u\oplus v\oplus w| - |u\oplus v| - |u\oplus w| - |v\oplus w| + |u| + |v| + |w| = 4|u\wedge v\wedge w|$ yields $8 \mid 4(|x_1\wedge x_2\wedge x_3| - |y_1\wedge y_2\wedge y_3|)$ for all $(x_i,y_i)\in T$, forcing $T \in S_t$ by Lemma~\ref{lem:subalg}, a contradiction. Hence both $q_T$ and $1 \oplus q_T$ are nonzero in $\RM(3,t)$, so $\mathrm{dist}(\RM(3,t)) = 2^{t-3}$ gives $\frac{1}{8} \le \Pr[q_T=1] \le \frac{7}{8}$, proving~\eqref{eq:34}. Since $T_{\mathrm{gate}}^2 = S \in \Cl_1$ commutes with $r(T)$, $\Pi_{\langle T_{\mathrm{gate}}\rangle} r(T) = \frac{1}{2}(r(T) + \mathcal{T}_{T_{\mathrm{gate}}}(r(T)))$, yielding~\eqref{eq:78}.
+
+For tightness at every $t \ge 4$, $T := T_4 \oplus T_{\mathrm{id}_{t-4}} \in \Sigma_{t,t}\setminus S_t$ satisfies $w_T(x\Vert z, y\Vert z) = w_{T_4}(x,y)$, which equals $\pm 1$ on $(1^4,0^4),(0^4,1^4)$ and $0$ on the other $14$ pairs, giving $\Pr[q_T=1] = 1/8$, hence $3/4$ and $7/8$ for all $t \ge 4$. (At $t=4$, $r(T_4) = \frac{1}{8}(I^{\otimes 4}+X^{\otimes 4}+Y^{\otimes 4}+Z^{\otimes 4})$ is $S_4$-invariant, so $\Pi_{\U(2)} r(T_4)$ lies in the span of the three $S_4$-central Schur--Weyl projectors $P_{(4)}, P_{(3,1)}, P_{(2,2)}$ of dimensions $5,9,2$, against which $r(T_4)$ has traces $1,0,1$, giving $\|\Pi_{\U(2)} r(T_4)\|_2^2 = \frac{1^2}{5} + \frac{0^2}{9} + \frac{1^2}{2} = \frac{7}{10}$.)
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:hierarchy}]
+\textbf{(1) Diagonal Clifford hierarchy $\{R_m : m \ge 3\}$:} Let $m \ge 3$ and $\alpha_m := \pi / 2^{m-3} \in (0, \pi]$. Positivity $\langle r(T), \mathcal{T}_{R_\theta}(r(T))\rangle \in (0,1]$ for all $\theta \in \mathbb{R}$ is established in Part~(2) below. With $p_b := \Pr[q_T = b]$ ($p_0, p_1 \ge 1/8$, $p_0+p_1=1 \implies p_0p_1 \ge 7/64$), the phases $e^{i\alpha_m w_T}$ lie in $\mathcal{G}_0 := \{e^{2i\alpha_m j}\}$ on $\{q_T=0\}$ and $\mathcal{G}_1 := e^{i\alpha_m}\mathcal{G}_0$ on $\{q_T=1\}$. Picking $\phi \in \mathbb{R}$ so $|\langle r(T), \mathcal{T}_{R_m}(r(T))\rangle| = \mathrm{Re}(e^{-i\phi}\langle r(T), \mathcal{T}_{R_m}(r(T))\rangle)$ and setting $\theta_b := \min_{z\in\mathcal{G}_b}|\arg(e^{-i\phi}z)|$, uniform alternation gives $\theta_0, \theta_1 \in [0,\alpha_m]$ with $\theta_0 + \theta_1 = \alpha_m$. Hence
+\begin{align*}
+  \bigl|\langle r(T), \mathcal{T}_{R_m}(r(T))\rangle\bigr|
+  &\;\le\; p_0\cos\theta_0 + p_1\cos(\alpha_m - \theta_0)
+   \;\le\; |p_0 + p_1 e^{i\alpha_m}| \\
+  &\;=\; \sqrt{1 - 4p_0p_1\sin^2(\alpha_m/2)}
+   \;\le\; \sqrt{1 - \frac{7}{16}\sin^2\!\left(\frac{\pi}{2^{m-2}}\right)},
+\end{align*}
+and $\sqrt{1-u} \le 1 - u/2$ completes~\eqref{eq:hierarchy}. On $T_4 \oplus T_{\mathrm{id}_{t-4}}$, the inner product is $\frac{14 + 2\cos\alpha_m}{16} = 1 - \frac{8}{32}\sin^2(\pi/2^{m-2})$, proving gap tightness up to factor $8/7$ for all $m \ge 3, t \ge 4$.
+
+\medskip\noindent\textbf{(2) Every non-Clifford single-qubit gate $V \in \U(2)\setminus\Cl_1$:}
+\emph{Step 1 (Weight-enumerator reduction to $R_{2\beta}$):} Since $V \notin \Cl_1$, $R_V \in \mathrm{SO}(3)$ is not a signed permutation matrix, so some entry satisfies $|(R_V)_{ij}| \in (0, 1)$. Because $\Cl_1$ acts transitively on $\{\pm X, \pm Y, \pm Z\}$, pick $C_1, C_2 \in \Cl_1$ so $U := C_1 V C_2$ has $(R_U)_{33} = |(R_V)_{ij}| \in (0,1)$, whence $|U_{00}|=|U_{11}|=\cos\beta$ and $|U_{01}|=|U_{10}|=\sin\beta$ with $\beta \in (0,\pi/4)$ and $\cos(2\beta) = (R_U)_{33}$, i.e.\ $2\beta = \arccos|(R_V)_{ij}| \in (0,\pi/2)$. By $\Cl_1$-invariance of $r(T)$, substituting $(x',y') = (x\oplus u, y\oplus v)$ in the matrix expansion of $\langle r(T), \mathcal{T}_U(r(T))\rangle$ and applying the triangle inequality gives
+\[
+  \bigl|\langle r(T), \mathcal{T}_V(r(T))\rangle\bigr|
+  \;=\; \bigl|\langle r(T), \mathcal{T}_U(r(T))\rangle\bigr|
+  \;\le\; 2^{-t}\sum_{(x,y)\in T}\sum_{(u,v)\in T} (\cos\beta)^{2t-|u|-|v|}(\sin\beta)^{|u|+|v|}
+  \;=\; P_T(\cos\beta, \sin\beta).
+\]
+Now let $A_\beta := \cos\beta\cdot Z + \sin\beta\cdot X = Z e^{i\beta Y}$. Direct expansion yields
+\[
+  \langle r(T), \mathcal{T}_{A_\beta}(r(T))\rangle
+  \;=\; 2^{-t}\sum_{(x,y),(u,v)\in T} (\cos\beta)^{2t-|u|-|v|}(\sin\beta)^{|u|+|v|} (-1)^{\bar{u}\cdot x \oplus \bar{v}\cdot y},
+\]
+where $\bar{u} := 1^t \oplus u$. Because $(1^t, 1^t) \in T$ and $T \subseteq T^\perp$, we have $\bar{u}\cdot x \oplus \bar{v}\cdot y = \langle (1^t,1^t),(x,y)\rangle \oplus \langle (u,v),(x,y)\rangle = 0$ identically! Hence $P_T(\cos\beta,\sin\beta) = \langle r(T), \mathcal{T}_{A_\beta}(r(T))\rangle$. Since $Z \in \Cl_1$ and $e^{-i\frac{\pi}{4}X} Y e^{i\frac{\pi}{4}X} = Z$ ($e^{-i\frac{\pi}{4}X} \in \Cl_1$), $\Cl_1$-invariance gives
+\[
+  P_T(\cos\beta,\sin\beta) \;=\; \langle r(T), \mathcal{T}_{e^{i\beta Y}}(r(T))\rangle \;=\; \langle r(T), \mathcal{T}_{e^{i\beta Z}}(r(T))\rangle \;=\; \langle r(T), \mathcal{T}_{R_{2\beta}}(r(T))\rangle.
+\]
+(Since $|u|+|v|$ is even on $T$ and the $(0,0)$ and $(1^t,1^t)$ terms sum to $\cos^{2t}(\theta/2) + \sin^{2t}(\theta/2) > 0$, this also proves $\langle r(T), \mathcal{T}_{R_\theta}(r(T))\rangle \in (0,1]$ is real and strictly positive for all $T \in \Sigma_{t,t}$ and all $\theta \in \mathbb{R}$, in particular $\Pr[q_T=1] < 1/2$.) Since $R_{\theta+\frac{\pi}{2}m} = S^m R_\theta$ and $R_{-\theta} = R_\theta^\dagger$, $\langle r(T), \mathcal{T}_{R_{2\beta}}(r(T))\rangle$ depends only on $\min\{2\beta, \frac{\pi}{2}-2\beta\} \in (0,\pi/4]$; maximizing over $(i,j)$ yields the first inequality in~\eqref{eq:univ-u2}.
+
+\emph{Step 2 (Gowers $U^2$ + MacWilliams bound for $\theta \in [\pi/8,\pi/4]$):} Let $\phi(u) := e^{i\theta(|x|-|y|)}$ on $T \cong \F_2^t$ and $g(x,y) := |x|-|y|$. By Gowers $U^2$ monotonicity (one Cauchy--Schwarz step), $\rho_T(\theta)^4 = |\E_{u\in T}[\phi(u)]|^4 \le \|\phi\|_{U^2(T)}^4 = \E_{u_1,u_2\in T}[S_2(u_1,u_2;\theta)]$, where $S_2(u_1,u_2;\theta) := \E_{u\in T}[\exp(i\theta(g(u)-g(u\oplus u_1)-g(u\oplus u_2)+g(u\oplus u_1\oplus u_2)))]$. Using the exact single-bit identity $x - (x\oplus a_1) - (x\oplus a_2) + (x\oplus a_1\oplus a_2) = -2(-1)^x a_1 a_2$, letting $A := \supp(x_1\wedge x_2)$, $B := \supp(y_1\wedge y_2)$, $N := |A|+|B|$ (even by $T \subseteq T^\perp$), $c := \cos 2\theta \ge 0$, and $s := \sin 2\theta \ge 0$, expanding into characters (using $T^\perp = T$ and $(-i)^{|a|} i^{|b|} = 1$ on $T$) yields
+\[
+  S_2(u_1,u_2;\theta)
+  \;=\; \sum_{\substack{(a,b)\in T \\ a\subseteq A,\; b\subseteq B}} c^{N-|a|-|b|}\,s^{|a|+|b|}
+  \;=\; P_V(c, s),
+\]
+where $V := T \cap (\F_2^A \times \F_2^B) \subseteq \F_2^N$ is a self-orthogonal even binary code. Whenever $u_1\wedge u_2 \notin T$ (probability $P_2 = 2\Pr[\omega_T=1] \ge 21/32$ by Theorem~\ref{thm:multiqubit}(1), whose proof uses only Lemma~\ref{lem:subalg}), we have $1^N \notin V$, so $W := V \oplus \langle 1^N\rangle \subseteq \F_2^N$ is still a self-orthogonal even code with $P_W(c,s) = P_V(c,s) + P_V(s,c)$. Setting $|\Phi_W\rangle := |W|^{-1/2}\sum_{x\in W}|x\rangle$ and unitary $U := (cZ + sX)^{\otimes N}$, every sign $(-1)^{(1^N\oplus w)\cdot x} = 1$ on $W$, so $P_W(c,s) = \langle\Phi_W|U|\Phi_W\rangle \le 1$. Since $\theta \in [\pi/8,\pi/4] \implies s \ge c \ge 0$, MacWilliams' identity gives
+\[
+  P_V(c,s) \;=\; |V^\perp|^{-1}\sum_{z\in V^\perp}(-1)^{|z|}(s+c)^{N-|z|}(s-c)^{|z|}
+  \;\le\; |V^\perp|^{-1}\sum_{z\in V^\perp}(s+c)^{N-|z|}(s-c)^{|z|}
+  \;=\; P_V(s,c),
+\]
+whence $2 P_V(c,s) \le P_W(c,s) \le 1 \implies S_2(u_1,u_2;\theta) \le \frac{1}{2}$. Since $S_2 \le 1$ everywhere, $\rho_T(\theta)^4 \le 1 - \frac{1}{2}P_2 \le 1 - \frac{21}{64} = \frac{43}{64}$, hence $\rho_T(\theta) \le (43/64)^{1/4}$.
+
+\emph{Step 3 (Power trick for $\theta \in (0, \pi/8)$):} Let $k := \lceil \pi/(8\theta)\rceil \ge 2$; then $k\theta \in [\pi/8, \pi/4)$ exactly. Because $\rho_T(\theta) = \E_{(x,y)\in T}[\cos(4\theta w_T(x,y))]$ is real and $1 - \cos(k\alpha) = 2\sin^2(k\alpha/2) \le 2k^2\sin^2(\alpha/2) = k^2(1 - \cos\alpha)$ holds pointwise,
+\[
+  1 - \rho_T(\theta) \;\ge\; \frac{1 - \rho_T(k\theta)}{k^2} \;\ge\; \frac{1 - (43/64)^{1/4}}{\lceil \pi/(8\theta)\rceil^2} \;\ge\; (1 - (43/64)^{1/4})\!\left(\frac{4}{\pi}\right)^{\!2}\theta^2 \;>\; 0.153\,\theta^2,
+\]
+using $\lceil \pi/(8\theta)\rceil < \frac{\pi}{4\theta}$ for $\theta < \pi/8$. This completes~\eqref{eq:univ-u2}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:multiqubit}]
+\textbf{(1) $CCZ$/Toffoli:} On $T^3$, the phase is $(-1)^{\omega_T(u_1,u_2,u_3)}$ where $\omega_T(u_1,u_2,u_3) := |x_1\wedge x_2\wedge x_3| \oplus |y_1\wedge y_2\wedge y_3| \in \F_2$ is symmetric, $\F_2$-trilinear, and alternating (if $u_1 = u_2$, $\omega_T(u_1,u_1,u_3) = \langle u_1, u_3\rangle = 0$ by total isotropy of $T$). By Lemma~\ref{lem:subalg}, $\omega_T \not\equiv 0$ for $T \notin S_t$. Let $K := \{u \in T : \omega_T(u,\cdot,\cdot) \equiv 0\}$ be its radical. Since $\omega_T$ descends to a nonzero alternating $3$-form on $T/K$ and $\bigwedge^3(\F_2^d)^* = 0$ for $d \le 2$, we have $\dim(T/K) \ge 3$, so $\Pr_{u\in T}[u \notin K] = 1 - 2^{-\dim(T/K)} \ge 7/8$. For every $u \notin K$, $\beta_u(v,w) := \omega_T(u,v,w)$ is a nonzero alternating bilinear form on $T$, hence has even symplectic rank $2s \ge 2$, giving $\Pr_{v,w}[\beta_u(v,w)=1] = \frac{1 - 2^{-2s}}{2} \in [\frac{3}{8}, \frac{1}{2})$. Averaging over $u \in T$ yields $\frac{21}{64} = \frac{7}{8}\cdot\frac{3}{8} \le \Pr[\omega_T=1] < \frac{1}{2}$, hence $0 < 1 - 2\Pr[\omega_T=1] \le 11/32$. On $T_4 \oplus T_{\mathrm{id}_{t-4}}$ ($t \ge 4$), $\omega_T$ depends only on the $T_4$ block, whose radical $K_{T_4} := \{0, (1^4,1^4)\}$ has $\dim(T_4/K_{T_4}) = 3$, and every $u \in T_4 \setminus K_{T_4}$ gives $\beta_u$ of rank $2$ on $T_4/(K_{T_4}+\langle u\rangle) \cong \F_2^2$, achieving equality $11/32$. Since $\mathrm{Toffoli} = H_3\,CCZ\,H_3$ with $H_3 := I \otimes I \otimes H \in \Cl_3$, Toffoli is Clifford-equivalent to $CCZ$ and yields the identical inner product and identical matrix $M$ under $\Pi_{\Cl_n}$.
+
+\medskip\noindent\textbf{(2) $CS$ (exact tight $7/16$ for all $t \ge 4$):} By total isotropy of $T$, $2 \mid (|x(u)\wedge x(v)| - |y(u)\wedge y(v)|)$ for all $u, v \in T$, so the phase is $(-1)^{p_T(u,v)}$ with $p_T(u,v) := \frac{|x(u)\wedge x(v)| - |y(u)\wedge y(v)|}{2} \bmod 2$. By inclusion-exclusion, for each fixed $u = (x,y) \in T$ the map $v \mapsto p_T(u,v)$ is quadratic with associated alternating bilinear form $p_T(u, v_1\oplus v_2) \oplus p_T(u,v_1) \oplus p_T(u,v_2) = \beta_u(v_1,v_2)$, so the quadratic Gauss sum gives $(\E_{v\in T}[(-1)^{p_T(u,v)}])^2 \in \{0, 2^{-\mathrm{rank}(\beta_u)}\}$. Using $i^c = e^{i\pi/4}\frac{1 - i(-1)^c}{\sqrt{2}}$ and $(-i)^c = e^{-i\pi/4}\frac{1 + i(-1)^c}{\sqrt{2}}$ on $x$ and $y$ and expanding into characters (using $T^\perp = T$ and $(-i)^{|s|} i^{|r|} = 1$ on $T$),
+\[
+  \E_{v=(a,b)\in T}\bigl[(-1)^{p_T(u,v)}\bigr]
+  \;=\; \E_{(a,b)\in T}\bigl[i^{|x\wedge a| - |y\wedge b|}\bigr]
+  \;=\; (-1)^{q_T(u)}\, 2^{-\frac{|x|+|y|}{2}} \bigl|\{(s,r)\in T : s\subseteq x,\, r\subseteq y\}\bigr|.
+\]
+Since $(0,0)$ lies in this set, the expectation is nonzero with sign $(-1)^{q_T(u)}$, forcing the exact identity
+\[
+  \E_{v\in T}\bigl[(-1)^{p_T(u,v)}\bigr] \;=\; (-1)^{q_T(u)}\, 2^{-\frac{1}{2}\mathrm{rank}(\beta_u)}.
+\]
+If $u \in K$, $\mathrm{rank}(\beta_u) = 0$ gives $\E_v[(-1)^{p_T(u,v)}] = (-1)^{q_T(u)}$, which cannot be $-1$ since $p_T(u,0) = 0$; hence $q_T \equiv 0$ on $K$. Set $d := \dim(T/K) \ge 3$ and $V := T/K$:
+\begin{itemize}
+  \item \emph{Case $d = 3$:} Every $u \notin K$ has $\beta_u$ descending to $(V/\langle\bar{u}\rangle) \cong \F_2^2$, so $\mathrm{rank}(\beta_u) = 2$ for all $u \notin K$. With $p_q := \Pr[q_T=1] \ge 1/8$, averaging yields $\frac{1}{8}(1) + (\frac{7}{8} - p_q)\frac{1}{2} + p_q(-\frac{1}{2}) = \frac{9}{16} - p_q \le \frac{7}{16}$.
+  \item \emph{Case $d = 4$ is impossible:} Pick $u_1, v_1, v_2 \in V$ with $\bar{\omega}(u_1, v_1, v_2) = 1$. Since $\dim V = 4$, any $u \neq 0$ has $\mathrm{rank}(\beta_u) = 2$, so the common kernel $W := \{w \in V : \bar{\omega}(u_1,v_1,w) = \bar{\omega}(u_1,v_2,w) = \bar{\omega}(v_1,v_2,w) = 0\}$ has $\dim W \ge 1$. Any $0 \neq w \in W$ satisfies $\bar{\omega}(w,\cdot,\cdot) \equiv 0$, contradicting $\mathrm{rad}(\bar{\omega}) = \{0\}$.
+  \item \emph{Case $d \ge 5$:} First, there exists $u_0 \in V$ with $\mathrm{rank}(\beta_{u_0}) \ge 4$: otherwise, choosing $U = \mathrm{span}(u_1,v_1,v_2)$ with $\bar{\omega}(u_1,v_1,v_2)=1$ and $W$ as above gives $V = U \oplus W$, and for each $u \in \{u_1, v_1, v_2\}$ the form $\beta_u$ is block-diagonal on $U \oplus W$ with $\mathrm{rank}(\beta_u|_U) = 2$, so $\mathrm{rank}(\beta_u) \le 2$ forces $\beta_u|_W \equiv 0$, whence $\bar{\omega} = \bar{\omega}|_U \oplus \bar{\omega}|_W$; picking $w_0 \in W$ with $\mathrm{rank}(\beta_{w_0}|_W) \ge 2$ gives $\mathrm{rank}(\beta_{u_1+w_0}) \ge 4$, a contradiction. Fixing a $4$-dimensional subspace $W_4 \subset V$ on which $\beta_{u_0}|_{W_4}$ has rank $4$, the Pfaffian $f(u) := \mathrm{Pf}(\beta_u|_{W_4}) \in \RM(2, d)$ satisfies $f(u_0) = 1$, so $\mathrm{dist}(\RM(2,d)) = 2^{d-2}$ gives $p_4 := \Pr[\mathrm{rank}(\beta_u) \ge 4] \ge 1/4$. Setting $p_0 := \Pr[K] = 2^{-d} \le 1/32$, $p_q := \Pr[q_T=1] \ge 1/8$, $a := \Pr[q_T=1, \mathrm{rk}\ge 4]$, $b := \Pr[q_T=1, \mathrm{rk}=2]$, and $c := \Pr[q_T=0, \mathrm{rk}\ge 4]$ ($a+b = p_q$, $a+c = p_4$),
+  \[
+    \langle r(T)^{\otimes 2}, \mathcal{T}_{CS}(r(T)^{\otimes 2})\rangle
+    \;\le\; p_0 + \frac{1}{2}(1-p_0-a-b-c) + \frac{1}{4}c - \frac{1}{2}b
+    \;=\; \frac{1}{2} + \frac{1}{2}p_0 - \frac{1}{4}p_4 - \frac{1}{4}p_q - \frac{3}{4}b
+    \;\le\; \frac{27}{64} \;<\; \frac{7}{16}.
+  \]
+\end{itemize}
+For the lower bound, $\Pr[q_T = 1] < 1/2$ (from Theorem~\ref{thm:hierarchy}(2)) and $\E_v[(-1)^{p_T(u,v)}] \ge -1/2$ on $\{q_T=1\}$ (and $>0$ on $\{q_T=0\}$) imply $\langle r(T)^{\otimes 2}, \mathcal{T}_{CS}(r(T)^{\otimes 2})\rangle > -1/4$. Direct enumeration on $T_4$ gives $72/256 = 9/32 \implies 1 - 2(9/32) = 7/16$, establishing tightness for all $t \ge 4$.
+
+\medskip\noindent\textbf{(3) $C^{m-1}Z$ ($m \ge 4$):} For $f_m(u_1,\dots,u_m) := |x_1\wedge\dots\wedge x_m| \oplus |y_1\wedge\dots\wedge y_m|$ and any fixed $(u_1,\dots,u_{m-1}) \in T^{m-1}$, since $T^\perp = T$ we have $\Pr_{u_m}[f_m = 1] = \frac{1}{2}\mathbf{1}[u_1\wedge\dots\wedge u_{m-1} \notin T]$, so $\Pr[f_m=1] = \frac{1}{2} P_{m-1}$ where $P_k := \Pr_{u_1,\dots,u_k \in T}[u_1\wedge\dots\wedge u_k \notin T]$, and Part~(1) gives $P_2 = 2\Pr[\omega_T=1] \ge 21/32$. For any $z \in \F_2^{2t}\setminus T$, $H_z := \{u \in T : z\wedge u \in T\}$ is a subspace of $T$ not containing $(1^t,1^t)$ (as $z \wedge 1^{2t} = z \notin T$), so $\Pr_{u\in T}[z\wedge u \notin T] \ge 1/2$. Moreover, when $z = u_1\wedge u_2$ ($u_1,u_2 \in T$), total isotropy gives $|z| = |x_1\wedge x_2| + |y_1\wedge y_2| \equiv 0 \pmod 2$, so $(1^t,1^t) \in z^\perp \cap T$; yet $H_z \subseteq z^\perp \cap T$ (every element of $T$ has even weight) and $(1^t,1^t) \notin H_z$, forcing $H_z \subsetneq z^\perp \cap T \subsetneq T$, hence $\mathrm{codim}_T(H_z) \ge 2$ and $\Pr_{u\in T}[z\wedge u \notin T] \ge 3/4$. Thus $P_3 \ge \frac{3}{4}P_2 \ge \frac{63}{128}$, and induction ($P_{k+1} \ge \frac{1}{2}P_k$ for $k \ge 3$) gives $P_{m-1} \ge \frac{63}{8}\cdot 2^{-m}$, proving $0 < 1 - 2\Pr[f_m=1] = 1 - P_{m-1} \le 1 - \frac{63}{8}\cdot 2^{-m}$. Hermiticity of $\Pi_{\Cl_n}\mathcal{T}_U\Pi_{\Cl_n}$ follows from $(CS)^\dagger = CS\cdot CZ$ ($CZ \in \Cl_2$) and $(C^{m-1}Z)^\dagger = C^{m-1}Z$.
+\end{proof}
+
+\begin{remark}[Lean~4 Certification]
+The companion file \texttt{lean/CliffordTDesignContraction.lean} (available at \url{https://github.com/michielkosters/lean/blob/main/clifford_t_designs/lean/CliffordTDesignContraction.lean}) formally certifies 55 theorems in pure Lean~4 (zero Mathlib, zero \texttt{sorry}s, zero warnings, standard axioms \texttt{[propext, Classical.choice, Quot.sound]} only), including full end-to-end proofs of Lemma~\ref{lem:subalg} (\texttt{boolean\_subalgebra\_implies\_perm}) and Theorem~\ref{thm:rm3} (\texttt{theorem\_1\_2\_end\_to\_end}, where \texttt{IsStochasticLagrangian} encodes Definition~1.1 together with the equivalent self-duality $T^\perp \subseteq T$, instantiated on $T_4$ via \texttt{t4\_satisfies\_theorem\_1\_2} to certify non-vacuity), general-$t$ tightness $T_4 \oplus T_{\mathrm{id}_k} \in \Sigma_{4+k,4+k}\setminus S_{4+k}$ for all $k \ge 0$, exact finite enumerations of $T_4$ for $T$ ($3/4$), $CS$ ($7/16$), and $CCZ$ ($11/32$), the Theorem~\ref{thm:hierarchy}(2) weight-enumerator sign cancellation, Gowers-$U^2$ single-bit identity, and cleared-denominator constants, the Theorem~\ref{thm:multiqubit}(2)--(3) $CS$ ($d \ge 5$) and $C^{m-1}Z$ ($\frac{63}{8}2^{-m}$) bounds, the Theorem~\ref{thm:depth-transition}(1)--(3) $t=6$ weight obstruction and $U_A = W_{(12)(34)(56)}$ identity on $C^\perp$, $H_8$ depth-$2$ self-duality/$T$-commutation, and non-existence of triply-even non-permutation subspaces, the Proposition~\ref{prop:lower}(3) exact Householder sum-of-squares identity in $\Z[\sqrt{2}]$, the Theorem~\ref{thm:qudits} qutrit fourth-derivative mod-$9$ and $T_3^{\mathrm{qutrit}}$ tightness ($2/3$) certifications, and zero-division cleared-denominator verifications of the Gram/Schur/Haar arithmetic identities (while the analytical Hilbert-space, alternating-form, Schur-complement matrix, poset M\"obius, and Choi-state proofs appear in Sections~2--6).
+\end{remark}
+
+\section{Exact $q$-Binomial Gram Matrix Bound (Proof of Lemma~\ref{lem:gram})}
+
+\begin{proof}[Proof of Lemma~\ref{lem:gram}]
+On $(1^t,1^t)^\perp \subset \F_2^{2t}$, the quadratic form $Q(x,y) := \frac{|x|-|y|}{2} \pmod 2$ has polar bilinear form $B(u,v) = Q(u+v) + Q(u) + Q(v) = (|x\wedge x'| + |y\wedge y'|) \bmod 2$. Since $B$ is nondegenerate on $\F_2^{2t}$, its radical on $(1^t,1^t)^\perp$ is precisely $\langle(1^t,1^t)\rangle$, and $Q(1^t,1^t) = 0$ implies $Q(v + (1^t,1^t)) = Q(v)$; thus $Q$ descends to a nondegenerate quadratic form on $V := (1^t,1^t)^\perp / \langle(1^t,1^t)\rangle$. Because the full diagonal $\{(x,x) : x \in \F_2^t\} \subset (1^t,1^t)^\perp$ has $Q(x,x) = 0$, its quotient $\{(x,x) : x \in \F_2^t\}/\langle(1^t,1^t)\rangle$ is a $(t-1)$-dimensional totally singular subspace for every $t \ge 1$, so $V$ is a hyperbolic quadratic space of type $O^+(2(t-1),2)$. A $t$-dimensional subspace $T \subseteq \F_2^{2t}$ contains $(1^t,1^t)$ and satisfies $|x|\equiv|y|\pmod 4$ if and only if $T \subseteq (1^t,1^t)^\perp$ and $Q|_T \equiv 0$, so $\Sigma_{t,t}$ bijects with maximal totally singular subspaces $\overline{T} = T/\langle(1^t,1^t)\rangle \subset V$. Choosing the $(t-1-d)$-dimensional intersection $W_0 = \overline{T}\cap\overline{T'} \subseteq \overline{T}$ (in $\binom{t-1}{d}_2$ ways) and a maximal totally singular complement to $\overline{T}/W_0$ in the hyperbolic space $W_0^\perp/W_0$ of type $O^+(2d,2)$—fixing a hyperbolic splitting $(\overline{T}/W_0) \oplus L'$, such complements are graphs $\{(v, Av) : v \in L'\}$ with $Q(v, Av) = B(v, Av) = 0$, bijecting with alternating (zero-diagonal symmetric) $d\times d$ matrices over $\F_2$, of which there are $2^{\binom{d}{2}}$—proves~\eqref{eq:Nd}.
+
+Since $\binom{t-1}{d}_2 \le c_\infty\, 2^{d(t-1-d)}$ and $d(t-1-d) + \binom{d}{2} - dn = -d(\Delta + (d+3)/2) \le -d(\Delta+2)$ for $d \ge 1$, summing over $d \ge 1$ gives $\|G - I\|_{\infty\to\infty} \le c_\infty \frac{2^{-(\Delta+2)}}{1-2^{-(\Delta+2)}}$. Splitting $d = 1, 2$ explicitly—using $N_1 = 2^{t-1}-1 < 2^{t-1}$, $N_2 = \frac{(2^{t-1}-1)(2^{t-2}-1)}{3}\cdot 2 < \frac{2}{3}2^{2t-3}$, and $d(\Delta + (d+3)/2) \ge 3\Delta + 9 + (d-3)(\Delta+4)$ for $d \ge 3$—yields the sharper bound $\tilde{\varepsilon}(\Delta)$ in~\eqref{eq:gram-bound}.
+\end{proof}
+
+\section{Additive Diamond-Norm Designs \& Exact Constant-$T$-Depth Phase Transition}\label{sec:diamond}
+
+\begin{proof}[Proof of Theorem~\ref{thm:diamond}]
+For $t \in \{1,2,3\}$, $\Pi_{\Cl_n} = \Pi_{\U(2^n)}$ and~\eqref{eq:diamond} is trivial; assume $t \ge 4$ and write $S := S_t$, $\bar{S} := \Sigma_{t,t}\setminus S_t$.
+
+\medskip\noindent\textbf{Step 1: Exact SVD of $r(T)$ and Grassmann bound.}
+For $T \in \Sigma_{t,t}$, let $K_1(T) := \{x \in \F_2^t : (x,0) \in T\}$ ($\kappa_1(T) := \dim K_1(T)$), $K_2(T) := \{y \in \F_2^t : (0,y) \in T\}$ ($\kappa_2(T) := \dim K_2(T)$), so $\kappa(T) = \kappa_1(T) + \kappa_2(T) \in \{0,\dots,t\}$. Decomposing $T$ into $2^{t-\kappa(T)}$ cosets $(x_j, y_j) + (K_1(T) \times K_2(T))$ gives pairwise disjoint cosets $x_j + K_1(T)$ and pairwise disjoint cosets $y_j + K_2(T)$ (if $x_j - x_{j'} \in K_1(T)$, then $(0, y_j - y_{j'}) \in T$, so $y_j - y_{j'} \in K_2(T)$ and $j = j'$). Hence $|u_j\rangle := 2^{-\kappa_1(T)/2}\sum_{x \in x_j + K_1(T)} |x\rangle$ and $|v_j\rangle := 2^{-\kappa_2(T)/2}\sum_{y \in y_j + K_2(T)} |y\rangle$ are orthonormal, yielding $r(T) = 2^{(\kappa(T)-t)/2}\sum_{j=1}^{2^{t-\kappa(T)}} |u_j\rangle\langle v_j|$ and $\|r(T)^{\otimes n}\|_1\|r(T')^{\otimes n}\|_{\op} = 2^{\frac{n}{2}(\kappa(T')-\kappa(T))}$. For $d := t - \dim(T\cap T')$, injectivity of $(T'\cap L)/(T\cap T'\cap L) \hookrightarrow T'/(T\cap T')$ applied to $L = \F_2^t\times\{0\}$ and $\{0\}\times\F_2^t$ yields $|\kappa(T') - \kappa(T)| \le 2d$.
+
+\medskip\noindent\textbf{Step 2: Exact Schur-complement factorization and diagonal similarity $W = D S_\gamma$.}
+Let $V_0 : \C^{\Sigma_{t,t}} \to \mathrm{End}((\C^{2^n})^{\otimes t})$ send $e_T \mapsto r(T)^{\otimes n}$, so $V_0^\dagger V_0 = G$, $\Pi_{\Cl_n} = V_0 G^{-1} V_0^\dagger$, $V_0^\dagger \mathcal{T}_{U_k} V_0 = M$, and $\Pi_{\U(2^n)} = V_0 Q V_0^\dagger$ with $Q := \mathrm{diag}(G_{SS}^{-1}, 0)$. Because every $r(T_\pi)^{\otimes n} \in \Comm_t(\U(2^n))$ is fixed by $\mathcal{T}_{U_k}$, we have $M_{S,\text{all}} = G_{S,\text{all}}$ and $M_{\text{all},S} = G_{\text{all},S}$ identically. Using the block inverse of $G$ with Schur complement $\Sigma := G_{\bar{S}\bar{S}} - G_{\bar{S}S}G_{SS}^{-1}G_{S\bar{S}}$ and $R := \Sigma^{-1}(M_{\bar{S}\bar{S}} - G_{\bar{S}S}G_{SS}^{-1}G_{S\bar{S}})$, direct multiplication gives
+\begin{gather*}
+  G^{-1}M - QG \;=\; \begin{pmatrix} 0 & -G_{SS}^{-1}G_{S\bar{S}} R \\ 0 & R \end{pmatrix}, \\
+  C := (G^{-1}M - QG)^r G^{-1} \;=\; \begin{pmatrix} -G_{SS}^{-1}G_{S\bar{S}} \\ I_{\bar{S}} \end{pmatrix} R^r \Sigma^{-1} \begin{pmatrix} -G_{\bar{S}S}G_{SS}^{-1} & I_{\bar{S}} \end{pmatrix},
+\end{gather*}
+and, since $\Pi_{\Cl_n}\mathcal{T}_{U_k}\Pi_{\Cl_n}$ fixes $\Comm_t(\U(2^n))$ on both sides ($(\Pi_{\Cl_n}\mathcal{T}_{U_k}\Pi_{\Cl_n})\Pi_{\U(2^n)} = \Pi_{\U(2^n)}(\Pi_{\Cl_n}\mathcal{T}_{U_k}\Pi_{\Cl_n}) = \Pi_{\U(2^n)}$), induction on $r$ using $V_0^\dagger V_0 = G$ gives $\mathcal{D} := \Phi_{\nu_{r,k}}^{(t)} - \Phi_{\mathrm{Haar}}^{(t)} = (\Pi_{\Cl_n}\mathcal{T}_{U_k}\Pi_{\Cl_n} - \Pi_{\U(2^n)})^r = V_0 C V_0^\dagger$. Define diagonal matrices $D_{T,T} := 2^{\frac{n}{2}\kappa(T)}$, $(S_\gamma)_{T,T} := \gamma^{\kappa(T)}$ with $\gamma := 2^{-(t+\Delta)/2}$, and $W := D S_\gamma$. For any $X_{SA}$ with $\|X_{SA}\|_1 = 1$, each rank-one superoperator term $X \mapsto r(T)^{\otimes n}\langle r(T')^{\otimes n}, X\rangle$ satisfies $\|r(T)^{\otimes n} \otimes \Tr_S(((r(T')^{\otimes n})^\dagger \otimes I_A) X_{SA})\|_1 \le \|r(T)^{\otimes n}\|_1 \|r(T')^{\otimes n}\|_{\op}$ by multiplicativity of $\|\cdot\|_1$ on tensor products and duality of $\|\cdot\|_1, \|\cdot\|_{\op}$, whence
+\[
+  \|\mathcal{D}\|_\diamond
+  \;\le\; \sum_{T,T'\in\Sigma_{t,t}} |C_{T,T'}|\,\|r(T)^{\otimes n}\|_1\,\|r(T')^{\otimes n}\|_{\op}
+  \;=\; \sum_{T,T'\in\Sigma_{t,t}} |(D^{-1} C D)_{T,T'}|
+  \;\le\; |\Sigma_{t,t}|\,\|D^{-1} C D\|_{\infty\to\infty}.
+\]
+For $T \neq T'$ with $d = t - \dim(T\cap T') \ge 1$ and $\ell := 2d - (\kappa(T')-\kappa(T)) \ge 0$, whenever $n \ge t + \Delta$,
+\[
+  |(W^{-1} G W)_{T,T'}|
+  \;=\; 2^{-\frac{n}{2}\ell}\, 2^{-\frac{t+\Delta}{2}(2d - \ell)}
+  \;=\; 2^{-(t+\Delta)d}\, 2^{-\frac{n - t - \Delta}{2}\ell}
+  \;\le\; 2^{-(t+\Delta)d}.
+\]
+By Lemma~\ref{lem:gram}, $\|W^{-1} G W - I\|_{\infty\to\infty} \le \tilde{\varepsilon}(\Delta)$. Because $U_k$ is diagonal in the computational basis, $|M_{T,T'}| \le G_{T,T'}$ for all $T, T'$, so the off-diagonal part of $\widetilde{M} := W^{-1} M W$ also has row-sum norm $\le \tilde{\varepsilon}(\Delta)$. Writing $\widetilde{G} = W^{-1} G W$, each row $T \in \bar{S}$ satisfies $a_T + b_T := \sum_{\pi\in S}|\widetilde{G}_{T,\pi}| + \sum_{T'\in\bar{S}\setminus\{T\}}|\widetilde{G}_{T,T'}| \le \tilde{\varepsilon}(\Delta)$, and $\|\widetilde{G}_{SS}^{-1}\widetilde{G}_{S\bar{S}}\|_{\infty\to\infty} \le \frac{\tilde{\varepsilon}(\Delta)}{1-\tilde{\varepsilon}(\Delta)} \le 1$ (since $\tilde{\varepsilon}(\Delta) < 0.064$ for $\Delta \ge 3$). Hence the $T$-th row sum of $\widetilde{\Sigma} - I_{\bar{S}} = (\widetilde{G}_{\bar{S}\bar{S}} - I_{\bar{S}}) - \widetilde{G}_{\bar{S}S}\widetilde{G}_{SS}^{-1}\widetilde{G}_{S\bar{S}}$ is at most $b_T + a_T\|\widetilde{G}_{SS}^{-1}\widetilde{G}_{S\bar{S}}\|_{\infty\to\infty} \le b_T + a_T \le \tilde{\varepsilon}(\Delta)$, and likewise $\|\widetilde{M}_{\bar{S}\bar{S}} - \widetilde{G}_{\bar{S}S}\widetilde{G}_{SS}^{-1}\widetilde{G}_{S\bar{S}}\|_{\infty\to\infty} \le (3/4)^k + \max_T(b_T + a_T) \le (3/4)^k + \tilde{\varepsilon}(\Delta)$, giving
+\[
+  \|\widetilde{R}\|_{\infty\to\infty} \;\le\; \frac{(3/4)^k + \tilde{\varepsilon}(\Delta)}{1 - \tilde{\varepsilon}(\Delta)},
+  \qquad
+  \|W^{-1} C W\|_{\infty\to\infty} \;\le\; \frac{1}{(1-\tilde{\varepsilon}(\Delta))^2}\,\|\widetilde{R}\|_{\infty\to\infty}^r.
+\]
+Combining $|\Sigma_{t,t}| = \prod_{j=0}^{t-2}(2^j+1) < 10\cdot 2^{(t^2-3t)/2}$ (since $2\prod_{j=0}^\infty(1+2^{-j}) \approx 9.537 < 10$) with $\|S_\gamma\|_{\infty\to\infty}\|S_\gamma^{-1}\|_{\infty\to\infty} \le \gamma^{-t} = 2^{(t^2 + \Delta t)/2}$ yields~\eqref{eq:diamond}. Items~1--3 follow by substituting $\Delta = 3$, $\Delta = \lceil \log_2(4/3)\,k\rceil + 3$, and the contraction constants of Theorems~\ref{thm:hierarchy}--\ref{thm:multiqubit} (none of which require Hermiticity). For arbitrary non-diagonal $V \in \U(2)\setminus\Cl_1$ at $k=1$, $|M_{T,T'}| = |\langle r(T), \mathcal{T}_V(r(T'))\rangle|\cdot 2^{-(n-1)d} \le 2^{-(n-1)d}$ for $T \neq T'$, so $|(W^{-1} M W)_{T,T'}| \le 2^{-(t+\Delta-1)d}$ whenever $n \ge t + \Delta$, giving off-diagonal row-sum norm $\le \tilde{\varepsilon}(\Delta - 1)$ and contraction $\le \frac{\gamma(\theta_V) + \tilde{\varepsilon}(\Delta - 1)}{1 - \tilde{\varepsilon}(\Delta)}$; picking $\Delta = \lceil\log_2\frac{4}{1-\gamma(\theta_V)}\rceil + 3 = O(\log(1/\theta_V))$ makes this strictly $< 1$ (independent of $t$ and $n$), yielding $r = O_V(t^2 + \log(1/\epsilon))$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:depth-transition}]
+\textbf{(1) Depth-$1$ impossibility ($t \ge 6$) against arbitrary global diagonals, and sharpness ($t \in \{4,5\}$):} By partial trace, assume $t = 6$. Let $C := \{000000, 111100, 001111, 110011\} \subset \F_2^6$, $|u_1\rangle := \frac{1}{2}\sum_{c\in C}|c\rangle \in (\C^2)^{\otimes 6}$, and let $U_A \in \U(2^6)$ be the involution $U_A|y\rangle := |y \oplus (|y|\bmod 2)1^6\rangle = 2^3 r(T_6^{\mathrm{anti}})$, which commutes with $\Cl_1^{\otimes 6}$ and fixes $|u_1\rangle$. For any $C_0 \in \Cl_n$, $C_0^{\otimes 6}|u_1\rangle^{\otimes n}$ is stabilized by $Z_{q,1}Z_{q,2}Z_{q,3}Z_{q,4}$ and $Z_{q,3}Z_{q,4}Z_{q,5}Z_{q,6}$ on every qubit $q \in [n]$, forcing every qubit's $6$-bit column into $C^\perp$. On $C^\perp \subset \F_2^6$, direct check shows $U_A|y\rangle = W_\sigma|y\rangle$ identically for $\sigma := (1\,2)(3\,4)(5\,6) \in S_6$ (every $y \in C^\perp$ has $y_1\oplus y_2 = y_3\oplus y_4 = y_5\oplus y_6 = |y|\bmod 2$). Since $D^{\otimes 6}$ preserves $(C^\perp)^n$ and commutes with $W_\sigma^{\otimes n}$ for \emph{any} global $n$-qubit diagonal unitary $D \in \U(2^n)$, $U_A^{\otimes n}$ commutes with $D^{\otimes 6}$ on $\supp(C_0^{\otimes 6}|u_1\rangle^{\otimes n})$ and with $C_1^{\otimes 6}$, giving $\Tr(U_A^{\otimes n}\Phi_\nu^{(6)}(|u_1\rangle\langle u_1|^{\otimes n})) = 1$. On the Haar side, for $n \ge 7$ (absorbing $n \le 6$ into $O(2^{-n})$), Lemma~\ref{lem:gram} gives $\|G_{SS}^{-1}\|_{\op} \le 2$, $|a_\pi| = 2^{-3}|T_6^{\mathrm{anti}}\cap T_\pi| \le 4$, and $|b_\sigma| = 2^{-3}|\langle u_1|W_\sigma|u_1\rangle| \le 1/8$, whence $|\Tr(U_A^{\otimes n}\Phi_{\mathrm{Haar}}^{(6)}(|u_1\rangle\langle u_1|^{\otimes n}))| \le 1440\cdot 2^{-n}$ and $\|\Phi_\nu^{(6)} - \Phi_{\mathrm{Haar}}^{(6)}\|_\diamond \ge 1 - O(2^{-n})$. For sharpness at $t \in \{4,5\}$, total isotropy gives $\mathrm{proj}_1(T) \subseteq K_1(T)^\perp \implies \kappa_1(T) = \kappa_2(T)$ (see Part~(3) below); any $T \in \bar{S}$ cannot have $\kappa(T) = 0$ (any non-unit column of $A \in \mathrm{GL}(t,\F_2)$ preserving weight $\bmod 4$ has weight $\ge 5$, impossible for $t=4$ and forcing $(0, 1^5\oplus e_j)\in T$ for $t=5$) and has $\kappa_1(T) \le 1$ (two distinct weight-$4$ vectors in $\F_2^5$ have XOR of weight $2$), forcing $\kappa_1(T) = 1$ ($\kappa(T) = 2$) on all of $\bar{S}$. In the Schur factorization of Part~(3) below, $\kappa_1 \equiv 1$ on $\bar{S}$ implies $R_\infty = 0$ identically, giving $\|\Phi_{\nu_{1,n}}^{(t)} - \Phi_{\mathrm{Haar}}^{(t)}\|_\diamond = O((3/4)^n)$.
+
+\medskip\noindent\textbf{(2) Depth-$2$ impossibility for all $t \ge 16$:} By partial trace, assume $t = 16$. Let $H_8 \subset \F_2^8$ be the $[8,4,4]$ self-dual doubly-even extended Hamming code (weights $\{0,4,8\}$), $C_2 := H_8 \oplus H_8 \subset \F_2^{16}$, $|u_2\rangle := 2^{-4}\sum_{c\in C_2}|c\rangle$, and $a := 1^8 0^8, b := 0^8 1^8 \in C_2$. Since $C_2 = C_2^\perp$ is doubly-even, $|\phi\rangle := C_0^{\otimes 16}|u_2\rangle^{\otimes n}$ is stabilized by $Z_q^c$ ($c \in C_2$, forcing every qubit's column $y_q = (y_q^{(1)}, y_q^{(2)})$ into $H_8\oplus H_8$) and by $P_q^a, P_q^b$ for all $P \in \{I,X,Y,Z\}$. On $(H_8\oplus H_8)^n$, flipping $y_q^{(1)} \mapsto y_q^{(1)} \oplus 1^8$ changes $|y_q^{(1)}|$ by $\pm 8$ or $0$, $|y_q^{(1)}\wedge y_{q'}^{(1)}|$ by $0 \pmod 4$, and $|y_q^{(1)}\wedge y_{q'}^{(1)}\wedge y_{q''}^{(1)}|$ by $|y_{q'}^{(1)}\wedge y_{q''}^{(1)}| \equiv 0 \pmod 2$ (since $H_8$ is doubly-even and self-dual, so every codeword has weight divisible by $4$ and every pair of codewords has even intersection), so $D_1^{\otimes 16}$ commutes with $X_q^a, X_q^b, Z_q^a, Z_q^b, Y_q^a, Y_q^b$ on $\supp(|\phi\rangle)$ for any tensor product $D_1$ of $T$-powers, $CS$, and $CCZ$ gates. Thus $C_1^{\otimes 16}(D_1 C_0)^{\otimes 16}|u_2\rangle^{\otimes n}$ is stabilized by $Z_q^a, Z_q^b$, forcing $a\cdot y_q = b\cdot y_q = 0$ on every qubit. The involution $f(y) := y \oplus (a\cdot y)b \oplus (b\cdot y)a$ defines $T_0 := \{(f(y), y)\} \in \Sigma_{16,16}\setminus S_{16}$ and $U_{T_0} := 2^8 r(T_0) \in \U(2^{16})$ commuting with $\Cl_n^{\otimes 16}$ and acting as the exact identity on $\{y : a\cdot y = b\cdot y = 0\}$, hence commuting with $D_2^{\otimes 16}$ for any global diagonal $D_2 \in \U(2^n)$ and yielding $\Tr(U_{T_0}^{\otimes n}\Phi_\nu^{(16)}(|u_2\rangle\langle u_2|^{\otimes n})) = 1$. On the Haar side ($n \ge 17$), $|a_\pi| \le 2^7$ and $|b_\sigma| \le 2^{-8}$ give $|\Tr(U_{T_0}^{\otimes n}\Phi_{\mathrm{Haar}}^{(16)}(|u_2\rangle\langle u_2|^{\otimes n}))| \le 16!\cdot 2\cdot 2^{-n} = O(2^{-n})$, proving $\|\Phi_\nu^{(16)} - \Phi_{\mathrm{Haar}}^{(16)}\|_\diamond \ge 1 - O(2^{-n})$.
+
+\medskip\noindent\textbf{(3) Poset M\"obius inversion, $R_\infty^3 = 0$ (all $t$), $R_\infty^2 = 0$ ($t \le 15$), and depth-$2$ for $R_m, C^{m-1}Z$ ($m \ge 4$):}
+For every $T \in \Sigma_{t,t}$, total isotropy gives $\mathrm{proj}_1(T) \subseteq K_1(T)^\perp \implies t - \kappa_2(T) \le t - \kappa_1(T)$ and symmetrically, so $\kappa_1(T) = \kappa_2(T)$, $\mathrm{proj}_1(T) = K_1(T)^\perp$, and $\kappa(T) = 2\kappa_1(T)$ is even. Thus $D_{T,T} = 2^{n\kappa_1(T)}$ and $(D^{-1} G D)_{T,T'} = 2^{n(\kappa_1(T') - \kappa_1(T) - d(T,T'))} \le 1$. Define the partial order $T \preceq T' \iff \kappa_1(T') - \kappa_1(T) = d(T,T')$, which holds iff $K_1(T) \subseteq K_1(T')$ and $T' = (T\cap T') + (K_1(T')\times\{0\})$ (and symmetrically $K_2(T)\subseteq K_2(T')$, $T' = (T\cap T') + (\{0\}\times K_2(T'))$, whence $K_1(T)\times\{0\} \subseteq T\cap T'$ and $\mathrm{proj}_1(T\cap T') = K_1(T')^\perp$). Every interval $[T, T']$ in $(\Sigma_{t,t},\preceq)$ is isomorphic to the subspace lattice $\mathcal{L}(K_1(T')/K_1(T)) \cong \mathcal{L}(\F_2^{d(T,T')})$ via $U_1 \mapsto (T\cap (U_1\times\{0\})^\perp) + (U_1\times\{0\})$, so $(G_\infty)_{T,T'} := \mathbf{1}[T \preceq T']$ has exact M\"obius inverse $(G_\infty^{-1})_{T,T'} = \mathbf{1}[T \preceq T'](-1)^{d(T,T')} 2^{\binom{d(T,T')}{2}}$ with $\|G_\infty^{-1}\|_{\infty\to\infty} \le 10\cdot 2^{\frac{5}{8}t^2}$.
+
+At $k = n$, $D_S = I_S$ and $T \not\preceq T_\pi$ for $T \in \bar{S}, \pi \in S$, so $D_{\bar{S}}^{-1} \Sigma D_{\bar{S}} = G_{\infty,\bar{S}\bar{S}} + O(|\Sigma_{t,t}|^2 2^{-n})$. For $T_{\mathrm{gate}}^{\otimes n}$, $(D^{-1} M D)_{T,T'} = 2^{n(\kappa_1(T')-\kappa_1(T)-d(T,T'))}(\E_{T\cap T'}[(-1)^q])^n$ equals $1$ if $T \preceq T'$ and $q|_{T\cap T'} \equiv 0$, and has magnitude $\le (3/4)^n$ otherwise (if $q|_W \not\equiv 0$ on $W := T\cap T'$, then $q(0)=0$ implies both $q$ and $1\oplus q$ are nonzero in $\RM(3, \dim W)$, giving $|\E_W[(-1)^q]| \le 3/4$; note $\dim W = 1 \implies W = \langle 1^{2t}\rangle \implies q \equiv 0$, and $\dim W = 2 \implies \Pr[q=1] \in \{0, 1/2\}$ since $q(u\oplus 1^{2t}) = q(u)$). Defining $(M_{\infty,\bar{S}\bar{S}})_{T,T'} := \mathbf{1}[T \preceq T' \text{ and } q|_{T\cap T'} \equiv 0]$ and $R_\infty := G_{\infty,\bar{S}\bar{S}}^{-1} M_{\infty,\bar{S}\bar{S}}$, we have $D_{\bar{S}}^{-1} R D_{\bar{S}} = R_\infty + E_n$ with $\|E_n\|_{\infty\to\infty} \le 2^{O(t^2)}(3/4)^n$ for $n \ge C t^2$ (and identically for $CS^{\otimes\lfloor n/2\rfloor}$ with $p_T|_{W\times W}\equiv 0$ and rate $(9/16)^{\lfloor n/2\rfloor}$, since on any subspace $W = T\cap T'$ with $p_T|_{W\times W}\not\equiv 0$, either $\omega|_W \equiv 0$—making $p_T$ nonzero alternating bilinear with $|\E_{W\times W}[(-1)^{p_T}]| \le 1/4$—or $\omega|_W\not\equiv 0$—giving $|\E_{W\times W}[(-1)^{p_T}]| \le \frac{1}{8} + \frac{7}{8}\cdot\frac{1}{2} = \frac{9}{16}$ by the unsigned quadratic Gauss sum—and for $CCZ^{\otimes\lfloor n/3\rfloor}$ with $\omega|_{W^3}\equiv 0$ and rate $(11/32)^{\lfloor n/3\rfloor}$).
+
+\emph{Proof of $R_\infty^3 = 0$ (all $t \ge 1$):} Factoring $R_\infty^3 = G_{\infty,\bar{S}\bar{S}}^{-1}(M_\infty G_\infty^{-1} M_\infty G_\infty^{-1} M_\infty)$, it suffices to show $M_\infty G_\infty^{-1} M_\infty G_\infty^{-1} M_\infty = 0$ on $\bar{S}$. Otherwise there is a chain $T_0 \xrightarrow{M_\infty} T_1 \xrightarrow{G_\infty^{-1}} T_1' \xrightarrow{M_\infty} T_2 \xrightarrow{G_\infty^{-1}} T_2' \xrightarrow{M_\infty} T_3$ in $\bar{S}$. By Theorem~\ref{thm:rm3} (or Lemma~\ref{lem:subalg} for $CS, CCZ$), $T_0 \prec T_1$ is strict, so $\kappa_1(T_1) > \kappa_1(T_0) \ge 0$ and there is a nonzero $c_1 \in K_1(T_1) \subseteq K_1(T_1')$. From $T_1' \xrightarrow{M_\infty} T_2$, $(c_1,0) \in T_1'\cap T_2$ and $\mathrm{proj}_1(T_1'\cap T_2) = K_1(T_2)^\perp$, with $8 \mid (|x|-|y|)$ (or $\omega \equiv 0$ for $CS, CCZ$) on $T_1'\cap T_2$. Setting $S_1 := \supp(c_1)$ and $B := \{u|_{S_1} : u \in K_1(T_2),\, \supp(u)\subseteq S_1\} \subseteq \F_2^{S_1}$, code duality gives $B^\perp = (K_1(T_2)^\perp)|_{S_1}$. For $T_{\mathrm{gate}}$, $8 \mid (|c_1| - 2|x\wedge c_1|) \implies 4 \mid |x|_{S_1}|$ makes $B^\perp$ doubly-even ($B^\perp \subseteq B$), while $T_2 \preceq T_2' \xrightarrow{M_\infty} T_3$ puts $K_1(T_2)\times\{0\} \subseteq T_2'\cap T_3$, making $B$ triply-even ($B \subseteq B^\perp$); thus $B = B^\perp$ is a self-dual triply-even code of length $|S_1| \ge 8$, so $T_B := B \times B \in \Sigma_{|S_1|,|S_1|}\setminus S_{|S_1|}$ has $q_{T_B} \equiv 0$, contradicting Theorem~\ref{thm:rm3}! (For $CS$ and $CCZ$, $\omega|_{T_1'\cap T_2}\equiv 0$ gives $|x_1\wedge x_2\wedge c_1| \equiv 0 \pmod 2$ on $K_1(T_2)^\perp$, making $B^\perp$ self-orthogonal ($B^\perp \subseteq B$), while $B \subseteq K_1(T_2)|_{S_1}$ is doubly-even ($B \subseteq B^\perp$), so $B = B^\perp$ is a self-dual doubly-even code; then $T_2' \xrightarrow{M_\infty} T_3$ gives $\omega|_{B\times\{0\}} \equiv 0$, forcing $B$ to be closed under $\wedge$ and hence a Boolean subalgebra of even-weight atoms of size $\ge 4$, impossible since $B = B^\perp$ has $\dim B = |S_1|/2$!) Hence $R_\infty^3 = 0$, yielding $\|\Phi_{\nu_{3,n}}^{(t)} - \Phi_{\mathrm{Haar}}^{(t)}\|_\diamond \le 2^{O(t^2)}(3/4)^n$.
+
+\emph{Proof of $R_\infty^2 = 0$ for all $t \le 15$ ($T, CS, CCZ$):} Factoring $R_\infty^2 = G_{\infty,\bar{S}\bar{S}}^{-1}(M_\infty G_\infty^{-1} M_\infty)$, suppose $T_0 \prec T_1 \preceq T_1' \prec T_2$ is a nonzero chain in $\bar{S}$ at $t \le 15$. For every nonzero $c \in K_1(T_1')$, the self-dual doubly-even code $B_c = B_c^\perp$ on $S_c := \supp(c)$ constructed above has $8 \mid |S_c|$ (its stabilizer state $|\psi_{B_c}\rangle$ is fixed by $H^{\otimes |S_c|}$ and $S^{\otimes |S_c|}$, hence by $((SH)^3)^{\otimes |S_c|} = e^{i\pi|S_c|/4} I$). If $\dim K_1(T_1') \ge 2$, pick distinct nonzero $c_1, c_2 \in K_1(T_1')$ with zero-padded codes $\widetilde{B}_1, \widetilde{B}_2 \subseteq K_1(T_2)$ and $k := |S_1\cap S_2|$; since $\widetilde{B}_1 + \widetilde{B}_2 \subseteq K_1(T_2)$ is self-orthogonal on $S_1\cup S_2$, $\dim(\widetilde{B}_1\cap\widetilde{B}_2) \ge k/2$, so $\widetilde{B}_1\cap\widetilde{B}_2$ is a self-dual doubly-even code of length $k$, forcing $8 \mid k$; as $|S_1|, |S_2|, |S_1\triangle S_2| \ge 8$, we get $|S_1\cup S_2| \ge 16$, contradicting $t \le 15$. Thus $\dim K_1(T_1') = 1$, forcing $\kappa_1(T_0) = 0$ and $K_1(T_1) = K_1(T_1') = \{0, c_1\}$ with $|c_1| = 8$. Hence $T_0 = \{(Ay, y)\}$ for $A \in O_t(\F_2)\setminus S_t$ ($A^T A = A A^T = I_t$, $A 1^t = 1^t$, $|Ay|\equiv|y|\pmod 4$). Setting $d := A^T c_1$ ($|d| \ge 4$ even), $T_0\cap T_1 = \{(Ay, y) : y \in d^\perp\}$, and $\omega|_{T_0\cap T_1}\equiv 0$ gives $(Ay_1\wedge Ay_2, y_1\wedge y_2) \in (T_0\cap T_1)^\perp = T_0 + \langle(c_1,0)\rangle$, hence $Ay_1\wedge Ay_2 \oplus A(y_1\wedge y_2) \in \{0, c_1\}$ for all $y_1, y_2 \in d^\perp$. Every row $r_k$ of $A$ with $k \notin \supp(c_1)$ therefore satisfies $r_k\cdot(y_1\wedge y_2) = (r_k\cdot y_1)(r_k\cdot y_2)$ for all $y_1, y_2 \in d^\perp$, which forces $|r_k| = 1$: indeed, $r_k\cdot d = (Ad)_k = (c_1)_k = 0$ makes $|R\cap D|$ even ($R := \supp(r_k)$, $D := \supp(d)$); if $|R\cap D|=0$ and $|R|\ge 2$, taking $y_1 = e_i, y_2 = e_j \in d^\perp$ ($i,j\in R$) gives a contradiction, while if $|R\cap D|\ge 2$, picking distinct $j_1,j_2 \in R\cap D$ and $j_3,j_4 \in D\setminus\{j_1,j_2\}$ (since $|D|\ge 4$) yields a contradiction via $y_1 = e_{j_1}\oplus e_{j_2}, y_2 = e_{j_1}\oplus e_j$ if some $j\in\{j_3,j_4\}$ lies in $R$, or via $y_1 = e_{j_1}\oplus e_{j_3}, y_2 = e_{j_2}\oplus e_{j_4}$ otherwise. By $AA^T = I_t$, $A$ splits up to permutation as $A_8 \oplus I_{t-8}$ with $A_8 \in O_8(\F_2)\setminus S_8$, $\supp(c_1) = [8]$, and $d = A^T c_1 = (1^8, 0^{t-8})$, so $A_8 y_1\wedge A_8 y_2 \oplus A_8(y_1\wedge y_2) \in \{0, 1^8\}$ for all even-weight $y_1, y_2 \in \F_2^8$. Partitioning $[8]$ into four disjoint pairs $y_r = e_{i_r}\oplus e_{j_r}$, each $A_8 y_r$ has weight $\equiv 2\pmod 4$ (hence $< 8$), so $y_r\wedge y_s = 0 \implies A_8 y_r\wedge A_8 y_s = 0$ (pairwise disjoint) summing to $1^8$, forcing $|a_i\oplus a_j| = 2$ for all columns $a_i := A_8 e_i$ ($i\neq j$). Since $|a_i| \in \{1,5\}$ (and $|5-1| = 4 > 2$ forbids mixing weights $1$ and $5$) and $A_8 \notin S_8$, all $|a_i| = 5$; then $b_i := a_i \oplus a_1$ ($i=2,\dots,8$) are $7$ pairwise-intersecting weight-$2$ vectors on $[8]$, hence a star $b_i = e_r\oplus e_{s_i}$, so $\{a_1,\dots,a_8\} = \{v\oplus e_k : k\in[8]\}$ ($v := a_1\oplus e_r$), whose weights cannot all equal $5$, a contradiction!
+
+\emph{Depth-$2$ universality for $R_m, C^{m-1}Z$ ($m \ge 4$):} Factoring $R_\infty^2 = G_\infty^{-1}(M_\infty G_\infty^{-1} M_\infty)$, for $R_m$ ($m \ge 4$) a single step $T_1' \xrightarrow{M_\infty} T_2$ has $16 \mid (|x|-|y|)$, forcing $B^\perp = (K_1(T_2)^\perp)|_{S_1}$ to be triply-even while $B$ is doubly-even, yielding a self-dual triply-even code $B = B^\perp$ in two steps (and on any $W = T\cap T'$ where $2^m \nmid (|x|-|y|)$, the smallest $j \le m-3$ with $2^{j+3}\nmid (|x|-|y|)$ puts $q_j \in \RM(j+3, \dim W)$ with $\Pr[q_j=1] \in [2^{-(j+3)}, 1-2^{-(j+3)}]$, trivially true even if $\dim W < j+3$, giving $c_m < 1$). For $C^{m-1}Z$ ($m \ge 4$), on any $W = T\cap T'$ with $f_m|_{W^m} \not\equiv 0$, $f_m \in \RM(m, m\dim W)$ with $f_m(0)=0$ gives $t$-independent contraction $\le 1 - 2^{1-m} < 1$; and on $T_1'\xrightarrow{M_\infty} T_2$, plugging $u_m = (c_1, 0)$ into $f_m|_{T_1'\cap T_2}\equiv 0$ gives $|x_1\wedge\dots\wedge x_{m-1}\wedge c_1| \equiv 0 \pmod 2$ on $K_1(T_2)^\perp$, and since $1^{S_1} = c_1|_{S_1} \in B^\perp$ ($c_1 \in K_1(T_2) \subseteq K_1(T_2)^\perp$), repeating $1^{S_1}$ yields vanishing pairwise ($B^\perp \subseteq B \implies B = B^\perp$) and triple intersections on $B = B^\perp$, again a contradiction in two steps!
+\end{proof}
+
+\section{Spectral Gap, Relative-Error Designs, Perturbation Stability, and $\Omega(n + t)$ / Multi-Qubit Lower Bounds}\label{sec:gap}
+
+\begin{proof}[Proof of Theorem~\ref{thm:gap}]
+For $t \in \{1,2,3\}$, $\mathcal{W} = \{0\}$ and~\eqref{eq:lambda-k}--\eqref{eq:lambda-proj} are trivial; assume $t \ge 4$. Because $T_{\mathrm{gate}}^\dagger = T_{\mathrm{gate}} S^\dagger$ ($S^\dagger \in \Cl_1$), $\Pi_{\Cl_n}\mathcal{T}_{U_k}\Pi_{\Cl_n} - \Pi_{\U(2^n)}$ is Hermitian and supported on $\mathcal{W} = \Comm_t(\Cl_n) \cap \Comm_t(\U(2^n))^\perp$. For any nonzero $X = \sum_T \alpha_T r(T)^{\otimes n} \in \mathcal{W}$, splitting $\alpha = \alpha_S + \alpha_{\bar{S}}$ gives $(G\alpha)_S = 0 \implies \alpha_S = -((G-I)\alpha)_S$. Writing $M_{\mathrm{off}}$ for the off-diagonal part of $M$, since $G - I$ is symmetric and $|(M_{\mathrm{off}})_{T,T'}| \le (G - I)_{T,T'}$ (by diagonality of $U_k$), both the max row sum and max column sum of $G-I$ and $M_{\mathrm{off}}$ are $\le \varepsilon$, so Schur's test gives $\|G-I\|_{\op} \le \varepsilon$ and $\|M_{\mathrm{off}}\|_{\op} \le \varepsilon$. Hence $\|\alpha_S\|_2 \le \varepsilon\|\alpha\|_2$, $|\langle X, \mathcal{T}_{U_k}(X)\rangle| \le ((3/4)^k + \varepsilon + \varepsilon^2)\|\alpha\|_2^2$, and dividing by $\|X\|_2^2 \ge (1-\varepsilon)\|\alpha\|_2^2$ yields~\eqref{eq:lambda-k}. The identical argument applies to $k$-parallel $CS$ (base $7/16$), $CCZ$ ($11/32$), $C^{m-1}Z$ ($1 - \frac{63}{8}\cdot 2^{-m}$), $\overline{\mathcal{T}}_{R_m, k}$, and $\Pi_{\langle T_{\mathrm{gate}}\rangle}^{\otimes n}$ ($7/8$). For arbitrary non-diagonal $V \in \U(2)\setminus\Cl_1$ with $k \le n - t - 2$, symmetrized $\overline{\mathcal{T}}_{V,k}$ is Hermitian and satisfies $|(M_{\mathrm{off}})_{T,T'}| \le 2^{-(n-k)d(T,T')}$, so Schur's test yields $\|M_{\mathrm{off}}\|_{\op} \le \varepsilon(n-k, t)$ and the claimed bound. Finally, since $\langle T_{\mathrm{gate}}\rangle^{\otimes n} \subset \U(2)^{\otimes n} \subset \U(4)^{\otimes n/2}$ reverses commutant inclusions, Loewner monotonicity $0 \preceq \Pi_{\mathcal{W}}\Pi_{\U(4)}^{\otimes n/2}\Pi_{\mathcal{W}} \preceq \Pi_{\mathcal{W}}\Pi_{\U(2)}^{\otimes n}\Pi_{\mathcal{W}} \preceq \Pi_{\mathcal{W}}\Pi_{\langle T_{\mathrm{gate}}\rangle}^{\otimes n}\Pi_{\mathcal{W}}$ (with $n$ even for $\U(4)^{\otimes n/2}$) yields~\eqref{eq:lambda-proj}.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:relative}, Theorem~\ref{thm:approx-cl}, and Corollary~\ref{cor:approx-diamond}]
+Let $d = 2^n$. Every unitary channel $\mathcal{T}_U$ has Choi state supported inside $\supp(J(\Phi_{\mathrm{Haar}}^{(t)})) = \bigoplus_{\lambda \vdash t,\, \ell(\lambda) \le d} \mathcal{Q}_\lambda \otimes \mathcal{Q}_\lambda^* \otimes \C|\Phi_{\mathcal{P}_\lambda}\rangle$, whose minimum nonzero eigenvalue is $\mu_{\min} = \min_{\lambda}\frac{\dim\mathcal{P}_\lambda}{d^t \dim\mathcal{Q}_\lambda} \ge d^{-2t} = 2^{-2nt}$. Writing $\Psi := J(\Phi_\nu^{(t)}) - J(\Phi_{\mathrm{Haar}}^{(t)})$,
+\[
+  \|\Psi\|_{\op} \;\le\; \|\Psi\|_2 \;=\; d^{-t}\,\|\Phi_\nu^{(t)} - \Phi_{\mathrm{Haar}}^{(t)}\|_2 \;\le\; \|\Phi_\nu^{(t)} - \Phi_{\mathrm{Haar}}^{(t)}\|_{\op}
+\]
+holds without any rank assumption since $\dim\mathrm{End}((\C^d)^{\otimes t}) = d^{2t}$. Because $\supp(J(\Phi_\nu^{(t)})) \subseteq \supp(J(\Phi_{\mathrm{Haar}}^{(t)}))$, the inequality $\|\Psi\|_{\op} \le \epsilon\mu_{\min}$ implies $-\epsilon J(\Phi_{\mathrm{Haar}}^{(t)}) \preceq \Psi \preceq \epsilon J(\Phi_{\mathrm{Haar}}^{(t)})$, which by Choi's theorem is equivalent to $(1-\epsilon)\Phi_{\mathrm{Haar}}^{(t)} \preceq_{\mathrm{cp}} \Phi_\nu^{(t)} \preceq_{\mathrm{cp}} (1+\epsilon)\Phi_{\mathrm{Haar}}^{(t)}$ whenever $2^{2nt}\|\Phi_\nu^{(t)} - \Phi_{\mathrm{Haar}}^{(t)}\|_{\op} \le \epsilon$.
+
+For Corollary~\ref{cor:relative}(1), let $\Delta := n - t \ge 6$ and $m := \min(k, \Delta)$. By Lemma~\ref{lem:gram}, $\varepsilon \le \tilde{\varepsilon}(6) < 0.00785$ and $\varepsilon \le 0.503\cdot 2^{-\Delta}$ for $\Delta \ge 6$, so $(3/4)^k \le 2^{-0.415 m}$ and $\varepsilon + \varepsilon^2 \le \min(0.008,\; 0.507\cdot 2^{-m})$, whence $\lambda_k \le \frac{2^{-0.415 m} + \min(0.008,\, 0.507\cdot 2^{-m})}{1 - 0.008} \le 2^{-0.24 m}$ (at $m = 1$: $\frac{0.75 + 0.008}{0.992} < 0.765 < 2^{-0.24}$; at $m = 2$: $\frac{2^{-0.83} + 0.507/4}{0.992} < 0.695 < 2^{-0.48}$, and monotonically tighter for $m \ge 3$). Plugging into $2^{2nt}\lambda_k^r \le \epsilon$ yields $r = O(\frac{nt + \log(1/\epsilon)}{k})$ for all $1 \le k \le n - t$ (and at $k = 1, t \le n-3$, $\lambda_1 < 0.874$ directly gives $O(nt + \log(1/\epsilon))$). For Corollary~\ref{cor:relative}(2), at $t \le (1-\delta)n$ and $n \ge 14/\delta$, Theorem~\ref{thm:gap} gives $\lambda_n \le \bar{\lambda}_n := 2^{-0.2\delta n}$ (and for arbitrary $V \in \U(2)\setminus\Cl_1$ at $k = \lfloor \frac{\delta}{2}n\rfloor$, $\varepsilon(n-k, t) \le 2^{-\frac{\delta}{2}n}$ and diagonal $\le \gamma(\theta_V)^{\lfloor\frac{\delta}{2}n\rfloor}$), yielding linear depth $O_{\delta,V}(t + \frac{\log(1/\epsilon)}{n})$. To upgrade to \emph{strong} adaptive $(U, U^\dagger, U^*, U^T)$ $t$-query indistinguishability, fix any $t_1 + t_2 = t$ and consider $\widetilde{\Phi}_\nu^{(t_1,t_2)}(X) := \E_{U\sim\nu}[(U^{\otimes t_1}\otimes (U^*)^{\otimes t_2}) X ((U^\dagger)^{\otimes t_1}\otimes (U^T)^{\otimes t_2})]$. Because $|U^\dagger\rangle\!\rangle = \mathrm{SWAP}|U^*\rangle\!\rangle$ (a fixed unitary preserving CP order), relative-error security for $(t_1, t_2)$ queries to $(U, U^\dagger)$ (and analogously $U^*, U^T$) is equivalent to relative-error approximation of $\widetilde{\Phi}_\nu^{(t_1,t_2)}$. Since partial transpose $\mathrm{PT}_2$ on the $t_2$ registers is a Hilbert--Schmidt isometry satisfying $(U^* M U^T)^T = U M^T U^\dagger$, we have $\mathrm{PT}_2 \circ \widetilde{\mathcal{T}}_U^{(t_1,t_2)} \circ \mathrm{PT}_2^{-1} = \mathcal{T}_U^{(t)}$ identically, whence $\|\widetilde{\Phi}_\nu^{(t_1,t_2)} - \widetilde{\Phi}_{\mathrm{Haar}}^{(t_1,t_2)}\|_{\op} = \|\Phi_\nu^{(t)} - \Phi_{\mathrm{Haar}}^{(t)}\|_{\op}$. By mixed Schur--Weyl duality, $J(\widetilde{\Phi}_\nu^{(t_1,t_2)})$ is supported inside $\supp(J(\widetilde{\Phi}_{\mathrm{Haar}}^{(t_1,t_2)}))$ with minimum nonzero eigenvalue $\mu_{\min} \ge d^{-2t} = 2^{-2nt}$, so the identical bound $2^{2nt}\lambda_n^r \le \epsilon$ yields strong adaptive $t$-query indistinguishability~\cite{Schuster2025}. Finally, Corollary~\ref{cor:relative}(3) follows directly from the two-layer brickwork gluing lemma of~\cite{Schuster2025} on patches of size $m = 2\xi = \Theta(t + \log(nt/\epsilon))$ and patch accuracy $\epsilon' = \Theta(\epsilon/n)$, where Item~2 ($\delta = 1/2$) gives $T$-depth $O(t + \frac{\log(n/\epsilon)}{m}) = O(t)$ per layer and 1D Clifford depth $O(m)$ per round, hence total 1D depth $O(t(t + \log(nt/\epsilon)))$.
+
+For Theorem~\ref{thm:approx-cl}, writing $\mathcal{E} := \Phi_{\mu_{\Cl}}^{(t)} = \Pi_{\Cl_n} + E$ ($\|E\|_{\op} \le \eta$) and $A := \mathcal{E}\mathcal{T}_{U_k}\mathcal{E} - \Pi_{\U(2^n)}$, we have $A\Pi_{\U(2^n)} = \Pi_{\U(2^n)}A = 0$, so $(\mathcal{E}\mathcal{T}_{U_k}\mathcal{E})^r - \Pi_{\U(2^n)} = A^r$ with $\|A\|_{\op} \le \lambda_k + 2\eta + \eta^2$, proving~\eqref{eq:approx-cl}. For Item~1, at $k=1, t \le n-4, \eta \le 0.04$, $\lambda_1 < 0.809$ gives $\|A\|_{\op} < 0.891$; sandwiching $(\mathcal{E}\mathcal{T}_{U_1}\mathcal{E})^r$ between two boundary layers $\mathcal{E}_{\mathrm{end}} = \Pi_{\Cl_n} + E_{\mathrm{end}}$ supported on $\Cl_n$ ($\|E_{\mathrm{end}}\|_{\op} \le \eta_{\mathrm{end}} \le 2^{-nt/2}\sqrt{\epsilon}$) gives
+\[
+  \bigl(F_\nu^{(t)} - F_{\mathrm{Haar}}^{(t)}\bigr)^{1/2}
+  \;=\; \|\mathcal{E}_{\mathrm{end}} A^r \mathcal{E}_{\mathrm{end}}\|_2
+  \;\le\; (1 + 2\eta_{\mathrm{end}})\,|\Sigma_{t,t}|^{1/2}\|A^r\|_{\op} + 2^{nt}\eta_{\mathrm{end}}^2\|A^r\|_{\op}
+  \;\le\; 2\epsilon
+\]
+for $r = O(t^2 + \log(1/\epsilon))$, yielding $F_\nu^{(t)} - F_{\mathrm{Haar}}^{(t)} \le 4\epsilon^2$. Item~2 follows from the Choi bound above since $\eta \le \frac{1}{4}\bar{\lambda}_n \implies \lambda_n + 2\eta + \eta^2 \le 2\bar{\lambda}_n$. Finally, Corollary~\ref{cor:approx-diamond} follows immediately by CPTP contractivity and telescoping of the diamond norm across the $r+1$ Clifford layers.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:lower}]
+For Items~1--3, by partial trace over copies $5,\dots,t$, $\E_{U\sim\nu}[(U|0^n\rangle\langle 0^n|U^\dagger)^{\otimes 4}] \preceq (1+\epsilon)\E_{\psi\sim\mathrm{Haar}}[|\psi\rangle\langle\psi|^{\otimes 4}]$. Consider the positive semidefinite observable (directly linked to the stabilizer $2$-R\'enyi entropy~\cite{Leone2022})
+\[
+  \Xi_4 \;:=\; 2^{-n}\sum_{P \in \mathcal{P}_n} P^{\otimes 4}
+  \;=\; 2^n \left(\frac{I^{\otimes 4}+X^{\otimes 4}+Y^{\otimes 4}+Z^{\otimes 4}}{4}\right)^{\!\otimes n} \;\succeq\; 0.
+\]
+For $d = 2^n$ and every $P \neq I$, $\Tr(P^{\otimes 4}\Pi_{\mathrm{sym}}^4) = \frac{3d^2 + 6d}{24}$ gives $\E_{\psi\sim\mathrm{Haar}}[\langle\psi|P|\psi\rangle^4] = \frac{3}{(d+1)(d+3)}$, so $\E_{\psi\sim\mathrm{Haar}}[\Tr(\Xi_4 |\psi\rangle\langle\psi|^{\otimes 4})] = \frac{1}{d}(1 + \frac{3(d^2-1)}{(d+1)(d+3)}) = \frac{4}{2^n + 3}$, while $\Tr(\Xi_4 |\psi\rangle\langle\psi|^{\otimes 4}) = 2^{-n}\sum_{P\in\mathcal{P}_n} \langle\psi|P|\psi\rangle^4$ is Clifford-invariant and equals $1$ on $|0^n\rangle$.
+\begin{enumerate}
+  \item \emph{(Single-qubit gates):} Any $V \in \U(2)$ acts orthogonally on the $3$ non-identity Paulis on its qubit, so Cauchy--Schwarz gives $\sum_{P\neq I}(v'_P)^4 \ge \frac{1}{3}\sum_{P\neq I}v_P^4$ (and $\ge \frac{1}{2}$ for diagonal $R_\theta$, which fixes $Z$), yielding $\Tr(\Xi_4|\psi_U\rangle\langle\psi_U|^{\otimes 4}) \ge 3^{-K}$ (resp.\ $2^{-K}$). For $T$-gates (and $T^\dagger = T S^\dagger$), the stabilizer-extent decomposition $T_{\mathrm{gate}} = \alpha I + \beta S$ ($|\alpha|=|\beta| = \frac{1}{2\cos(\pi/8)}$)~\cite{BravyiGosset2016,Bravyi2019} gives $F_{\Stab}(|\psi_U\rangle) \ge \cos(\pi/8)^{2K}$, and Jensen's inequality on the maximizing stabilizer group $G_S$ yields $\Tr(\Xi_4|\psi_U\rangle\langle\psi_U|^{\otimes 4}) \ge F_{\Stab}(|\psi_U\rangle)^4 \ge \cos(\pi/8)^{8K}$. (For $t \gg n$, partial-tracing to $t' := \min(t, n^2)$ and evaluating $O_{t'} := \sum_{|S\rangle\in\Stab_n}|S\rangle\langle S|^{\otimes t'}$ gives $\cos(\pi/8)^{2Kt'} \le (1+\epsilon)|\Stab_n|/\binom{2^n+t'-1}{t'} \le (1+\epsilon)2.4\cdot 2^{(n^2+3n)/2} t'!/2^{nt'}$, sharpening the constant to $4.377\,n - o(n)$ for all $t \gg n$.)
+  \item \emph{(Arbitrary and diagonal $m$-qubit gates):} Any $V \in \U(2^m)$ acts orthogonally on the $4^m - 1$ non-identity $m$-qubit Paulis ($\implies (4^m - 1)^{-1}$ per gate); any diagonal $m$-qubit gate preserves the $X$-component $a \in \F_2^m$ of the Hermitian Pauli basis $\{i^{a\cdot b} X^a Z^b : b \in \F_2^m\}$ and acts as a real orthogonal matrix $O^{(a)} \in O(2^m)$ on it ($\implies 2^{-m}$ per gate).
+  \item \emph{($CCZ$/Toffoli and all $C^{m-1}Z$):} For $C^{m-1}Z = I - 2|1^m\rangle\langle 1^m|$ and each $a \neq 0$, $O^{(a)}$ splits into two disjoint $N \times N$ Householder reflections $H_N = I - 2|u\rangle\langle u|$ ($N = 2^{m-1}$, $u_b = \pm N^{-1/2}$) on $\{b\cdot a = 0\}$ and $\{b\cdot a = 1\}$. At $m = 3$ ($N = 4$, $CCZ$/Toffoli), Cauchy--Schwarz on each $4$-element block gives factor $1/4$ per gate, hence $K \ge \frac{1}{2}(n - 2 - \log_2(1+\epsilon))$. For arbitrary $m \ge 3$ (independent of $m$), normalizing a vector $x \in \mathbb{R}^N$ to mean $\frac{1}{N}\sum_{i=1}^N x_i = 1$ (if the mean is $0$, $H_N x = x$), the exact sum-of-squares identity
+  \[
+    (3+2\sqrt{2})\,x^4 - (x-2)^4 - (32+16\sqrt{2})(x-1)
+    \;=\; (2+2\sqrt{2})\bigl(x^2 + 2(\sqrt{2}-1)x - 2\sqrt{2}\bigr)^2 \;\ge\; 0
+  \]
+  summed over $i = 1,\dots,N$ yields $\|H_N x\|_4^4 \le (3+2\sqrt{2})\|x\|_4^4$. Since $H_N^2 = I$, $\|H_N v\|_4^4 \ge (3+2\sqrt{2})^{-1}\|v\|_4^4$ for all $v \in \mathbb{R}^N$, giving $\Tr(\Xi_4|\psi_U\rangle\langle\psi_U|^{\otimes 4}) \ge (3+2\sqrt{2})^{-K}$ and $K \ge \frac{n - 2 - \log_2(1+\epsilon)}{\log_2(3+2\sqrt{2})} > 0.3932\,n - O_\epsilon(1)$.
+  \item \emph{($\Omega(t)$ lower bound for $2n \le t \le 2^n$):} For any $\epsilon > 0$ relative-error unitary $t$-design $\nu$, $0 \preceq J(\Phi_\nu^{(t)}) \preceq (1+\epsilon)J(\Phi_{\mathrm{Haar}}^{(t)})$ implies $|\supp(\nu)|^{-1} \le \Tr(J(\Phi_\nu^{(t)})^2) \le (1+\epsilon)^2 \Tr(J(\Phi_{\mathrm{Haar}}^{(t)})^2) \le (1+\epsilon)^2 t!/2^{2nt}$. Pushing all Cliffords to the right writes any circuit with $\le K$ $T$-gates as $(\prod_{j=1}^K e^{i\frac{\pi}{8}P_j}) C_{\mathrm{tot}}$, yielding at most $|\Cl_n/\U(1)|(2\cdot 4^n)^K < 2^{2n^2 + 3n + (2n+1)K}$ distinct elements in $\PU(2^n)$, whence $K \ge \frac{2nt - 2n^2 - t\log_2 t - 3n - 2\log_2(1+\epsilon)}{2n+1} = \Omega(t)$ for $2n \le t \le 2^n$. For continuous single-qubit gates $V_1,\dots,V_K \in \U(2)$ ($\epsilon < 1$), each Clifford-conjugated $V_j^{\otimes t}$ has $\le 16^n$ Pauli-triple choices and spans dimension $\le \binom{t+3}{3}$, so $\mathrm{rank}(J(\Phi_\nu^{(t)})) \le 2^{2n^2+3n}(16^n\binom{t+3}{3})^K$, whereas $\mathrm{rank}(J(\Phi_{\mathrm{Haar}}^{(t)})) = \sum_\lambda (\dim\mathcal{Q}_\lambda)^2 \ge 2^{2nt}/t!$ by Cauchy--Schwarz, again forcing $K = \Omega(t)$ for $2n \le t \le 2^n$. \qedhere
+\end{enumerate}
+\end{proof}
+
+\begin{remark}[State $t$-Designs, Three-Way Separation at $r = 1$, and the $o(t^2)$ Barrier]\label{rem:state-designs}
+For additive trace-norm \emph{state} $t$-designs, applying Theorem~\ref{thm:gap} with symmetric-subspace Cauchy--Schwarz on $\vee^t(\C^{2^n})$ and the GNW stabilizer frame potential $F_{\Stab_n}^{(t)} \le \frac{|\Sigma_{t,t}|}{t!\,D_{\mathrm{sym}}}$~\cite{GNW2021} gives $\|\Phi_{\nu_{r,k}}^{(t)}(|0^n\rangle\langle 0^n|^{\otimes t}) - \Phi_{\mathrm{Haar}}^{(t)}(|0^n\rangle\langle 0^n|^{\otimes t})\|_1 \le \lambda_k^r \sqrt{|\Sigma_{t,t}|/t!}$. At $k = 1$, this yields $\le 3.2\,(t!)^{-1/2}\,2^{t^2/4}\,(0.874)^r$ ($4\times$ tighter $t^2$ constant than Theorem~\ref{thm:diamond}, and $8\times$ at $n \ge t+6$). At $k = n, r = 1$, it yields $\le 3.3\,(t!)^{-1/2}\,2^{(t^2-3t)/4}(3/4)^n \le \epsilon$ whenever $n \ge 0.61\,t^2 + 2.5\log_2(1/\epsilon) + O(1)$—establishing a sharp \emph{three-way separation} on the exact same depth-$1$ circuit $C_1 T_{\mathrm{gate}}^{\otimes n} C_0$: (i) it forms an additive trace-norm \emph{state} $t$-design for \emph{all} $t \ge 1$; (ii) it fails to form an additive \emph{unitary} diamond-norm $t$-design for all $t \ge 6$ (Theorem~\ref{thm:depth-transition}); and (iii) it fails to form a \emph{relative-error} state $4$-design even at $t = 4$ (as $K = n < 1.094\,n$, Proposition~\ref{prop:lower}(1)). Finally, while Monte Carlo estimates of $\frac{1}{t!}\sum_{T\in\bar{S}}\lambda_T^{2r}$ suggest that $r = O(t + \log(1/\epsilon))$ single $T$-gates might suffice for state $t$-designs, the naive Grassmann decay $\lambda_T \le \alpha^{d(T,S_t)}$ is \emph{false}: for $t = 2k+2$, the code $C_k := \{(a_1,a_1,\dots,a_{k+1},a_{k+1}) : |a|\text{ even}\}$ defines $T_{C_k} := \{(x, x\oplus c) : x \in C_k^\perp, c \in C_k\} \in \Sigma_{t,t}$ with $d(T_{C_k}, S_t) \ge \kappa_1(T_{C_k}) = k = \frac{t}{2} - 1$ yet non-decaying contraction $\lambda_{T_{C_k}} = \frac{1}{2} + 2^{-(k+1)} > \frac{1}{2}$. Controlling the tail $|\{T \in \Sigma_{t,t} : \lambda_T \ge 2^{-s}\}|$ remains an intriguing open problem.
+\end{remark}
+
+\section{Odd-Prime Qudits over $\F_p$ ($p \ge 3$): Proof of Theorem~\ref{thm:qudits}}\label{sec:qudits}
+
+\begin{proof}[Proof of Theorem~\ref{thm:qudits}]
+Let $p \ge 3$ be an odd prime and fix $T \in \Sigma_{t,t}(p) \setminus S_t$. Under the nondegenerate bilinear form $\langle (x,y),(x',y')\rangle_p := (x\cdot x' - y\cdot y') \bmod p$, polarization of $x\cdot x \equiv y\cdot y \pmod p$ gives $T \subseteq T^\perp$, hence $T = T^\perp$ since $\dim_{\F_p} T = t$.
+
+\medskip\noindent\textbf{Step 1 (5-line qudit subalgebra lemma):} Define the symmetric $\F_p$-trilinear form $\omega_T(u_1,u_2,u_3) := \sum_{j=1}^t (x_{1,j}x_{2,j}x_{3,j} - y_{1,j}y_{2,j}y_{3,j}) \bmod p$. If $\omega_T \equiv 0$, then $T = T^\perp$ is closed under componentwise product $\star$. Since $(1^t, 1^t) \in T$, $T$ is a $t$-dimensional semisimple $\F_p$-subalgebra of $\F_p^{2t}$ containing $1^{2t}$: partitioning $\{1,\dots,2t\}$ into equivalence classes $C_1,\dots,C_m$ ($i \sim j \iff \forall z\in T,\, z_i = z_j$), Lagrange interpolation $1 - (z - c)^{p-1} \in T$ yields every indicator $1_{C_r} = (u_r, v_r) \in T$, so $m = t$. Because $|u_r| \equiv |v_r| \pmod p$ forbids weights $(1,0), (0,1), (2,0), (0,2)$ (as $p \ge 3$), every $|C_r| = 2$ and $|u_r| = |v_r| = 1$, forcing $T \in S_t$, a contradiction. Thus $\omega_T \not\equiv 0$.
+
+\medskip\noindent\textbf{Step 2 (Qutrit $T_3$ contraction, exact tight $2/3$):} For $p = 3$ and $T_3 = \mathrm{diag}(1, \omega_9, \omega_9^{-1})$, write $h(0)=0, h(1)=1, h(2)=-1$. Direct finite-difference check gives $9 \mid \Delta_{a_1}\Delta_{a_2}\Delta_{a_3}\Delta_{a_4} h(x)$ for all $a_i, x \in \F_3$, while $\frac{1}{3}\Delta_{a_1}\Delta_{a_2}\Delta_{a_3} h(0) \equiv 2 a_1 a_2 a_3 \pmod 3$. Note $3 \mid \sum_j(h(x_j)-h(y_j))$ on $T$ since $h(z) \equiv z \pmod 3$ and $(1^t,1^t)\in T^\perp = T$ forces $\sum x_j \equiv \sum y_j \pmod 3$. Hence $q_T(x,y) := \frac{1}{3}\sum_j(h(x_j)-h(y_j)) \bmod 3$ satisfies $\langle r(T), \mathcal{T}_{T_3}(r(T))\rangle = \E_{T}[\omega_3^{q_T}]$, has all fourth discrete derivatives vanishing over $\F_3$ (so $q_T \in \RM_3(3,t)$), is odd ($q_T(-u) = -q_T(u)$), and has third derivative $2\,\omega_T \not\equiv 0$ (so $q_T \not\equiv 0$). By the minimum distance $\mathrm{dist}(\RM_3(3,t)) = 2\cdot 3^{t-2}$ (for degree $3 = 1\cdot(3-1) + 1$), $\Pr[q_T \neq 0] \ge 2/9$. By oddness, $p_1 := \Pr[q_T=1] = \Pr[q_T=2] \in [1/9, 1/2]$, giving $\langle r(T), \mathcal{T}_{T_3}(r(T))\rangle = 1 - 3p_1 \in [-1/2, 2/3]$. On $T_3^{\mathrm{qutrit}} \oplus T_{\mathrm{id}_{t-3}}$ ($t \ge 3$), direct enumeration of the $27$ vectors in $T_3^{\mathrm{qutrit}}$ gives $p_1 = 3/27 = 1/9$, achieving equality $2/3$.
+
+\medskip\noindent\textbf{Step 3 (Odd primes $p \ge 5$, cubic phase gate $T_p$):} Here $\langle r(T), \mathcal{T}_{T_p}(r(T))\rangle = \E_T[\omega_p^{q_T}]$ where $q_T(x,y) := \sum_j(x_j^3 - y_j^3) \in \RM_p(3,t)$ is homogeneous of degree $3$ with third derivative $6\,\omega_T \not\equiv 0$ (as $6 \not\equiv 0 \pmod p$). By Schwartz--Zippel, $\Pr[q_T = 0] \le 3/p$. Averaging along lines $\lambda u$ ($\lambda \in \F_p^\times$): if $p \equiv 2 \pmod 3$, $\lambda \mapsto \lambda^3$ is bijective on $\F_p^\times$, so $\E_{\lambda \in \F_p^\times}[\omega_p^{a\lambda^3}] = -\frac{1}{p-1}$ for every $a \neq 0$, giving $\E_T[\omega_p^{q_T}] = \frac{p\Pr[q_T=0] - 1}{p-1} \in [-\frac{1}{p-1}, \frac{2}{p-1}]$ (and on the $t=3$ Householder reflection $T_{\mathrm{refl}} = \{(\frac{2}{3}(\sum y)1^3 - y, y)\}$, $\langle r(T_{\mathrm{refl}}), \mathcal{T}_{T_p}(r(T_{\mathrm{refl}}))\rangle = 2/p$). If $p \equiv 1 \pmod 3$, the Weil cubic Gauss sum bound $|\sum_{\lambda \in \F_p}\omega_p^{a\lambda^3}| \le 2\sqrt{p}$ gives $|\E_{\lambda\in\F_p^\times}[\omega_p^{a\lambda^3}]| \le \frac{2\sqrt{p}+1}{p-1} < 1$ for all $p \ge 13$, so the triangle inequality against $\Pr[q_T = 0] \le 3/p$ yields $|\E_T[\omega_p^{q_T}]| \le \frac{3}{p} + (1 - \frac{3}{p})\frac{2\sqrt{p}+1}{p-1} < 1$ (e.g.\ $< 0.758$ at $p = 13$; at $p = 7$, $\lambda^3 \in \{\pm 1\}$ gives $\E_{\lambda\in\F_7^\times}[\omega_7^{a\lambda^3}] = \cos(2\pi a/7) \in [-\cos(\pi/7), \cos(2\pi/7)]$, so $|\E_T[\omega_7^{q_T}]| \le \max\{\frac{3}{7}+\frac{4}{7}\cos\frac{2\pi}{7},\, \cos\frac{\pi}{7}\} = \cos(\pi/7) < 0.901$).
+
+\medskip\noindent\textbf{Step 4 ($CCZ_p$, automatic Hermiticity, and exact $q$-binomial Gram bound):} For $CCZ_p$, $\langle r(T)^{\otimes 3}, \mathcal{T}_{CCZ_p}(r(T)^{\otimes 3})\rangle = \E_{u_1,u_2,u_3\in T}[\omega_p^{\omega_T(u_1,u_2,u_3)}] = \E_{u_1\in T}[p^{-\mathrm{rank}(\beta_{u_1})}]$ (averaging over $u_3$ selects $u_2 \in \ker\beta_{u_1}$). Since $\omega_T \not\equiv 0$, $\mathrm{rad}(\omega_T)$ has codimension $\ge 1$ ($\Pr[\mathrm{rad}] \le 1/p$) and every $u_1 \notin \mathrm{rad}(\omega_T)$ has $\mathrm{rank}(\beta_{u_1}) \ge 1$, yielding $0 < \langle r(T)^{\otimes 3}, \mathcal{T}_{CCZ_p}(r(T)^{\otimes 3})\rangle \le \frac{1}{p}\cdot 1 + (1 - \frac{1}{p})\cdot \frac{1}{p} = \frac{2p-1}{p^2}$. Automatic Hermiticity holds for every odd $p \ge 3$ via the Clifford gate $C_{-1}: |x\rangle \mapsto |-x\rangle$, which satisfies $C_{-1} T_p C_{-1}^\dagger = T_p^\dagger$ and $C_{-1}^{\otimes 3} CCZ_p (C_{-1}^\dagger)^{\otimes 3} = CCZ_p^\dagger$. Finally, in $\F_p^{2t}$, $(1^t, 1^t)$ is isotropic under $x\cdot x - y\cdot y$ for every $t$ and odd $p$, so $(1^t,1^t)^\perp / \langle (1^t,1^t)\rangle$ is a split orthogonal space $O^+(2(t-1), p)$ and the identical hyperbolic-splitting count of Lemma~\ref{lem:gram} gives $N_d(p) = \binom{t-1}{d}_p p^{\binom{d}{2}}$. Substituting $2 \mapsto p$ in Theorems~\ref{thm:diamond} and~\ref{thm:gap} and Corollary~\ref{cor:relative} yields the stated diamond-norm and relative-error design bounds.
+\end{proof}
+
+\section{Concluding Remarks and Open Problems}
+Our results establish an elementary, representation-theory-free framework governing non-Clifford contraction on the Clifford commutant across arbitrary single-qubit gates, canonical multi-qubit gates, and odd-prime qudits, pinning down the exact constant-depth phase transition $r^*(t)$ for additive diamond-norm designs and achieving linear $T$-depth for full relative-error designs. Three crisp open problems remain: (1) determining whether $O(t + \log(1/\epsilon))$ single $T$-gates suffice for additive \emph{state} $t$-designs (which reduces via Remark~\ref{rem:state-designs} to bounding the tail $|\{T \in \Sigma_{t,t} : \lambda_T \ge 2^{-s}\}|$); (2) whether the $n \ge O(t^2)$ qubit threshold for constant-depth $r = 3$ universality (Theorem~\ref{thm:depth-transition}(3), where $\|G_\infty^{-1}\|_{\max} = 2^{\Omega(t^2)}$ is an inherent barrier to the poset expansion) can be lowered to $n \ge O(t\log t)$ by non-poset methods; and (3) extending the exact constant-depth $r^*(t)$ classification to arbitrary non-diagonal $V \in \U(2)\setminus\Cl_1$ and odd-prime qudits $\F_p$.
+
+\begin{thebibliography}{16}
+\bibitem{BittelLeone2025}
+L.~Bittel and L.~Leone,
+\emph{Adaptively secure unitary designs with constant non-Clifford cost},
+arXiv:2510.08129 (2025).
+
+\bibitem{BHH2016}
+F.~G.~S.~L.~Brand\~ao, A.~W.~Harrow, and M.~Horodecki,
+\emph{Local random quantum circuits are approximate polynomial-designs},
+Commun.\ Math.\ Phys.\ \textbf{346} (2016), 397--434.
+
+\bibitem{BravyiGosset2016}
+S.~Bravyi and D.~Gosset,
+\emph{Improved classical simulation of quantum circuits dominated by Clifford gates},
+Phys.\ Rev.\ Lett.\ \textbf{116} (2016), 250501.
+
+\bibitem{Bravyi2019}
+S.~Bravyi, D.~Browne, P.~Calpin, E.~Campbell, D.~Gosset, and M.~Howard,
+\emph{Simulation of quantum circuits by low-rank stabilizer decompositions},
+Quantum \textbf{3} (2019), 181.
+
+\bibitem{Chen2024}
+C.-F.~Chen, J.~Haah, J.~Haferkamp, Y.~Liu, T.~Metger, and X.~Tan,
+\emph{Incompressibility and spectral gaps of random circuits},
+arXiv:2406.07478 (2024).
+
+\bibitem{Grevink2025}
+L.~Grevink, J.~Haferkamp, M.~Heinrich, J.~Helsen, M.~Hinsche, T.~Schuster, and Z.~Zimbor\'as,
+\emph{Will it glue? On short-depth designs beyond the unitary group},
+arXiv:2506.23925 (2025).
+
+\bibitem{GNW2021}
+D.~Gross, S.~Nezami, and M.~Walter,
+\emph{Schur--Weyl duality for the Clifford group with applications: property testing, a robust Hudson theorem, and de Finetti representations},
+Commun.\ Math.\ Phys.\ \textbf{385} (2021), 1325--1393.
+
+\bibitem{Haferkamp2022}
+J.~Haferkamp,
+\emph{Random quantum circuits are approximate unitary $t$-designs in depth $O(nt^{5+o(1)})$},
+Quantum \textbf{6} (2022), 795.
+
+\bibitem{Haferkamp2023}
+J.~Haferkamp, F.~Montealegre-Mora, M.~Heinrich, J.~Eisert, D.~Gross, and I.~Roth,
+\emph{Efficient unitary designs with a system-size independent number of non-Clifford gates},
+Commun.\ Math.\ Phys.\ \textbf{397} (2023), 995--1041.
+
+\bibitem{Leone2022}
+L.~Leone, S.~F.~E.~Oliviero, and A.~Hamma,
+\emph{Stabilizer R\'enyi entropy},
+Phys.\ Rev.\ Lett.\ \textbf{128} (2022), 050402.
+
+\bibitem{Leone2025}
+L.~Leone, S.~F.~E.~Oliviero, A.~Hamma, J.~Eisert, and L.~Bittel,
+\emph{The non-Clifford cost of random unitaries},
+arXiv:2505.10110 (2025).
+
+\bibitem{Low2010}
+R.~A.~Low,
+\emph{Pseudo-randomness and learning in quantum computation},
+Ph.D.\ thesis, University of Bristol, arXiv:1006.5227 (2010).
+
+\bibitem{Schuster2025}
+T.~Schuster, J.~Haferkamp, and H.-Y.~Huang,
+\emph{Random unitaries in extremely low depth},
+Science \textbf{389} (2025), 92--96, arXiv:2407.07754.
+
+\bibitem{Webb2016}
+Z.~Webb,
+\emph{The Clifford group forms a unitary $3$-design},
+Quantum Inf.\ Comput.\ \textbf{16} (2016), 1379--1400.
+
+\bibitem{Zhang2026}
+Y.~Zhang, S.~Vijay, Y.~Gu, and Y.~Bao,
+\emph{Designs from magic-augmented Clifford circuits},
+PRX Quantum (2026), arXiv:2507.02828.
+
+\bibitem{Zhu2017}
+H.~Zhu,
+\emph{Multiqubit Clifford groups are unitary $3$-designs},
+Phys.\ Rev.\ A \textbf{96} (2017), 062336.
+\end{thebibliography}
+\end{document}
