@@ -26,8 +26,8 @@
 
 \title{Universal Non-Clifford Contraction via Reed--Muller Codes and Alternating Forms:\\
 Arbitrary $\U(2)$ Gates, Constant-Depth Phase Transitions, and Prime-Qudit Designs}
-\author{}
-\date{}
+\author{Michiel Kosters}
+\date{December 22, 2026}
 
 \begin{document}
 \maketitle
@@ -540,6 +540,10 @@ Let $p \ge 3$ be an odd prime and fix $T \in \Sigma_{t,t}(p) \setminus S_t$. Und
 
 \section{Concluding Remarks and Open Problems}
 Our results establish an elementary, representation-theory-free framework governing non-Clifford contraction on the Clifford commutant across arbitrary single-qubit gates, canonical multi-qubit gates, and odd-prime qudits, pinning down the exact constant-depth phase transition $r^*(t)$ for additive diamond-norm designs and achieving linear $T$-depth for full relative-error designs. Three crisp open problems remain: (1) determining whether $O(t + \log(1/\epsilon))$ single $T$-gates suffice for additive \emph{state} $t$-designs (which reduces via Remark~\ref{rem:state-designs} to bounding the tail $|\{T \in \Sigma_{t,t} : \lambda_T \ge 2^{-s}\}|$); (2) whether the $n \ge O(t^2)$ qubit threshold for constant-depth $r = 3$ universality (Theorem~\ref{thm:depth-transition}(3), where $\|G_\infty^{-1}\|_{\max} = 2^{\Omega(t^2)}$ is an inherent barrier to the poset expansion) can be lowered to $n \ge O(t\log t)$ by non-poset methods; and (3) extending the exact constant-depth $r^*(t)$ classification to arbitrary non-diagonal $V \in \U(2)\setminus\Cl_1$ and odd-prime qudits $\F_p$.
+
+\section*{AI Disclosure}
+
+This preprint and the accompanying pure Lean~4 verification file (\texttt{lean/CliffordTDesignContraction.lean}) were developed collaboratively by Michiel Kosters and Google's Gemini models (used for problem exploration, proof discovery, numerical checks, independent adversarial refereeing, LaTeX drafting, and Lean~4 formalization). All 55 Lean~4 theorems---including the end-to-end proofs of Lemma~\ref{lem:subalg} and Theorem~\ref{thm:rm3}---were machine-checked by the Lean~4 kernel (\texttt{v4.37.1}) with zero Mathlib dependencies, zero \texttt{sorry}s, zero warnings, and zero custom axioms, and the paper-level analytic arguments (Sections~2--6) were audited by multiple independent AI referee passes and numerical verification scripts. The human author directed the research and verification strategy (including Lean mechanization and adversarial checks), but has not yet verified every line of the AI-generated prose and paper-level analytic proofs manually; readers should treat the unformalized analytic sections accordingly.
 
 \begin{thebibliography}{16}
 \bibitem{BittelLeone2025}
