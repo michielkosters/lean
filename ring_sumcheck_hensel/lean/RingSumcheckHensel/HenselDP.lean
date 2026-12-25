@@ -1113,22 +1113,24 @@ private lemma build_monic_from_list
     exact hmono (by omega)
   exact add_le_add hT_ge hS_ge
 
-/-- **Theorem 1b (Exact Matching Monic Lower Bound for `Phi`):**
+/-- **Theorem 1b (Strengthened with Root at `0`):**
 For ANY finite chain ring `R`, `k ≤ len R`, `1 ≤ d`, and monotone `φ : ℕ → ℝ`,
-there exists a **monic** polynomial `f ∈ R[X]` of exact degree `d` achieving exact equality
-`𝔼_{r ∼ Unif(R)} [φ (min k (val (f r)))] = Phi (q R) k d φ`. -/
-theorem exists_monic_poly_eq_Phi
+there exists a **monic** polynomial `f ∈ R[X]` of exact degree `d` with **`f.eval 0 = 0`**
+achieving exact equality `𝔼_{r ∼ Unif(R)} [φ (min k (val (f r)))] = Phi (q R) k d φ`. -/
+theorem exists_monic_poly_eq_Phi_eval_zero
     {k d : ℕ} (hk : k ≤ len (R := R)) (hd : 1 ≤ d)
     {φ : ℕ → ℝ} (hmono : Monotone φ) :
-    ∃ f : R[X], f.Monic ∧ f.natDegree = d ∧
+    ∃ f : R[X], f.Monic ∧ f.natDegree = d ∧ f.eval 0 = 0 ∧
       (∑ r : R, φ (min k (val (f.eval r)))) / (Fintype.card R : ℝ) = Phi (q R) k d φ := by
   induction k using Nat.strong_induction_on generalizing d φ with
   | _ k ih =>
       have hqpos : 0 < q R := q_pos (R := R)
       have hRpos : (0 : ℝ) < Fintype.card R := Nat.cast_pos.2 (card_R_pos (R := R))
+      have hXd0 : (Polynomial.X ^ d : R[X]).eval 0 = 0 := by
+        rw [Polynomial.eval_pow, Polynomial.eval_X, zero_pow (by omega)]
       cases k with
       | zero =>
-          refine ⟨Polynomial.X ^ d, Polynomial.monic_X_pow d, Polynomial.natDegree_X_pow d, ?_⟩
+          refine ⟨Polynomial.X ^ d, Polynomial.monic_X_pow d, Polynomial.natDegree_X_pow d, hXd0, ?_⟩
           simp only [Nat.zero_min, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, Phi_zero]
           rw [mul_div_cancel_left₀ _ (ne_of_gt hRpos)]
       | succ k' =>
@@ -1139,7 +1141,7 @@ theorem exists_monic_poly_eq_Phi
               zero_div, add_zero] at heq
             have hq0 : (q R : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (ne_of_gt hqpos)
             rw [div_self hq0, one_mul] at heq
-            refine ⟨Polynomial.X ^ d, Polynomial.monic_X_pow d, Polynomial.natDegree_X_pow d, ?_⟩
+            refine ⟨Polynomial.X ^ d, Polynomial.monic_X_pow d, Polynomial.natDegree_X_pow d, hXd0, ?_⟩
             apply le_antisymm
             · exact hensel_expectation_le_Phi hk (isPrimitive_of_monic (Polynomial.monic_X_pow d))
                 (by
@@ -1155,17 +1157,41 @@ theorem exists_monic_poly_eq_Phi
                       (Fintype.card R : ℝ) := by
                       refine div_le_div_of_nonneg_right ?_ (le_of_lt hRpos)
                       exact Finset.sum_le_sum fun r _ => hmono (Nat.zero_le _)
-          · let eF : Fin (q R) ≃ F (R := R) := (Fintype.equivFin (F (R := R))).symm
-            let α : Fin L.length → F (R := R) := fun j => eF ⟨j.1, lt_of_lt_of_le j.2 hlen⟩
+          · let F_ne0 : Finset (F (R := R)) := Finset.univ.erase (0 : F (R := R))
+            have hF_ne0_card : F_ne0.card = q R - 1 := by
+              dsimp [F_ne0]
+              rw [Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ]
+            let eRest : Fin F_ne0.card ≃ {x : F (R := R) // x ∈ F_ne0} :=
+              (Fintype.equivFinOfCardEq (Fintype.card_coe F_ne0)).symm
+            let α : Fin L.length → F (R := R) := fun j =>
+              if hj : j.1 = 0 then 0
+              else (eRest ⟨j.1 - 1, by have := j.2; omega⟩).1
             have hα_inj : Function.Injective α := by
               intro i j hij
-              have h1 := eF.injective hij
-              exact Fin.ext (Fin.mk.inj h1)
-            let a : Fin L.length → R := fun j => Classical.choose (red_surjective (R := R) (α j))
-            have ha : ∀ j, red (a j) = α j :=
-              fun j => Classical.choose_spec (red_surjective (R := R) (α j))
+              dsimp [α] at hij
+              split_ifs at hij with hi hj
+              · exact Fin.ext (by omega)
+              · exfalso
+                have hmem := (eRest ⟨j.1 - 1, by have := j.2; omega⟩).2
+                exact (Finset.mem_erase.1 hmem).1 hij.symm
+              · exfalso
+                have hmem := (eRest ⟨i.1 - 1, by have := i.2; omega⟩).2
+                exact (Finset.mem_erase.1 hmem).1 hij
+              · have hsub : eRest ⟨i.1 - 1, by have := i.2; omega⟩ =
+                    eRest ⟨j.1 - 1, by have := j.2; omega⟩ := Subtype.ext hij
+                have hfin := eRest.injective hsub
+                have hval := Fin.mk.inj hfin
+                exact Fin.ext (by omega)
+            let a : Fin L.length → R := fun j =>
+              if hj : j.1 = 0 then 0 else Classical.choose (red_surjective (R := R) (α j))
+            have ha : ∀ j, red (a j) = α j := by
+              intro j
+              dsimp [a, α]
+              split_ifs with hj
+              · exact map_zero red
+              · exact Classical.choose_spec (red_surjective (R := R) _)
             have hg_ex : ∀ j : Fin L.length,
-                ∃ g : R[X], g.Monic ∧ g.natDegree = L[j] ∧
+                ∃ g : R[X], g.Monic ∧ g.natDegree = L[j] ∧ g.eval 0 = 0 ∧
                   (∑ y : R, φ (min (k' + 1) (L[j] + min (k' + 1 - L[j]) (val (g.eval y))))) /
                     (Fintype.card R : ℝ) =
                   Phi (q R) (k' + 1 - L[j]) L[j] (fun t => φ (min (k' + 1) (L[j] + t))) := by
@@ -1177,16 +1203,41 @@ theorem exists_monic_poly_eq_Phi
             let g : Fin L.length → R[X] := fun j => Classical.choose (hg_ex j)
             have hg_mon : ∀ j, (g j).Monic := fun j => (Classical.choose_spec (hg_ex j)).1
             have hg_deg : ∀ j, (g j).natDegree = L[j] := fun j => (Classical.choose_spec (hg_ex j)).2.1
+            have hg_ev0 : ∀ j, (g j).eval 0 = 0 := fun j => (Classical.choose_spec (hg_ex j)).2.2.1
             have hg_avg : ∀ j,
                 (∑ y : R, φ (min (k' + 1) (L[j] + min (k' + 1 - L[j]) (val ((g j).eval y))))) /
                   (Fintype.card R : ℝ) =
                 Phi (q R) (k' + 1 - L[j]) L[j] (fun t => φ (min (k' + 1) (L[j] + t))) :=
-              fun j => (Classical.choose_spec (hg_ex j)).2.2
+              fun j => (Classical.choose_spec (hg_ex j)).2.2.2
             have hbuild := build_monic_from_list hk hmono hL hsum α hα_inj a ha g hg_mon hg_deg hg_avg
             obtain ⟨hf_mon, hf_deg, _, hf_ge⟩ := hbuild
-            refine ⟨_, hf_mon, hf_deg, le_antisymm ?_ (heq ▸ hf_ge)⟩
+            set j0 : Fin L.length := ⟨0, List.length_pos_of_ne_nil hL⟩
+            have hf_ev0 :
+                ((Polynomial.X - Polynomial.C (a j0)) ^ (d - L.sum) *
+                  ∏ j : Fin L.length, henselLift (a j) L[j] (g j)).eval 0 = 0 := by
+              rw [Polynomial.eval_mul, Polynomial.eval_prod]
+              have haj0 : a j0 = 0 := by simp [a, j0]
+              have hfac0 : (henselLift (a j0) L[j0] (g j0)).eval 0 = 0 := by
+                have hsh := eval_henselLift_shift (a := a j0) (c := L[j0]) (g := g j0)
+                  (le_of_eq (hg_deg j0)) 0
+                rw [haj0, mul_zero, add_zero, hg_ev0 j0, mul_zero] at hsh
+                exact hsh
+              rw [Finset.prod_eq_zero (Finset.mem_univ j0) hfac0, mul_zero]
+            refine ⟨_, hf_mon, hf_deg, hf_ev0, le_antisymm ?_ (heq ▸ hf_ge)⟩
             exact hensel_expectation_le_Phi hk (isPrimitive_of_monic hf_mon)
               (le_trans Polynomial.natDegree_map_le (le_of_eq hf_deg)) hmono
+
+/-- **Theorem 1b (Exact Matching Monic Lower Bound for `Phi`):**
+For ANY finite chain ring `R`, `k ≤ len R`, `1 ≤ d`, and monotone `φ : ℕ → ℝ`,
+there exists a **monic** polynomial `f ∈ R[X]` of exact degree `d` achieving exact equality
+`𝔼_{r ∼ Unif(R)} [φ (min k (val (f r)))] = Phi (q R) k d φ`. -/
+theorem exists_monic_poly_eq_Phi
+    {k d : ℕ} (hk : k ≤ len (R := R)) (hd : 1 ≤ d)
+    {φ : ℕ → ℝ} (hmono : Monotone φ) :
+    ∃ f : R[X], f.Monic ∧ f.natDegree = d ∧
+      (∑ r : R, φ (min k (val (f.eval r)))) / (Fintype.card R : ℝ) = Phi (q R) k d φ := by
+  obtain ⟨f, hf_mon, hf_deg, _, hf_avg⟩ := exists_monic_poly_eq_Phi_eval_zero hk hd hmono
+  exact ⟨f, hf_mon, hf_deg, hf_avg⟩
 
 /-- **Theorem 1c — Exact Matching Lower Bound (Level-0 Sumcheck Capped Variant):**
 For ANY finite chain ring `R`, `k ≤ len R`, `1 ≤ d`, monotone `φ : ℕ → ℝ`, and ANY unit
@@ -1361,6 +1412,141 @@ theorem exists_sumcheck_poly_eq_PhiCap
         refine ⟨f, hf_prim, hf_deg, hf_sum01, le_antisymm ?_ ?_⟩
         · exact hensel_expectation_le_PhiCap hk hf_prim
             (le_trans Polynomial.natDegree_map_le (le_of_eq hf_deg)) (hf_sum01.symm ▸ hu) hmono
+        · simp_rw [hf_val]
+          rw [← heq]
+          exact hf₀_ge
+
+/-- Companion to `exists_sumcheck_poly_eq_PhiCap` with prescribed unit value at `0` (`f.eval 0 = u`):
+for ANY finite chain ring `R`, `k ≤ len R`, `d : ℕ` (including `d = 0`), unit `u : R`, and monotone `φ`,
+there exists a primitive polynomial `f ∈ R[X]` with `f.natDegree ≤ d`, `f.eval 0 = u`, and
+`𝔼_{r ∼ Unif(R)} [φ (min k (val (f r)))] = PhiCap (q R) k d φ`. -/
+theorem exists_poly_at0_unit_eq_PhiCap
+    {k d : ℕ} (hk : k ≤ len (R := R))
+    {u : R} (hu : IsUnit u)
+    {φ : ℕ → ℝ} (hmono : Monotone φ) :
+    ∃ f : R[X], IsPrimitive f ∧ f.natDegree ≤ d ∧ f.eval 0 = u ∧
+      (∑ r : R, φ (min k (val (f.eval r)))) / (Fintype.card R : ℝ) = PhiCap (q R) k d φ := by
+  have hqpos : 0 < q R := q_pos (R := R)
+  have hRpos : (0 : ℝ) < Fintype.card R := Nat.cast_pos.2 (card_R_pos (R := R))
+  have hCu_prim : IsPrimitive (Polynomial.C u) := by
+    intro h0
+    have h1 := congrArg (fun p : (F (R := R))[X] => p.coeff 0) h0
+    simp only [redPoly, Polynomial.map_C, Polynomial.coeff_C_zero, Polynomial.coeff_zero] at h1
+    exact isUnit_iff_red_ne_zero.1 hu h1
+  have hCu_eval : ∀ r : R, val ((Polynomial.C u).eval r) = 0 := by
+    intro r
+    rw [Polynomial.eval_C, val_eq_zero_iff_isUnit]
+    exact hu
+  cases k with
+  | zero =>
+      refine ⟨Polynomial.C u, hCu_prim, by simp, by simp, ?_⟩
+      simp only [Nat.zero_min, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, PhiCap_zero]
+      rw [mul_div_cancel_left₀ _ (ne_of_gt hRpos)]
+  | succ k' =>
+      obtain ⟨L, hlen, hpos, hsum, heq⟩ := exists_list_PhiCap_succ (k := k') (d := d) hqpos φ
+      by_cases hL : L = []
+      · subst hL
+        simp only [List.length_nil, Nat.cast_zero, sub_zero, List.map_nil, List.sum_nil,
+          zero_div, add_zero] at heq
+        have hq0 : (q R : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (ne_of_gt hqpos)
+        rw [div_self hq0, one_mul] at heq
+        refine ⟨Polynomial.C u, hCu_prim, by simp, by simp, ?_⟩
+        simp_rw [hCu_eval, Nat.min_eq_right (Nat.zero_le _), Finset.sum_const, Finset.card_univ,
+          nsmul_eq_mul, mul_div_cancel_left₀ _ (ne_of_gt hRpos), heq]
+      · let F_ne0 : Finset (F (R := R)) := Finset.univ.erase (0 : F (R := R))
+        have hF_ne0_card : F_ne0.card = q R - 1 := by
+          dsimp [F_ne0]
+          rw [Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ]
+        let eRest : Fin F_ne0.card ≃ {x : F (R := R) // x ∈ F_ne0} :=
+          (Fintype.equivFinOfCardEq (Fintype.card_coe F_ne0)).symm
+        let α : Fin L.length → F (R := R) := fun j =>
+          (eRest ⟨j.1, by have := j.2; omega⟩).1
+        have hα_ne0 : ∀ j : Fin L.length, α j ≠ 0 := by
+          intro j
+          exact (Finset.mem_erase.1 (eRest ⟨j.1, by have := j.2; omega⟩).2).1
+        have hα_inj : Function.Injective α := by
+          intro i j hij
+          have hsub : eRest ⟨i.1, by have := i.2; omega⟩ =
+              eRest ⟨j.1, by have := j.2; omega⟩ := Subtype.ext hij
+          exact Fin.ext (Fin.mk.inj (eRest.injective hsub))
+        let a : Fin L.length → R := fun j => Classical.choose (red_surjective (R := R) (α j))
+        have ha : ∀ j, red (a j) = α j :=
+          fun j => Classical.choose_spec (red_surjective (R := R) (α j))
+        have hg_ex : ∀ j : Fin L.length,
+            ∃ g : R[X], g.Monic ∧ g.natDegree = L[j] ∧
+              (∑ y : R, φ (min (k' + 1) (L[j] + min (k' + 1 - L[j]) (val (g.eval y))))) /
+                (Fintype.card R : ℝ) =
+              Phi (q R) (k' + 1 - L[j]) L[j] (fun t => φ (min (k' + 1) (L[j] + t))) := by
+          intro j
+          have hcj : 1 ≤ L[j] := hpos L[j] (List.getElem_mem j.2)
+          exact exists_monic_poly_eq_Phi (k := k' + 1 - L[j]) (d := L[j])
+            (by omega) hcj (φ := fun t => φ (min (k' + 1) (L[j] + t)))
+            (fun x y hxy => hmono (by omega))
+        let g : Fin L.length → R[X] := fun j => Classical.choose (hg_ex j)
+        have hg_mon : ∀ j, (g j).Monic := fun j => (Classical.choose_spec (hg_ex j)).1
+        have hg_deg : ∀ j, (g j).natDegree = L[j] := fun j => (Classical.choose_spec (hg_ex j)).2.1
+        have hg_avg : ∀ j,
+            (∑ y : R, φ (min (k' + 1) (L[j] + min (k' + 1 - L[j]) (val ((g j).eval y))))) /
+              (Fintype.card R : ℝ) =
+            Phi (q R) (k' + 1 - L[j]) L[j] (fun t => φ (min (k' + 1) (L[j] + t))) :=
+          fun j => (Classical.choose_spec (hg_ex j)).2.2
+        have hbuild := build_monic_from_list hk hmono hL hsum α hα_inj a ha g hg_mon hg_deg hg_avg
+        set j0 : Fin L.length := ⟨0, List.length_pos_of_ne_nil hL⟩
+        set f₀ : R[X] := (Polynomial.X - Polynomial.C (a j0)) ^ (d - L.sum) *
+          ∏ j : Fin L.length, henselLift (a j) L[j] (g j)
+        obtain ⟨hf₀_mon, hf₀_deg, hf₀_red, hf₀_ge⟩ := hbuild
+        have hw_unit : IsUnit (f₀.eval 0) := by
+          rw [isUnit_iff_red_ne_zero]
+          have he0 : red (f₀.eval 0) = (redPoly f₀).eval 0 := by simp [redPoly]
+          rw [he0, hf₀_red, Polynomial.eval_mul, Polynomial.eval_prod]
+          apply mul_ne_zero
+          · rw [Polynomial.eval_pow, Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C, zero_sub]
+            exact pow_ne_zero _ (neg_ne_zero.2 (hα_ne0 j0))
+          · refine Finset.prod_ne_zero_iff.2 fun j _ => ?_
+            rw [Polynomial.eval_pow, Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C, zero_sub]
+            exact pow_ne_zero _ (neg_ne_zero.2 (hα_ne0 j))
+        obtain ⟨uw, huw⟩ := hw_unit
+        set scale : R := u * (uw⁻¹ : Rˣ)
+        have hscale_unit : IsUnit scale := hu.mul uw⁻¹.isUnit
+        set f : R[X] := Polynomial.C scale * f₀
+        have hf_prim : IsPrimitive f := by
+          intro h0
+          apply isPrimitive_of_monic hf₀_mon
+          have hred_scale : red scale ≠ 0 := isUnit_iff_red_ne_zero.1 hscale_unit
+          have h1 : Polynomial.C (red scale) * redPoly f₀ = 0 := by
+            simpa [redPoly, f, Polynomial.map_mul, Polynomial.map_C] using h0
+          rcases mul_eq_zero.1 h1 with hc | hred0
+          · exfalso; exact hred_scale (Polynomial.C_eq_zero.1 hc)
+          · exact hred0
+        have hf_deg : f.natDegree = d := by
+          rw [natDegree_C_mul_of_isUnit hscale_unit, hf₀_deg]
+        have hf_ev0 : f.eval 0 = u := by
+          have he0 : f.eval 0 = scale * f₀.eval 0 := by simp [f]
+          rw [he0, ← huw]
+          dsimp [scale]
+          rw [mul_assoc, Units.inv_mul, mul_one]
+        have hf_val : ∀ r : R, val (f.eval r) = val (f₀.eval r) := by
+          intro r
+          have he : f.eval r = scale * f₀.eval r := by simp [f]
+          rw [he, val_mul, val_eq_zero_iff_isUnit.2 hscale_unit, zero_add,
+              Nat.min_eq_right (val_le_len _)]
+        have hnotroot0 : ¬ (redPoly f).IsRoot 0 := by
+          intro h0
+          have he0 : red (f.eval 0) = (redPoly f).eval 0 := by simp [redPoly]
+          have hred_ne : red (f.eval 0) ≠ 0 := by rw [hf_ev0]; exact isUnit_iff_red_ne_zero.1 hu
+          exact hred_ne (he0.trans h0)
+        have hroots : (Finset.univ.filter (fun α : F (R := R) => (redPoly f).IsRoot α)).card ≤ q R - 1 := by
+          have hlt : (Finset.univ.filter (fun α : F (R := R) => (redPoly f).IsRoot α)).card < q R := by
+            refine Finset.card_lt_card ?_
+            rw [Finset.ssubset_univ_iff]
+            intro hall
+            have hmem : (0 : F (R := R)) ∈ Finset.univ.filter (fun α : F (R := R) => (redPoly f).IsRoot α) := by
+              rw [hall]; exact Finset.mem_univ _
+            exact hnotroot0 (Finset.mem_filter.1 hmem).2
+          omega
+        refine ⟨f, hf_prim, le_of_eq hf_deg, hf_ev0, le_antisymm ?_ ?_⟩
+        · exact hensel_expectation_le_PhiWithCap (sMax := q R - 1) hk hf_prim
+            (le_trans Polynomial.natDegree_map_le (le_of_eq hf_deg)) hroots hmono
         · simp_rw [hf_val]
           rw [← heq]
           exact hf₀_ge

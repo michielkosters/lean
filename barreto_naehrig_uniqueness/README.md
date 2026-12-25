@@ -2,7 +2,7 @@
 
 Standalone Lean 4 formalization, exact Python verification suite, and research paper for:
 
-> **Global Uniqueness and Integral Rigidity of the Barreto--Naehrig Pairing-Friendly Family**
+> **Global Uniqueness and Integral Rigidity of the Barreto--Naehrig Pairing-Friendly Family in Degree $\le 4$**
 > Michiel Kosters (December 25, 2026)
 
 ## Overview

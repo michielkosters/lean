@@ -16,11 +16,11 @@ Let $R$ be any finite chain ring of residue field cardinality $q := |R/(\pi)| \g
     $$\mathrm{winProb}(P) \le \left(1 - \frac{1}{q}\right)^m \left(\frac{t + md}{md}\right)^m \left(\frac{t + md}{t}\right)^{t/d} q^{-t/d}$$
     (`adaptive_sumcheck_closed_form`).
   - In the multilinear ($d = 1$) case, exact adaptive Sumcheck soundness equals the exact negative-binomial tail $\mathrm{negBinTail}(q, m, L - v_\pi(\Delta))$ (`multilinear_exact_negbin`).
-- **Theorem C (Adaptive Sumcheck Characterization, $d > q$ Valuation-Dropping Phase Transition, and CRT Factorization):**
-  - Every adaptive prover (even under arbitrary valuation-dropping) is bounded by the uncapped DP $W_{\mathrm{uncap}}$ (`adaptive_sumcheck_le_uncapped_DP`).
-  - Whenever $1 \le d_i \le q$ for all rounds, valuation-dropping never helps and $\mathrm{maxWinProb}(R, \mathbf{d}, \Delta) = W_{\mathrm{cap}}(q, L, \mathbf{d}, v_\pi(\Delta))$ exactly (`adaptive_sumcheck_exact_of_le_q`).
-  - At $d > q$, a sharp valuation-dropping phase transition occurs: over $\mathbb{Z}/8\mathbb{Z}$, $e(X) = 2X + X^2 - X^3$ achieves $5/8 > 1/2 = \Phi_2^{\mathrm{cap}}(3, \mathbf{1}_{\ge 2}; 2)$ single-round (`valuation_drop_single_round_Z8`) and $\mathrm{maxWinProb}(\mathbb{Z}/8\mathbb{Z}, [1, 3], 1) = 5/8 > 9/16 = W_{\mathrm{cap}}$ two-round (`valuation_drop_beats_capped_Z8`).
-  - Over any finite product $\prod_{j=1}^r R_j$ (and coprime $\mathbb{Z}/(mn)\mathbb{Z}$), adaptive Sumcheck soundness factors multiplicatively (`maxWinProb_prod`, `crt_sumcheck_factorization`, `crt_sumcheck_zmod_coprime`).
+- **Theorem C (Exact All-Degree Adaptive Sumcheck, $d > q$ Valuation-Dropping Phase Transition, and CRT Factorization):**
+  - **Complete exact all-degree characterization and ring-independent invariance:** For *every* finite chain ring $R$ and *every* degree schedule $\mathbf{d}$ with $d_i \ge 1$ (with *no* $d_i \le q$ restriction), $\mathrm{maxWinProb}(R, \mathbf{d}, \Delta) = W_{\mathrm{exact}}(q, L, \mathbf{d}, v_\pi(\Delta))$ (`adaptive_sumcheck_exact_all_degrees`, via the point-constrained DP `PhiAt0`, constrained fiber operator `valCon`, and Sumcheck DP `PhiSum`, attained constructively via zero-root monic lifts `exists_monic_poly_eq_Phi_eval_zero`). Consequently, any two finite chain rings with identical $(q, L, v_\pi(\Delta))$---such as mixed-characteristic $\mathbb{Z}/p^k\mathbb{Z}$ (`instFiniteChainRingZModPow`) and equal-characteristic $\mathbb{F}_p[T]/(T^k)$ (`TruncPoly`, `instFiniteChainRingTruncPoly`)---have identical adaptive Sumcheck soundness for every schedule (`maxWinProb_eq_of_q_len_val`, `maxWinProb_F2T3_1_3_and_3_1`, `maxWinProb_Z9_eq_F3T2_deg4`).
+  - **Universal sandwich and exact collapse for $d_i \le q$:** Always $W_{\mathrm{cap}} \le W_{\mathrm{exact}} \le W_{\mathrm{uncap}}$ (`adaptive_sumcheck_le_uncapped_DP`, `W_exact_le_W_uncap_ring`), and whenever $1 \le d_i \le q$ for all rounds, valuation-dropping never helps and $\mathrm{maxWinProb}(R, \mathbf{d}, \Delta) = W_{\mathrm{exact}}(q, L, \mathbf{d}, v_\pi(\Delta)) = W_{\mathrm{cap}}(q, L, \mathbf{d}, v_\pi(\Delta))$ (`adaptive_sumcheck_exact_of_le_q`, `W_exact_eq_W_cap_of_le_q_ring`).
+  - **Sharp valuation-dropping phase transition at $d > q$:** Over both $\mathbb{Z}/8\mathbb{Z}$ and $\mathbb{F}_2[T]/(T^3)$, $e(X) = 2X + X^2 - X^3$ achieves $5/8 > 1/2 = \Phi_2^{\mathrm{cap}}(3, \mathbf{1}_{\ge 2}; 2)$ single-round (`valuation_drop_single_round_Z8`) and $\mathrm{maxWinProb}(\mathbb{Z}/8\mathbb{Z}, [1, 3], 1) = \mathrm{maxWinProb}(\mathbb{F}_2[T]/(T^3), [1, 3], 1) = W_{\mathrm{exact}}(2, 3, [1, 3], 0) = 5/8 > 9/16 = W_{\mathrm{cap}}$ two-round (`maxWinProb_Z8_1_3`, `valuation_drop_beats_capped_Z8`, `W_exact_2_3_1_3`, `maxWinProb_F2T3_1_3_and_3_1`).
+  - **Exact CRT factorization:** Over any finite product $\prod_{j=1}^r R_j$ (and coprime $\mathbb{Z}/(mn)\mathbb{Z}$), adaptive Sumcheck soundness factors multiplicatively (`maxWinProb_prod`, `crt_sumcheck_factorization`, `crt_sumcheck_zmod_coprime`).
 - **Theorem D (Bidirectional Ordering Reversal, Adaptive-vs-Static Separation, and Zero-Range-Proof $64$-Bit Modulus-Lift Soundness):**
   - **Bidirectional variable-ordering reversal:** Neither decreasing nor ascending degree order is universally optimal---even on the exact same ring and even strictly below $q$ (where root-capping never activates and $\mathrm{maxWinProb} = W_{\mathrm{cap}} = W_{\mathrm{uncap}}$ by `W_cap_eq_W_uncap_of_lt_q`, `adaptive_sumcheck_eq_W_uncap_of_lt_q`):
     - Over $\mathbb{Z}/27\mathbb{Z}$ ($q = 3$, $L = 3$, $d_i \le q$): decreasing $[2, 1]$ beats ascending $[1, 2]$ ($23/81 < 25/81$), whereas ascending $[2, 3]$ beats decreasing $[3, 2]$ ($42/81 = 14/27 < 43/81$; `bidirectional_ordering_reversal_Z27`).
@@ -34,17 +34,18 @@ Let $R$ be any finite chain ring of residue field cardinality $q := |R/(\pi)| \g
 | Path | Description |
 |---|---|
 | `paper.tex`, `paper.pdf` | Publication-ready manuscript with complete self-contained proofs |
-| `lean/RingSumcheckHensel.lean` | Root Lean 4 module (11 lines) |
-| `lean/RingSumcheckHensel/ChainRing.lean` | `FiniteChainRing` typeclass, truncated valuation, uniform fiber-sampling identity, division-free Hasse--Taylor factorization (`hensel_hasse_factorization`), division-free `henselLift`, and `ZMod (p ^ k)` instance (880 lines) |
-| `lean/RingSumcheckHensel/HenselDP.lean` | `bestGain`, `Phi`, `PhiCap`, depth-shift monotonicity, degree-1 collapse, and Theorem A upper bounds + constructive sharpness (1,370 lines) |
+| `lean/RingSumcheckHensel.lean` | Root Lean 4 module (12 lines) |
+| `lean/RingSumcheckHensel/ChainRing.lean` | `FiniteChainRing` typeclass, truncated valuation, uniform fiber-sampling identity, refined division-free Hasse--Taylor factorization (`hensel_hasse_factorization_strict`, `hensel_hasse_factorization`), division-free `henselLift`, mixed-characteristic `ZMod (p ^ k)` instance, and equal-characteristic `TruncPoly F k` ($\mathbb{F}_q[T]/(T^k)$) instance (1,061 lines) |
+| `lean/RingSumcheckHensel/HenselDP.lean` | `bestGain`, `Phi`, `PhiCap`, depth-shift monotonicity, degree-1 collapse, and Theorem A upper bounds + constructive sharpness including zero-root monic (`exists_monic_poly_eq_Phi_eval_zero`) and unit-at-$0$ (`exists_poly_at0_unit_eq_PhiCap`) witnesses (1,556 lines) |
 | `lean/RingSumcheckHensel/AdaptiveSumcheck.lean` | `AdaptiveProver`, `winProb`, `maxWinProb`, `W_uncap`, `W_cap`, kernel-reducible integer evaluators (`PhiZ`, `PhiCapZ`, `W_capTableZ`), Theorem C exactness for $d_i \le q$, $\mathbb{Z}/8\mathbb{Z}$ valuation-dropping phase transition, and CRT factorization (1,598 lines) |
+| `lean/RingSumcheckHensel/AllDegreeDP.lean` | Exact all-degree single-round and multi-round dynamic programs (`PhiAt0`, `valCon`, `PhiSum`, `W_exact`), target-valuation monotonicity (`PhiAt0_mono_w`), complete all-degree adaptive Sumcheck exactness (`adaptive_sumcheck_exact_all_degrees`), ring-independent invariance across mixed- and equal-characteristic chain rings (`maxWinProb_eq_of_q_len_val`, `maxWinProb_F2T3_1_3_and_3_1`, `maxWinProb_Z9_eq_F3T2_deg4`), and kernel-reducible evaluators (`PhiAt0Z`, `PhiSumZ`, `W_exactTableZ`) (2,693 lines) |
 | `lean/RingSumcheckHensel/UniversalMGF.lean` | Four-line superadditivity lemma (`mgf_kernel_superadditive`), universal MGF bound (`hensel_mgf_le`), heterogeneous product-MGF and batched zero-check bounds (`W_uncap_le_prod_mgf`, `adaptive_sumcheck_le_prod_mgf`, `adaptive_sumcheck_batched_zerocheck_mgf`), closed-form Chernoff bound (`adaptive_sumcheck_closed_form`), and multilinear negative-binomial exactness (`multilinear_exact_negbin`) (639 lines) |
 | `lean/RingSumcheckHensel/Separations.lean` | Bidirectional variable-ordering reversals ($\mathbb{Z}/27\mathbb{Z}$ and strictly sub-$q$ $\mathbb{Z}/25\mathbb{Z}$ with general $W_{\mathrm{cap}} = W_{\mathrm{uncap}}$ equivalence for $d_i < q$), asymmetries over $\mathbb{Z}/8\mathbb{Z}$ and $\mathbb{Z}/2^8\mathbb{Z}$, universal bivariate transpose symmetry, adaptive-vs-static separations in both schedule directions, and zero-range-proof $64$-bit modulus-lift R1CS soundness (794 lines) |
-| `scripts/verify_ring_sumcheck.py` | Pure-Python exact-rational verification of Theorems A--D, soundness cliff over $\mathbb{Z}/2^{256}\mathbb{Z}$, and concrete $\mathbb{Z}/2^{64}\mathbb{Z}$ SNARK benchmarks |
+| `scripts/verify_ring_sumcheck.py` | Pure-Python exact-rational verification of Theorems A--D (including exact all-degree `W_exact` across mixed- and equal-characteristic rings), soundness cliff over $\mathbb{Z}/2^{256}\mathbb{Z}$, and concrete $\mathbb{Z}/2^{64}\mathbb{Z}$ SNARK benchmarks |
 
 ## Lean 4 Verification
 
-All main theorems and supporting lemmas are formalized end-to-end in Lean 4 (`v4.36.0`, Mathlib `v4.36.0`) totaling **5,292 lines** (**4,314** Lake build jobs) with **zero `sorry`s**, **zero warnings**, and **zero custom axioms** (`[propext, Classical.choice, Quot.sound]` only across all 53 theorems).
+All main theorems and supporting lemmas are formalized end-to-end in Lean 4 (`v4.36.0`, Mathlib `v4.36.0`) totaling **8,353 lines** (**4,316** Lake build jobs) with **zero `sorry`s**, **zero warnings**, and **zero custom axioms** (`[propext, Classical.choice, Quot.sound]` only across all 72 theorems).
 
 To build and verify the Lean 4 library:
 
@@ -59,12 +60,15 @@ To audit axioms directly:
 cd lean
 lake env lean --stdin <<'EOF'
 import RingSumcheckHensel
+#print axioms RingSumcheckHensel.FiniteChainRing.hensel_hasse_factorization_strict
 #print axioms RingSumcheckHensel.FiniteChainRing.hensel_hasse_factorization
 #print axioms RingSumcheckHensel.FiniteChainRing.exists_content_factorization
 #print axioms RingSumcheckHensel.hensel_expectation_le_Phi
 #print axioms RingSumcheckHensel.hensel_expectation_le_PhiCap
+#print axioms RingSumcheckHensel.exists_monic_poly_eq_Phi_eval_zero
 #print axioms RingSumcheckHensel.exists_monic_poly_eq_Phi
 #print axioms RingSumcheckHensel.exists_sumcheck_poly_eq_PhiCap
+#print axioms RingSumcheckHensel.exists_poly_at0_unit_eq_PhiCap
 #print axioms RingSumcheckHensel.mgf_kernel_superadditive
 #print axioms RingSumcheckHensel.Phi_mgf_le
 #print axioms RingSumcheckHensel.hensel_mgf_le
@@ -86,6 +90,22 @@ import RingSumcheckHensel
 #print axioms RingSumcheckHensel.maxWinProb_prod
 #print axioms RingSumcheckHensel.crt_sumcheck_factorization
 #print axioms RingSumcheckHensel.crt_sumcheck_zmod_coprime
+#print axioms RingSumcheckHensel.PhiAt0_mono_w
+#print axioms RingSumcheckHensel.expectation_at_point_prim_le_PhiAt0
+#print axioms RingSumcheckHensel.expectation_at_point_le_PhiAt0
+#print axioms RingSumcheckHensel.exists_poly_at0_eq_PhiAt0
+#print axioms RingSumcheckHensel.sumcheck_step_le_PhiSum
+#print axioms RingSumcheckHensel.exists_sumcheck_poly_eq_PhiSum
+#print axioms RingSumcheckHensel.winProb_le_W_exact
+#print axioms RingSumcheckHensel.exists_adaptive_prover_eq_W_exact
+#print axioms RingSumcheckHensel.adaptive_sumcheck_exact_all_degrees
+#print axioms RingSumcheckHensel.maxWinProb_eq_of_q_len_val
+#print axioms RingSumcheckHensel.W_exact_eq_W_cap_of_le_q_ring
+#print axioms RingSumcheckHensel.W_exact_le_W_uncap_ring
+#print axioms RingSumcheckHensel.W_exact_2_3_1_3
+#print axioms RingSumcheckHensel.W_exact_2_3_3_1
+#print axioms RingSumcheckHensel.maxWinProb_F2T3_1_3_and_3_1
+#print axioms RingSumcheckHensel.maxWinProb_Z9_eq_F3T2_deg4
 #print axioms RingSumcheckHensel.maxWinProb_Z27_1_2
 #print axioms RingSumcheckHensel.maxWinProb_Z27_2_1
 #print axioms RingSumcheckHensel.variable_ordering_asymmetry_Z27
@@ -117,7 +137,7 @@ EOF
 
 ## Computational Benchmarks
 
-The verification script requires only the Python 3 standard library and runs in under 2 seconds:
+The verification script requires only the Python 3 standard library and runs in roughly 11 seconds:
 
 ```bash
 python3 scripts/verify_ring_sumcheck.py
@@ -126,8 +146,8 @@ python3 scripts/verify_ring_sumcheck.py
 It reproduces:
 1. 40/40 exact rational BF = DP = constructive monic/Sumcheck witness checks for Theorem A.
 2. 24 exact MGF checks, the $(q, d, m, t) = (2, 2, 1, 1)$ boundary counterexample, and 108 guarded Theorem B parameter checks.
-3. The $\mathbb{Z}/8\mathbb{Z}$ valuation-dropping phase transition, bidirectional variable-ordering reversals and adaptive-vs-static separations over $\mathbb{Z}/8\mathbb{Z}$, $\mathbb{Z}/27\mathbb{Z}$, $\mathbb{Z}/25\mathbb{Z}$ (full brute-force sub-$q$), $\mathbb{Z}/125\mathbb{Z}$, and $\mathbb{Z}/2^8\mathbb{Z}$, and full CRT verification over $\mathbb{Z}/12\mathbb{Z}$.
-4. Concrete $\mathbb{Z}/2^{64}\mathbb{Z}$ modulus-lifted SNARK benchmarks ($32.61\times$ for $d = 1$, $18.09\times$ for $d = 2$, $12.61\times$ for $d = 3$, and $12.26\times$ / $12.59\times$ for end-to-end $40$-round batched zero-check $(1^{20}, 3^{20})$ in $\mathbb{Z}/2^{705}\mathbb{Z}$ / $\mathbb{Z}/2^{686}\mathbb{Z}$ vs. $\mathrm{GR}(2^{64}, 135)$) and the $\mathbb{Z}/2^{256}\mathbb{Z}$ higher-degree soundness cliff table ($-79.33$ bits exact / $-79.36$ bits uncapped at $d = 2$, $-101.78$ bits uncapped at $d = 3$).
+3. 54/54 exact rational brute-force checks of the all-degree DP $\Phi^{\Sigma}$ in the valuation-dropping phase $d > q$ across both mixed-characteristic ($\mathbb{Z}/4\mathbb{Z}, \mathbb{Z}/8\mathbb{Z}, \mathbb{Z}/9\mathbb{Z}$) and equal-characteristic ($\mathbb{F}_2[T]/(T^3), \mathbb{F}_3[T]/(T^2)$) chain rings, the $\mathbb{Z}/8\mathbb{Z}$ valuation-dropping phase transition, bidirectional variable-ordering reversals and adaptive-vs-static separations over $\mathbb{Z}/8\mathbb{Z}$, $\mathbb{Z}/27\mathbb{Z}$, $\mathbb{Z}/25\mathbb{Z}$ (full brute-force sub-$q$), $\mathbb{Z}/125\mathbb{Z}$, and $\mathbb{Z}/2^8\mathbb{Z}$, and full CRT verification over $\mathbb{Z}/12\mathbb{Z}$.
+4. Concrete $\mathbb{Z}/2^{64}\mathbb{Z}$ modulus-lifted SNARK benchmarks ($32.61\times$ for $d = 1$, $18.09\times$ for $d = 2$, $12.61\times$ for $d = 3$ at $133.76$b exact $W_{\mathrm{exact}}$ over $\mathbb{Z}/2^{680}\mathbb{Z}$, and $12.26\times$ / $12.59\times$ for end-to-end $40$-round batched zero-check $(1^{20}, 3^{20})$ in $\mathbb{Z}/2^{705}\mathbb{Z}$ [$133.70$b exact] / $\mathbb{Z}/2^{686}\mathbb{Z}$ [$128.18$b exact] vs. $\mathrm{GR}(2^{64}, 135)$) and the $\mathbb{Z}/2^{256}\mathbb{Z}$ higher-degree soundness cliff table (exact $W_{\mathrm{exact}}$ drops: $-79.33$b at $d = 2$, $-101.65$b at $d = 3$, and $-111.24$b at $d = 4$).
 
 ## Building the Paper
 

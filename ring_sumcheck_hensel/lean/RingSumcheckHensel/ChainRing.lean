@@ -6,6 +6,7 @@ public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Fintype.BigOperators
+public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.Tactic.FieldSimp
 
 @[expose] public section
@@ -435,20 +436,19 @@ lemma isPrimitive_of_monic {f : R[X]} (hf : f.Monic) : IsPrimitive f := by
   rw [h0] at hmon
   simp [Polynomial.Monic] at hmon
 
-/-- Exact Hensel–Hasse content factorization at a root `α ∈ F` of `redPoly f` with lift `a : R`.
-For any `1 ≤ k ≤ len R`, there exists `c` with `1 ≤ c ≤ min k m` (where `m` is the root
-multiplicity of `α` in `redPoly f`) such that either:
-- `c = k` and `k ≤ val (f.eval (a + π * y))` for all `y : R`, OR
-- `c < k` and there exists a primitive polynomial `G : R[X]` with `(redPoly G).natDegree ≤ c`
-  such that `f.eval (a + π * y) = π ^ c * G.eval y` for all `y : R`. -/
-theorem hensel_hasse_factorization
+/-- Refined Hensel–Hasse content factorization at a root `α ∈ F` of `redPoly f` with lift `a : R`:
+in addition to `hensel_hasse_factorization`, whenever the Hasse content `c` is strictly smaller
+than the root multiplicity `m = (redPoly f).rootMultiplicity α`, the lifted primitive polynomial `G`
+satisfies the strict degree drop `(redPoly G).natDegree ≤ c - 1`. -/
+theorem hensel_hasse_factorization_strict
     {f : R[X]} (hf : IsPrimitive f) {k : ℕ} (hk1 : 1 ≤ k) (hk : k ≤ len (R := R))
     {α : F (R := R)} (hroot : (redPoly f).IsRoot α)
     {a : R} (ha : red a = α) :
     let m := (redPoly f).rootMultiplicity α
     ∃ c : ℕ, 1 ≤ c ∧ c ≤ k ∧ c ≤ m ∧
       (c = k ∧ (∀ y : R, k ≤ val (f.eval (a + (π (R := R)) * y))) ∨
-       (c < k ∧ ∃ G : R[X], IsPrimitive G ∧ (redPoly G).natDegree ≤ c ∧
+       (c < k ∧ ∃ G : R[X], IsPrimitive G ∧
+         (redPoly G).natDegree ≤ (if c = m then m else c - 1) ∧
          ∀ y : R, f.eval (a + (π (R := R)) * y) = (π (R := R)) ^ c * G.eval y)) := by
   intro m
   have hm_pos : 1 ≤ m := by
@@ -621,14 +621,28 @@ theorem hensel_hasse_factorization
         have := congrArg (fun p : (F (R := R))[X] => p.coeff i₀) h0
         simpa [redPoly, Polynomial.coeff_map] using this
       exact hred_ne hred_eq
-    have hG_deg : (redPoly G).natDegree ≤ c₀ := by
+    have hG_deg : (redPoly G).natDegree ≤ if c₀ = m then m else c₀ - 1 := by
       rw [Polynomial.natDegree_le_iff_coeff_eq_zero]
       intro i hi
       rw [redPoly, Polynomial.coeff_map, hG_coeff i]
       split_ifs with hdeg
-      · have hnotle : ¬ i ≤ c₀ := by omega
-        simp only [b, hnotle, ↓reduceDIte, map_mul, map_pow, red_π,
-          zero_pow (by omega : i - c₀ ≠ 0), zero_mul]
+      · by_cases hle : i ≤ c₀
+        · have hc₀_lt_m : c₀ < m := by
+            by_cases heq : c₀ = m
+            · simp only [heq, ↓reduceIte] at hi; omega
+            · omega
+          have hi_eq : i = c₀ := by
+            simp only [ne_of_lt hc₀_lt_m, ↓reduceIte] at hi
+            omega
+          subst hi_eq
+          have hbc₀ : b c₀ = Classical.choose (hdiv c₀ le_rfl) := by simp [b]
+          have hspec : T.coeff c₀ = (π (R := R)) ^ (c₀ - c₀) * b c₀ := by
+            rw [hbc₀]; exact Classical.choose_spec (hdiv c₀ le_rfl)
+          rw [Nat.sub_self, pow_zero, one_mul] at hspec
+          rw [← hspec]
+          simpa [redPoly, Polynomial.coeff_map] using hT_coeff_lt c₀ hc₀_lt_m
+        · simp only [b, hle, ↓reduceDIte, map_mul, map_pow, red_π,
+            zero_pow (by omega : i - c₀ ≠ 0), zero_mul]
       · exact map_zero red
     have hG_eval : ∀ y : R, f.eval (a + (π (R := R)) * y) = (π (R := R)) ^ c₀ * G.eval y := by
       intro y
@@ -648,6 +662,31 @@ theorem hensel_hasse_factorization
     exact ⟨c₀, hc₀_pos, le_of_lt hc₀_lt_k, hc₀_le_m,
       Or.inr ⟨hc₀_lt_k, G, hG_prim, hG_deg, hG_eval⟩⟩
 
+/-- Exact Hensel–Hasse content factorization at a root `α ∈ F` of `redPoly f` with lift `a : R`.
+For any `1 ≤ k ≤ len R`, there exists `c` with `1 ≤ c ≤ min k m` (where `m` is the root
+multiplicity of `α` in `redPoly f`) such that either:
+- `c = k` and `k ≤ val (f.eval (a + π * y))` for all `y : R`, OR
+- `c < k` and there exists a primitive polynomial `G : R[X]` with `(redPoly G).natDegree ≤ c`
+  such that `f.eval (a + π * y) = π ^ c * G.eval y` for all `y : R`. -/
+theorem hensel_hasse_factorization
+    {f : R[X]} (hf : IsPrimitive f) {k : ℕ} (hk1 : 1 ≤ k) (hk : k ≤ len (R := R))
+    {α : F (R := R)} (hroot : (redPoly f).IsRoot α)
+    {a : R} (ha : red a = α) :
+    let m := (redPoly f).rootMultiplicity α
+    ∃ c : ℕ, 1 ≤ c ∧ c ≤ k ∧ c ≤ m ∧
+      (c = k ∧ (∀ y : R, k ≤ val (f.eval (a + (π (R := R)) * y))) ∨
+       (c < k ∧ ∃ G : R[X], IsPrimitive G ∧ (redPoly G).natDegree ≤ c ∧
+         ∀ y : R, f.eval (a + (π (R := R)) * y) = (π (R := R)) ^ c * G.eval y)) := by
+  intro m
+  obtain ⟨c, hc1, hck, hcm, hcase⟩ := hensel_hasse_factorization_strict hf hk1 hk hroot ha
+  refine ⟨c, hc1, hck, hcm, ?_⟩
+  rcases hcase with h1 | ⟨hclt, G, hG_prim, hG_deg, hG_eval⟩
+  · exact Or.inl h1
+  · refine Or.inr ⟨hclt, G, hG_prim, le_trans hG_deg ?_, hG_eval⟩
+    split_ifs with heq
+    · omega
+    · omega
+
 /-- Division-free Hensel lift of a polynomial `g : R[X]` of degree `≤ c` to the fiber at `a : R`:
 `henselLift a c g = ∑_{i=0}^c (g.coeff i * π^(c - i)) * (X - a)^i`.
 When `g` is monic of degree `c`, `henselLift a c g` is monic of degree `c`, reduces mod `π`
@@ -655,6 +694,19 @@ to `(X - red a)^c`, and satisfies `(henselLift a c g).eval (a + π * y) = π^c *
 noncomputable def henselLift (a : R) (c : ℕ) (g : R[X]) : R[X] :=
   ∑ i ∈ Finset.range (c + 1),
     Polynomial.C (g.coeff i * (π (R := R)) ^ (c - i)) * (Polynomial.X - Polynomial.C a) ^ i
+
+lemma henselLift_natDegree_le (a : R) (c : ℕ) (g : R[X]) :
+    (henselLift a c g).natDegree ≤ c := by
+  unfold henselLift
+  refine Polynomial.natDegree_sum_le_of_forall_le _ _ fun i hi => ?_
+  have hic : i ≤ c := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
+  calc
+    (Polynomial.C (g.coeff i * (π (R := R)) ^ (c - i)) *
+        (Polynomial.X - Polynomial.C a) ^ i).natDegree
+        ≤ ((Polynomial.X - Polynomial.C a) ^ i).natDegree := Polynomial.natDegree_C_mul_le _ _
+    _ = i := by
+          rw [(Polynomial.monic_X_sub_C a).natDegree_pow, Polynomial.natDegree_X_sub_C, mul_one]
+    _ ≤ c := hic
 
 lemma henselLift_monic_and_natDegree {a : R} {c : ℕ} {g : R[X]}
     (hmon : g.Monic) (hdeg : g.natDegree = c) :
@@ -876,5 +928,134 @@ lemma zmodPow_π (p k : ℕ) [Fact (Nat.Prime p)] [NeZero k] :
     FiniteChainRing.π (R := ZMod (p ^ k)) = (p : ZMod (p ^ k)) := rfl
 
 end ZModInstance
+
+section TruncPolyInstance
+
+/-- The equal-characteristic truncated polynomial ring `F[T]/(T^k)` over a finite field `F`. -/
+abbrev TruncPoly (F : Type*) [Field F] (k : ℕ) :=
+  F[X] ⧸ Ideal.span {(Polynomial.X : F[X]) ^ k}
+
+private lemma mem_span_X_pow_iff {F : Type*} [Field F] {k : ℕ} {p : F[X]} :
+    p ∈ Ideal.span {(Polynomial.X : F[X]) ^ k} ↔ ∀ i < k, p.coeff i = 0 := by
+  rw [Ideal.mem_span_singleton, Polynomial.X_pow_dvd_iff]
+
+/-- Explicit equivalence `F[T]/(T^k) ≃ (Fin k → F)` reading off the first `k` coefficients. -/
+noncomputable def truncPolyEquivFinFun (F : Type*) [Field F] (k : ℕ) :
+    TruncPoly F k ≃ (Fin k → F) where
+  toFun := Quotient.lift (fun p : F[X] => fun i : Fin k => p.coeff i.1) (by
+    intro a b hab
+    have hmem : a - b ∈ Ideal.span {(Polynomial.X : F[X]) ^ k} :=
+      (Submodule.quotientRel_def _).1 hab
+    have hcoeff := mem_span_X_pow_iff.1 hmem
+    funext i
+    have h0 := hcoeff i.1 i.2
+    rw [Polynomial.coeff_sub, sub_eq_zero] at h0
+    exact h0)
+  invFun := fun v => Ideal.Quotient.mk _ (∑ i : Fin k, Polynomial.monomial i.1 (v i))
+  left_inv := by
+    intro x
+    refine Quotient.inductionOn' x fun p => ?_
+    change Ideal.Quotient.mk _ (∑ i : Fin k, Polynomial.monomial i.1 (p.coeff i.1)) =
+      Ideal.Quotient.mk _ p
+    rw [Ideal.Quotient.eq, mem_span_X_pow_iff]
+    intro j hj
+    rw [Polynomial.coeff_sub]
+    have hsum : (∑ i : Fin k, Polynomial.monomial i.1 (p.coeff i.1)).coeff j = p.coeff j := by
+      change (Polynomial.lcoeff F j) (∑ i : Fin k, Polynomial.monomial i.1 (p.coeff i.1)) = _
+      rw [map_sum]
+      simp only [Polynomial.lcoeff_apply, Polynomial.coeff_monomial]
+      rw [Finset.sum_eq_single ⟨j, hj⟩]
+      · simp
+      · intro i _ hij
+        have hne : i.1 ≠ j := fun h => hij (Fin.ext h)
+        simp [hne]
+      · intro hnot; exact absurd (Finset.mem_univ _) hnot
+    rw [hsum, sub_self]
+  right_inv := by
+    intro v
+    funext j
+    change (Polynomial.lcoeff F j.1) (∑ i : Fin k, Polynomial.monomial i.1 (v i)) = v j
+    rw [map_sum]
+    simp only [Polynomial.lcoeff_apply, Polynomial.coeff_monomial]
+    rw [Finset.sum_eq_single j]
+    · simp
+    · intro i _ hij
+      have hne : i.1 ≠ j.1 := fun h => hij (Fin.ext h)
+      simp [hne]
+    · intro hnot; exact absurd (Finset.mem_univ _) hnot
+
+noncomputable instance instFintypeTruncPoly (F : Type*) [Field F] [Fintype F] (k : ℕ) :
+    Fintype (TruncPoly F k) :=
+  Fintype.ofEquiv (Fin k → F) (truncPolyEquivFinFun F k).symm
+
+noncomputable instance instDecidableEqTruncPoly (F : Type*) [Field F] [DecidableEq F] (k : ℕ) :
+    DecidableEq (TruncPoly F k) :=
+  (truncPolyEquivFinFun F k).decidableEq
+
+/-- Every equal-characteristic truncated polynomial ring `F[T]/(T^k)` over a finite field `F`
+with `k ≥ 1` is a `FiniteChainRing` with uniformizer `T = mk X`, length `k`, and residue field `F`. -/
+@[instance_reducible]
+noncomputable def truncPolyFiniteChainRing (F : Type*) [Field F] [Fintype F] [DecidableEq F]
+    (k : ℕ) (hk : 1 ≤ k) : FiniteChainRing (TruncPoly F k) where
+  F := F
+  π := Ideal.Quotient.mk _ Polynomial.X
+  len := k
+  len_pos := hk
+  red := Ideal.Quotient.lift (Ideal.span {(Polynomial.X : F[X]) ^ k}) (Polynomial.evalRingHom 0) (by
+    intro p hp
+    have hcoeff := mem_span_X_pow_iff.1 hp
+    change p.eval 0 = 0
+    rw [← Polynomial.coeff_zero_eq_eval_zero]
+    exact hcoeff 0 (by omega))
+  red_surjective := by
+    intro α
+    refine ⟨Ideal.Quotient.mk _ (Polynomial.C α), ?_⟩
+    simp
+  ker_red := by
+    intro x
+    refine Quotient.inductionOn' x fun p => ?_
+    change p.eval 0 = 0 ↔ ∃ y : TruncPoly F k,
+      Ideal.Quotient.mk _ p = Ideal.Quotient.mk _ Polynomial.X * y
+    constructor
+    · intro h0
+      have hdvd : Polynomial.X ∣ p := by
+        rw [Polynomial.X_dvd_iff, Polynomial.coeff_zero_eq_eval_zero]
+        exact h0
+      obtain ⟨q, hq⟩ := hdvd
+      refine ⟨Ideal.Quotient.mk _ q, ?_⟩
+      rw [← map_mul, ← hq]
+    · rintro ⟨y, hy⟩
+      refine Quotient.inductionOn' y (fun q hq => ?_) hy
+      change Ideal.Quotient.mk (Ideal.span {(Polynomial.X : F[X]) ^ k}) p =
+        Ideal.Quotient.mk _ Polynomial.X * Ideal.Quotient.mk _ q at hq
+      rw [← map_mul, Ideal.Quotient.eq, mem_span_X_pow_iff] at hq
+      have h0 := hq 0 (by omega)
+      rw [Polynomial.coeff_sub, Polynomial.coeff_X_mul_zero, sub_zero] at h0
+      rw [← Polynomial.coeff_zero_eq_eval_zero]
+      exact h0
+  π_pow_len := by
+    rw [← map_pow, Ideal.Quotient.eq_zero_iff_mem]
+    exact Ideal.subset_span rfl
+  π_pow_pred_ne_zero := by
+    rw [← map_pow, ne_eq, Ideal.Quotient.eq_zero_iff_mem, mem_span_X_pow_iff]
+    intro h
+    have h0 := h (k - 1) (by omega)
+    rw [Polynomial.coeff_X_pow_self] at h0
+    exact one_ne_zero h0
+
+noncomputable instance instFiniteChainRingTruncPoly (F : Type*) [Field F] [Fintype F] [DecidableEq F]
+    (k : ℕ) [NeZero k] : FiniteChainRing (TruncPoly F k) :=
+  truncPolyFiniteChainRing F k (Nat.pos_of_ne_zero (NeZero.ne k))
+
+lemma truncPoly_q (F : Type*) [Field F] [Fintype F] [DecidableEq F] (k : ℕ) [NeZero k] :
+    FiniteChainRing.q (TruncPoly F k) = Fintype.card F := rfl
+
+lemma truncPoly_len (F : Type*) [Field F] [Fintype F] [DecidableEq F] (k : ℕ) [NeZero k] :
+    FiniteChainRing.len (R := TruncPoly F k) = k := rfl
+
+lemma truncPoly_π (F : Type*) [Field F] [Fintype F] [DecidableEq F] (k : ℕ) [NeZero k] :
+    FiniteChainRing.π (R := TruncPoly F k) = Ideal.Quotient.mk _ Polynomial.X := rfl
+
+end TruncPolyInstance
 
 end RingSumcheckHensel

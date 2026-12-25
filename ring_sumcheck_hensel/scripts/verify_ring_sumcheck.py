@@ -486,6 +486,338 @@ def exact_multi_round_actual_sumcheck_bf(p: int, k: int, degs: tuple, v0: int = 
     return phi[v0], phi
 
 
+# =============================================================================
+# Exact All-Degree Adaptive Sumcheck DP (PhiAt0, PhiSum, W_exact)
+# =============================================================================
+
+def W_exact_dp(k: int, degs: tuple, q: int, v0: int = 0) -> Fraction:
+    """
+    Exact rational all-degree adaptive Sumcheck DP W_exact(q, k, degs, v0),
+    valid for ALL degree schedules d_i >= 1 (including the d_i > q valuation-dropping
+    phase!). Uses exact integer-scaled arithmetic matching Lean's `W_exact` / `PhiSum` / `PhiAt0`.
+    """
+    if v0 >= k:
+        return Fraction(1)
+    q_inv = Fraction(1, q)
+    phi = [Fraction(0)] * k + [Fraction(1)]
+    is_pow2 = (q == 2)
+
+    for round_idx, d in enumerate(reversed(degs)):
+        if d <= q:
+            # By Theorem C, PhiSum == PhiCap whenever 1 <= d <= q
+            max_s = min(q, d)
+            F = [[Fraction(0)] * (d + 1) for _ in range(k + 1)]
+            for deg in range(d + 1):
+                F[k][deg] = phi[k]
+            PC_d = [Fraction(0)] * (k + 1)
+            PC_d[k] = phi[k]
+            for v in range(k - 1, -1, -1):
+                pv = phi[v]
+                F[v][0] = pv
+                gains = [Fraction(0)] + [F[k if v + c >= k else v + c][c] - pv for c in range(1, d + 1)]
+                bg = [[Fraction(0)] * (d + 1) for _ in range(max_s + 1)]
+                for s in range(1, max_s + 1):
+                    prev_s = bg[s - 1]
+                    cur_s = bg[s]
+                    for rem in range(1, d + 1):
+                        best = prev_s[rem]
+                        for c in range(1, rem + 1):
+                            val = gains[c] + prev_s[rem - c]
+                            if val > best:
+                                best = val
+                        cur_s[rem] = best
+                for deg in range(1, d + 1):
+                    F[v][deg] = pv + bg[min(q, deg)][deg] * q_inv
+                PC_d[v] = pv + bg[min(q - 1, d)][d] * q_inv
+            phi = PC_d
+            continue
+
+        denom = 1
+        for x in phi:
+            denom = math.lcm(denom, x.denominator)
+        S_scale = denom * (q ** k)
+        phi_i = [int(x * S_scale) for x in phi]
+        max_s = min(q, d)
+
+        F_i = [[0] * (d + 1) for _ in range(k + 1)]
+        for deg in range(d + 1):
+            F_i[k][deg] = phi_i[k]
+        BG_i = [None] * (k + 1)
+        for v in range(k - 1, -1, -1):
+            pv = phi_i[v]
+            F_i[v][0] = pv
+            gains = [0] + [F_i[k if v + c >= k else v + c][c] - pv for c in range(1, d + 1)]
+            bg = [[0] * (d + 1) for _ in range(max_s + 1)]
+            for s in range(1, max_s + 1):
+                prev_s = bg[s - 1]
+                cur_s = bg[s]
+                for rem in range(1, d + 1):
+                    best = prev_s[rem]
+                    for c in range(1, rem + 1):
+                        val = gains[c] + prev_s[rem - c]
+                        if val > best:
+                            best = val
+                    cur_s[rem] = best
+            BG_i[v] = bg
+            if is_pow2:
+                for deg in range(1, d + 1):
+                    F_i[v][deg] = pv + (bg[2 if deg >= 2 else deg][deg] >> 1)
+            else:
+                for deg in range(1, d + 1):
+                    F_i[v][deg] = pv + bg[min(q, deg)][deg] // q
+
+        PC_i = [[0] * (d + 1) for _ in range(k + 1)]
+        for deg in range(d + 1):
+            PC_i[k][deg] = phi_i[k]
+        for v in range(k):
+            pv = phi_i[v]
+            PC_i[v][0] = pv
+            bg_v = BG_i[v]
+            if is_pow2:
+                bg1 = bg_v[1]
+                for deg in range(1, d + 1):
+                    PC_i[v][deg] = pv + (bg1[deg] >> 1)
+            else:
+                for deg in range(1, d + 1):
+                    PC_i[v][deg] = pv + bg_v[min(q - 1, deg)][deg] // q
+
+        new_phi_i = [0] * (k + 1)
+        new_phi_i[k] = phi_i[k]
+        w_list = [v0] if round_idx == len(degs) - 1 else range(k)
+        s_qm1 = min(q - 1, d)
+        s_qm2 = min(q - 2, d)
+        qm1 = q - 1
+        qm2 = q - 2
+        phik = phi_i[k]
+
+        if is_pow2 and d == 3:
+            for w in w_list:
+                pw = phi_i[w]
+                a1 = PC_i[w][1]
+                a2_next = PC_i[w][2]
+                best_sum = PC_i[w][3]
+                a2_arr = [0] * (w + 1)
+                a2_arr[w] = a2_next
+                for u in range(w - 1, -1, -1):
+                    pu = phi_i[u]
+                    vc2 = pw
+                    if u + 2 <= w:
+                        t2 = a2_arr[u + 2]
+                        if t2 > vc2:
+                            vc2 = t2
+                    c_a2 = (pu + BG_i[u][1][1] + a1) >> 1
+                    if c_a2 > a2_next:
+                        a2_next = c_a2
+                    c_a2b = (pu + vc2) >> 1
+                    if c_a2b > a2_next:
+                        a2_next = c_a2b
+                    a2_arr[u] = a2_next
+                    f1 = phik if u + 1 >= k else F_i[u + 1][1]
+                    f2 = phik if u + 2 >= k else F_i[u + 2][2]
+                    s1 = (f1 + (vc2 if vc2 > a1 else a1)) >> 1
+                    if s1 > best_sum:
+                        best_sum = s1
+                    s2 = (f2 + a1) >> 1
+                    if s2 > best_sum:
+                        best_sum = s2
+                new_phi_i[w] = best_sum
+        else:
+            for w in w_list:
+                A_w = [[0] * d for _ in range(w + 1)]
+                for deg in range(d):
+                    A_w[w][deg] = PC_i[w][deg]
+                best_sum = PC_i[w][d]
+                for base in range(w - 1, -1, -1):
+                    p_base = phi_i[base]
+                    bg_base = BG_i[base]
+                    A_next = A_w[base + 1]
+                    A_cur = A_w[base]
+                    A_cur[0] = phi_i[w]
+                    vc = [0] * d
+                    lim_w = w - base
+                    for c0 in range(1, d):
+                        best_vc = -1
+                        lim = c0 if c0 < lim_w else lim_w
+                        for c in range(1, lim + 1):
+                            deg_c = c0 if c == c0 else c - 1
+                            v_cand = A_w[base + c][deg_c]
+                            if v_cand > best_vc:
+                                best_vc = v_cand
+                        vc[c0] = best_vc
+                    for deg in range(1, d):
+                        best = A_next[deg]
+                        for c0 in range(1, deg + 1):
+                            rem = deg - c0
+                            other_bg = bg_base[s_qm1 if s_qm1 < rem else rem][rem]
+                            num = qm1 * p_base + other_bg + vc[c0]
+                            cand = (num >> 1) if is_pow2 else (num // q)
+                            if cand > best:
+                                best = cand
+                        A_cur[deg] = best
+                    for c0 in range(1, d):
+                        val0_free = phik if base + c0 >= k else F_i[base + c0][c0]
+                        for c1 in range(1, d - c0 + 1):
+                            rem = d - c0 - c1
+                            other_bg = bg_base[s_qm2 if s_qm2 < rem else rem][rem] if q >= 3 else 0
+                            num = qm2 * p_base + other_bg + val0_free + vc[c1]
+                            cand = (num >> 1) if is_pow2 else (num // q)
+                            if cand > best_sum:
+                                best_sum = cand
+                new_phi_i[w] = best_sum
+
+        if round_idx == len(degs) - 1:
+            return Fraction(new_phi_i[v0], S_scale)
+        g_all = S_scale
+        for val in new_phi_i:
+            if val:
+                g_all = math.gcd(g_all, val)
+                if g_all == 1:
+                    break
+        den_red = S_scale // g_all
+        phi = [Fraction(val // g_all, den_red) for val in new_phi_i]
+
+    return phi[v0]
+
+
+def phi_sum_single_round_dp(q: int, k: int, d: int, phi: tuple) -> list:
+    """Single-round exact PhiSum(q, k, d, v0, phi) for all v0 in 0..k-1."""
+    def shift(ph, kk, s):
+        return (ph[kk],) if s >= kk else tuple(ph[min(kk, s + t)] for t in range(kk - s + 1))
+
+    def bg_fn(s_max, rem, gfn):
+        @lru_cache(maxsize=None)
+        def rec(s, r):
+            if s == 0 or r == 0:
+                return Fraction(0)
+            best = rec(s - 1, r)
+            for c in range(1, r + 1):
+                v = gfn(c) + rec(s - 1, r - c)
+                if v > best:
+                    best = v
+            return best
+        return rec(s_max, rem)
+
+    @lru_cache(maxsize=None)
+    def phi_at0(kk, dd, ww, ph):
+        if ww >= kk:
+            return ph[kk]
+        if kk == 0 or dd == 0:
+            return ph[ww]
+        best, _ = phi_dp_exact(kk - ww, dd, shift(ph, kk, ww), q, capped=True)
+        for u in range(ww):
+            def og(c):
+                val, _ = phi_dp_exact(max(0, kk - (u + c)), c, shift(ph, kk, u + c), q, capped=False)
+                return val - ph[u]
+            for c0 in range(1, dd + 1):
+                ov = Fraction(q - 1, q) * ph[u] + bg_fn(q - 1, dd - c0, og) / q
+                vc = Fraction(-1)
+                for c in range(1, min(c0, ww - u) + 1):
+                    deg_c = c0 if c == c0 else c - 1
+                    v_c = phi_at0(kk - (u + c), deg_c, ww - (u + c), shift(ph, kk, u + c))
+                    if v_c > vc:
+                        vc = v_c
+                cand = ov + vc / q
+                if cand > best:
+                    best = cand
+        return best
+
+    res = []
+    for v0 in range(k):
+        best, _ = phi_dp_exact(k - v0, d, shift(phi, k, v0), q, capped=True)
+        for u in range(v0):
+            def og(c):
+                val, _ = phi_dp_exact(max(0, k - (u + c)), c, shift(phi, k, u + c), q, capped=False)
+                return val - phi[u]
+            for c0 in range(1, d):
+                v0_free = phi[k] if u + c0 >= k else phi_dp_exact(k - (u + c0), c0, shift(phi, k, u + c0), q, capped=False)[0]
+                for c1 in range(1, d - c0 + 1):
+                    ov = Fraction(q - 2, q) * phi[u] + bg_fn(q - 2, d - c0 - c1, og) / q
+                    vc = Fraction(-1)
+                    for c in range(1, min(c1, v0 - u) + 1):
+                        deg_c = c1 if c == c1 else c - 1
+                        v_c = phi_at0(k - (u + c), deg_c, v0 - (u + c), shift(phi, k, u + c))
+                        if v_c > vc:
+                            vc = v_c
+                    cand = ov + (v0_free + vc) / q
+                    if cand > best:
+                        best = cand
+        res.append(best)
+    return res
+
+
+def exact_1round_actual_sumcheck_fpt_bf(p: int, k: int, d: int, phi: list):
+    """Exact 1-round brute-force actual Sumcheck over equal-characteristic F_p[T]/(T^k)."""
+    N = p ** k
+    def to_vec(a):
+        v = []
+        for _ in range(k):
+            v.append(a % p); a //= p
+        return v
+    def from_vec(v):
+        res = 0
+        for x in reversed(v):
+            res = res * p + (x % p)
+        return res
+    vecs = [to_vec(a) for a in range(N)]
+    vtab = [next((i for i in range(k) if vecs[a][i] != 0), k) for a in range(N)]
+    add_tab = [[from_vec([(vecs[a][i] + vecs[b][i]) % p for i in range(k)]) for b in range(N)] for a in range(N)]
+    sub_tab = [[from_vec([(vecs[a][i] - vecs[b][i]) % p for i in range(k)]) for b in range(N)] for a in range(N)]
+    mul_tab = [[0] * N for _ in range(N)]
+    for a in range(N):
+        va = vecs[a]
+        for b in range(N):
+            vb = vecs[b]
+            c = [0] * k
+            for i in range(k):
+                if va[i]:
+                    for j in range(k - i):
+                        c[i + j] = (c[i + j] + va[i] * vb[j]) % p
+            mul_tab[a][b] = from_vec(c)
+    pows = [[1] * N]
+    for _ in range(d):
+        prev = pows[-1]
+        pows.append([mul_tab[prev[r]][r] for r in range(N)])
+    denom = 1
+    for x in phi:
+        denom = math.lcm(denom, x.denominator)
+    phi_int = [int(x * denom) for x in phi]
+    best_by_delta = [-1] * N
+    evals = [0] * N
+
+    def rec(j, sum_hi):
+        if j == 0:
+            for c0 in range(N):
+                s = add_tab[add_tab[c0][c0]][sum_hi]
+                if s == 0:
+                    continue
+                tot = 0
+                for r in range(N):
+                    tot += phi_int[vtab[add_tab[evals[r]][c0]]]
+                if tot > best_by_delta[s]:
+                    best_by_delta[s] = tot
+            return
+        pj = pows[j]
+        for cj in range(N):
+            if cj:
+                for r in range(N):
+                    evals[r] = add_tab[evals[r]][mul_tab[cj][pj[r]]]
+            rec(j - 1, add_tab[sum_hi][cj])
+            if cj:
+                for r in range(N):
+                    evals[r] = sub_tab[evals[r]][mul_tab[cj][pj[r]]]
+    rec(d, 0)
+    best = [Fraction(-1)] * k
+    scale = denom * N
+    for s in range(1, N):
+        v0 = vtab[s]
+        val = Fraction(best_by_delta[s], scale)
+        if best[v0] == -1:
+            best[v0] = val
+        else:
+            assert best[v0] == val
+    return best
+
+
 def exact_crt_1round_bf(N: int, d: int):
     """
     Exact brute-force 1-round actual Sumcheck zero-probability over Z_N for
@@ -826,7 +1158,35 @@ def run_part3():
     print("   (*For Z_27 (2,3)/(3,2) and Z_2^8 with d_i <= q, Actual SC = W_cap by Theorem 3.)")
     print(f"   (Also verified sub-q reversal on Z_125: (2,1)={z125_21} < (1,2)={z125_12}, (3,4)={z125_34} < (4,3)={z125_43}.)")
 
-    # 3C: Theorem 4 — Exact CRT Factorization Verification over Z_12 = Z_4 x Z_3 (d = 2)
+    # 3C: Exact All-Degree DP (W_exact / PhiSum) Brute-Force Cross-Check (Mixed & Equal Characteristic!)
+    alldeg_cases = [
+        ("Z/4Z", exact_1round_actual_sumcheck_bf, 2, 2, 3),
+        ("Z/8Z", exact_1round_actual_sumcheck_bf, 2, 3, 3),
+        ("Z/8Z", exact_1round_actual_sumcheck_bf, 2, 3, 4),
+        ("Z/9Z", exact_1round_actual_sumcheck_bf, 3, 2, 4),
+        ("F_2[T]/(T^3)", exact_1round_actual_sumcheck_fpt_bf, 2, 3, 3),
+        ("F_2[T]/(T^3)", exact_1round_actual_sumcheck_fpt_bf, 2, 3, 4),
+        ("F_3[T]/(T^2)", exact_1round_actual_sumcheck_fpt_bf, 3, 2, 4),
+    ]
+    alldeg_checks = 0
+    for label, bf_fn, p, k, d in alldeg_cases:
+        for phi in [
+            tuple(Fraction(1 if v == k else 0) for v in range(k + 1)),
+            tuple(Fraction(v) for v in range(k + 1)),
+            tuple(Fraction(v * v) for v in range(k + 1)),
+        ]:
+            bf_vals = bf_fn(p, k, d, list(phi))
+            dp_vals = phi_sum_single_round_dp(p, k, d, phi)
+            assert bf_vals == dp_vals, f"PhiSum mismatch on {label} d={d}: BF={bf_vals} vs DP={dp_vals}"
+            alldeg_checks += k
+    assert W_exact_dp(3, (1, 3), 2, 0) == z8_13_act == Fraction(5, 8)
+    assert W_exact_dp(3, (3, 1), 2, 0) == z8_31_act == Fraction(9, 16)
+    print(f"\n3. Exact All-Degree DP (PhiSum / W_exact) Verification (Mixed & Equal Char, d > q):")
+    print(f"   PASSED {alldeg_checks}/{alldeg_checks} exact BF == PhiSum checks across Z/4Z, Z/8Z, Z/9Z, F_2[T]/(T^3), F_3[T]/(T^2)!")
+    print(f"   2-round Z_8 / F_2[T]/(T^3): W_exact(1, 3) = {W_exact_dp(3, (1, 3), 2, 0)} (matches BF 5/8), "
+          f"W_exact(3, 1) = {W_exact_dp(3, (3, 1), 2, 0)} (matches BF 9/16).")
+
+    # 3D: Theorem C(4) — Exact CRT Factorization Verification over Z_12 = Z_4 x Z_3 (d = 2)
     z12_bf = exact_crt_1round_bf(12, 2)
     z4_bf = exact_1round_actual_sumcheck_bf(2, 2, 2, [Fraction(0), Fraction(0), Fraction(1)])
     z3_bf = exact_1round_actual_sumcheck_bf(3, 1, 2, [Fraction(0), Fraction(1)])
@@ -845,7 +1205,7 @@ def run_part3():
     wc_comp = max(max(z4_bf), max(z3_bf))
     assert wc_z12 == wc_comp == Fraction(2, 3)
 
-    print("\n3. Theorem 4 — CRT Product Factorization over Z_12 ~= Z_4 x Z_3 (d = 2):")
+    print("\n4. Theorem C(4) — CRT Product Factorization over Z_12 ~= Z_4 x Z_3 (d = 2):")
     print(f"   Verified eps(Z_12, delta) == eps(Z_4, delta mod 4) * eps(Z_3, delta mod 3) for ALL 11 nonzero delta.")
     print(f"   Unit delta=1: eps(Z_12, 1) = {z12_bf[1]} = {z4_bf[0]} * {z3_bf[0]} | "
           f"Worst-case nonzero delta: {wc_z12} = max({max(z4_bf)}, {max(z3_bf)}).\n")
@@ -907,23 +1267,22 @@ def run_part4():
         uncap_bits = frac_to_sec_bits(uncap_frac)
 
         if d <= q:
-            cap_frac = multi_round_dp_exact(k, (d,) * m, q, v0=v0, capped=True)
-            cap_bits = frac_to_sec_bits(cap_frac)
-            cap_str = f"{cap_bits:8.2f}b"
-            assert cap_bits >= uncap_bits - 1e-12
+            exact_frac = multi_round_dp_exact(k, (d,) * m, q, v0=v0, capped=True)
             if d == 1:
-                assert cap_frac == negbin_exact_d1(t, m, q)
+                assert exact_frac == negbin_exact_d1(t, m, q)
         else:
-            cap_bits = None
-            cap_str = "N/A (d>q)"
+            exact_frac = W_exact_dp(k, (d,) * m, q, v0=v0)
+        exact_bits = frac_to_sec_bits(exact_frac)
+        exact_str = f"{exact_bits:8.2f}b"
+        assert exact_bits >= uncap_bits - 1e-12
 
         thm2_bits = thm2_closed_form_bits(t, m, d, q)
         assert thm2_bits <= uncap_bits + 1e-12
 
-        saved_results[(d, ring_label)] = (bitwidth, ratio, cap_bits, uncap_bits, thm2_bits)
+        saved_results[(d, ring_label)] = (bitwidth, ratio, exact_bits, uncap_bits, thm2_bits)
         print(
             f"{workload:>17s} | {ring_label:>16s} | {bitwidth:>5d} | {ratio:>6.2f}x | "
-            f"{cap_str:>9s} | {uncap_bits:>8.2f}b | {thm2_bits:>7.2f}b"
+            f"{exact_str:>9s} | {uncap_bits:>8.2f}b | {thm2_bits:>7.2f}b"
         )
 
     # Assert exact headline benchmark targets
@@ -952,10 +1311,14 @@ def run_part4():
     z_mgf_704 = product_mgf_best_bits(704 - v0, deg_counts_batched, 2)
     assert z_mgf_705 >= 128.0 and z_mgf_704 < 128.0
     z_dp_705 = frac_to_sec_bits(multi_round_dp_exact(705, sched_batched, 2, v0=v0, capped=False))
+    z_ex_705 = frac_to_sec_bits(W_exact_dp(705, sched_batched, 2, v0=v0))
     z_dp_686 = frac_to_sec_bits(multi_round_dp_exact(686, sched_batched, 2, v0=v0, capped=False))
+    z_ex_686 = frac_to_sec_bits(W_exact_dp(686, sched_batched, 2, v0=v0))
     z_dp_685 = frac_to_sec_bits(multi_round_dp_exact(685, sched_batched, 2, v0=v0, capped=False))
+    z_ex_685 = frac_to_sec_bits(W_exact_dp(685, sched_batched, 2, v0=v0))
     assert z_dp_686 >= 128.0 and z_dp_685 < 128.0
-    assert z_mgf_705 <= z_dp_705 + 1e-12
+    assert z_ex_686 >= 128.0 and z_ex_685 < 128.0
+    assert z_mgf_705 <= z_dp_705 + 1e-12 <= z_ex_705 + 1e-12
 
     # Verify exact minimality for hybrid GR(2^{64+ell}, 16) (q = 2^16)
     gr_q = 2 ** 16
@@ -974,11 +1337,11 @@ def run_part4():
     print(f"tight Galois baseline GR(2^64, 135) = {baseline_40_bits:,d} bits (vs GR(2^64, 134) = {baseline_bits:,d} bits):")
     print(
         f"  Z_{{2^705}} (Prod MGF min):   705b | {baseline_40_bits/705:.2f}x (135) / {baseline_bits/705:.2f}x (134) "
-        f"| Uncap DP = {z_dp_705:.2f}b | Prod MGF = {z_mgf_705:.2f}b (k=704: {z_mgf_704:.2f}b)"
+        f"| Exact DP = {z_ex_705:.2f}b | Uncap DP = {z_dp_705:.2f}b | Prod MGF = {z_mgf_705:.2f}b"
     )
     print(
-        f"  Z_{{2^686}} (Uncap DP min):   686b | {baseline_40_bits/686:.2f}x (135) / {baseline_bits/686:.2f}x (134) "
-        f"| Uncap DP = {z_dp_686:.2f}b (k=685: {z_dp_685:.2f}b)"
+        f"  Z_{{2^686}} (Exact/Uncap min):686b | {baseline_40_bits/686:.2f}x (135) / {baseline_bits/686:.2f}x (134) "
+        f"| Exact DP = {z_ex_686:.2f}b (k=685: {z_ex_685:.2f}b) | Uncap DP = {z_dp_686:.2f}b"
     )
     print(
         f"  GR(2^93, 16) (Prod MGF min): 1488b | {baseline_40_bits/1488:.2f}x (135) / {baseline_bits/1488:.2f}x (134) "
@@ -993,8 +1356,8 @@ def run_part4():
     print("\n" + "-" * 84)
     print("SOUNDNESS CLIFF TABLE OVER Z_{2^256} (m = 20, v_0 = 63, t = 193, q = 2)")
     print("-" * 84)
-    print(f"{'Degree d':>10s} | {'t(q-1) >= md?':>14s} | {'Exact Cap DP':>13s} | "
-          f"{'Uncap DP':>10s} | {'Thm 2 Bound':>12s} | {'Drop vs d=1':>12s}")
+    print(f"{'Degree d':>10s} | {'t(q-1) >= md?':>14s} | {'Exact W_ex DP':>13s} | "
+          f"{'Uncap DP':>10s} | {'Thm 2 Bound':>12s} | {'Exact Drop':>12s}")
     print("-" * 84)
 
     t_cliff = 256 - 63
@@ -1007,27 +1370,27 @@ def run_part4():
         uncap_frac = multi_round_dp_exact(256, (d,) * m, 2, v0=63, capped=False)
         uncap_b = frac_to_sec_bits(uncap_frac)
         if d <= 2:
-            cap_frac = multi_round_dp_exact(256, (d,) * m, 2, v0=63, capped=True)
-            cap_b = frac_to_sec_bits(cap_frac)
-            cap_str = f"{cap_b:12.2f}b"
+            exact_frac = multi_round_dp_exact(256, (d,) * m, 2, v0=63, capped=True)
         else:
-            cap_b = None
-            cap_str = "   N/A (d>q)"
+            exact_frac = W_exact_dp(256, (d,) * m, 2, v0=63)
+        exact_b = frac_to_sec_bits(exact_frac)
+        exact_str = f"{exact_b:12.2f}b"
         thm2_b = thm2_closed_form_bits(t_cliff, m, d, 2)
-        assert thm2_b <= uncap_b + 1e-12
+        assert thm2_b <= uncap_b + 1e-12 <= exact_b + 1e-12
         if d == 1:
-            d1_ref = uncap_b
-        cliff_vals[d] = (cap_b, uncap_b, thm2_b)
-        drop_str = "baseline" if d == 1 else f"-{d1_ref - uncap_b:.2f}b"
+            d1_ref = exact_b
+        cliff_vals[d] = (exact_b, uncap_b, thm2_b)
+        drop_str = "baseline" if d == 1 else f"-{d1_ref - exact_b:.2f}b"
         print(
-            f"{d:>10d} | {'Yes (' + str(m*d) + '<=193)':>14s} | {cap_str:>13s} | "
+            f"{d:>10d} | {'Yes (' + str(m*d) + '<=193)':>14s} | {exact_str:>13s} | "
             f"{uncap_b:>9.2f}b | {thm2_b:>11.2f}b | {drop_str:>12s}"
         )
 
     assert 122.0 < cliff_vals[1][0] < 124.0
     assert 43.0 < cliff_vals[2][0] < 44.0
-    assert 21.0 < cliff_vals[3][1] < 22.0
-    assert 11.0 < cliff_vals[4][1] < 12.0
+    assert 21.0 < cliff_vals[3][0] < 22.0
+    assert 11.0 < cliff_vals[4][0] < 12.0
+    assert abs(saved_results[(3, "Z_{2^680}")][2] - 133.76) < 0.01
     print("-" * 84)
 
 
