@@ -1,0 +1,1096 @@
+\documentclass[11pt]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[letterpaper,margin=1.05in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,tabularx}
+\usepackage[obeyspaces]{url}
+\usepackage[hidelinks]{hyperref}
+
+\renewcommand{\UrlFont}{\normalfont\ttfamily\small}
+\def\UrlBreaks{\do\/\do\.\do\_\do\-}
+\newcommand{\lean}[1]{\nolinkurl{#1}}
+\newcommand{\leanfile}[1]{\mbox{\UrlFont #1}}
+
+\emergencystretch=1.5em
+
+\theoremstyle{plain}
+\newtheorem{maintheorem}{Theorem}
+\renewcommand{\themaintheorem}{\Alph{maintheorem}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Rbar}{\overline{\mathbb{R}}}
+\newcommand{\Prb}{\operatorname{Pr}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\calD}{\mathcal{D}}
+\newcommand{\calM}{\mathcal{M}}
+\newcommand{\Tulap}{\mathrm{Tulap}}
+\newcommand{\BATG}{\mathrm{BATG}}
+\newcommand{\GDP}{\mathrm{GDP}}
+\newcommand{\DG}{\mathrm{DG}}
+\newcommand{\RG}{\mathrm{RG}}
+\newcommand{\BW}{\mathrm{BW}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\wt}{\operatorname{wt}}
+
+\title[Pointwise Universal Optimality in $f$-Differential Privacy]{Pointwise Universal Optimality in $f$-Differential Privacy:\\ Wald's Complete Class Theorem for Gaussian DP,\\ Approximate $(\varepsilon, \delta)$-DP, and Canonical Noise Mechanisms}
+\author{Michiel Kosters}
+\date{December 25, 2026}
+
+\begin{document}
+
+\begin{abstract}\renewcommand{\UrlFont}{\normalfont\ttfamily\footnotesize}
+Ghosh, Roughgarden, and Sundararajan (STOC~2009) and Gupte and Sundararajan (PODS~2010) proved universal optimality of post-processing the discrete geometric mechanism for counting queries under pure $\varepsilon$-differential privacy. Modern deployments, however, use $f$-differential privacy ($f$-DP), $\mu$-Gaussian DP ($\mu$-GDP, governing DP-SGD), and approximate $(\varepsilon, \delta)$-DP via Analytic and Discrete Gaussian mechanisms. Whether universal optimality extends to all non-oblivious $f$-DP mechanisms---and whether one loss-independent discrete mechanism is simultaneously minimax optimal over $\Z$---has remained open.
+
+We resolve this via four main theorems. First, \emph{Wald's Complete Class Theorem for $f$-DP} (Theorem~\ref{thm:A}) shows that for any trade-off function $f$ with a symmetric Canonical Noise Distribution (CND) $N$ (unifying unbounded and compactly supported CNDs via extended-real quantiles), every non-oblivious prefix-$f$-DP mechanism on $\{0, \dots, n\}$ and single-crossing loss is pointwise risk-dominated by a monotone threshold post-processing of $i + N$, yielding exact Bayesian/minimax attainment and database lifting. Second, we prove full $f$-DP instantiations for $(\varepsilon, \delta)$-DP via $\Tulap(\varepsilon, \delta)$ (plus ball-mass optimality of Rounded Tulap), $\mu$-GDP via $\mathcal{N}(0, 1/\mu^2)$, and pure $\varepsilon$-DP (Theorem~\ref{thm:B}). Third, for every unimodal symmetric CND, a calculus-free midpoint inequality gives a finite-$n$ minimax rate and \emph{simultaneous loss-independent minimax universal optimality over $\Z$} for $\lfloor i + N + 1/2 \rfloor$---including Rounded Gaussian for $\mu$-GDP and Rounded Tulap for $(\varepsilon, \delta)$-DP---across all symmetric monotone losses and non-oblivious prefix-$f$-DP mechanisms (Theorem~\ref{thm:C}). Fourth, three sharp converses show that dropping single-crossing loss, unit sensitivity ($\Delta = 2$), or prior exchangeability breaks universal optimality (Theorem~\ref{thm:D}).
+
+In $(\varepsilon, \delta)$-DP benchmarks ($\delta = 10^{-5}$, $\varepsilon \in [1.0, 4.0]$), Rounded Tulap cuts $L_1$ error by $71.32\%$--$95.29\%$ versus exact-calibrated 2020 U.S.\ Census Discrete Gaussian. Under $\mu$-GDP, naive $\sigma = 1/\mu$ Discrete Gaussian strictly violates $\mu$-GDP at $k = 0$ for all $\mu > 0$, forcing $+4.18\%$--$+46.32\%$ $\sigma_{\DG}$ inflation ($\mu \in [1.0, 4.0]$), while Rounded Gaussian dominates on tails $m \ge 2$, $L_1$, and $L_2$. Every theorem is machine-checked in Lean~4 (\lean{FDPUniversalOptimality}, $7{,}275$ lines, $45$ theorems, zero \lean{sorry}s, standard axioms only).
+\end{abstract}
+
+\maketitle
+
+% =============================================================================
+\section{Introduction}\label{sec:intro}
+% =============================================================================
+
+A central question in differential privacy~\cite{DMNS06} is whether a single noise-perturbation mechanism can simultaneously maximize utility for every downstream data analyst, regardless of the analyst's prior beliefs, risk attitude, or loss function. In a landmark paper, Ghosh, Roughgarden, and Sundararajan~\cite{GRS09,GRS12} (GRS) answered this question affirmatively for a single counting query under \emph{pure} $\varepsilon$-differential privacy: post-processing the oblivious discrete geometric mechanism is simultaneously Bayes-optimal among \emph{all} (possibly non-oblivious, data-dependent) $\varepsilon$-DP mechanisms for every prior and every monotone symmetric loss. Gupte and Sundararajan~\cite{GS10} extended universal optimality to minimax (risk-averse) agents under pure $\varepsilon$-DP, while Brenner and Nissim~\cite{BN10,BN14} proved that universal optimality fails beyond single counting queries (such as histograms or multi-dimensional queries).
+
+Over the past decade, however, deployed differential privacy has largely moved beyond pure $\varepsilon$-DP to three richer privacy frameworks:
+\begin{enumerate}
+  \item \emph{Approximate $(\varepsilon, \delta)$-DP}, used across industry telemetry and census disclosure avoidance, typically instantiated with the Analytic Gaussian mechanism of Balle and Wang~\cite{BW18} or the Discrete Gaussian mechanism of Canonne, Kamath, and Steinke~\cite{CKS20} (deployed in the 2020 U.S.\ Census Disclosure Avoidance System TopDown Algorithm~\cite{AAC22}).
+  \item \emph{Hypothesis-testing $f$-differential privacy ($f$-DP)} and \emph{$\mu$-Gaussian DP ($\mu$-GDP)}, introduced by Dong, Roth, and Su~\cite{DRS22}, which characterizes privacy exactly via Neyman--Pearson trade-off curves and governs differentially private stochastic gradient descent (DP-SGD)~\cite{ACGMMTZ16} through the privacy Central Limit Theorem.
+  \item \emph{Canonical Noise Distributions (CNDs)}, introduced by Awan and Slavkovi\'c~\cite{AS18,AS20} (who coined the Truncated-Uniform-Laplace $\Tulap$ distribution for binomial UMP tests) and generalized to arbitrary $f$-DP by Awan and Vadhan~\cite{AV23}.
+\end{enumerate}
+
+Despite this shift, the classical GRS linear-programming proof relies fundamentally on the piecewise-linear pure $\varepsilon$-DP polytope and does not generalize to nonlinear trade-off curves such as $\mu$-GDP or to compactly supported approximate $(\varepsilon, \delta)$-DP CNDs. Recent work has made substantial progress along two complementary axes: Awan and Ramasethu~\cite{AR24} proved anti-concentration inequalities and stochastic dominance for \emph{oblivious additive} noise mechanisms (establishing that discrete CNDs are stochastically smallest among integer-valued additive noise distributions at sensitivity~$1$), while Schmutte and Yoder~\cite{SY22} studied information design for pure $\varepsilon$-DP (characterizing when conditionally independent noise is optimal under symmetric database priors and supermodular payoffs). Yet three fundamental questions remained open:
+\begin{enumerate}
+  \item Does a \emph{pointwise Wald complete class theorem}~\cite{Wal50} hold for arbitrary $f$-DP (including $\mu$-GDP and $(\varepsilon, \delta)$-DP) against \emph{all non-oblivious} mechanisms, unifying unbounded and compactly supported CNDs without linear programming?
+  \item On the integer lattice $\Z$, does a \emph{single loss-independent} discrete mechanism achieve simultaneous minimax universal optimality over \emph{all} symmetric monotone losses (bounded or unbounded, including $L_1$, $L_2^2$, and all ball/confidence-interval losses) and \emph{all} non-oblivious $f$-DP mechanisms---and how does it compare quantitatively against the 2020 U.S.\ Census Discrete Gaussian and Balle--Wang Analytic Gaussian?
+  \item Which structural hypotheses---single-crossing loss, unit sensitivity $\Delta = 1$, and exchangeable database priors---are \emph{strictly necessary} for universal optimality?
+\end{enumerate}
+
+\subsection{Main Results}\label{subsec:main-results}
+
+We answer all three questions completely via four main theorems, every one of which is formally machine-checked in Lean~4. Throughout, a \emph{direct mechanism} $M$ on count space $\{0, \dots, n\}$ with ordered action space $\{0, \dots, m\}$ is a row-stochastic matrix $(M_{i,a})_{0 \le i \le n,\, 0 \le a \le m}$ with row CDF $r_i(a) := \sum_{b \le a} M_{i,b}$. A mechanism $M$ satisfies \emph{prefix-$f$-DP} for a trade-off function $f : [0, 1] \to [0, 1]$ if for every adjacent pair $(i, i+1)$ and every prefix threshold $a \in \{0, \dots, m-1\}$,
+\begin{equation}\label{eq:intro-prefix-fdp}
+  f(1 - r_i(a)) \;\le\; r_{i+1}(a)
+  \qquad\text{and}\qquad
+  f(r_{i+1}(a)) \;\le\; 1 - r_i(a).
+\end{equation}
+Full $f$-DP (requiring $f(\E_{M(i)}[\varphi]) \le 1 - \E_{M(i+1)}[\varphi]$ for all randomized tests $\varphi$) immediately implies prefix-$f$-DP; proving lower bounds and dominance against all prefix-$f$-DP mechanisms therefore yields strictly \emph{stronger} impossibility and optimality guarantees, while our canonical mechanisms satisfy \emph{full} $f$-DP. A loss $L : \{0, \dots, n\} \times \{0, \dots, m\} \to \R$ is \emph{single-crossing} if there exist monotone switching indices $-1 \le k_0 \le \dots \le k_{m-1} \le n$ such that $L(i, a) \le L(i, a+1)$ whenever $i \le k_a$ and $L(i, a+1) \le L(i, a)$ whenever $i > k_a$ (which encompasses all monotone symmetric losses $L(i, a) = \ell(|i - a|)$, asymmetric quantile/pinball losses, and threshold step losses). Given a symmetric CND $N$ with extended CDF $F_N : \Rbar \to [0, 1]$ supported on $[-R_N, R_N] \subseteq \Rbar$ ($R_N \in (0, +\infty]$) and monotone thresholds $x = (x_0 \le \dots \le x_{m-1}) \in \Rbar^m$, the \emph{canonical threshold mechanism} $M_x$ outputs action $a$ when $i + N \in (x_{a-1}, x_a]$, i.e., its row CDF is $r_i^{M_x}(a) = F_N(x_a - i)$ for $a < m$ and $1$ for $a = m$.
+
+\begin{maintheorem}[Wald's Complete Class Theorem for $f$-DP and Database Lifting]\label{thm:A}
+Let $f : [0, 1] \to [0, 1]$ be a trade-off function admitting a symmetric CND $N$ with support half-width $R_N \in (0, +\infty]$ and extended quantile function $q_N : [0, 1] \to [-R_N, R_N]$ satisfying $q_N(0) = -R_N$ and $q_N(1) = +R_N$. Let $L$ be any single-crossing loss on $\{0, \dots, n\} \times \{0, \dots, m\}$ with switching indices $k_0 \le \dots \le k_{m-1}$.
+\begin{enumerate}
+  \item \emph{Pointwise risk dominance (\lean{wald_complete_class_fDP}).} For \emph{every} prefix-$f$-DP mechanism $M$, define $x^*_a := k_a + q_N(r_{k_a}(a)) \in \Rbar$ if $k_a \ge 0$ and $x^*_a := -\infty$ if $k_a = -1$. Then $x^*_0 \le \dots \le x^*_{m-1}$ is automatically monotone (\lean{optThresholds_monotone}), $M_{x^*}$ is prefix-$f$-DP, and for \emph{every} state $i \in \{0, \dots, n\}$,
+  \[
+    R(i, M_{x^*}) \;\le\; R(i, M).
+  \]
+  \item \emph{Exact Bayesian and deterministic minimax attainment (\lean{universal_bayes_optimal}, \lean{universal_minimax_optimal}).} For every nonnegative prior $\pi$ on $\{0, \dots, n\}$, there exists a monotone $x^* \in \Rbar^m$ attaining the exact minimum Bayes risk $\sum_i \pi_i R(i, M_{x^*}) \le \sum_i \pi_i R(i, M)$ over all prefix-$f$-DP mechanisms $M$; likewise, there exists a monotone $x^* \in \Rbar^m$ attaining the exact minimum worst-case risk $\max_i R(i, M_{x^*}) \le \max_i R(i, M)$ over all prefix-$f$-DP mechanisms $M$.
+  \item \emph{Database-universe lifting (\lean{minimax_database_chain_lifting}, \lean{exchangeable_bayes_lifting}).}
+  \begin{enumerate}
+    \item For \emph{any} database universe $\calD$, query $c : \calD \to \{0, \dots, n\}$, and adjacent chain $\gamma : \{0, \dots, n\} \to \calD$ with $c(\gamma(i)) = i$, there exists a monotone $x^* \in \Rbar^m$ such that the oblivious threshold mechanism $d \mapsto M_{x^*}(c(d))$ achieves worst-case risk over $\calD$ no larger than that of \emph{any} non-oblivious database mechanism $M_\calD$ whose restriction to $\gamma$ is prefix-$f$-DP.
+    \item If $f$ is convex on $[0, 1]$, then on $\calD = \{0, 1\}^n$ with counting query $c(d) = \wt(d)$ and \emph{any} exchangeable prior $\Pi$ (invariant under coordinate permutations), there exists a monotone $x^* \in \Rbar^m$ such that $d \mapsto M_{x^*}(\wt(d))$ minimizes Bayes risk over \emph{all} non-oblivious Hamming-neighbor prefix-$f$-DP mechanisms $M_\calD$.
+  \end{enumerate}
+\end{enumerate}
+\end{maintheorem}
+
+The proof of Theorem~\ref{thm:A}(1) is remarkably direct and elementary: Abel summation converts risk into a sum of signed threshold increments multiplied by row CDFs, and two-sided CND induction (forward from $k_a$ to $i \ge k_a$ and backward from $k_a$ to $i \le k_a$) yields \emph{simultaneous} pointwise dominance across all $i$ without invoking linear programming duality or compactness. Crucially, clamping the boundary quantiles to $q_N(0) = -R_N$ and $q_N(1) = +R_N$ handles both unbounded CNDs ($R_N = +\infty$) and compactly supported CNDs ($R_N < +\infty$) within one unified proof, resolving the boundary-atom subtlety at $r_{k_a}(a) \in \{0, 1\}$.
+
+\begin{maintheorem}[Complete Instantiations for $(\varepsilon, \delta)$-DP, $\mu$-GDP, and Pure $\varepsilon$-DP]\label{thm:B}
+Theorem~\ref{thm:A} instantiates completely---with full $f$-DP verified for the underlying noise mechanism over all measurable sets and tests---in all three canonical privacy regimes:
+\begin{enumerate}
+  \item \emph{Approximate $(\varepsilon, \delta)$-DP via $\Tulap(\varepsilon, \delta)$.} For every $\varepsilon > 0$ and $\delta \in (0, 1)$, let $q := \frac{e^{-\varepsilon}\delta}{1 - e^{-\varepsilon}}$ and $F_{\varepsilon,\delta}(x) := \max(0, \min(1, (1 + 2q) G_\varepsilon(x) - q))$, where $G_\varepsilon$ is the continuous pure $\Tulap(\varepsilon, 0)$ CDF. Then $F_{\varepsilon,\delta}$ is a compactly supported CND for $f_{\varepsilon,\delta}(\alpha) = \max(0, 1 - \delta - e^\varepsilon \alpha, e^{-\varepsilon}(1 - \delta - \alpha))$ with exact support half-width $R_{\Tulap}(\varepsilon, \delta) > 1/2$ satisfying $R_{\Tulap}(\varepsilon, \delta) = 1 \iff \delta = 1/2$ (\lean{R_tulap_eq_one_iff}), and the additive mechanism $i + \Tulap(\varepsilon, \delta)$ satisfies \emph{full} $(\varepsilon, \delta)$-DP over every measurable test and every measurable set $S \subseteq \R$ (\lean{tulap_full_edp_test}, \lean{tulap_full_edp}).
+  \item \emph{$\mu$-Gaussian DP (DP-SGD) via $\mathcal{N}(0, 1/\mu^2)$.} For every $\mu > 0$, $F_\mu(x) := \Phi(\mu x)$ is an unbounded-support CND ($R_N = +\infty$) for $f_{\GDP,\mu}(\alpha) = \Phi(\Phi^{-1}(1 - \alpha) - \mu)$, and $i + \mathcal{N}(0, 1/\mu^2)$ satisfies \emph{full} $\mu$-GDP over every measurable test $\varphi : \R \to [0, 1]$ (\lean{gaussian_full_gdp}).
+  \item \emph{Pure $\varepsilon$-DP and Discrete Rounded Tulap ($\BATG$).} Setting $\delta = 0$ recovers the full GRS~\cite{GRS12} and Gupte--Sundararajan~\cite{GS10} universal optimality theorems via $G_\varepsilon$. Moreover, for all $\varepsilon > 0$ and $\delta \in [0, 1)$, the midpoint-rounded discrete distribution $p_{\BATG}(k) := F_{\varepsilon,\delta}(k + 1/2) - F_{\varepsilon,\delta}(k - 1/2)$ on $\Z$ satisfies full $(\varepsilon, \delta)$-DP (\lean{batg_is_edp}), has exact ball mass $\Prb[|Z_{\BATG}| \le m] = 1 - 2 F_{\varepsilon,\delta}(-m - 1/2)$ (\lean{batg_tail_eq}), and simultaneously maximizes $\Prb[|Z| \le m]$ for every $m \in \N$ among all oblivious $(\varepsilon, \delta)$-DP discrete noise distributions on $\Z$ (\lean{oblivious_edp_ball_le_batg}).
+\end{enumerate}
+\end{maintheorem}
+
+On a finite count domain $\{0, \dots, n\}$, the optimal thresholds $x^*$ in Theorem~\ref{thm:A}(2) genuinely depend on the prior $\pi$ and loss $L$ (as we quantify in Section~\ref{sec:benchmarks}: for $\mu$-GDP, optimal finite-domain thresholds strictly outperform clamped midpoint rounding even under a uniform prior). Remarkably, on the infinite count lattice $\Z$, this loss dependence disappears completely for minimax agents whenever the CND is unimodal.
+
+\begin{maintheorem}[Simultaneous Loss-Independent Minimax Universal Optimality over $\Z$]\label{thm:C}
+Let $N$ be a symmetric CND for a trade-off function $f$ whose CDF $F$ is concave on $[0, \infty)$ (i.e., $N$ is unimodal). Let $\ell : \N \to \R$ be any nondecreasing symmetric loss profile with $\ell(0) = 0$ (bounded or unbounded, including $L_1$, $L_2^2$, and every ball/indicator loss).
+\begin{enumerate}
+  \item \emph{Explicit finite-$n$ minimax rate lower bound (\lean{finite_domain_minimax_rate_lower_bound}).} For every $n \in \N$ and every prefix-$f$-DP mechanism $M$ on $\{0, \dots, n\}$ with loss $L(i, a) = \ell(|i - a|)$,
+  \[
+    \sum_{m=1}^{\lfloor n/2 \rfloor} (\ell(m) - \ell(m - 1))\!\left(1 - \frac{2m - 1}{n + 1}\right)\! \cdot 2 F\!\left(-m + \tfrac{1}{2}\right)
+    \;\le\; \frac{1}{n + 1} \sum_{i=0}^{n} R(i, M)
+    \;\le\; \max_{0 \le i \le n} R(i, M).
+  \]
+  \item \emph{Simultaneous minimax optimality over $\Z$ (\lean{simultaneous_minimax_universal_optimality_Z}).} Define the single, loss-independent midpoint-rounded CND mechanism $M_{\mathrm{round}}$ on $\Z$ by $M_{\mathrm{round}}(i, b) := F(b - i + 1/2) - F(b - i - 1/2)$ (equivalently, outputting $\lfloor i + N + 1/2 \rfloor$). Then $M_{\mathrm{round}}$ is prefix-$f$-DP on $\Z$ (and full $f$-DP whenever $i + N$ is full $f$-DP) and \emph{simultaneously} satisfies
+  \[
+    \sup_{i \in \Z} R_\ell(i, M_{\mathrm{round}}) \;=\; \sum_{m=1}^{\infty} (\ell(m) - \ell(m - 1)) \cdot 2 F\!\left(-m + \tfrac{1}{2}\right) \;\le\; \sup_{i \in \Z} R_\ell(i, M)
+  \]
+  for \emph{every} non-oblivious prefix-$f$-DP mechanism $M$ on $\Z$ and \emph{every} symmetric monotone loss $\ell$ simultaneously.
+  \item \emph{Concrete instantiations.} Concavity on $[0, \infty)$ holds for $\Phi(\mu x)$, $F_{\varepsilon,\delta}(x)$, and $G_\varepsilon(x)$, so Rounded Gaussian $\lfloor i + \mathcal{N}(0, 1/\mu^2) + 1/2 \rfloor$ is simultaneously minimax optimal over $\Z$ for $\mu$-GDP (\lean{gaussian_simultaneous_minimax_Z}), Rounded Tulap is simultaneously minimax optimal over $\Z$ for $(\varepsilon, \delta)$-DP (\lean{tulap_simultaneous_minimax_Z}), and the two-sided Geometric mechanism is simultaneously minimax optimal over $\Z$ for pure $\varepsilon$-DP (\lean{pure_eps_simultaneous_minimax_Z}).
+\end{enumerate}
+\end{maintheorem}
+
+Finally, we show that every structural hypothesis of Theorems~\ref{thm:A}--\ref{thm:C} is sharp.
+
+\begin{maintheorem}[Three Sharp Converses]\label{thm:D}
+\leavevmode
+\begin{enumerate}
+  \item \emph{Necessity of single-crossing loss (\lean{nonmonotone_gap_gaussian}, \lean{nonmonotone_gap_tulap}).} On $\{0, 1, 2\}$ with prior $\pi = (1/4, 1/2, 1/4)$ and non-monotone indicator loss $L(i, a) = \mathbf{1}_{a \ne \mathbf{1}_{i=1}}$, the direct binary mechanism with error probability $x_f^*$ achieves exact Bayes risk $x_f^*$ under full $\mu$-GDP ($x_f^* = \Phi(-\mu/2)$ for every $\mu > 0$) and under full $(\varepsilon, \delta)$-DP ($x_f^* = (1 - \delta)/(e^\varepsilon + 1)$ for every $\varepsilon > 0, \delta \in [0, 1)$), whereas \emph{every} measurable randomized post-processing $\varphi : \R \to [0, 1]$ of $i + \mathcal{N}(0, 1/\mu^2)$ or $i + \Tulap(\varepsilon, \delta)$ incurs \emph{strictly higher} Bayes risk $> x_f^*$ (up to $1.50\times$ higher).
+  \item \emph{Impossibility at sensitivity $\Delta = 2$.} Every sensitivity-$2$ $(\varepsilon, \delta)$-DP discrete noise distribution $Z$ on $\Z$ obeys the universal trade-off inequality (\lean{sens_two_tradeoff_bound})
+  \[
+    e^\varepsilon \Prb[|Z| \le 1] + \Prb[|Z| = 0] \;\le\; e^\varepsilon - 1 + 2\delta.
+  \]
+  For all $\varepsilon > 0$ and $\delta \in [0, 1)$, explicit sensitivity-$2$ $(\varepsilon, \delta)$-DP witnesses $Z_0, Z_1$ individually achieve $\Prb[|Z_0| = 0] = \delta + (1-\delta)\frac{e^\varepsilon - 1}{e^\varepsilon + 3}$ and $\Prb[|Z_1| \le 1] = \delta + (1-\delta)\frac{3(e^\varepsilon - 1)}{3e^\varepsilon + 1}$, violating the trade-off simultaneously by $\frac{2(1-\delta)(e^\varepsilon - 1)^2}{(3e^\varepsilon + 1)(e^\varepsilon + 3)} > 0$. Thus no sensitivity-$2$ $(\varepsilon, \delta)$-DP noise distribution can simultaneously maximize $\Prb[|Z| = 0]$ and $\Prb[|Z| \le 1]$ (\lean{sensitivity_two_impossibility}).
+  \item \emph{Necessity of exchangeable priors in database lifting.} On $\{0, 1\}^3$ with non-exchangeable prior $\Pi(100) = \Pi(011) = 1/2$ and single-crossing step loss $L(i, a) = \mathbf{1}_{(i \le 1) \ne (a = 0)}$, for every $\varepsilon > 0$ and $\delta \in [0, 1)$, there exists a non-oblivious Hamming-neighbor prefix-$(\varepsilon, \delta)$-DP database mechanism achieving Bayes risk $F_{\varepsilon,\delta}(-3/2)$ (which vanishes identically to $0$ whenever $R_{\Tulap}(\varepsilon, \delta) \le 3/2$, in particular for all $\delta \ge 1/2$), strictly smaller than the lower bound $(1 - \delta)/(e^\varepsilon + 1)$ of \emph{every} oblivious count-level prefix-$(\varepsilon, \delta)$-DP mechanism (\lean{nonexchangeable_prior_counterexample}).
+\end{enumerate}
+\end{maintheorem}
+
+\subsection{Positioning Relative to Prior Work}\label{subsec:positioning}
+
+Table~\ref{tab:positioning} positions Theorems~\ref{thm:A}--\ref{thm:D} alongside the main prior landmarks in differentially private universal optimality and noise optimization.
+
+\begin{table}[t]
+\centering
+\caption{Positioning of this paper relative to prior work on universal optimality and optimal noise mechanisms in differential privacy.}
+\label{tab:positioning}
+\scriptsize
+\renewcommand{\arraystretch}{1.24}
+\setlength{\tabcolsep}{1.5pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Work & Privacy & Mechanism Class & Domain & Sim.\ $\Z$-Minimax & Converses & Lean~4 \\
+\midrule
+GRS~\cite{GRS09,GRS12} & Pure $\varepsilon$-DP & Non-oblivious & $\{0, \dots, n\}$ & No (Bayes) & No & No \\
+Gupte--Sundararajan~\cite{GS10} & Pure $\varepsilon$-DP & Non-oblivious & $\{0, \dots, n\}$ & No (finite $n$) & No & No \\
+Awan--Vadhan~\cite{AV23} & General $f$-DP & Hypothesis tests & $\{0, 1\}^n$ (UMP) & No & No & No \\
+Awan--Ramasethu~\cite{AR24} & General $f$-DP & Oblivious add. & $\R, \Z$ & Oblivious only & No & No \\
+Schmutte--Yoder~\cite{SY22} & Pure $\varepsilon$-DP & Non-oblivious & $\calD$, $\{0, \dots, n\}$ & No (Bayes) & Magn.\ sums & No \\
+\textbf{This paper} & \textbf{General $f$-DP} & \textbf{All non-obliv.} & \textbf{$\{0,\dots,n\}, \Z, \calD$} & \textbf{Yes (Thm.~\ref{thm:C})} & \textbf{3 sharp (Thm.~\ref{thm:D})} & \textbf{45 thms} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two comparisons merit explicit, respectful clarification:
+\begin{itemize}
+  \item \emph{Comparison with Awan and Ramasethu~\cite{AR24}.} Awan and Ramasethu establish anti-concentration inequalities and prove that for log-concave CNDs and discrete CNDs at sensitivity~$1$, the CND is stochastically smallest among \emph{oblivious additive} noise distributions $i + Z$ satisfying $f$-DP. Our work is strictly stronger on the competitor class and complementary in scope: Theorem~\ref{thm:A} proves \emph{pointwise} Wald risk dominance over \emph{all non-oblivious} prefix-$f$-DP mechanisms on $\{0, \dots, n\}$ (allowing arbitrary data-dependent transition rows $M_{i,\cdot}$), and Theorem~\ref{thm:C} lifts this to \emph{simultaneous loss-independent minimax optimality over $\Z$} against \emph{all non-oblivious} prefix-$f$-DP mechanisms via an explicit finite-$n$ rate $(1 - \frac{2m-1}{n+1})$ that requires only unimodality (concavity of $F$ on $[0, \infty)$), not log-concavity.
+  \item \emph{Comparison with Schmutte and Yoder~\cite{SY22}.} Schmutte and Yoder formulate an elegant information-design framework for \emph{pure} $\varepsilon$-DP, showing that conditionally independent noise is optimal for counting queries under symmetric (exchangeable) priors and that the geometric mechanism is optimal for supermodular payoffs, while failing for magnitude sums. Our Theorem~\ref{thm:A} extends both Bayesian and minimax universal optimality (including exchangeable-prior database lifting) from pure $\varepsilon$-DP to \emph{general convex $f$-DP} ($\mu$-GDP, approximate $(\varepsilon, \delta)$-DP, and arbitrary CNDs), adds simultaneous loss-independent minimax optimality over $\Z$ (Theorem~\ref{thm:C}), and formalizes sharp converses for non-monotone losses, sensitivity $\Delta = 2$, and non-exchangeable priors (Theorem~\ref{thm:D}).
+\end{itemize}
+
+\subsection{Organization}\label{subsec:org}
+Section~\ref{sec:prelims} introduces trade-off functions, prefix-$f$-DP, single-crossing losses, and our unified extended-real CND formalism. Section~\ref{sec:thmA} proves Theorem~\ref{thm:A} (Wald's complete class theorem, exact attainment, and database lifting). Section~\ref{sec:thmB} proves Theorem~\ref{thm:B} ($\Tulap(\varepsilon, \delta)$, $\mu$-GDP, pure $\varepsilon$-DP, and discrete $\BATG$ ball-mass optimality). Section~\ref{sec:thmC} proves Theorem~\ref{thm:C} (the calculus-free unimodal midpoint inequality, finite-$n$ minimax rate, and simultaneous $\Z$-minimax optimality). Section~\ref{sec:thmD} proves Theorem~\ref{thm:D} (the three sharp converses). Section~\ref{sec:benchmarks} presents the complete 45-theorem Lean~4 formalization audit and production benchmarks against the 2020 U.S.\ Census Discrete Gaussian and Balle--Wang Analytic Gaussian. Section~\ref{sec:open} states four open problems.
+
+% =============================================================================
+\section{Preliminaries: Trade-Off Functions, Prefix \texorpdfstring{$f$}{f}-DP, and Unified CNDs}\label{sec:prelims}
+% =============================================================================
+
+We work over the extended real line $\Rbar := [-\infty, +\infty]$ equipped with its standard order topology (compact Hausdorff) and translation homeomorphisms $\tau_c : \Rbar \to \Rbar$ for $c \in \R$ defined by $\tau_c(-\infty) = -\infty$, $\tau_c(+\infty) = +\infty$, and $\tau_c(x) = x + c$ for $x \in \R$ (\lean{shiftEReal}). For any CDF $F : \R \to [0, 1]$, its canonical extension $F_{\mathrm{ext}} : \Rbar \to [0, 1]$ sets $F_{\mathrm{ext}}(-\infty) = 0$, $F_{\mathrm{ext}}(+\infty) = 1$, and $F_{\mathrm{ext}}(x) = F(x)$ for $x \in \R$ (\lean{extendCDF}).
+
+\begin{definition}[Trade-off function, \lean{TradeOffFn}]\label{def:tradeoff}
+A \emph{trade-off function} is a map $f : \R \to \R$ that is nonincreasing (antitone) on $[0, 1]$, maps $[0, 1]$ into $[0, 1]$, and satisfies $f(1) = 0$.
+\end{definition}
+
+Note that Definition~\ref{def:tradeoff} is intentionally minimal: Theorem~\ref{thm:A}(1)--(2) and Theorem~\ref{thm:C} do not even require convexity of $f$, whereas convexity of $f$ on $[0, 1]$ is invoked explicitly in exchangeable Bayesian database lifting (Theorem~\ref{thm:A}(3b)). Recall from Dong, Roth, and Su~\cite{DRS22} that the trade-off function between two distributions $P$ and $Q$ is $T(P, Q)(\alpha) := \inf\{\beta_\varphi : \alpha_\varphi \le \alpha\}$ over all measurable tests $\varphi \in [0, 1]$, where $\alpha_\varphi = \E_P[\varphi]$ and $\beta_\varphi = 1 - \E_Q[\varphi]$. A mechanism satisfies \emph{full $f$-DP} if $T(M(d), M(d')) \ge f$ for all adjacent databases $d \sim d'$.
+
+\begin{definition}[Unified Canonical Noise Distribution, \lean{CanonicalNoiseCDF}]\label{def:cnd}
+A \emph{symmetric Canonical Noise Distribution (CND)} for a trade-off function $f$ consists of a CDF $F : \R \to [0, 1]$ and an extended-real support half-width $R_{\mathrm{ext}} \in \Rbar$ with $0 < R_{\mathrm{ext}}$ (either finite $R_{\mathrm{ext}} = R \in (0, \infty)$ or unbounded $R_{\mathrm{ext}} = +\infty$) such that:
+\begin{enumerate}
+  \item $F$ is continuous and nondecreasing on $\R$ with $\lim_{x \to -\infty} F(x) = 0$ and $\lim_{x \to +\infty} F(x) = 1$;
+  \item \emph{Symmetry:} $F(-x) = 1 - F(x)$ for all $x \in \R$;
+  \item \emph{Exact support characterization:} $F(x) = 0 \iff x \le -R_{\mathrm{ext}}$ for all $x \in \R$ (and hence by symmetry $F(x) = 1 \iff x \ge R_{\mathrm{ext}}$);
+  \item \emph{Strict monotonicity on support:} if $-R_{\mathrm{ext}} \le x < y \le R_{\mathrm{ext}}$ for $x, y \in \R$, then $F(x) < F(y)$;
+  \item \emph{CND functional equation:} for every $x \in \R$ with $x \le R_{\mathrm{ext}}$,
+  \begin{equation}\label{eq:cnd-eq}
+    F(x - 1) \;=\; f(1 - F(x)).
+  \end{equation}
+\end{enumerate}
+\end{definition}
+
+The extended-real convention in Definition~\ref{def:cnd} unifies unbounded CNDs (such as $\mathcal{N}(0, 1/\mu^2)$ and pure $\Tulap(\varepsilon, 0)$, where $R_{\mathrm{ext}} = +\infty$) and compactly supported CNDs (such as $\Tulap(\varepsilon, \delta)$ for $\delta \in (0, 1)$, where $R_{\mathrm{ext}} = R_{\Tulap}(\varepsilon, \delta) < +\infty$). Let us record its immediate consequences.
+
+\begin{lemma}[Extended CND identities and quantile inverse]\label{lem:cnd-ext}
+Let $N = (F, R_{\mathrm{ext}})$ be a symmetric CND for $f$. Then:
+\begin{enumerate}
+  \item $F_{\mathrm{ext}} : \Rbar \to [0, 1]$ is continuous, nondecreasing, symmetric ($F_{\mathrm{ext}}(-x) = 1 - F_{\mathrm{ext}}(x)$), strictly increasing on $[-R_{\mathrm{ext}}, R_{\mathrm{ext}}]$, and satisfies $F_{\mathrm{ext}}(x) = 0 \iff x \le -R_{\mathrm{ext}}$ and $F_{\mathrm{ext}}(x) = 1 \iff x \ge R_{\mathrm{ext}}$.
+  \item \emph{Extended CND equations:} for all $x \in \Rbar$,
+  \begin{align}
+    F_{\mathrm{ext}}(\tau_{-1}(x)) &\;\ge\; f(1 - F_{\mathrm{ext}}(x)), \qquad \text{with equality whenever } x \le R_{\mathrm{ext}}, \label{eq:cnd-ext-fwd}\\
+    1 - F_{\mathrm{ext}}(\tau_{+1}(x)) &\;\ge\; f(F_{\mathrm{ext}}(x)), \qquad \text{with equality whenever } -R_{\mathrm{ext}} \le x. \label{eq:cnd-ext-bwd}
+  \end{align}
+  \item \emph{Quantile inverse (\lean{CanonicalNoiseCDF.q}):} for every $p \in [0, 1]$, there is a unique $q_N(p) \in [-R_{\mathrm{ext}}, R_{\mathrm{ext}}]$ such that $F_{\mathrm{ext}}(q_N(p)) = p$. In particular, $q_N(0) = -R_{\mathrm{ext}}$, $q_N(1) = +R_{\mathrm{ext}}$, $q_N$ is strictly increasing on $[0, 1]$, and $q_N(F_{\mathrm{ext}}(x)) = x$ for every $x \in [-R_{\mathrm{ext}}, R_{\mathrm{ext}}]$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Part~(1) follows directly from continuity, limits at $\pm\infty$, symmetry, and strict monotonicity on $[-R_{\mathrm{ext}}, R_{\mathrm{ext}}]$. For~(2), if $x = -\infty$, then $F_{\mathrm{ext}}(\tau_{-1}(x)) = 0 = f(1) = f(1 - F_{\mathrm{ext}}(-\infty))$. If $x \in \R$ with $x \le R_{\mathrm{ext}}$, equality holds by~\eqref{eq:cnd-eq}. If $x = +\infty$ and $R_{\mathrm{ext}} = +\infty$, then letting $y \to +\infty$ in $F(y-1) = f(1 - F(y)) \le f(0) \le 1$ forces $f(0) = 1$, giving equality $1 = f(0)$. If $x > R_{\mathrm{ext}}$ (so $R_{\mathrm{ext}} \in (0, \infty)$), then $F_{\mathrm{ext}}(x) = 1$, while $F_{\mathrm{ext}}(\tau_{-1}(x)) \ge F_{\mathrm{ext}}(\tau_{-1}(R_{\mathrm{ext}})) = f(1 - F_{\mathrm{ext}}(R_{\mathrm{ext}})) = f(0) = f(1 - F_{\mathrm{ext}}(x))$. Equation~\eqref{eq:cnd-ext-bwd} follows by applying~\eqref{eq:cnd-ext-fwd} to $-x$ and using symmetry $F_{\mathrm{ext}}(-x) = 1 - F_{\mathrm{ext}}(x)$ and $-\tau_{-1}(-x) = \tau_{+1}(x)$. For~(3), existence on $(0, 1)$ follows from the Intermediate Value Theorem and limits at $\pm\infty$, while $F_{\mathrm{ext}}(-R_{\mathrm{ext}}) = 0$ and $F_{\mathrm{ext}}(R_{\mathrm{ext}}) = 1$ handle the endpoints; uniqueness and strict monotonicity follow from strict monotonicity of $F_{\mathrm{ext}}$ on $[-R_{\mathrm{ext}}, R_{\mathrm{ext}}]$.
+\end{proof}
+
+\begin{definition}[Mechanisms, single-crossing losses, and threshold mechanisms]\label{def:mech-loss}
+Let $n, m \in \N$.
+\begin{enumerate}
+  \item A \emph{direct mechanism} $M \in \calM_{n,m}$ (\lean{DirectMechanism}) is a row-stochastic matrix $M_{i,a} \ge 0$ ($i \in \{0, \dots, n\}$, $a \in \{0, \dots, m\}$, $\sum_{a=0}^m M_{i,a} = 1$) with row CDF $r_i(a) := \sum_{b=0}^a M_{i,b}$. It satisfies \emph{prefix-$f$-DP} (\lean{IsPrefixFDP}) if~\eqref{eq:intro-prefix-fdp} holds for all $0 \le i < n$ and $0 \le a < m$.
+  \item A \emph{single-crossing loss} (\lean{SingleCrossingLoss}) is a map $L : \{0, \dots, n\} \times \{0, \dots, m\} \to \R$ together with nondecreasing switching indices $k : \{0, \dots, m-1\} \to \{-1, 0, \dots, n\}$ such that $L(i, a) \le L(i, a+1)$ whenever $i \le k_a$ and $L(i, a+1) \le L(i, a)$ whenever $i > k_a$.
+  \item Given a CND $N$ and a nondecreasing threshold vector $x = (x_0 \le \dots \le x_{m-1}) \in \Rbar^m$, the \emph{canonical threshold mechanism} $M_x \in \calM_{n,m}$ (\lean{thresholdMech}) is defined by setting its cumulative probabilities to $r_i^{M_x}(a) := F_{\mathrm{ext}}(\tau_{-i}(x_a))$ for $0 \le a < m$ and $r_i^{M_x}(m) := 1$, with action probabilities $M_{x; i, 0} := r_i^{M_x}(0)$ and $M_{x; i, a} := r_i^{M_x}(a) - r_i^{M_x}(a-1)$ for $1 \le a \le m$.
+\end{enumerate}
+\end{definition}
+
+Every symmetric monotone loss $L(i, a) = \ell(|i - a|)$ on $\{0, \dots, n\}^2$ is single-crossing with switching index $k_a = a$: for $i \le a$ we have $|i - a| = a - i \le a + 1 - i = |i - (a+1)|$, and for $i \ge a + 1$ we have $|i - (a+1)| = i - a - 1 \le i - a = |i - a|$. More generally, any asymmetric convex loss $L(i, a) = g(i - a)$ or pinball/quantile loss is single-crossing.
+
+\begin{lemma}[Privacy of canonical threshold mechanisms, \lean{thresholdMech_prefixFDP}]\label{lem:thresh-fdp}
+For every CND $N$ for $f$ and every nondecreasing $x \in \Rbar^m$, the mechanism $M_x$ is a valid row-stochastic direct mechanism satisfying prefix-$f$-DP.
+\end{lemma}
+
+\begin{proof}
+Monotonicity of $x$, $\tau_{-i}$, and $F_{\mathrm{ext}}$ guarantees $0 \le r_i^{M_x}(0) \le \dots \le r_i^{M_x}(m) = 1$, so $M_{x;i,a} \ge 0$ and $\sum_a M_{x;i,a} = 1$. For any $i < n$ and $a < m$, set $y := \tau_{-i}(x_a)$. Since $\tau_{-(i+1)}(x_a) = \tau_{-1}(y)$ and $\tau_{-i}(x_a) = \tau_{+1}(\tau_{-(i+1)}(x_a))$, inequalities~\eqref{eq:cnd-ext-fwd} and~\eqref{eq:cnd-ext-bwd} immediately give $f(1 - r_i^{M_x}(a)) \le r_{i+1}^{M_x}(a)$ and $f(r_{i+1}^{M_x}(a)) \le 1 - r_i^{M_x}(a)$.
+\end{proof}
+
+% =============================================================================
+\section{Proof of Theorem~\ref{thm:A}: Wald's Complete Class Theorem and Database Lifting}\label{sec:thmA}
+% =============================================================================
+
+We now prove all three parts of Theorem~\ref{thm:A}. The expected risk of a direct mechanism $M \in \calM_{n,m}$ at state $i \in \{0, \dots, n\}$ is $R(i, M) := \sum_{a=0}^m L(i, a) M_{i,a}$ (\lean{mechRisk}).
+
+\subsection{Abel Summation, Two-Sided CND Induction, and Pointwise Dominance}
+
+\begin{lemma}[Abel summation for risk, \lean{mechRisk_eq_abel}]\label{lem:abel}
+For every $M \in \calM_{n,m}$, loss $L$, and state $i \in \{0, \dots, n\}$,
+\begin{equation}\label{eq:abel-risk}
+  R(i, M) \;=\; L(i, m) + \sum_{a=0}^{m-1} \bigl(L(i, a) - L(i, a+1)\bigr)\, r_i(a).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Substitute $M_{i,0} = r_i(0)$, $M_{i,a} = r_i(a) - r_i(a-1)$ for $1 \le a \le m$, and $r_i(m) = 1$, then telescope the finite sum.
+\end{proof}
+
+Given a prefix-$f$-DP mechanism $M \in \calM_{n,m}$ and a single-crossing loss $L$ with switching indices $k_0 \le \dots \le k_{m-1}$, define the \emph{canonical matched thresholds} $x^* = (x^*_0, \dots, x^*_{m-1}) \in \Rbar^m$ (\lean{optThresholds}) by
+\begin{equation}\label{eq:opt-thresh}
+  x^*_a \;:=\; \begin{cases}
+    \tau_{k_a}\bigl(q_N(r_{k_a}(a))\bigr) & \text{if } k_a \ge 0,\\
+    -\infty & \text{if } k_a = -1.
+  \end{cases}
+\end{equation}
+Notice how the quantile convention $q_N(0) = -R_{\mathrm{ext}}$, $q_N(1) = +R_{\mathrm{ext}}$ handles boundary rows $r_{k_a}(a) \in \{0, 1\}$ seamlessly without leaving $[-R_{\mathrm{ext}}, R_{\mathrm{ext}}]$ before shifting by $k_a$.
+
+\begin{lemma}[Two-sided CND induction, \lean{cnd_forward_le}, \lean{cnd_backward_ge}]\label{lem:two-sided}
+Let $M \in \calM_{n,m}$ satisfy prefix-$f$-DP and define $x^*$ by~\eqref{eq:opt-thresh}. For every $a \in \{0, \dots, m-1\}$ and $i \in \{0, \dots, n\}$:
+\begin{enumerate}
+  \item \emph{Forward bound:} if $i \ge k_a$, then $F_{\mathrm{ext}}(\tau_{-i}(x^*_a)) \le r_i(a)$.
+  \item \emph{Backward bound:} if $i \le k_a$, then $r_i(a) \le F_{\mathrm{ext}}(\tau_{-i}(x^*_a))$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) If $k_a = -1$, then $x^*_a = -\infty$, so $F_{\mathrm{ext}}(\tau_{-i}(x^*_a)) = 0 \le r_i(a)$. Suppose $k_a \ge 0$; we induct on $d = i - k_a \ge 0$. At $d = 0$ ($i = k_a$), $\tau_{-k_a}(x^*_a) = q_N(r_{k_a}(a))$, so $F_{\mathrm{ext}}(\tau_{-k_a}(x^*_a)) = r_{k_a}(a)$ by Lemma~\ref{lem:cnd-ext}(3). Assume the claim holds at $j = k_a + d < n$, and set $u_j := \tau_{-j}(x^*_a) = \tau_{-d}(q_N(r_{k_a}(a)))$. Because $d \ge 0$ and $q_N(r_{k_a}(a)) \le R_{\mathrm{ext}}$, we have $u_j \le R_{\mathrm{ext}}$, so equality holds in~\eqref{eq:cnd-ext-fwd}:
+\[
+  F_{\mathrm{ext}}(\tau_{-(j+1)}(x^*_a))
+  \;=\; F_{\mathrm{ext}}(\tau_{-1}(u_j))
+  \;=\; f(1 - F_{\mathrm{ext}}(u_j))
+  \;\le\; f(1 - r_j(a))
+  \;\le\; r_{j+1}(a),
+\]
+where the first inequality uses the induction hypothesis $F_{\mathrm{ext}}(u_j) \le r_j(a)$ and antitonicity of $f$, and the second is prefix-$f$-DP~\eqref{eq:intro-prefix-fdp}.
+
+(2) Since $i \ge 0$ and $i \le k_a$, we must have $k_a \ge 0$; we induct on $d = k_a - i \ge 0$. The base case $d = 0$ is identical. Assume $r_{j+1}(a) \le F_{\mathrm{ext}}(u_{j+1})$ for $j + 1 = k_a - d > 0$, where $u_{j+1} := \tau_{-(j+1)}(x^*_a) = \tau_d(q_N(r_{k_a}(a)))$. Because $d \ge 0$ and $-R_{\mathrm{ext}} \le q_N(r_{k_a}(a))$, we have $-R_{\mathrm{ext}} \le u_{j+1}$, so equality holds in~\eqref{eq:cnd-ext-bwd}:
+\[
+  r_j(a)
+  \;\le\; 1 - f(r_{j+1}(a))
+  \;\le\; 1 - f(F_{\mathrm{ext}}(u_{j+1}))
+  \;=\; F_{\mathrm{ext}}(\tau_{+1}(u_{j+1}))
+  \;=\; F_{\mathrm{ext}}(\tau_{-j}(x^*_a)),
+\]
+using prefix-$f$-DP~\eqref{eq:intro-prefix-fdp} and antitonicity of $f$.
+\end{proof}
+
+\begin{proposition}[Automatic threshold monotonicity, \lean{optThresholds_monotone}]\label{prop:opt-mono}
+For every prefix-$f$-DP mechanism $M \in \calM_{n,m}$ and single-crossing loss $L$, the thresholds $x^*$ in~\eqref{eq:opt-thresh} satisfy $x^*_0 \le x^*_1 \le \dots \le x^*_{m-1}$.
+\end{proposition}
+
+\begin{proof}
+Let $0 \le a \le b < m$. If $k_a = -1$, then $x^*_a = -\infty \le x^*_b$. Otherwise $0 \le k_a \le k_b \le n$. Set $u := \tau_{-k_b}(x^*_a)$ and $v := \tau_{-k_b}(x^*_b) = q_N(r_{k_b}(b)) \in [-R_{\mathrm{ext}}, R_{\mathrm{ext}}]$. By Lemma~\ref{lem:two-sided}(1) at $i = k_b \ge k_a$ and row-CDF monotonicity $r_{k_b}(a) \le r_{k_b}(b)$,
+\[
+  F_{\mathrm{ext}}(u) \;\le\; r_{k_b}(a) \;\le\; r_{k_b}(b) \;=\; F_{\mathrm{ext}}(v).
+\]
+Moreover, $u = \tau_{k_a - k_b}(q_N(r_{k_a}(a))) \le q_N(r_{k_a}(a)) \le R_{\mathrm{ext}}$ since $k_a \le k_b$. If we had $v < u$, then both $v$ and $u$ would lie in $[-R_{\mathrm{ext}}, R_{\mathrm{ext}}]$ (since $-R_{\mathrm{ext}} \le v < u \le R_{\mathrm{ext}}$), contradicting strict monotonicity of $F_{\mathrm{ext}}$ on $[-R_{\mathrm{ext}}, R_{\mathrm{ext}}]$ (Lemma~\ref{lem:cnd-ext}(1)). Hence $u \le v$, and applying the order-preserving bijection $\tau_{k_b}$ yields $x^*_a \le x^*_b$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:A}(1)]
+By Proposition~\ref{prop:opt-mono} and Lemma~\ref{lem:thresh-fdp}, $M_{x^*}$ is a valid prefix-$f$-DP mechanism with row CDF $r_i^{M_{x^*}}(a) = F_{\mathrm{ext}}(\tau_{-i}(x^*_a))$. Fix any $i \in \{0, \dots, n\}$ and expand both $R(i, M_{x^*})$ and $R(i, M)$ via Lemma~\ref{lem:abel}. For each $a \in \{0, \dots, m-1\}$:
+\begin{itemize}
+  \item if $i \le k_a$, then $L(i, a) - L(i, a+1) \le 0$ and $r_i(a) \le r_i^{M_{x^*}}(a)$ by Lemma~\ref{lem:two-sided}(2), so $(L(i, a) - L(i, a+1)) r_i^{M_{x^*}}(a) \le (L(i, a) - L(i, a+1)) r_i(a)$;
+  \item if $i > k_a$, then $L(i, a) - L(i, a+1) \ge 0$ and $r_i^{M_{x^*}}(a) \le r_i(a)$ by Lemma~\ref{lem:two-sided}(1), so again $(L(i, a) - L(i, a+1)) r_i^{M_{x^*}}(a) \le (L(i, a) - L(i, a+1)) r_i(a)$.
+\end{itemize}
+Summing over $a = 0, \dots, m-1$ gives $R(i, M_{x^*}) \le R(i, M)$ for every $i \in \{0, \dots, n\}$.
+\end{proof}
+
+\subsection{Exact Bayesian and Minimax Attainment via Compactness in \texorpdfstring{$\Rbar^m$}{R-bar\^{}m}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:A}(2)]
+Consider the set of monotone extended-real threshold vectors
+\[
+  \mathcal{X}_m \;:=\; \bigl\{x \in \Rbar^m : x_0 \le x_1 \le \dots \le x_{m-1}\bigr\}.
+\]
+Since $\Rbar$ is compact Hausdorff, $\Rbar^m$ is compact in the product topology; $\mathcal{X}_m = \bigcap_{a \le b} \{x : x_a \le x_b\}$ is a closed subset of $\Rbar^m$, hence compact (\lean{isCompact_monotone_thresholds}), and nonempty (containing $(-\infty, \dots, -\infty)$). For each $i \in \{0, \dots, n\}$, the risk map
+\[
+  x \;\longmapsto\; R(i, M_x) \;=\; L(i, m) + \sum_{a=0}^{m-1} (L(i, a) - L(i, a+1)) F_{\mathrm{ext}}(\tau_{-i}(x_a))
+\]
+is continuous on $\Rbar^m$ because $F_{\mathrm{ext}}$ and $\tau_{-i}$ are continuous. Consequently, both the Bayes risk $x \mapsto \sum_{i=0}^n \pi_i R(i, M_x)$ and the worst-case risk $x \mapsto \max_{0 \le i \le n} R(i, M_x)$ are continuous on the compact set $\mathcal{X}_m$, so each attains its global minimum at some $x^* \in \mathcal{X}_m$. For any prefix-$f$-DP mechanism $M$, Theorem~\ref{thm:A}(1) produces $x^M \in \mathcal{X}_m$ with $R(i, M_{x^M}) \le R(i, M)$ for all $i$. Multiplying by $\pi_i \ge 0$ and summing yields $\sum_i \pi_i R(i, M_{x^*}) \le \sum_i \pi_i R(i, M_{x^M}) \le \sum_i \pi_i R(i, M)$, and taking $\max_i$ yields $\max_i R(i, M_{x^*}) \le \max_i R(i, M_{x^M}) \le \max_i R(i, M)$.
+\end{proof}
+
+\subsection{Database-Universe Lifting: Arbitrary Minimax and Exchangeable Bayesian}
+
+Let $\calD$ be any database universe, $c : \calD \to \{0, \dots, n\}$ a counting query, and $M_\calD : \calD \times \{0, \dots, m\} \to [0, 1]$ a (possibly non-oblivious) database mechanism (\lean{DatabaseMechanism}), with database risk $R_\calD(d, M_\calD) := \sum_{a=0}^m L(c(d), a) M_\calD(d, a)$. Given a direct mechanism $M \in \calM_{n,m}$, its oblivious lift is $M^{\mathrm{obl}}(d, a) := M_{c(d), a}$ (\lean{obliviousLift}).
+
+\begin{proof}[Proof of Theorem~\ref{thm:A}(3a)]
+Let $x^* \in \mathcal{X}_m$ be the minimax-optimal threshold vector from Theorem~\ref{thm:A}(2). For any $M_\calD$ whose restriction $M_\gamma(i, a) := M_\calD(\gamma(i), a)$ along the chain $\gamma : \{0, \dots, n\} \to \calD$ ($c(\gamma(i)) = i$) is prefix-$f$-DP, and any $d \in \calD$,
+\begin{align*}
+  R_\calD(d, M_{x^*}^{\mathrm{obl}})
+  &\;=\; R(c(d), M_{x^*})
+  \;\le\; \max_{0 \le i \le n} R(i, M_{x^*}) \\
+  &\;\le\; \max_{0 \le i \le n} R(i, M_\gamma)
+  \;=\; R(i^*, M_\gamma)
+  \;=\; R_\calD(\gamma(i^*), M_\calD)
+\end{align*}
+for a maximizing index $i^* \in \{0, \dots, n\}$. Taking $d' = \gamma(i^*) \in \calD$ completes the proof.
+\end{proof}
+
+For Theorem~\ref{thm:A}(3b), let $\calD = \{0, 1\}^n$ with Hamming weight $\wt(d) := |\{j : d_j = 1\}|$. A database mechanism $M_\calD$ satisfies \emph{Hamming-neighbor prefix-$f$-DP} (\lean{IsDBPrefixFDP}) if for every $d \in \{0, 1\}^n$, coordinate $j$ with $d_j = 0$, and $a < m$, writing $d^{(j)}$ for $d$ with bit $j$ flipped to $1$ and $r_d(a) := \sum_{b \le a} M_\calD(d, b)$,
+\[
+  f(1 - r_d(a)) \;\le\; r_{d^{(j)}}(a)
+  \qquad\text{and}\qquad
+  f(r_{d^{(j)}}(a)) \;\le\; 1 - r_d(a).
+\]
+For each weight $i \in \{0, \dots, n\}$, let $W_i := \{d \in \{0, 1\}^n : \wt(d) = i\}$ ($|W_i| = \binom{n}{i} > 0$) and define the \emph{count-conditioned mixture} $\overline{M} \in \calM_{n,m}$ (\lean{countAvg}) by
+\[
+  \overline{M}_{i, a} \;:=\; \frac{1}{|W_i|} \sum_{d \in W_i} M_\calD(d, a).
+\]
+
+\begin{lemma}[Adjacent-flip coupling and Jensen's inequality, \lean{countAvg_prefixFDP}]\label{lem:count-avg}
+If $f$ is convex on $[0, 1]$ and $M_\calD$ satisfies Hamming-neighbor prefix-$f$-DP on $\{0, 1\}^n$, then its count-conditioned mixture $\overline{M}$ satisfies prefix-$f$-DP on $\{0, \dots, n\}$.
+\end{lemma}
+
+\begin{proof}
+Fix $0 \le i < n$ and $0 \le a < m$. Consider the set of directed Hamming edges between $W_i$ and $W_{i+1}$:
+\[
+  E \;:=\; \bigl\{(d, j) \in W_i \times \{1, \dots, n\} : d_j = 0\bigr\},
+  \qquad
+  E' \;:=\; \bigl\{(d', j) \in W_{i+1} \times \{1, \dots, n\} : d'_j = 1\bigr\}.
+\]
+The bit-flip map $(d, j) \mapsto (d^{(j)}, j)$ is a bijection $E \xrightarrow{\sim} E'$. Every $d \in W_i$ has exactly $n - i$ zero coordinates, and every $d' \in W_{i+1}$ has exactly $i + 1$ one coordinates; thus $|E| = (n - i)|W_i| = (i + 1)|W_{i+1}| = |E'| > 0$, and the row CDFs of $\overline{M}$ equal the uniform averages over the bijection:
+\[
+  r_i^{\overline{M}}(a) \;=\; \frac{1}{|E|} \sum_{(d, j) \in E} r_d(a),
+  \qquad
+  r_{i+1}^{\overline{M}}(a) \;=\; \frac{1}{|E|} \sum_{(d, j) \in E} r_{d^{(j)}}(a).
+\]
+By convexity of $f$ on $[0, 1]$ (Jensen's inequality) and the edgewise privacy bound $f(1 - r_d(a)) \le r_{d^{(j)}}(a)$,
+\begin{align*}
+  f\!\left(1 - r_i^{\overline{M}}(a)\right)
+  &\;=\; f\!\left(\frac{1}{|E|} \sum_{(d, j) \in E} (1 - r_d(a))\right) \\
+  &\;\le\; \frac{1}{|E|} \sum_{(d, j) \in E} f(1 - r_d(a))
+  \;\le\; \frac{1}{|E|} \sum_{(d, j) \in E} r_{d^{(j)}}(a)
+  \;=\; r_{i+1}^{\overline{M}}(a).
+\end{align*}
+The reverse inequality $f(r_{i+1}^{\overline{M}}(a)) \le 1 - r_i^{\overline{M}}(a)$ follows identically.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:A}(3b)]
+Because $\Pi$ is exchangeable (invariant under coordinate permutations) and the symmetric group $S_n$ acts transitively on each fiber $W_i$, $\Pi(d)$ is constant on $W_i$, say $\Pi(d) = \pi_i / |W_i|$ with $\pi_i := \sum_{d \in W_i} \Pi(d) \ge 0$. Grouping the database Bayes risk by Hamming weight gives
+\[
+  \sum_{d \in \{0, 1\}^n} \Pi(d) R_\calD(d, M_\calD)
+  \;=\; \sum_{i=0}^n \frac{\pi_i}{|W_i|} \sum_{d \in W_i} \sum_{a=0}^m L(i, a) M_\calD(d, a)
+  \;=\; \sum_{i=0}^n \pi_i R(i, \overline{M}).
+\]
+By Lemma~\ref{lem:count-avg}, $\overline{M}$ is prefix-$f$-DP. Applying Theorem~\ref{thm:A}(2) to the induced count prior $\pi$ yields a monotone $x^* \in \mathcal{X}_m$ such that $\sum_i \pi_i R(i, M_{x^*}) \le \sum_i \pi_i R(i, \overline{M})$, and the left-hand side equals the database Bayes risk of $M_{x^*}^{\mathrm{obl}}$.
+\end{proof}
+
+% =============================================================================
+\section{Proof of Theorem~\ref{thm:B}: Complete Instantiations for \texorpdfstring{$(\varepsilon, \delta)$}{(eps, delta)}-DP, \texorpdfstring{$\mu$}{mu}-GDP, and Pure \texorpdfstring{$\varepsilon$}{eps}-DP}\label{sec:thmB}
+% =============================================================================
+
+We now construct explicit CNDs and prove \emph{full} $f$-DP (over all measurable tests and sets, not merely prefix tests) for approximate $(\varepsilon, \delta)$-DP, $\mu$-Gaussian DP, and pure $\varepsilon$-DP, together with simultaneous ball-mass optimality of discrete Rounded Tulap ($\BATG$).
+
+\subsection{Approximate \texorpdfstring{$(\varepsilon, \delta)$}{(eps, delta)}-DP via Closed-Form \texorpdfstring{$\Tulap(\varepsilon, \delta)$}{Tulap(eps, delta)}}\label{subsec:tulap}
+
+For $\varepsilon > 0$ and $\delta \in [0, 1)$, the exact $(\varepsilon, \delta)$-DP trade-off function~\cite{DRS22} is
+\begin{equation}\label{eq:f-edp}
+  f_{\varepsilon, \delta}(\alpha) \;:=\; \max\bigl\{0,\; 1 - \delta - e^\varepsilon \alpha,\; e^{-\varepsilon}(1 - \delta - \alpha)\bigr\}.
+\end{equation}
+As the pointwise maximum of three affine functions, $f_{\varepsilon,\delta}$ is convex and nonincreasing on $[0, 1]$ (\lean{convexOn_f_edp}), with $f_{\varepsilon,\delta}(0) = 1 - \delta$, $f_{\varepsilon,\delta}(1) = 0$, symmetric fixed point $x_{\varepsilon,\delta}^* = \frac{1 - \delta}{e^\varepsilon + 1}$, and involution property $f_{\varepsilon,\delta}(f_{\varepsilon,\delta}(\alpha)) = \alpha$ on $[0, 1 - \delta]$ (\lean{f_edp_symm}).
+
+Let $b := e^{-\varepsilon} \in (0, 1)$. The continuous pure $\Tulap(\varepsilon, 0)$ distribution (convolution of a two-sided Geometric$(1-b)$ on $\Z$ with $\mathrm{Unif}[-1/2, 1/2]$~\cite{AS18,AS20}) has closed-form piecewise-linear CDF $G_\varepsilon : \R \to (0, 1)$ (\lean{tulapPureCDF}) given on each unit interval $[k - 1/2, k + 1/2]$ ($k \in \Z$) by
+\begin{equation}\label{eq:tulap-pure-cdf}
+  G_\varepsilon(x) \;=\; \begin{cases}
+    \dfrac{b^{-k}}{1 + b}\bigl(b + (1 - b)(x - k + \tfrac{1}{2})\bigr) & \text{if } k \le 0,\\[8pt]
+    1 - \dfrac{b^k}{1 + b}\bigl(1 - (1 - b)(x - k + \tfrac{1}{2})\bigr) & \text{if } k > 0,
+  \end{cases}
+\end{equation}
+and piecewise-constant density $g_\varepsilon(x) = \frac{1 - b}{1 + b} b^{|\lfloor x + 1/2 \rfloor|}$ (\lean{tulapPurePDF}). Direct case analysis on $x \le 1/2$ versus $x > 1/2$ verifies $G_\varepsilon(-x) = 1 - G_\varepsilon(x)$ and the pure CND equation $G_\varepsilon(x - 1) = f_{\varepsilon, 0}(1 - G_\varepsilon(x))$ for all $x \in \R$ (\lean{tulapPureCDF_cnd_eq}).
+
+For $\delta \in (0, 1)$, introduce the truncation parameter $q := \frac{b \delta}{1 - b} > 0$ (\lean{tulapQ}) and define the truncated $\Tulap(\varepsilon, \delta)$ CDF (\lean{tulapCDF}) by (extending seamlessly to $\delta = 0$ with $q = 0$, recovering $F_{\varepsilon,0} = G_\varepsilon$):
+\begin{equation}\label{eq:tulap-cdf}
+  F_{\varepsilon,\delta}(x) \;:=\; \max\Bigl\{0,\; \min\bigl\{1,\; (1 + 2q) G_\varepsilon(x) - q\bigr\}\Bigr\}.
+\end{equation}
+Let $p_q := \frac{q}{1 + 2q}$. Direct algebraic simplification shows
+\[
+  G_\varepsilon(-1/2) - p_q \;=\; \frac{b}{1 + b} - \frac{q}{1 + 2q} \;=\; \frac{b(1 - \delta)}{(1 + b)(1 + 2q)} \;>\; 0.
+\]
+Since $G_\varepsilon$ is continuous, strictly increasing, and tends to $0$ as $x \to -\infty$, there exists a unique support half-width $R_{\Tulap}(\varepsilon, \delta) > 1/2$ (\lean{R_tulap}) satisfying
+\begin{equation}\label{eq:R-tulap}
+  G_\varepsilon\bigl(-R_{\Tulap}(\varepsilon, \delta)\bigr) \;=\; \frac{q}{1 + 2q}
+  \qquad\text{and}\qquad
+  G_\varepsilon\bigl(R_{\Tulap}(\varepsilon, \delta)\bigr) \;=\; \frac{1 + q}{1 + 2q}.
+\end{equation}
+
+\begin{proposition}[Exact support characterization and CND identity for $\Tulap(\varepsilon, \delta)$]\label{prop:tulap-cnd}
+For all $\varepsilon > 0$ and $\delta \in (0, 1)$:
+\begin{enumerate}
+  \item $R_{\Tulap}(\varepsilon, \delta) > 1/2$ (\lean{R_tulap_gt_half}), and $R_{\Tulap}(\varepsilon, \delta) = 1 \iff \delta = 1/2$ (\lean{R_tulap_eq_one_iff}), with $R_{\Tulap} > 1 \iff \delta < 1/2$ and $R_{\Tulap} < 1 \iff \delta > 1/2$.
+  \item $F_{\varepsilon,\delta}$ is a symmetric CND for $f_{\varepsilon,\delta}$ with finite support half-width $R_{\mathrm{ext}} = R_{\Tulap}(\varepsilon, \delta)$, satisfying $F_{\varepsilon,\delta}(x - 1) = f_{\varepsilon,\delta}(1 - F_{\varepsilon,\delta}(x))$ for all $x \le R_{\Tulap}(\varepsilon, \delta)$ (\lean{tulapCDF_cnd_eq}) and $F_{\varepsilon,\delta}(-1/2) = \frac{1-\delta}{e^\varepsilon + 1}$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) Evaluating~\eqref{eq:tulap-pure-cdf} at $x = -1$ ($k = -1$) gives $G_\varepsilon(-1) = \frac{b}{1 + b}(b + \frac{1 - b}{2}) = \frac{b}{2}$. By strict monotonicity of $G_\varepsilon$, $R_{\Tulap} = 1 \iff \frac{q}{1 + 2q} = \frac{b}{2}$. Substituting $q = \frac{b\delta}{1 - b}$ and clearing denominators yields $2\delta = (1 - b) + 2b\delta \iff (1 - b)(2\delta - 1) = 0 \iff \delta = 1/2$; replacing $=$ by $<$ or $>$ in the same strict monotonicity chain gives $R_{\Tulap} > 1 \iff \delta < 1/2$ and $R_{\Tulap} < 1 \iff \delta > 1/2$.
+
+(2) On $[-R_{\Tulap}, R_{\Tulap}]$, $F_{\varepsilon,\delta}(x) = (1 + 2q) G_\varepsilon(x) - q$ is strictly increasing from $0$ to $1$, symmetric since $G_\varepsilon(-x) = 1 - G_\varepsilon(x)$, and satisfies $F_{\varepsilon,\delta}(-1/2) = (1 + 2q)\frac{b}{1+b} - q = \frac{b(1-\delta)}{1 + b} = \frac{1-\delta}{e^\varepsilon + 1}$. For the CND equation at $x \le R_{\Tulap}$, first suppose $x \le -R_{\Tulap}$: then $x - 1 < -R_{\Tulap}$, so $F_{\varepsilon,\delta}(x) = 0$, $F_{\varepsilon,\delta}(x - 1) = 0$, and $f_{\varepsilon,\delta}(1 - 0) = f_{\varepsilon,\delta}(1) = 0$. Now suppose $-R_{\Tulap} < x \le R_{\Tulap}$, so $F_{\varepsilon,\delta}(x) = (1 + 2q) G_\varepsilon(x) - q$ and $x - 1 < R_{\Tulap}$ implies $(1 + 2q) G_\varepsilon(x - 1) - q < 1$, making the outer $\min(1, \cdot)$ in~\eqref{eq:tulap-cdf} inactive at $x - 1$. Observe two exact affine identities for $y = G_\varepsilon(x)$:
+\[
+  (1 + 2q)(b y) - q \;=\; b\bigl((1 + 2q) y - q\bigr) - (1 - b) q \;=\; e^{-\varepsilon}\bigl(F_{\varepsilon,\delta}(x) - \delta\bigr),
+\]
+and using $1 + 2q - b(1 + 2q) = (1 - b) + 2b\delta$:
+\[
+  (1 + 2q)\bigl(1 - e^\varepsilon(1 - y)\bigr) - q \;=\; 1 - \delta - e^\varepsilon\bigl(1 - F_{\varepsilon,\delta}(x)\bigr).
+\]
+If $-R_{\Tulap} < x \le 1/2$, then $G_\varepsilon(x - 1) = b G_\varepsilon(x)$ and $1 - F_{\varepsilon,\delta}(x) \ge 1 - F_{\varepsilon,\delta}(1/2) = F_{\varepsilon,\delta}(-1/2) = \frac{1 - \delta}{e^\varepsilon + 1} = x_{\varepsilon,\delta}^*$, so $f_{\varepsilon,\delta}(1 - F_{\varepsilon,\delta}(x)) = \max(0, e^{-\varepsilon}(F_{\varepsilon,\delta}(x) - \delta)) = \max(0, (1 + 2q) G_\varepsilon(x - 1) - q) = F_{\varepsilon,\delta}(x - 1)$. If $1/2 < x \le R_{\Tulap}$, then $G_\varepsilon(x - 1) = 1 - e^\varepsilon(1 - G_\varepsilon(x))$ and $1 - F_{\varepsilon,\delta}(x) < x_{\varepsilon,\delta}^*$, so $f_{\varepsilon,\delta}(1 - F_{\varepsilon,\delta}(x)) = \max(0, 1 - \delta - e^\varepsilon(1 - F_{\varepsilon,\delta}(x))) = \max(0, (1 + 2q) G_\varepsilon(x - 1) - q) = F_{\varepsilon,\delta}(x - 1)$.
+\end{proof}
+
+\begin{proposition}[Full $(\varepsilon, \delta)$-DP of $\Tulap(\varepsilon, \delta)$, \lean{tulap_full_edp_test}, \lean{tulap_full_edp}]\label{prop:tulap-full}
+Let $\varepsilon > 0$, $\delta \in [0, 1)$, and let $p_{\varepsilon,\delta}(x) := (1 + 2q) g_\varepsilon(x) \mathbf{1}_{|x| \le R_{\Tulap}(\varepsilon,\delta)}$ (or $g_\varepsilon(x)$ when $\delta = 0$) be the density of $\Tulap(\varepsilon, \delta)$. Then for \emph{every} measurable test $\varphi : \R \to [0, 1]$,
+\[
+  \int_\R \varphi(x) p_{\varepsilon,\delta}(x)\,dx \;\le\; e^\varepsilon \int_\R \varphi(x) p_{\varepsilon,\delta}(x - 1)\,dx + \delta,
+  \quad
+  \int_\R \varphi(x) p_{\varepsilon,\delta}(x - 1)\,dx \;\le\; e^\varepsilon \int_\R \varphi(x) p_{\varepsilon,\delta}(x)\,dx + \delta.
+\]
+In particular, taking $\varphi = \mathbf{1}_S$, $i + \Tulap(\varepsilon, \delta)$ satisfies full $(\varepsilon, \delta)$-DP on every measurable set $S \subseteq \R$.
+\end{proposition}
+
+\begin{proof}
+For $\delta = 0$, the pure density satisfies $g_\varepsilon(x) \le e^\varepsilon g_\varepsilon(x - 1)$ and $g_\varepsilon(x - 1) \le e^\varepsilon g_\varepsilon(x)$ everywhere (since $|\lfloor x + 1/2 \rfloor| - |\lfloor x - 1/2 \rfloor| \in \{-1, 0, 1\}$), which integrates immediately. For $\delta \in (0, 1)$, write $R := R_{\Tulap}(\varepsilon, \delta)$. Applying~\eqref{eq:cnd-ext-bwd} at $x = -R$ gives $1 - F_{\varepsilon,\delta}(-R + 1) = f_{\varepsilon,\delta}(F_{\varepsilon,\delta}(-R)) = f_{\varepsilon,\delta}(0) = 1 - \delta$, so $F_{\varepsilon,\delta}(-R + 1) = \delta$ and by symmetry $1 - F_{\varepsilon,\delta}(R - 1) = \delta$. Split the first integral at $-R + 1$:
+\begin{itemize}
+  \item on $(-\infty, -R + 1]$, $\int_{-\infty}^{-R+1} \varphi(x) p_{\varepsilon,\delta}(x)\,dx \le \int_{-\infty}^{-R+1} p_{\varepsilon,\delta}(x)\,dx = F_{\varepsilon,\delta}(-R + 1) = \delta$;
+  \item on $(-R + 1, \infty)$, whenever $|x| \le R$ we automatically have $|x - 1| \le R$ (since $-R < x - 1 \le R - 1 < R$), so $p_{\varepsilon,\delta}(x) = (1 + 2q) g_\varepsilon(x) \le e^\varepsilon (1 + 2q) g_\varepsilon(x - 1) = e^\varepsilon p_{\varepsilon,\delta}(x - 1)$, while for $x > R$ we have $p_{\varepsilon,\delta}(x) = 0$.
+\end{itemize}
+Adding the two regions gives the first inequality. Splitting the second integral at $R$ gives $\int_R^\infty \varphi(x) p_{\varepsilon,\delta}(x - 1)\,dx \le \int_{R-1}^\infty p_{\varepsilon,\delta}(y)\,dy = 1 - F_{\varepsilon,\delta}(R - 1) = \delta$, while on $(-\infty, R]$ whenever $|x - 1| \le R$ we have $|x| \le R$, so $p_{\varepsilon,\delta}(x - 1) \le e^\varepsilon p_{\varepsilon,\delta}(x)$.
+\end{proof}
+
+Notice how Proposition~\ref{prop:tulap-full} directly bridges the gap between the 1-D prefix CND equation and full $(\varepsilon, \delta)$-DP over arbitrary measurable sets: every threshold post-processing of $i + \Tulap(\varepsilon, \delta)$ inherits full $(\varepsilon, \delta)$-DP by post-processing immunity, while competing against all prefix-$(\varepsilon, \delta)$-DP mechanisms via Theorem~\ref{thm:A}.
+
+\subsection{\texorpdfstring{$\mu$}{mu}-Gaussian DP (DP-SGD) via \texorpdfstring{$\mathcal{N}(0, 1/\mu^2)$}{N(0, 1/mu\^{}2)}}\label{subsec:gdp}
+
+For $\mu > 0$, let $\Phi$ and $\phi$ denote the standard normal CDF and density, and let $f_{\GDP,\mu}(\alpha) := \Phi(\Phi^{-1}(1 - \alpha) - \mu)$ for $\alpha \in (0, 1)$, with $f_{\GDP,\mu}(0) = 1$ and $f_{\GDP,\mu}(1) = 0$. The noise distribution $N \sim \mathcal{N}(0, 1/\mu^2)$ has density $p_\mu(x) = \mu \phi(\mu x)$ and CDF $F_\mu(x) = \Phi(\mu x)$. Clearly $F_\mu$ is continuous, strictly increasing on $\R$, symmetric, tends to $0$ and $1$ at $\pm\infty$, and satisfies
+\[
+  f_{\GDP,\mu}(1 - F_\mu(x)) \;=\; \Phi\bigl(\Phi^{-1}(\Phi(\mu x)) - \mu\bigr) \;=\; \Phi(\mu(x - 1)) \;=\; F_\mu(x - 1)
+\]
+for all $x \in \R$, making $(\Phi(\mu\,\cdot), +\infty)$ an unbounded CND for $f_{\GDP,\mu}$ (\lean{gaussianCND}).
+
+\begin{proposition}[Full $\mu$-GDP via Neyman--Pearson Gaussian MLR, \lean{gaussian_full_gdp}]\label{prop:gauss-full}
+For every $\mu > 0$ and every measurable test $\varphi : \R \to [0, 1]$,
+\[
+  f_{\GDP,\mu}\!\left(\int_\R \varphi(x) p_\mu(x)\,dx\right) \;\le\; 1 - \int_\R \varphi(x) p_\mu(x - 1)\,dx.
+\]
+\end{proposition}
+
+\begin{proof}
+Let $\alpha := \int_\R \varphi(x) p_\mu(x)\,dx \in [0, 1]$. If $\alpha = 0$, then $\varphi = 0$ a.e.\ because $p_\mu > 0$ everywhere, so the right-hand side equals $1 = f_{\GDP,\mu}(0)$. If $\alpha = 1$, then $f_{\GDP,\mu}(1) = 0 \le 1 - \int \varphi p_\mu(\cdot - 1)$. For $\alpha \in (0, 1)$, set $t^* := \Phi^{-1}(1 - \alpha)/\mu$, $c := \exp(\mu^2(t^* - 1/2))$, and $\psi := \mathbf{1}_{(t^*, \infty)}$. Direct evaluation gives $\int \psi p_\mu = 1 - \Phi(\mu t^*) = \alpha$ and $1 - \int \psi(x) p_\mu(x - 1)\,dx = \Phi(\mu(t^* - 1)) = f_{\GDP,\mu}(\alpha)$. Since $p_\mu(x - 1) / p_\mu(x) = \exp(\mu^2(x - 1/2))$ is strictly increasing in $x$ (monotone likelihood ratio~\cite{LR05}), the Neyman--Pearson integrand satisfies $(\psi(x) - \varphi(x))(p_\mu(x - 1) - c p_\mu(x)) \ge 0$ for every $x \in \R$ (both factors are $\ge 0$ for $x > t^*$ and $\le 0$ for $x \le t^*$). Integrating over $\R$ yields
+\[
+  \int_\R \psi(x) p_\mu(x - 1)\,dx - \int_\R \varphi(x) p_\mu(x - 1)\,dx
+  \;\ge\; c\left(\int_\R \psi p_\mu - \int_\R \varphi p_\mu\right) \;=\; 0,
+\]
+and rearranging gives $1 - \int \varphi(x) p_\mu(x - 1)\,dx \ge 1 - \int \psi(x) p_\mu(x - 1)\,dx = f_{\GDP,\mu}(\alpha)$.
+\end{proof}
+
+Combining Proposition~\ref{prop:gauss-full} with Theorem~\ref{thm:A} yields \lean{gaussian_wald_complete_class}, \lean{gaussian_universal_bayes_optimal}, and \lean{gaussian_universal_minimax_optimal}. By Dong--Roth--Su's privacy CLT~\cite{DRS22}, this directly governs single-count post-processing under DP-SGD~\cite{ACGMMTZ16} privacy accounting.
+
+\subsection{Pure \texorpdfstring{$\varepsilon$}{eps}-DP Recovery and Discrete Rounded Tulap (\texorpdfstring{$\BATG$}{BATG}) Ball-Mass Optimality}\label{subsec:batg}
+
+Setting $\delta = 0$ packages $G_\varepsilon$ as an unbounded CND (\lean{tulapPureCND}) for $f_{\varepsilon,0}$, immediately recovering GRS~\cite{GRS12} (\lean{pure_eps_wald_complete_class}, \lean{pure_eps_universal_bayes_optimal}) and Gupte--Sundararajan~\cite{GS10} (\lean{pure_eps_universal_minimax_optimal}) as special cases of Theorem~\ref{thm:A}.
+
+For discrete integer-valued noise under approximate $(\varepsilon, \delta)$-DP ($\varepsilon > 0, \delta \in [0, 1)$), define the midpoint-rounded Tulap (Bounded Approximate Truncated Geometric, $\BATG$) PMF on $\Z$ (\lean{batgPMF}) by
+\[
+  p_{\BATG}(k) \;:=\; F_{\varepsilon,\delta}(k + \tfrac{1}{2}) - F_{\varepsilon,\delta}(k - \tfrac{1}{2}) \;=\; \int_{k - 1/2}^{k + 1/2} p_{\varepsilon,\delta}(x)\,dx, \qquad k \in \Z.
+\]
+Telescoping over $k \in \{-m, \dots, m\}$ and using $F_{\varepsilon,\delta}(m + 1/2) = 1 - F_{\varepsilon,\delta}(-m - 1/2)$ gives the exact closed-form ball mass (\lean{batg_tail_eq}):
+\begin{equation}\label{eq:batg-ball}
+  \sum_{k=-m}^{m} p_{\BATG}(k) \;=\; 1 - 2 F_{\varepsilon,\delta}\!\left(-m - \tfrac{1}{2}\right)
+  \;=\; \min\!\left\{1,\; 1 - 2\left[(1 + 2q)\frac{e^{-(m+1)\varepsilon}}{1 + e^{-\varepsilon}} - q\right]_+\right\}.
+\end{equation}
+Because the intervals $(k - 1/2, k + 1/2]$ partition $\R$, applying Proposition~\ref{prop:tulap-full} to $S_\R := \bigcup_{k \in S} (k - 1/2, k + 1/2]$ proves full $(\varepsilon, \delta)$-DP of $p_{\BATG}$ on every subset $S \subseteq \Z$ (\lean{batg_is_edp}).
+
+\begin{proposition}[Simultaneous ball-mass optimality of $\BATG$, \lean{oblivious_edp_ball_le_batg}]\label{prop:batg-opt}
+Let $\varepsilon > 0$, $\delta \in [0, 1)$, and let $p$ be \emph{any} discrete probability distribution on $\Z$ satisfying unit-sensitivity $(\varepsilon, \delta)$-DP (i.e., $p(S) \le e^\varepsilon p(S - 1) + \delta$ and $p(S - 1) \le e^\varepsilon p(S) + \delta$ for all $S \subseteq \Z$). Then for \emph{every} radius $m \in \N$,
+\[
+  \sum_{k=-m}^{m} p(k) \;\le\; \sum_{k=-m}^{m} p_{\BATG}(k).
+\]
+\end{proposition}
+
+General oblivious discrete CND stochastic dominance was established by Awan and Ramasethu~\cite{AR24}; Proposition~\ref{prop:batg-opt} gives a self-contained elementary proof and Lean~4 formalization for $(\varepsilon, \delta)$-DP before Theorem~\ref{thm:C} removes the obliviousness restriction entirely.
+
+\begin{proof}
+Set $b := e^{-\varepsilon}$, $R_j := \sum_{k \ge j} p(k)$, and $L_j := \sum_{k \le -j} p(k)$ for $j \in \Z$. Applying $(\varepsilon, \delta)$-DP to $S = [j+1, \infty)$ gives $R_j \le e^\varepsilon R_{j+1} + \delta$, i.e., $b R_j \le R_{j+1} + b\delta$; similarly $S = (-\infty, -j]$ gives $b L_j \le L_{j+1} + b\delta$. Iterating $d \in \N$ times yields
+\[
+  b^d R_j \;\le\; R_{j+d} + \delta b \frac{1 - b^d}{1 - b},
+  \qquad
+  b^d L_j \;\le\; L_{j+d} + \delta b \frac{1 - b^d}{1 - b}.
+\]
+Setting $q := \frac{b\delta}{1 - b}$, apply the first inequality with $j = 0, d = m + 1$ and the second with $j = 1, d = m$ (multiplying the latter by $b$ and using $R_0 + L_1 = 1$):
+\[
+  b^{m+1} \;=\; b^{m+1}(R_0 + L_1) \;\le\; R_{m+1} + b L_{m+1} + q(1 + b - 2b^{m+1}).
+\]
+Symmetrically, combining $b^{m+1} L_0 \le L_{m+1} + q(1 - b^{m+1})$ with $b$ times $b^m R_1 \le R_{m+1} + q(1 - b^m)$ (using $L_0 + R_1 = 1$) gives
+\[
+  b^{m+1} \;\le\; L_{m+1} + b R_{m+1} + q(1 + b - 2b^{m+1}).
+\]
+Adding the two displayed inequalities and dividing by $1 + b > 0$ yields
+\[
+  R_{m+1} + L_{m+1} \;\ge\; 2\left[(1 + 2q)\frac{b^{m+1}}{1 + b} - q\right].
+\]
+Since $R_{m+1} + L_{m+1} \ge 0$ always, $1 - \sum_{|k| \le m} p(k) = R_{m+1} + L_{m+1} \ge 2 F_{\varepsilon,\delta}(-m - 1/2)$, which is~\eqref{eq:batg-ball}.
+\end{proof}
+
+% =============================================================================
+\section{Proof of Theorem~\ref{thm:C}: Simultaneous Loss-Independent Minimax Optimality over \texorpdfstring{$\Z$}{Z}}\label{sec:thmC}
+% =============================================================================
+
+We now move from oblivious ball-mass bounds to our strongest $\Z$-level theorem: \emph{simultaneous loss-independent minimax universal optimality against all non-oblivious prefix-$f$-DP mechanisms on $\Z$}. The engine behind Theorem~\ref{thm:C} is a five-line, calculus-free convexity inequality for symmetric unimodal CDFs.
+
+\subsection{The Calculus-Free Unimodal Midpoint Window Inequality}
+
+\begin{lemma}[Unimodal midpoint window tail inequality, \lean{unimodal_window_tail_ge_midpoint}]\label{lem:unimodal-mid}
+Let $F : \R \to \R$ satisfy symmetry $1 - F(x) = F(-x)$ for all $x \in \R$ and concavity on $[0, \infty)$ (\lean{ConcaveOn} $\R$ $[0, \infty)$ $F$). Then for every integer $m \ge 1$ and every real shift $t \in \R$,
+\begin{equation}\label{eq:unimodal-mid}
+  2 F\!\left(-m + \tfrac{1}{2}\right) \;\le\; \bigl(1 - F(t + m - 1)\bigr) + F(t - m).
+\end{equation}
+When $F$ is also nondecreasing (in particular, for any symmetric CND $N$), the same inequality holds for $F_{\mathrm{ext}}$ and every $t \in \Rbar$ (\lean{unimodal_window_tail_ge_midpoint_ereal}).
+\end{lemma}
+
+\begin{proof}
+Symmetry at $0$ gives $F(0) = 1/2$. Set $r := m - 1/2 > 0$, $u := t - 1/2$, and $s := |u| \ge 0$. Using $1 - F(x) = F(-x)$, we rewrite the left-hand side as $2 - 2F(r)$ and the right-hand side as
+\[
+  1 - F(r + u) + F(-(r - u)) \;=\; 2 - \bigl(F(r + u) + F(r - u)\bigr) \;=\; 2 - \bigl(F(r + s) + F(r - s)\bigr).
+\]
+Thus~\eqref{eq:unimodal-mid} is equivalent to $F(r + s) + F(r - s) \le 2 F(r)$.
+\begin{itemize}
+  \item \emph{Case 1: $0 \le s \le r$.} Both $r - s$ and $r + s$ lie in $[0, \infty)$, so midpoint concavity of $F$ on $[0, \infty)$ gives $\frac{1}{2} F(r - s) + \frac{1}{2} F(r + s) \le F(r)$ directly.
+  \item \emph{Case 2: $s > r$.} By symmetry, $F(r - s) = 1 - F(s - r) = 2 F(0) - F(s - r)$, so the desired inequality becomes
+  \[
+    F(s + r) - F(s - r) \;\le\; 2\bigl(F(r) - F(0)\bigr).
+  \]
+  Recall that concavity on $[0, \infty)$ implies decreasing difference quotients $\frac{F(y) - F(x)}{y - x}$ for $0 \le x < y$.
+  \begin{itemize}
+    \item If $s \ge 2r$, then $0 < r \le s - r < s + r$, so
+    \[
+      \frac{F(s + r) - F(s - r)}{2r} \;\le\; \frac{F(s - r) - F(0)}{s - r} \;\le\; \frac{F(r) - F(0)}{r}.
+    \]
+    \item If $r < s < 2r$, then $0 < s - r < r < s + r$. Concavity on $[0, r]$ at $s - r$ gives $\frac{F(r) - F(s - r)}{2r - s} \le \frac{F(r) - F(0)}{r}$, and concavity on $[0, s + r]$ at $r$ gives $\frac{F(s + r) - F(r)}{s} \le \frac{F(r) - F(0)}{r}$. Multiplying by $2r - s > 0$ and $s > 0$ and adding yields $F(s + r) - F(s - r) \le (2r - s + s)\frac{F(r) - F(0)}{r} = 2(F(r) - F(0))$.
+  \end{itemize}
+\end{itemize}
+Finally, for $t = \pm\infty$ in $\Rbar$, the right-hand side equals $1 \ge 2 F(-1/2) \ge 2 F(-m + 1/2)$ since $F(-1/2) \le F(0) = 1/2$.
+\end{proof}
+
+Observe that Lemma~\ref{lem:unimodal-mid} requires no differentiability and no log-concavity---only symmetry and concavity of $F$ on $[0, \infty)$. All three canonical families satisfy this hypothesis:
+\begin{itemize}
+  \item \emph{Gaussian (\lean{concaveOn_Ici_stdNormalCDF}, \lean{concaveOn_Ici_gaussCDF}):} $\Phi'(x) = \phi(x)$ is nonincreasing on $[0, \infty)$, so $\Phi$ and $x \mapsto \Phi(\mu x)$ ($\mu > 0$) are concave on $[0, \infty)$.
+  \item \emph{Pure $\Tulap(\varepsilon, 0)$ (\lean{concaveOn_Ici_tulapPureCDF}):} $G_\varepsilon$ is continuous and piecewise linear on $[0, \infty)$ with nonincreasing slopes $\frac{1 - b}{1 + b} b^k$ on $[k - 1/2, k + 1/2]$ ($k \ge 0$), hence concave on $[0, \infty)$.
+  \item \emph{Approximate $\Tulap(\varepsilon, \delta)$ (\lean{concaveOn_Ici_tulapCDF}):} on $[0, \infty)$, $F_{\varepsilon,\delta}(x) = \min(1, (1 + 2q) G_\varepsilon(x) - q)$ (since $(1 + 2q)G_\varepsilon(0) - q = 1/2 \ge 0$), which is the pointwise minimum of two concave functions on $[0, \infty)$, hence concave on $[0, \infty)$.
+\end{itemize}
+
+\subsection{Explicit Finite-\texorpdfstring{$n$}{n} Minimax Rate Lower Bound}
+
+Let $\ell : \N \to \R$ be nondecreasing with $\ell(0) = 0$, and let $L(i, a) := \ell(|i - a|)$ on $\{0, \dots, n\}^2$ (\lean{symmLoss}). Write $\Delta_m := \ell(m) - \ell(m - 1) \ge 0$ for $m \ge 1$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:C}(1)]
+The right-hand inequality $\frac{1}{n+1} \sum_{i=0}^n R(i, M) \le \max_i R(i, M)$ is immediate. For the left-hand inequality, Theorem~\ref{thm:A}(1) yields a monotone threshold vector $x = (x_0 \le \dots \le x_{n-1}) \in \Rbar^n$ such that $R(i, M_x) \le R(i, M)$ for every $i \in \{0, \dots, n\}$. Applying Abel summation (Lemma~\ref{lem:abel}) to $M_x$ and splitting the sum at $a < i$ versus $a \ge i$ gives, for each $i \in \{0, \dots, n\}$,
+\begin{equation}\label{eq:symm-risk-split}
+  R(i, M_x) \;=\; \sum_{m=1}^{i} \Delta_m F_{\mathrm{ext}}(\tau_{-i}(x_{i-m}))
+    \;+\; \sum_{m=1}^{n - i} \Delta_m \bigl(1 - F_{\mathrm{ext}}(\tau_{-i}(x_{i+m-1}))\bigr).
+\end{equation}
+Sum~\eqref{eq:symm-risk-split} over $i = 0, \dots, n$ and interchange the order of summation:
+\[
+  \sum_{i=0}^{n} R(i, M_x)
+  \;=\; \sum_{m=1}^{n} \Delta_m \left(
+    \sum_{i=m}^{n} F_{\mathrm{ext}}(\tau_{-i}(x_{i-m}))
+    \;+\; \sum_{i=0}^{n-m} \bigl(1 - F_{\mathrm{ext}}(\tau_{-i}(x_{i+m-1}))\bigr)
+  \right).
+\]
+Restrict the outer sum to $1 \le m \le \lfloor n/2 \rfloor$ (all terms are nonnegative). For each such $m$, reindex the first inner sum by $k = i - m \in \{0, \dots, n - m\}$ and the second inner sum by $k = i + m - 1 \in \{m - 1, \dots, n - 1\}$. Both ranges overlap on the central index window $k \in \{m - 1, \dots, n - m\}$, which contains exactly $(n - m) - (m - 1) + 1 = (n + 1) - (2m - 1)$ indices. Dropping the nonnegative terms outside this overlap pairs the \emph{exact same threshold} $x_k$ from below (at state $i = k + m$) and from above (at state $i = k + 1 - m$): setting $y_k := \tau_{-k}(x_k) \in \Rbar$,
+\begin{align*}
+  &\sum_{i=m}^{n} F_{\mathrm{ext}}(\tau_{-i}(x_{i-m}))
+  + \sum_{i=0}^{n-m} \bigl(1 - F_{\mathrm{ext}}(\tau_{-i}(x_{i+m-1}))\bigr) \\
+  &\qquad\ge\; \sum_{k=m-1}^{n-m} \Bigl(F_{\mathrm{ext}}(\tau_{-m}(y_k)) + 1 - F_{\mathrm{ext}}(\tau_{m-1}(y_k))\Bigr) \\
+  &\qquad\ge\; \bigl((n + 1) - (2m - 1)\bigr) \cdot 2 F\!\left(-m + \tfrac{1}{2}\right),
+\end{align*}
+where the last step applies Lemma~\ref{lem:unimodal-mid} to each $y_k \in \Rbar$. Dividing by $n + 1$ completes the proof.
+\end{proof}
+
+\subsection{Clamping to \texorpdfstring{$\Z$}{Z} and Simultaneous Optimality for Bounded and Unbounded Losses}
+
+A mechanism $M$ on $\Z$ (\lean{MechanismZ}) assigns to each $i \in \Z$ a discrete probability distribution $b \mapsto M(i, b) \ge 0$ with $\sum_{b \in \Z} M(i, b) = 1$, row CDF $r_i(a) := \sum_{b \le a} M(i, b)$, and risk $R_\ell(i, M) := \sum_{b \in \Z} \ell(|i - b|) M(i, b)$. It satisfies \emph{prefix-$f$-DP on $\Z$} (\lean{IsPrefixFDPZ}) if $f(1 - r_i(a)) \le r_{i+1}(a)$ and $f(r_{i+1}(a)) \le 1 - r_i(a)$ for all $i, a \in \Z$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:C}(2)--(3)]
+For the midpoint-rounded mechanism $M_{\mathrm{round}}(i, b) := F(b - i + 1/2) - F(b - i - 1/2)$ (\lean{roundedCNDMech}), telescoping with $\lim_{x \to -\infty} F(x) = 0$ gives $r_i^{M_{\mathrm{round}}}(a) = F(a - i + 1/2)$, so~\eqref{eq:cnd-ext-fwd}--\eqref{eq:cnd-ext-bwd} immediately verify prefix-$f$-DP on $\Z$ (\lean{roundedCNDMech_prefixFDPZ}).
+
+Now let $M$ be \emph{any} prefix-$f$-DP mechanism on $\Z$ and let $B \in \R$ satisfy $\sup_{i \in \Z} R_\ell(i, M) \le B$ (with $\sum_{b \in \Z} \ell(|i - b|) M(i, b)$ summable for each $i$). Fix any truncation level $K \in \N$. For every $n \ge 2K$, define the \emph{clamped finite-window mechanism} $M^{(n)} \in \calM_{n,n}$ (\lean{clampWindow}) by projecting all outputs $b \le 0$ onto $0$ and all outputs $b \ge n$ onto $n$:
+\[
+  M^{(n)}_{i, 0} := \sum_{b \le 0} M(i, b),
+  \qquad
+  M^{(n)}_{i, a} := M(i, a) \;\; (1 \le a \le n-1),
+  \qquad
+  M^{(n)}_{i, n} := \sum_{b \ge n} M(i, b).
+\]
+For every $0 \le a < n$, the row CDF of $M^{(n)}$ agrees identically with $r_i(a)$ of $M$, so $M^{(n)}$ inherits prefix-$f$-DP on $\{0, \dots, n\}$. Moreover, for every $i \in \{0, \dots, n\}$ and $b \in \Z$, clamping strictly reduces or preserves distance to $i$: $|i - \mathrm{clamp}_{[0,n]}(b)| \le |i - b|$, so monotonicity of $\ell$ gives $R(i, M^{(n)}) \le R_\ell(i, M) \le B$. Applying Theorem~\ref{thm:C}(1) to $M^{(n)}$ and keeping only $1 \le m \le K \le \lfloor n/2 \rfloor$ yields
+\[
+  \sum_{m=1}^{K} \Delta_m \!\left(1 - \frac{2m - 1}{n + 1}\right)\! \cdot 2 F\!\left(-m + \tfrac{1}{2}\right) \;\le\; \max_{0 \le i \le n} R(i, M^{(n)}) \;\le\; B.
+\]
+Sending $n \to \infty$ for fixed $K$ gives $\sum_{m=1}^{K} \Delta_m \cdot 2 F(-m + 1/2) \le B$ for \emph{every} $K \in \N$. On the other hand, exact partial Abel summation for $M_{\mathrm{round}}$ on $\{i - K, \dots, i + K\}$ gives
+\begin{align*}
+  \sum_{b = i - K}^{i + K} \ell(|i - b|) M_{\mathrm{round}}(i, b)
+  &\;=\; \sum_{m=1}^{K} \Delta_m \cdot 2 F\!\left(-m + \tfrac{1}{2}\right) - \ell(K) \cdot 2 F\!\left(-K - \tfrac{1}{2}\right) \\
+  &\;\le\; \sum_{m=1}^{K} \Delta_m \cdot 2 F\!\left(-m + \tfrac{1}{2}\right)
+  \;\le\; B.
+\end{align*}
+Since every finite subset $s \subset \Z$ is contained in $\{i - K, \dots, i + K\}$ for $K = \max_{b \in s} |i - b|$ and all summands are nonnegative, the series $\sum_{b \in \Z} \ell(|i - b|) M_{\mathrm{round}}(i, b)$ is automatically summable and bounded by $B$ for every $i \in \Z$. Moreover, because all summands $\Delta_m \ge 0$ and $M_{\mathrm{round}}(i, b) \ge 0$ are nonnegative, Tonelli's theorem yields the exact shift-invariant equality $R_\ell(i, M_{\mathrm{round}}) = \sum_{k=1}^\infty (\sum_{m=1}^k \Delta_m) \Prb[|Z_{\mathrm{round}}| = k] = \sum_{m=1}^\infty \Delta_m \Prb[|Z_{\mathrm{round}}| \ge m] = \sum_{m=1}^\infty \Delta_m \cdot 2 F(-m + 1/2)$ identically for every $i \in \Z$ (in $[0, +\infty]$, and if $\sup_{i \in \Z} R_\ell(i, M) = +\infty$ the upper bound is trivial). Note that this argument handles both bounded and \emph{unbounded} monotone losses (such as $L_1$, $L_2^2$, or exponential losses) without ever assuming finite moments of $N$ a priori: finite worst-case risk of $M$ forces summability and optimality of $M_{\mathrm{round}}$. Part~(3) follows from concavity of $\Phi(\mu x)$, $F_{\varepsilon,\delta}(x)$, and $G_\varepsilon(x)$ on $[0, \infty)$.
+\end{proof}
+
+% =============================================================================
+\section{Proof of Theorem~\ref{thm:D}: Three Sharp Converses}\label{sec:thmD}
+% =============================================================================
+
+We now prove the three sharp converses demonstrating that single-crossing loss, unit sensitivity, and prior exchangeability are each strictly necessary.
+
+\subsection{Necessity of Single-Crossing Loss}\label{subsec:conv-nonmono}
+
+Consider the count space $\{0, 1, 2\}$ with prior $\pi = (1/4, 1/2, 1/4)$, binary action space $\{0, 1\}$, and the non-monotone indicator loss $L(i, a) := \mathbf{1}_{a \ne \mathbf{1}_{i=1}}$ (testing whether $i = 1$ versus $i \in \{0, 2\}$).
+
+\begin{proof}[Proof of Theorem~\ref{thm:D}(1)]
+Let $x^* \in (0, 1/2)$ be the symmetric fixed point: $x^* = \Phi(-\mu/2)$ for $\mu$-GDP ($\mu > 0$) and $x^* = \frac{1 - \delta}{e^\varepsilon + 1}$ for $(\varepsilon, \delta)$-DP ($\varepsilon > 0, \delta \in [0, 1)$). Define the direct binary mechanism $M_{\mathrm{opt}} \in \calM_{2,1}$ by $M_{\mathrm{opt}}(i, \mathbf{1}_{i=1}) := 1 - x^*$ and $M_{\mathrm{opt}}(i, 1 - \mathbf{1}_{i=1}) := x^*$. Its Bayes risk is immediately $\frac{1}{4} x^* + \frac{1}{2} x^* + \frac{1}{4} x^* = x^*$. For privacy across adjacent counts $(0, 1)$ and $(1, 2)$, note that $M_{\mathrm{opt}}$ outputs a binary randomized response with flip probability $x^*$:
+\begin{itemize}
+  \item Under $\mu$-GDP, any binary test $t = (t_0, t_1) \in [0, 1]^2$ on $M_{\mathrm{opt}}(0)$ versus $M_{\mathrm{opt}}(1)$ has the exact same Type I and Type II errors as the step test $\psi(x) := t_0 \mathbf{1}_{x \le 1/2} + t_1 \mathbf{1}_{x > 1/2}$ on $\mathcal{N}(0, 1/\mu^2)$ versus $\mathcal{N}(1, 1/\mu^2)$ (since $\Phi(\mu/2) = 1 - x^*$), so Proposition~\ref{prop:gauss-full} proves full $\mu$-GDP of $M_{\mathrm{opt}}$.
+  \item Under $(\varepsilon, \delta)$-DP, $1 - x^* = e^\varepsilon x^* + \delta$ and $x^* < 1 - x^*$, so for any $t_0, t_1 \in [0, 1]$, $t_0(1 - x^*) + t_1 x^* \le e^\varepsilon(t_0 x^* + t_1(1 - x^*)) + \delta$, proving full $(\varepsilon, \delta)$-DP of $M_{\mathrm{opt}}$.
+\end{itemize}
+
+Now let $p$ be the symmetric density of either $\mathcal{N}(0, 1/\mu^2)$ or $\Tulap(\varepsilon, \delta)$ (satisfying $p(-x) = p(x)$ a.e., and everywhere upon taking the symmetric representative $\lfloor |x| + 1/2 \rfloor$ at half-integers, together with the monotone likelihood ratio $p(x - 1) \le p(x)$ for $x \le 1/2$ and $p(x) \le p(x - 1)$ for $x > 1/2$), and let $\varphi : \R \to [0, 1]$ be \emph{any} measurable randomized post-processing outputting action $1$ with probability $\varphi(y)$ on observing $y = i + N$. Shifting variables by $y = x + 1$, the Bayes risk of $\varphi$ is
+\begin{align*}
+  R_{\mathrm{post}}(p, \varphi)
+  &\;=\; \frac{1}{4} \int_\R \varphi(x + 1) p(x + 1)\,dx
+       + \frac{1}{2} \int_\R (1 - \varphi(x + 1)) p(x)\,dx
+       + \frac{1}{4} \int_\R \varphi(x + 1) p(x - 1)\,dx \\
+  &\;=\; \frac{1}{2} \int_\R \Bigl[(1 - \varphi(x + 1)) p(x) + \varphi(x + 1) \frac{p(x + 1) + p(x - 1)}{2}\Bigr] dx \\
+  &\;\ge\; \frac{1}{2} \int_\R \min\!\left(p(x),\; \frac{p(x + 1) + p(x - 1)}{2}\right) dx.
+\end{align*}
+By evenness and the MLR property around $1/2$, $\int_\R \min(p(x), p(x - 1))\,dx = \int_\R \min(p(x), p(x + 1))\,dx = 2 \int_{-\infty}^{-1/2} p(x)\,dx = 2 x^*$. Subtracting this identity yields the exact \emph{concavity excess representation} (\lean{postProcBayesRisk_ge_excess}):
+\begin{equation}\label{eq:nonmono-excess}
+  R_{\mathrm{post}}(p, \varphi) \;\ge\; x^* + \frac{1}{2} \int_\R \Delta_p(x)\,dx,
+\end{equation}
+where $\Delta_p(x) := \min(p(x), \frac{p(x+1) + p(x-1)}{2}) - \frac{\min(p(x), p(x+1)) + \min(p(x), p(x-1))}{2} \ge 0$ everywhere by concavity of $u \mapsto \min(a, u)$, and $\Delta_p(x) > 0$ strictly whenever $p(x + 1) < p(x) < p(x - 1)$.
+\begin{itemize}
+  \item For $p = p_\mu$ (Gaussian), every $x \in (1, 2)$ satisfies $p_\mu(x + 1) < p_\mu(x) < p_\mu(x - 1)$, so $\Delta_{p_\mu} > 0$ on $(1, 2)$ and $\int_\R \Delta_{p_\mu} > 0$.
+  \item For $p = p_{\varepsilon,\delta}$ ($\Tulap$), on a positive-measure interval inside $(1/2, \min(R, 3/2))$ we have $p(x + 1) < p(x) < p(x - 1)$ (specifically, for $x \in (1/2, \min(R, 3/2))$, $x - 1 \in (-1/2, 1/2)$ lies in the central mode where density is $(1+2q)\frac{1-b}{1+b}$, $x$ lies in the first step where density is $b$ times the central mode, and $x + 1 > 3/2$ lies either in the second step with factor $b^2$ or outside $[-R, R]$ with density $0$).
+\end{itemize}
+In both cases $\int_\R \Delta_p(x)\,dx > 0$, so $R_{\mathrm{post}}(p, \varphi) > x^*$ for every measurable randomized $\varphi$.
+\end{proof}
+
+\subsection{Impossibility at Sensitivity \texorpdfstring{$\Delta = 2$}{Delta = 2}}\label{subsec:conv-sens2}
+
+\begin{proof}[Proof of Theorem~\ref{thm:D}(2)]
+Let $Z$ be any sensitivity-$2$ $(\varepsilon, \delta)$-DP discrete random variable on $\Z$, meaning $\Prb[Z \in S] \le e^\varepsilon \Prb[Z + d \in S] + \delta$ for every $S \subseteq \Z$ and $|d| \le 2$. Applying this to $S = \{k \ge 0\}$ with $d = -2$ and to $S = \{k \le 0\}$ with $d = +2$ gives
+\[
+  \Prb[Z \ge 0] \;\le\; e^\varepsilon \Prb[Z \ge 2] + \delta,
+  \qquad
+  \Prb[Z \le 0] \;\le\; e^\varepsilon \Prb[Z \le -2] + \delta.
+\]
+Adding the two inequalities and using $\Prb[Z \ge 0] + \Prb[Z \le 0] = 1 + \Prb[Z = 0]$ together with $\Prb[Z \ge 2] + \Prb[Z \le -2] = 1 - \Prb[|Z| \le 1]$ yields the four-line trade-off bound
+\begin{equation}\label{eq:sens2-tradeoff}
+  1 + \Prb[Z = 0] \;\le\; e^\varepsilon\bigl(1 - \Prb[|Z| \le 1]\bigr) + 2\delta
+  \iff
+  e^\varepsilon \Prb[|Z| \le 1] + \Prb[Z = 0] \;\le\; e^\varepsilon - 1 + 2\delta.
+\end{equation}
+
+Now fix any $\varepsilon > 0$ and $\delta \in [0, 1)$, set $b := e^{-\varepsilon}$, and define two explicit discrete PMFs $Z_0, Z_1$ on $\Z$ (\lean{sensTwoZ0}, \lean{sensTwoZ1}):
+\[
+  p_{Z_0}(k) \;:=\; \delta\,\mathbf{1}_{k=0} + (1 - \delta)\frac{1 - b}{1 + 3b}\, b^{\lfloor (|k| + 1)/2 \rfloor},
+  \qquad
+  p_{Z_1}(k) \;:=\; \delta\,\mathbf{1}_{k=0} + (1 - \delta)\frac{1 - b}{3 + b}\, b^{\lfloor |k|/2 \rfloor}.
+\]
+Both sum to $1$ on $\Z$: for $Z_0$, the exponents at $|k| = 0, (1,2), (3,4), \dots$ are $0, 1, 2, \dots$ giving $1 + 4\sum_{j \ge 1} b^j = \frac{1 + 3b}{1 - b}$; for $Z_1$, the exponents at $|k| = (0,1), (2,3), \dots$ are $0, 1, \dots$ giving $3 + 4\sum_{j \ge 1} b^j = \frac{3 + b}{1 - b}$. Because $|\lfloor(|k - d| + 1)/2\rfloor - \lfloor(|k| + 1)/2\rfloor| \le 1$ and $|\lfloor|k - d|/2\rfloor - \lfloor|k|/2\rfloor| \le 1$ whenever $|d| \le 2$, the non-atomic parts of $Z_0$ and $Z_1$ each satisfy pure $\varepsilon$-DP at sensitivity $2$, and adding the $\delta$ point mass at $0$ preserves sensitivity-$2$ $(\varepsilon, \delta)$-DP. Evaluating directly gives
+\[
+  M_0 \;:=\; \Prb[Z_0 = 0] \;=\; \delta + (1 - \delta)\frac{e^\varepsilon - 1}{e^\varepsilon + 3},
+  \qquad
+  M_1 \;:=\; \Prb[|Z_1| \le 1] \;=\; \delta + (1 - \delta)\frac{3(e^\varepsilon - 1)}{3e^\varepsilon + 1}.
+\]
+If a single sensitivity-$2$ $(\varepsilon, \delta)$-DP distribution $Z$ simultaneously maximized $\Prb[Z = 0]$ and $\Prb[|Z| \le 1]$, it would satisfy $\Prb[Z = 0] \ge M_0$ and $\Prb[|Z| \le 1] \ge M_1$, whence~\eqref{eq:sens2-tradeoff} would contradict the exact algebraic identity
+\[
+  e^\varepsilon M_1 + M_0 - (e^\varepsilon - 1 + 2\delta)
+  \;=\; \frac{2(1 - \delta)(e^\varepsilon - 1)^2}{(3e^\varepsilon + 1)(e^\varepsilon + 3)} \;>\; 0. \qedhere
+\]
+\end{proof}
+
+\subsection{Necessity of Exchangeable Priors in Database Lifting}\label{subsec:conv-nonexch}
+
+\begin{proof}[Proof of Theorem~\ref{thm:D}(3)]
+On $\calD = \{0, 1\}^3$, let $u := (1, 0, 0)$ ($\wt(u) = 1$) and $v := (0, 1, 1)$ ($\wt(v) = 2$), which sit at Hamming distance $3$ despite having adjacent counts $1$ and $2$. Put prior $\Pi(u) = \Pi(v) = 1/2$ and single-crossing loss $L(i, a) = \mathbf{1}_{(i \le 1) \ne (a = 0)}$ (switching index $k_0 = 1$).
+\begin{itemize}
+  \item \emph{Lower bound for every oblivious mechanism:} Any count-level prefix-$(\varepsilon, \delta)$-DP mechanism $M \in \calM_{3,1}$ obeys $1 - \delta - e^\varepsilon(1 - r_1(0)) \le r_2(0)$ and $1 - \delta - e^\varepsilon r_2(0) \le 1 - r_1(0)$. Adding these gives $(e^\varepsilon + 1)((1 - r_1(0)) + r_2(0)) \ge 2(1 - \delta)$, so the database Bayes risk of $M^{\mathrm{obl}}$ is $\frac{1}{2}(1 - r_1(0)) + \frac{1}{2} r_2(0) \ge \frac{1 - \delta}{e^\varepsilon + 1} = F_{\varepsilon,\delta}(-1/2)$.
+  \item \emph{Strictly better non-oblivious mechanism:} Define the sensitivity-$1$ distance score $s(d) := d_{\mathrm{Ham}}(d, u) = (1 - d_0) + d_1 + d_2 \in \{0, 1, 2, 3\}$ (\lean{distFromDB1}) and define $M_\calD(d, 0) := F_{\varepsilon,\delta}(3/2 - s(d))$, $M_\calD(d, 1) := 1 - F_{\varepsilon,\delta}(3/2 - s(d))$ (\lean{nonexchDBMech}). Flipping any bit $j$ changes $s(d)$ by $\pm 1$, so~\eqref{eq:cnd-ext-fwd}--\eqref{eq:cnd-ext-bwd} verify Hamming-neighbor prefix-$(\varepsilon, \delta)$-DP of $M_\calD$ (indeed full $(\varepsilon, \delta)$-DP by post-processing of $s(d) + \Tulap(\varepsilon, \delta)$). Since $s(u) = 0$ and $s(v) = 3$, its Bayes risk is
+  \[
+    \frac{1}{2}\bigl(1 - F_{\varepsilon,\delta}(3/2)\bigr) + \frac{1}{2} F_{\varepsilon,\delta}(-3/2) \;=\; F_{\varepsilon,\delta}(-3/2) \;<\; F_{\varepsilon,\delta}(-1/2) \;=\; \frac{1 - \delta}{e^\varepsilon + 1},
+  \]
+  where the strict inequality holds because $R_{\Tulap}(\varepsilon, \delta) > 1/2$ (Proposition~\ref{prop:tulap-cnd}(1)), so either $-3/2 \le -R_{\Tulap}$ (giving $F_{\varepsilon,\delta}(-3/2) = 0 < F_{\varepsilon,\delta}(-1/2)$) or $-R_{\Tulap} < -3/2 < -1/2 < R_{\Tulap}$ (strict monotonicity on support). \qedhere
+\end{itemize}
+\end{proof}
+
+% =============================================================================
+\section{Lean~4 Formalization and Production DP Benchmarks}\label{sec:benchmarks}
+% =============================================================================
+
+\subsection{End-to-End Lean~4 Formalization Audit}\label{subsec:lean}
+
+Every theorem and supporting lemma in Sections~\ref{sec:prelims}--\ref{sec:thmD}---together with Proposition~\ref{prop:dg-violation} in Section~\ref{sec:benchmarks}---is formally verified in Lean~4 (\lean{v4.36.0} with Mathlib \lean{v4.36.0}) in the standalone package \lean{FDPUniversalOptimality}, totaling $7{,}275$ lines across six submodules plus the root import file ($5{,}802$ Lake build jobs, zero \lean{sorry}s, zero compiler warnings). Table~\ref{tab:lean-map} gives a complete 1-to-1 map of all $45$ audited public theorems. Running \texttt{\#print axioms} on all $45$ theorems confirms that every single theorem depends strictly on the three standard Lean/Mathlib axioms \lean{[propext, Classical.choice, Quot.sound]}.
+
+\begin{table}[t]
+\centering
+\caption{Complete 1-to-1 Lean~4 verification map for all $45$ audited public theorems in \lean{FDPUniversalOptimality} ($7{,}275$ lines total across the six submodules below plus $11$ lines in \leanfile{FDPUniversalOptimality.lean}, $5{,}802$ Lake jobs, Lean/Mathlib \lean{v4.36.0}, standard axioms \lean{[propext, Classical.choice, Quot.sound]} only).}
+\label{tab:lean-map}
+\scriptsize
+\renewcommand{\UrlFont}{\normalfont\ttfamily\scriptsize}
+\renewcommand{\arraystretch}{1.18}
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}Xc@{}}
+\toprule
+Lean Module (Lines) & Audited Public Theorems (Count) & Paper Result \\
+\midrule
+\leanfile{CompleteClass.lean} ($1{,}599$) &
+  \lean{thresholdMech_prefixFDP}, \lean{optThresholds_monotone}, \lean{wald_complete_class_fDP}, \lean{universal_bayes_optimal}, \lean{universal_minimax_optimal}, \lean{minimax_database_chain_lifting}, \lean{countAvg_prefixFDP}, \lean{exchangeable_bayes_lifting} ($8$) &
+  Lem.~\ref{lem:thresh-fdp}, Prop.~\ref{prop:opt-mono}, Thm.~\ref{thm:A} \\
+\midrule
+\leanfile{TulapCND.lean} ($1{,}449$) &
+  \lean{convexOn_f_edp}, \lean{f_edp_symm}, \lean{tulapPureCDF_cnd_eq}, \lean{R_tulap_eq_one_iff}, \lean{tulapCDF_cnd_eq}, \lean{tulap_full_edp_test}, \lean{tulap_full_edp}, \lean{tulap_wald_complete_class}, \lean{tulap_universal_bayes_optimal}, \lean{tulap_universal_minimax_optimal} ($10$) &
+  Prop.~\ref{prop:tulap-cnd}, Prop.~\ref{prop:tulap-full}, Thm.~\ref{thm:B}(1) \\
+\midrule
+\leanfile{GaussianCND.lean} ($906$) &
+  \lean{gaussian_full_gdp}, \lean{gaussian_wald_complete_class}, \lean{gaussian_universal_bayes_optimal}, \lean{gaussian_universal_minimax_optimal}, \lean{discreteGaussian_naive_violates_gdp} ($5$) &
+  Prop.~\ref{prop:gauss-full}, Thm.~\ref{thm:B}(2), Prop.~\ref{prop:dg-violation} \\
+\midrule
+\leanfile{DiscreteBATG.lean} ($512$) &
+  \lean{pure_eps_wald_complete_class}, \lean{pure_eps_universal_bayes_optimal}, \lean{pure_eps_universal_minimax_optimal}, \lean{batg_tail_eq}, \lean{batg_is_edp}, \lean{oblivious_edp_ball_le_batg} ($6$) &
+  Eq.~\eqref{eq:batg-ball}, Prop.~\ref{prop:batg-opt}, Thm.~\ref{thm:B}(3) \\
+\midrule
+\leanfile{Converses.lean} ($1{,}477$) &
+  \lean{nonmonotone_gap_gaussian}, \lean{nonmonotone_gap_tulap}, \lean{sens_two_tradeoff_bound}, \lean{sensitivity_two_impossibility}, \lean{nonexchangeable_prior_counterexample} ($5$) &
+  Thm.~\ref{thm:D}(1)--(3) \\
+\midrule
+\leanfile{MinimaxZ.lean} ($1{,}321$) &
+  \lean{unimodal_window_tail_ge_midpoint}, \lean{concaveOn_Ici_stdNormalCDF}, \lean{concaveOn_Ici_gaussCDF}, \lean{concaveOn_Ici_tulapPureCDF}, \lean{concaveOn_Ici_tulapCDF}, \lean{finite_domain_minimax_rate_lower_bound}, \lean{roundedCNDMech_prefixFDPZ}, \lean{simultaneous_minimax_universal_optimality_Z}, \lean{gaussian_simultaneous_minimax_Z}, \lean{tulap_simultaneous_minimax_Z}, \lean{pure_eps_simultaneous_minimax_Z} ($11$) &
+  Lem.~\ref{lem:unimodal-mid}, Thm.~\ref{thm:C}(1)--(3) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Numerical Verification and Sharp Converse Audit}\label{subsec:num-audit}
+
+Our zero-dependency deterministic Python suite (\lean{scripts/verify_fdp_optimality.py}, running in $0.37$\,s with $0$ assertion failures) independently cross-validates every theoretical claim across six parts. Table~\ref{tab:wald-verify} summarizes the randomized non-oblivious Wald dominance test (Part~1), exact $\Tulap(\varepsilon, \delta)$ CND and $\BATG$ grid verification (Part~2), and the unimodal midpoint inequality sweep (Part~5a). Across $1{,}000$ random non-oblivious prefix-$f$-DP mechanisms ($5{,}001$ states, $5{,}032$ boundary CDF entries hitting $0$ or $1$ directly), zero threshold-monotonicity violations and zero pointwise risk-dominance violations occur (maximum floating-point residual $1.776 \times 10^{-15}$). Across $60$ $(\varepsilon, \delta)$ pairs ($12{,}000$ CND grid points and $1{,}200$ $\BATG$ tail checks), the minimum support half-width is $R = 0.50050300 > 1/2$, $|R - 1| = 0$ identically at $\delta = 0.5$, and the maximum CND and $\BATG$ residuals are $1.307 \times 10^{-14}$ and $2.170 \times 10^{-14}$. Across $8{,}688$ unimodal window evaluations ($6$ regimes $\times$ $8$ levels $m \in \{1, \dots, 8\}$ $\times$ $181$ shift values $t \in [-4, 5]$), zero violations occur (minimum slack $-1.127 \times 10^{-19}$).
+
+\begin{table}[t]
+\centering
+\caption{Deterministic numerical verification of Theorem~\ref{thm:A} (Part~1: $1{,}000$ random non-oblivious mechanisms, $5{,}001$ states, $5{,}032$ boundary $0/1$ entries), Theorem~\ref{thm:B} (Part~2: $60$ $(\varepsilon, \delta)$ pairs), and Lemma~\ref{lem:unimodal-mid} (Part~5a: $8{,}688$ checks).}
+\label{tab:wald-verify}
+\scriptsize
+\renewcommand{\arraystretch}{1.18}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Regime (Part~1) & Trials & States & $0/1$ Bndry & Mono Viol & Dom Viol & $\max(R_{x^*} - R)$ & Mean Gain \\
+\midrule
+$\GDP(\mu=0.5)$ & $200$ & $995$ & $159$ & $0$ & $0$ & $2.220 \times 10^{-16}$ & $2.3016$ \\
+$\GDP(\mu=1.5)$ & $200$ & $994$ & $142$ & $0$ & $0$ & $8.882 \times 10^{-16}$ & $3.5515$ \\
+$\Tulap(0.5, 0.1)$ & $200$ & $997$ & $716$ & $0$ & $0$ & $4.441 \times 10^{-16}$ & $2.3725$ \\
+$\Tulap(0.8, 0.5)$ & $200$ & $1004$ & $1839$ & $0$ & $0$ & $8.882 \times 10^{-16}$ & $4.3708$ \\
+$\Tulap(1.2, 0.9)$ & $200$ & $1011$ & $2176$ & $0$ & $0$ & $1.776 \times 10^{-15}$ & $4.2506$ \\
+\midrule
+\textbf{Total} & $\mathbf{1{,}000}$ & $\mathbf{5{,}001}$ & $\mathbf{5{,}032}$ & $\mathbf{0}$ & $\mathbf{0}$ & $\mathbf{1.776 \times 10^{-15}}$ & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:converses} reports exact numerical measurements of all three sharp converses from Theorem~\ref{thm:D} (Part~3): (a)~the non-monotone post-processing risk ratio $R_{\mathrm{CND}} / x_f^*$ reaches $1.398\times$ for $\GDP(\mu=4.0)$ and $1.500\times$ for $\Tulap(1.0, 0.75)$ and $\Tulap(2.0, 0.9)$; (b)~the explicit sensitivity-$2$ witnesses $Z_0, Z_1$ verify exact hockey-stick divergence $\max_{|d|\le 2} H_{e^\varepsilon} = \delta$ while strictly violating~\eqref{eq:sens2-tradeoff}; and (c)~on $\{0, 1\}^3$ with non-exchangeable prior $\Pi(100) = \Pi(011) = 1/2$, the non-oblivious mechanism drops Bayes risk from $0.308538$ to $0.066807$ under $\GDP(\mu = 1.0)$ and all the way to $0.000000$ versus $0.134471$ under $\Tulap(1.0, 0.5)$ while passing all $24/24$ directed hypercube edges.
+
+\begin{table}[t]
+\centering
+\caption{Quantitative verification of Theorem~\ref{thm:D} (Part~3): (a)~non-monotone loss gap on $\{0, 1, 2\}$, (b)~sensitivity $\Delta = 2$ trade-off violation by witnesses $Z_0, Z_1$, and (c)~non-exchangeable prior gap on $\{0, 1\}^3$.}
+\label{tab:converses}
+\scriptsize
+\renewcommand{\arraystretch}{1.18}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrr|lrrr|lrrr@{}}
+\toprule
+\multicolumn{4}{c|}{(a) Non-Monotone Loss on $\{0, 1, 2\}$} &
+\multicolumn{4}{c|}{(b) Sensitivity $\Delta = 2$ on $\Z$} &
+\multicolumn{4}{c}{(c) Non-Exch.\ Prior on $\{0,1\}^3$} \\
+Mechanism & $x_f^*$ & $R_{\mathrm{CND}}$ & $R/x_f^*$ &
+$(\varepsilon, \delta)$ & $M_0$ & $M_1$ & Viol. &
+Mechanism & LB $x_f^*$ & Risk & Gap \\
+\midrule
+$\GDP(0.5)$ & $0.4013$ & $0.4710$ & $1.174$ &
+$(0.1, 0.0)$ & $0.0256$ & $0.0731$ & $0.0012$ &
+$\GDP(0.5)$ & $0.4013$ & $0.2266$ & $0.1747$ \\
+$\GDP(1.0)$ & $0.3085$ & $0.3966$ & $1.286$ &
+$(0.5, 0.1)$ & $0.2256$ & $0.3946$ & $0.0274$ &
+$\GDP(1.0)$ & $0.3085$ & $0.0668$ & $0.2417$ \\
+$\GDP(4.0)$ & $0.0228$ & $0.0318$ & $1.398$ &
+$(1.0, 0.2)$ & $0.4404$ & $0.6505$ & $0.0902$ &
+$\Tulap(0.5,0)$ & $0.3775$ & $0.2290$ & $0.1486$ \\
+$\Tulap(1,0.1)$ & $0.2420$ & $0.3369$ & $1.392$ &
+$(1.0, 0.6)$ & $0.7202$ & $0.8252$ & $0.0451$ &
+$\Tulap(1,0.1)$ & $0.2420$ & $0.0523$ & $0.1898$ \\
+$\Tulap(1,0.75)$ & $0.0672$ & $0.1009$ & $1.500$ &
+$(2.0, 0.9)$ & $0.9615$ & $0.9827$ & $0.0339$ &
+$\Tulap(1,0.5)$ & $0.1345$ & $0.0000$ & $0.1345$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Production DP Benchmarks: Rounded Tulap and Rounded Gaussian vs.\ Census Discrete Gaussian and Analytic Gaussian}\label{subsec:prod-bench}
+
+Table~\ref{tab:prod-bench} presents our headline production benchmarks (Parts~4 and~5 of \lean{scripts/verify_fdp_optimality.py}) comparing the simultaneously minimax-optimal mechanisms of Theorem~\ref{thm:C} against the two dominant mechanisms in modern DP deployments:
+\begin{enumerate}
+  \item \emph{Approximate $(\varepsilon, \delta)$-DP benchmark (Table~\ref{tab:prod-bench}, top).} We compare Rounded Tulap ($\BATG$, Theorem~\ref{thm:C}) against (i)~the 2020 U.S.\ Census Discrete Gaussian $\mathcal{N}_\Z(0, \sigma_{\DG}^2)$~\cite{CKS20,AAC22} calibrated to the \emph{exact tightest} $\sigma_{\DG}$ achieving hockey-stick divergence $H_{e^\varepsilon}(\mathcal{N}_\Z(0, \sigma^2) \parallel \mathcal{N}_\Z(1, \sigma^2)) = \delta$ (residual $< 10^{-13}$), (ii)~the Balle--Wang Analytic Gaussian $\mathcal{N}(0, \sigma_{\BW}^2)$~\cite{BW18}, and (iii)~Pure Geometric ($\delta = 0$, GRS~\cite{GRS12}). Note that both Gaussian competitors are given their \emph{exact} optimal calibration rather than loose tail bounds. Even so, Rounded Tulap achieves $59.37\%$--$95.29\%$ lower $L_1$ error across $\varepsilon \in [0.1, 4.0]$ ($71.32\%$--$95.29\%$ for $\varepsilon \in [1.0, 4.0]$), $54.22\%$--$81.57\%$ lower $L_2$ RMSE ($63.74\%$--$81.57\%$ for $\varepsilon \in [1.0, 4.0]$), and $50.0\%$--$100.0\%$ smaller $95\%$ confidence interval half-widths ($57.1\%$--$100.0\%$ for $\varepsilon \ge 0.5$) compared to the U.S.\ Census Discrete Gaussian, with virtually identical savings over Balle--Wang Analytic Gaussian. Moreover, Rounded Tulap strictly dominates Pure Geometric on $L_1$ and $L_2$ at every budget while guaranteeing compact support. (We emphasize the fair architectural context: Discrete and Analytic Gaussian mechanisms are designed primarily for $\sqrt{k}$-scaling zCDP/GDP composition across thousands of queries, as in the 2020 Census TopDown Algorithm and DP-SGD, where single-query $(\varepsilon, \delta)$-DP calibration incurs a $\sqrt{\ln(1/\delta)}$ Gaussian tail penalty; for a single $(\varepsilon, \delta)$-DP release, Rounded Tulap eliminates that penalty completely, while Table~\ref{tab:prod-bench}(b) provides the composition-native $\mu$-GDP comparison.)
+  \item \emph{$\mu$-GDP (DP-SGD) benchmark (Table~\ref{tab:prod-bench}, bottom).} We compare Rounded Gaussian $\lfloor \mathcal{N}(0, 1/\mu^2) + 1/2 \rfloor$ (Theorem~\ref{thm:C}) against the Discrete Gaussian $\mathcal{N}_\Z(0, \sigma_{\DG}^2)$ calibrated to exact $\mu$-GDP. As proved in Proposition~\ref{prop:dg-violation} below, the naive choice $\sigma = 1/\mu$ for Discrete Gaussian \emph{strictly violates} $\mu$-GDP at the central trade-off vertex $k = 0$ for every $\mu > 0$, because excess mass at the mode makes distinguishing $0$ from $1$ strictly easier than $\mu$-GDP permits. Restoring exact $\mu$-GDP requires inflating $\sigma_{\DG}$ above $1/\mu$ by $+0.04\%$ at $\mu = 0.1$, $+1.04\%$ at $\mu = 0.5$, $+4.18\%$ at $\mu = 1.0$, $+16.59\%$ at $\mu = 2.0$, and $+46.32\%$ at $\mu = 4.0$ (verified via dual hockey-stick gaps $\min_{a > 0}(H_a(\text{Gauss}) - H_a(\DG)) \ge -7.77 \times 10^{-16}$ across all breakpoints, stationary points, and a dense grid). At exact $\mu$-GDP calibration, $k = 0$ binds so both mechanisms match the optimal $0$--$1$ loss $2\Phi(-\mu/2)$, while Rounded Gaussian strictly dominates calibrated Discrete Gaussian on \emph{every} tail $\Prb[|Z| \ge m]$ ($m \ge 2$), $L_1$ error, and $L_2$ RMSE.
+\end{enumerate}
+
+\begin{proposition}[Mandatory scale inflation for $\mu$-GDP Discrete Gaussian]\label{prop:dg-violation}
+For every $\mu > 0$, the Discrete Gaussian distribution $\mathcal{N}_\Z(0, \sigma^2)$ with naive scale $\sigma = 1/\mu$ satisfies
+\[
+  p_{\mathcal{N}_\Z(0, 1/\mu^2)}(0) \;>\; 1 - 2\Phi(-\mu/2)
+\]
+strictly, and therefore strictly violates $\mu$-GDP at the central trade-off vertex $k = 0$. Consequently, exact $\mu$-GDP calibration of $\mathcal{N}_\Z(0, \sigma_{\DG}^2)$ requires $\sigma_{\DG} > 1/\mu$ strictly for every $\mu > 0$.
+\end{proposition}
+
+\begin{proof}
+For every $\mu > 0$ and $k \in \Z$, symmetry of $[-1/2, 1/2]$ yields
+\[
+  \int_{-1/2}^{1/2} e^{-(k+x)^2\mu^2/2}\,dx
+  \;=\; e^{-k^2\mu^2/2}\int_{-1/2}^{1/2} e^{-x^2\mu^2/2}\cosh(k\mu^2 x)\,dx
+  \;\ge\; e^{-k^2\mu^2/2}\int_{-1/2}^{1/2} e^{-x^2\mu^2/2}\,dx,
+\]
+with strict inequality for every $k \ne 0$ (since $\cosh(k\mu^2 x) > 1$ for $x \ne 0$). Summing over $k \in \Z$ gives
+\[
+  \frac{\sqrt{2\pi}}{\mu}
+  \;=\; \int_{-\infty}^{\infty} e^{-y^2\mu^2/2}\,dy
+  \;>\; \biggl(\sum_{k \in \Z} e^{-k^2\mu^2/2}\biggr) \int_{-1/2}^{1/2} e^{-x^2\mu^2/2}\,dx,
+\]
+which rearranges immediately to $p_{\mathcal{N}_\Z(0, 1/\mu^2)}(0) > 1 - 2\Phi(-\mu/2)$. For the symmetric threshold test $\varphi(k) = \mathbf{1}_{k \ge 1}$ distinguishing $\mathcal{N}_\Z(0, 1/\mu^2)$ from $\mathcal{N}_\Z(1, 1/\mu^2)$, the Type~I and Type~II errors both equal $\alpha = \beta = \frac{1}{2}(1 - p_{\mathcal{N}_\Z(0, 1/\mu^2)}(0)) < \Phi(-\mu/2)$, so $\Phi^{-1}(1 - \alpha) > \mu/2$ and hence $f_{\GDP,\mu}(\alpha) = \Phi(\Phi^{-1}(1 - \alpha) - \mu) > \Phi(-\mu/2) > \alpha = \beta$, strictly violating $\mu$-GDP.
+\end{proof}
+
+\noindent Proposition~\ref{prop:dg-violation} is formalized in \leanfile{GaussianCND.lean} as \lean{discreteGaussian_naive_violates_gdp} (Table~\ref{tab:lean-map}) and cross-checked numerically in Table~\ref{tab:prod-bench}(b).
+
+\begin{table}[t]
+\centering
+\caption{Production DP benchmarks (Parts~4 and~5). Top: $(\varepsilon, \delta)$-DP comparing Rounded Tulap (simultaneous $\Z$-minimax optimal, Thm.~\ref{thm:C}) vs.\ exact-calibrated 2020 U.S.\ Census Discrete Gaussian ($\DG$)~\cite{CKS20,AAC22} and Balle--Wang Analytic Gaussian ($\BW$)~\cite{BW18}; reductions are reported vs.\ $\DG$ (Pure Geometric has $L_1 \in [0.0366, 9.9834]$ and $L_2 \in [0.1950, 14.1362]$, strictly larger than Rounded Tulap at every budget). Bottom: $\mu$-GDP comparing Rounded Gaussian ($\RG$, Thm.~\ref{thm:C}) vs.\ exact $\mu$-GDP-calibrated Discrete Gaussian (showing mandatory scale inflation $\sigma_{\DG}$ above naive $1/\mu$, which violates $\mu$-GDP at $k = 0$).}
+\label{tab:prod-bench}
+\scriptsize
+\renewcommand{\arraystretch}{1.18}
+\setlength{\tabcolsep}{2.3pt}
+\begin{tabular}{@{}cc|rrrr|rrrr|rrrr@{}}
+\toprule
+\multicolumn{14}{c}{\textbf{(a) $(\varepsilon, \delta)$-DP: Rounded Tulap ($\mathrm{Tul}$) vs.\ Discrete Gaussian ($\DG$) and Analytic Gaussian ($\BW$)}} \\
+\midrule
+$\varepsilon$ & $\delta$ & $\mathrm{Tul}\,L_1$ & $\DG\,L_1$ & $\BW\,L_1$ & vs $\DG$ &
+$\mathrm{Tul}\,L_2$ & $\DG\,L_2$ & $\BW\,L_2$ & vs $\DG$ &
+$\mathrm{Tul}$ CI & $\DG$ CI & $\BW$ CI & CI Red. \\
+\midrule
+$0.1$ & $10^{-5}$ & $9.9671$ & $24.5308$ & $24.5346$ & $59.37\%$ & $14.0752$ & $30.7475$ & $30.7496$ & $54.22\%$ & $30$ & $60$ & $60.27$ & $50.0\%$ \\
+$0.5$ & $10^{-5}$ & $1.9184$ & $5.6004$ & $5.6106$ & $65.75\%$ & $2.7964$ & $7.0310$ & $7.0318$ & $60.23\%$ & $6$ & $14$ & $13.78$ & $57.1\%$ \\
+$1.0$ & $10^{-5}$ & $0.8508$ & $2.9666$ & $2.9766$ & $71.32\%$ & $1.3563$ & $3.7405$ & $3.7306$ & $63.74\%$ & $3$ & $7$ & $7.31$ & $57.1\%$ \\
+$2.0$ & $10^{-5}$ & $0.2757$ & $1.5718$ & $1.5908$ & $82.46\%$ & $0.6016$ & $2.0119$ & $1.9938$ & $70.10\%$ & $1$ & $4$ & $3.91$ & $75.0\%$ \\
+$4.0$ & $10^{-5}$ & $0.0366$ & $0.7778$ & $0.8626$ & $95.29\%$ & $0.1950$ & $1.0576$ & $1.0812$ & $81.57\%$ & $0$ & $2$ & $2.12$ & $100.0\%$ \\
+$1.0$ & $10^{-6}$ & $0.8509$ & $3.3599$ & $3.3708$ & $74.67\%$ & $1.3569$ & $4.2308$ & $4.2247$ & $67.93\%$ & $3$ & $8$ & $8.28$ & $62.5\%$ \\
+\bottomrule
+\end{tabular}
+
+\vspace{6pt}
+
+\setlength{\tabcolsep}{1.7pt}
+\begin{tabular}{@{}rrrr|rrr|rrr|rr@{}}
+\toprule
+\multicolumn{12}{c}{\textbf{(b) $\mu$-GDP (DP-SGD): Rounded Gaussian ($\RG$) vs.\ $\mu$-GDP-Calibrated Discrete Gaussian ($\DG$)}} \\
+\midrule
+$\mu$ & $1/\mu$ & $\sigma_{\DG}$ & Infl. & $\RG\,L_1$ & $\DG\,L_1$ & $L_1$ Imp. & $\RG\,L_2$ & $\DG\,L_2$ & $L_2$ Imp. & $0$--$1$ & Dual Gap \\
+\midrule
+$0.1$ & $10.000$ & $10.00417$ & $+0.04\%$ & $7.975520$ & $7.975521$ & $5.54\mathrm{e}{-7}$ & $10.004166$ & $10.004167$ & $1.04\mathrm{e}{-6}$ & $0.960122$ & $-7.77\mathrm{e}{-16}$ \\
+$0.5$ & $2.000$ & $2.02085$ & $+1.04\%$ & $1.579023$ & $1.579092$ & $6.87\mathrm{e}{-5}$ & $2.020726$ & $2.020855$ & $1.29\mathrm{e}{-4}$ & $0.802587$ & $-3.33\mathrm{e}{-16}$ \\
+$1.0$ & $1.000$ & $1.04183$ & $+4.18\%$ & $0.763581$ & $0.764109$ & $5.28\mathrm{e}{-4}$ & $1.040833$ & $1.041829$ & $9.96\mathrm{e}{-4}$ & $0.617075$ & $-2.22\mathrm{e}{-16}$ \\
+$2.0$ & $0.500$ & $0.58294$ & $+16.59\%$ & $0.320011$ & $0.321111$ & $1.10\mathrm{e}{-3}$ & $0.570450$ & $0.573338$ & $2.89\mathrm{e}{-3}$ & $0.317311$ & $-2.22\mathrm{e}{-16}$ \\
+$4.0$ & $0.250$ & $0.36580$ & $+46.32\%$ & $0.045500$ & $0.045501$ & $6.14\mathrm{e}{-7}$ & $0.213308$ & $0.213312$ & $4.32\mathrm{e}{-6}$ & $0.045500$ & $-1.11\mathrm{e}{-16}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Exact Finite-Domain Bayes-Optimal Thresholds on \texorpdfstring{$\{0, \dots, n\}$}{\{0, ..., n\}}}\label{subsec:finite-bayes}
+
+Finally, Table~\ref{tab:finite-bayes} (Part~6) contrasts exact finite-domain $L_1$ Bayes-optimal thresholds $x^*$ from Theorem~\ref{thm:A}(2) against clamped midpoint rounding $x_a = a + 1/2$ on $\{0, \dots, n\}$. Two contrasting regimes emerge clearly:
+\begin{itemize}
+  \item For $\GDP(\mu = 1.0)$, the Gaussian likelihood ratio is strictly nonlinear, so finite-domain boundary remapping strictly reduces $L_1$ Bayes risk across \emph{every} $(n, \pi)$---even under a uniform prior ($2.33\%$ at $n = 2$, $1.07\%$ at $n = 5$, $0.52\%$ at $n = 10$), and by $8.55\%$--$9.27\%$ under the tilted prior $\pi_i \propto e^{-i/2}$.
+  \item For $\Tulap(1.0, 0.1)$, because $\varepsilon = 1.0 > \ln 2 \approx 0.6931$, the piecewise-exponential density exhibits a sharp \emph{GRS robustness regime}: clamped midpoint rounding is already \emph{exact} Bayes-optimal ($0.00\%$ gap) for both uniform and moderately skewed ($e^{-i/2}$) priors. Once prior skew exceeds the exponential decay rate ($\pi_i \propto e^{-1.5i}$) or privacy tightens below $\ln 2$ ($\Tulap(0.5, 0.1)$), exact Theorem~\ref{thm:A} threshold remapping unlocks large reductions: up to $33.59\%$ under $e^{-1.5i}$ at $\varepsilon = 1.0$ and $13.52\%$ under $e^{-i/2}$ at $\varepsilon = 0.5$.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Exact finite-domain $L_1$ Bayes-optimal thresholds $x^*$ (Thm.~\ref{thm:A}) vs.\ clamped midpoint rounding ($R_{\mathrm{mid}}$) on $\{0, \dots, n\}$ (Part~6).}
+\label{tab:finite-bayes}
+\scriptsize
+\renewcommand{\arraystretch}{1.16}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}llr|rrrr|rrr@{}}
+\toprule
+Mechanism & Prior & $n$ & $R_{\mathrm{mid}}$ & $R_{\mathrm{opt}}$ & Abs.\ Gain & Impr.\ $\%$ & $x_0^*$ & $x_{n-1}^*$ & $\mathrm{Shift}_0$ \\
+\midrule
+$\GDP(\mu=1.0)$ & uniform & $2$ & $0.455922$ & $0.445320$ & $0.010602$ & $2.33\%$ & $0.2484$ & $1.7516$ & $-0.2516$ \\
+$\GDP(\mu=1.0)$ & uniform & $5$ & $0.609671$ & $0.603139$ & $0.006533$ & $1.07\%$ & $0.2294$ & $4.7706$ & $-0.2706$ \\
+$\GDP(\mu=1.0)$ & uniform & $10$ & $0.679630$ & $0.676067$ & $0.003564$ & $0.52\%$ & $0.2294$ & $9.7706$ & $-0.2706$ \\
+$\GDP(\mu=1.0)$ & $e^{-i/2}$ & $2$ & $0.449603$ & $0.407943$ & $0.041661$ & $9.27\%$ & $0.7484$ & $2.2516$ & $+0.2484$ \\
+$\GDP(\mu=1.0)$ & $e^{-i/2}$ & $5$ & $0.568371$ & $0.518896$ & $0.049475$ & $8.70\%$ & $0.7294$ & $5.2706$ & $+0.2294$ \\
+$\GDP(\mu=1.0)$ & $e^{-i/2}$ & $10$ & $0.592843$ & $0.542184$ & $0.050659$ & $8.55\%$ & $0.7294$ & $10.2706$ & $+0.2294$ \\
+\midrule
+$\Tulap(1.0, 0.1)$ & uniform & $2,5,10$ & $0.3576$--$0.5256$ & identical & $0.000000$ & $0.00\%$ & $0.5000$ & $n - 0.5$ & $0.0000$ \\
+$\Tulap(1.0, 0.1)$ & $e^{-i/2}$ & $2,5,10$ & $0.3526$--$0.4588$ & identical & $0.000000$ & $0.00\%$ & $0.5000$ & $n - 0.5$ & $0.0000$ \\
+$\Tulap(1.0, 0.1)$ & $e^{-1.5i}$ & $2$ & $0.327572$ & $0.217532$ & $0.110040$ & $33.59\%$ & $2.2484$ & $3.2484$ & $+1.7484$ \\
+$\Tulap(1.0, 0.1)$ & $e^{-1.5i}$ & $5$ & $0.350657$ & $0.233829$ & $0.116828$ & $33.32\%$ & $1.5000$ & $6.2484$ & $+1.0000$ \\
+$\Tulap(1.0, 0.1)$ & $e^{-1.5i}$ & $10$ & $0.350913$ & $0.234010$ & $0.116904$ & $33.31\%$ & $1.5000$ & $11.2484$ & $+1.0000$ \\
+\midrule
+$\Tulap(0.5, 0.1)$ & uniform & $2$ & $0.550007$ & $0.550007$ & $0.000000$ & $0.00\%$ & $0.5000$ & $1.5000$ & $0.0000$ \\
+$\Tulap(0.5, 0.1)$ & uniform & $5$ & $0.787788$ & $0.779655$ & $0.008133$ & $1.03\%$ & $0.1145$ & $4.8855$ & $-0.3855$ \\
+$\Tulap(0.5, 0.1)$ & uniform & $10$ & $0.895870$ & $0.891434$ & $0.004436$ & $0.50\%$ & $0.1145$ & $9.8855$ & $-0.3855$ \\
+$\Tulap(0.5, 0.1)$ & $e^{-i/2}$ & $2$ & $0.544928$ & $0.471266$ & $0.073661$ & $13.52\%$ & $0.5000$ & $2.8855$ & $0.0000$ \\
+$\Tulap(0.5, 0.1)$ & $e^{-i/2}$ & $5$ & $0.735913$ & $0.650573$ & $0.085340$ & $11.60\%$ & $0.5000$ & $5.8855$ & $0.0000$ \\
+$\Tulap(0.5, 0.1)$ & $e^{-i/2}$ & $10$ & $0.775190$ & $0.691217$ & $0.083974$ & $10.83\%$ & $0.5000$ & $10.8855$ & $0.0000$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% =============================================================================
+\section{Open Problems}\label{sec:open}
+% =============================================================================
+
+Theorems~\ref{thm:A}--\ref{thm:D} settle universal optimality for single counting queries under symmetric $f$-DP, leaving four natural open problems for future research:
+\begin{enumerate}
+  \item \emph{Exact $k$-fold composition CNDs for finite-step subsampled DP-SGD.} While Theorem~\ref{thm:B}(2) and Theorem~\ref{thm:C}(3) solve $\mu$-GDP (the CLT limit of DP-SGD~\cite{DRS22}), exact finite-iteration subsampled Gaussian DP-SGD produces an asymmetric trade-off curve $f_p^{\otimes k}$. Characterizing explicit closed-form or fast-computable CNDs and checking unimodality for finite-$k$ subsampled compositions would bring Theorem~\ref{thm:C} directly to exact finite-step DP-SGD accounting.
+  \item \emph{Asymmetric and non-unimodal trade-off functions.} Theorem~\ref{thm:A} assumes symmetry of $N$ ($F(-x) = 1 - F(x)$), and Theorem~\ref{thm:C} additionally requires unimodality (concavity of $F$ on $[0, \infty)$). Extending Wald's complete class theorem to asymmetric trade-off functions (such as single-step Poisson subsampling, where $f \ne f^{-1}$) and characterizing when midpoint rounding remains minimax optimal for non-unimodal CNDs remain open.
+  \item \emph{Exact Pareto frontier for sensitivity $\Delta \ge 2$.} Theorem~\ref{thm:D}(2) proves that no single sensitivity-$2$ $(\varepsilon, \delta)$-DP distribution maximizes both $\Prb[|Z| = 0]$ and $\Prb[|Z| \le 1]$. Determining the exact Pareto frontier of achievable ball-mass vectors $(\Prb[|Z| \le m])_{m \ge 0}$ and the exact loss-specific minimax mechanisms for $\Delta \ge 2$ under $f$-DP is open.
+  \item \emph{Vector counting queries and structured $\ell_2$-sensitivity $f$-DP.} Brenner and Nissim~\cite{BN14} showed that universal optimality fails for general multi-dimensional histograms under pure $\varepsilon$-DP. Whether a restricted complete-class characterization holds for spherically symmetric losses under multivariate $\mu$-GDP (where $\mathcal{N}(0, \mu^{-2} I_d)$ is rotationally invariant) remains an intriguing question.
+\end{enumerate}
+
+\section*{AI Disclosure}
+
+This paper, the accompanying standalone Lean~4 formalization (\lean{FDPUniversalOptimality}, $7{,}275$ lines across six submodules plus the root file, available at \url{https://github.com/michielkosters/lean/tree/main/f_dp_universal_optimality}), and the deterministic Python verification and benchmark suite (\lean{scripts/verify_fdp_optimality.py}) were developed collaboratively by Michiel Kosters and AI research assistants (Google's Gemini models, used for proof discovery, adversarial auditing, Lean~4 formalization, benchmark scripting, and LaTeX drafting). Every theorem and proposition in this paper (Theorems~\ref{thm:A}--\ref{thm:D}, Propositions~\ref{prop:opt-mono}, \ref{prop:tulap-cnd}, \ref{prop:tulap-full}, \ref{prop:gauss-full}, \ref{prop:batg-opt}, and~\ref{prop:dg-violation}, and Lemmas~\ref{lem:thresh-fdp}, \ref{lem:abel}, \ref{lem:two-sided}, \ref{lem:count-avg}, and~\ref{lem:unimodal-mid}) is machine-checked end-to-end by the Lean~4 kernel (\lean{v4.36.0} with Mathlib \lean{v4.36.0}) with zero \lean{sorry}s, zero compiler warnings, and zero custom axioms (\lean{[propext, Classical.choice, Quot.sound]} only across all $45$ audited public theorems), so the mathematical soundness of all formalized results rests directly on the Lean~4 kernel check rather than unformalized prose. The Python verification and benchmark script was executed deterministically and passed all assertions with zero failures. The human author directed the research program, problem formulation, and verification standards, while the prose exposition and Lean proof scripts were drafted with AI assistance.
+
+\begin{thebibliography}{99}\raggedright
+\setlength{\itemsep}{1pt}
+
+\bibitem{ACGMMTZ16}
+M.~Abadi, A.~Chu, I.~Goodfellow, H.~B.~McMahan, I.~Mironov, K.~Talwar, and L.~Zhang,
+\emph{Deep learning with differential privacy},
+in \emph{Proceedings of the 2016 ACM SIGSAC Conference on Computer and Communications Security (CCS '16)}, ACM, 2016, pp.~308--318.
+
+\bibitem{AAC22}
+J.~M.~Abowd, R.~Ashmead, R.~Cumings-Menon, S.~Garfinkel, M.~Heineck, C.~Heiss, R.~Johns, D.~Kifer, P.~Leclerc, A.~Machanavajjhala, B.~Moran, W.~Sexton, M.~Spence, and P.~Zhuravlev,
+\emph{The 2020 Census Disclosure Avoidance System TopDown Algorithm},
+Harvard Data Science Review \textbf{Special Issue 2} (2022).
+
+\bibitem{AR24}
+J.~Awan and A.~Ramasethu,
+\emph{Optimizing noise for $f$-differential privacy via anti-concentration and stochastic dominance},
+J.\ Mach.\ Learn.\ Res.\ \textbf{25} (2024), no.~351, 1--32.
+
+\bibitem{AS18}
+J.~Awan and A.~Slavkovi\'c,
+\emph{Differentially private uniformly most powerful tests for binomial data},
+in \emph{Advances in Neural Information Processing Systems 31 (NeurIPS 2018)}, 2018, pp.~4208--4218.
+
+\bibitem{AS20}
+J.~Awan and A.~Slavkovi\'c,
+\emph{Differentially private inference for binomial data},
+J.\ Priv.\ Confidentiality \textbf{10} (2020), no.~1.
+
+\bibitem{AV23}
+J.~Awan and S.~Vadhan,
+\emph{Canonical noise distributions and private hypothesis tests},
+Ann.\ Statist.\ \textbf{51} (2023), no.~2, 547--572.
+
+\bibitem{BW18}
+B.~Balle and Y.-X.~Wang,
+\emph{Improving the Gaussian mechanism for differential privacy: Analytical calibration and optimal denoising},
+in \emph{Proceedings of the 35th International Conference on Machine Learning (ICML 2018)}, Proc.\ Mach.\ Learn.\ Res.\ (PMLR), vol.~80, 2018, pp.~394--403.
+
+\bibitem{BN10}
+H.~Brenner and K.~Nissim,
+\emph{Impossibility of differentially private universally optimal mechanisms},
+in \emph{Proceedings of the 51st Annual IEEE Symposium on Foundations of Computer Science (FOCS 2010)}, IEEE, 2010, pp.~71--80.
+
+\bibitem{BN14}
+H.~Brenner and K.~Nissim,
+\emph{Impossibility of differentially private universally optimal mechanisms},
+SIAM J.\ Comput.\ \textbf{43} (2014), no.~5, 1513--1540.
+
+\bibitem{CKS20}
+C.~L.~Canonne, G.~Kamath, and T.~Steinke,
+\emph{The discrete Gaussian for differential privacy},
+in \emph{Advances in Neural Information Processing Systems 33 (NeurIPS 2020)}, 2020, pp.~15676--15688.
+
+\bibitem{DRS22}
+J.~Dong, A.~Roth, and W.~J.~Su,
+\emph{Gaussian differential privacy},
+J.\ R.\ Stat.\ Soc.\ Ser.\ B Stat.\ Methodol.\ \textbf{84} (2022), no.~1, 3--37.
+
+\bibitem{DMNS06}
+C.~Dwork, F.~McSherry, K.~Nissim, and A.~Smith,
+\emph{Calibrating noise to sensitivity in private data analysis},
+in \emph{Theory of Cryptography (TCC 2006)}, Lecture Notes in Comput.\ Sci., vol.~3876, Springer, 2006, pp.~265--284.
+
+\bibitem{GRS09}
+A.~Ghosh, T.~Roughgarden, and M.~Sundararajan,
+\emph{Universally utility-maximizing privacy mechanisms},
+in \emph{Proceedings of the 41st Annual ACM Symposium on Theory of Computing (STOC 2009)}, ACM, 2009, pp.~351--360.
+
+\bibitem{GRS12}
+A.~Ghosh, T.~Roughgarden, and M.~Sundararajan,
+\emph{Universally utility-maximizing privacy mechanisms},
+SIAM J.\ Comput.\ \textbf{41} (2012), no.~6, 1673--1693.
+
+\bibitem{GS10}
+M.~Gupte and M.~Sundararajan,
+\emph{Universally optimal privacy mechanisms for minimax agents},
+in \emph{Proceedings of the 29th ACM SIGMOD-SIGACT-SIGART Symposium on Principles of Database Systems (PODS 2010)}, ACM, 2010, pp.~135--146.
+
+\bibitem{LR05}
+E.~L.~Lehmann and J.~P.~Romano,
+\emph{Testing Statistical Hypotheses}, 3rd ed.,
+Springer Texts in Statistics, Springer, New York, 2005.
+
+\bibitem{SY22}
+I.~M.~Schmutte and N.~Yoder,
+\emph{Information design for differential privacy},
+extended abstract in \emph{Proceedings of the 23rd ACM Conference on Economics and Computation (EC '22)}, ACM, 2022, pp.~1142--1143; full paper arXiv:2202.05452.
+
+\bibitem{Wal50}
+A.~Wald,
+\emph{Statistical Decision Functions},
+John Wiley \& Sons, New York, 1950.
+
+\end{thebibliography}
+
+\end{document}

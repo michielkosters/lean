@@ -2,5 +2,15 @@
 *.olean
 *.ilean
 *.c
+!fhe_minimax_flooding/scripts/bench_flooding_c.c
 *.o
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+__pycache__/
+*.pyc
 .DS_Store

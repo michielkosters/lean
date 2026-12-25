@@ -1,0 +1,1127 @@
+\documentclass[11pt]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[letterpaper,margin=1.05in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,tabularx}
+\usepackage[obeyspaces]{url}
+\usepackage[hidelinks]{hyperref}
+
+\renewcommand{\UrlFont}{\normalfont\ttfamily\small}
+\def\UrlBreaks{\do\/\do\.\do\_\do\-}
+\newcommand{\lean}[1]{\nolinkurl{#1}}
+\newcommand{\leanfile}[1]{\mbox{\UrlFont #1}}
+
+\emergencystretch=1.5em
+
+\theoremstyle{plain}
+\newtheorem{maintheorem}{Theorem}
+\renewcommand{\themaintheorem}{\Alph{maintheorem}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prb}{\operatorname{Pr}}
+\newcommand{\GR}{\mathrm{GR}}
+\newcommand{\red}{\operatorname{red}}
+\newcommand{\val}{v_\pi}
+\newcommand{\len}{\operatorname{len}}
+\newcommand{\mult}{\operatorname{mult}}
+\newcommand{\PhiCap}{\Phi^{\mathrm{cap}}}
+\newcommand{\Wuncap}{W_{\mathrm{uncap}}}
+\newcommand{\Wcap}{W_{\mathrm{cap}}}
+\newcommand{\bestGain}{\operatorname{bestGain}}
+\newcommand{\maxWin}{\operatorname{maxWinProb}}
+\newcommand{\winProb}{\operatorname{winProb}}
+\newcommand{\staticWin}{\operatorname{staticWinProb}}
+\newcommand{\negBin}{\operatorname{negBinTail}}
+\newcommand{\mgfConst}{M}
+\newcommand{\henselLift}{\mathcal{L}}
+
+\title[Hensel--Hasse Valuation-Drift Soundness for Ring Sumcheck]{Exact Hensel--Hasse Valuation-Drift Soundness\\ for Higher-Degree Ring Sumcheck}
+\author{Michiel Kosters}
+\date{December 25, 2026}
+
+\begin{document}
+
+\begin{abstract}\renewcommand{\UrlFont}{\normalfont\ttfamily\footnotesize}
+The Sumcheck protocol over finite chain rings---including $\Z/2^k\Z$, Galois rings $\GR(p^k, r)$, and $\F_q[T]/(T^k)$---underlies ring-based succinct arguments, folding schemes, and native $64$-bit zkVMs. Unlike multilinear ($d = 1$) Sumcheck, higher-degree ($d \ge 2$) Sumcheck required by R1CS inner products ($d = 2$) and zero-checks ($d = 3$) suffers severe soundness degradation as roots lift along Hensel trees with \emph{valuation drift}, causing a $-79.33$-bit exact soundness collapse at $d = 2$ (and $-101.78$-bit uncapped drop at $d = 3$) over $\Z/2^{256}\Z$.
+
+We establish the exact soundness of higher-degree adaptive Sumcheck across four theorems. First (Theorem~\ref{thm:A}), division-free Hasse--Taylor content factorization yields exact single-round dynamic programs $\Phi_k(d, \varphi; q)$ and Sumcheck-capped $\PhiCap_k(d, \varphi; q)$, both attained constructively by full-degree-$d$ polynomials. Second (Theorem~\ref{thm:B}), a four-line superadditivity lemma proves the depth-independent universal MGF bound $\E[\lambda^{\min(k, \val(f(r)))}] \le (1 - 1/q)/(1 - \lambda^d/q)$ ($\lambda \ge 1$, $\lambda^d < q$), yielding heterogeneous product-MGF bounds, a closed-form $m$-round Chernoff bound under the sharp condition $md \le t(q - 1)$, and exact negative-binomial reduction for $d = 1$. Third (Theorem~\ref{thm:C}), the uncapped DP $\Wuncap$ universally bounds every adaptive prover, $\Wcap$ is exact for $1 \le d_i \le q$, a sharp \emph{valuation-dropping phase transition} occurs at $d > q$, and soundness factors multiplicatively across finite ring products and coprime $\Z/(mn)\Z$. Fourth (Theorem~\ref{thm:D}), we prove a same-ring \emph{bidirectional variable-ordering reversal} (including strictly below $q$, where $\maxWin = \Wcap = \Wuncap$), strict \emph{adaptive-vs-static separation} in both directions, and \emph{zero-range-proof $64$-bit modulus-lift R1CS soundness}, achieving $18.09\times$ ($d = 2$, $\Z/2^{474}\Z$), $12.61\times$ ($d = 3$, $\Z/2^{680}\Z$), and $12.26\times$ (end-to-end $40$-round batched zero-check, $\Z/2^{705}\Z$) smaller elements than Galois-ring baselines at $128$-bit security.
+
+Every result is machine-checked in Lean~4 (\lean{RingSumcheckHensel}, $5{,}292$ lines, $4{,}314$ Lake jobs, zero \lean{sorry}s, standard axioms only across $53$ theorems), alongside an exact-rational Python benchmark suite.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+The Sumcheck protocol of Lund, Fortnow, Karloff, and Nisan~\cite{LFKN92} is the workhorse interactive proof behind modern succinct arguments, delegatable computation, and polynomial IOPs, including GKR~\cite{GKR15}, Spartan~\cite{Set20}, and recent lattice-based folding schemes such as LatticeFold and LatticeFold+~\cite{BC24,BC25}; see~\cite{Tha22} for a comprehensive survey. Over a finite field $\F_q$, the soundness analysis of $m$-round Sumcheck for an $m$-variate polynomial of individual degrees $d_1, \dots, d_m$ is elementary: at each round, a cheating prover sends a nonzero univariate error polynomial $e_i(X) \in \F_q[X]$ of degree at most $d_i$ satisfying $e_i(0) + e_i(1) = \Delta_{i-1} \neq 0$, which vanishes at a uniform challenge $r_i \in \F_q$ with probability at most $d_i / q$ by the Schwartz--Zippel lemma~\cite{Zip79,Sch80}. A union bound over the $m$ rounds immediately yields total soundness error at most $\sum_{i=1}^m d_i / q$, independent of variable ordering and matching static multivariate Schwartz--Zippel bounds.
+
+A major current thrust in zero-knowledge proofs and secure multiparty computation~\cite{CCHLRRW18,GNSV23,BC24,BC25,Vil24} seeks to move arithmetic out of large prime fields and directly into finite commutative rings that align with CPU word arithmetic ($\Z/2^{64}\Z$) or lattice-based commitment rings ($\Z/p^k\Z$, Galois rings $\GR(p^k, r)$, and truncated polynomial rings $\F_q[T]/(T^k)$). Native ring arithmetic eliminates expensive bit-decomposition range proofs for $64$-bit overflow checks. However, once the base ring $R$ ceases to be an integral domain, the entire classical Sumcheck soundness toolkit collapses:
+\begin{itemize}
+  \item \emph{Zero divisors and Hensel valuation drift.} Over a finite chain ring $R$ with uniformizer $\pi$, nilpotency length $L \ge 1$ ($\pi^L = 0$, $\pi^{L-1} \neq 0$), and residue field $\F_q = R/(\pi)$, a nonzero error polynomial $e(X) \in R[X]$ of degree $d \ge 2$ can have vastly more than $d$ roots in $R$. For example, over $\Z/2^{256}\Z$ ($q = 2$, $L = 256$), the quadratic polynomial $X^2$ vanishes on all $2^{128}$ multiples of $2^{128}$---a root density of $2^{-128}$ rather than $2/2^{256}$. Worse still, a cheating prover in an $m$-round Sumcheck protocol does \emph{not} need to hit zero in a single round: it suffices to increase the $\pi$-adic valuation $\val(\Delta_i)$ incrementally across the $m$ rounds until $\val(\Delta_m) \ge L$.
+  \item \emph{The higher-degree soundness cliff.} In the multilinear ($d = 1$) regime, a primitive linear polynomial gains at most a geometric $\mathrm{Geom}_0(1 - 1/q)$ valuation increment per round. At degree $d \ge 2$, however, a root of multiplicity $c \le d$ modulo $\pi$ lifts into a Hensel tree whose sub-fiber polynomials retain degree up to $c$ while shifting valuation by $c$. As our exact-rational benchmarks in Section~\ref{sec:verification} demonstrate, for $m = 20$ rounds over $\Z/2^{256}\Z$ with initial valuation $v_0 = 63$ (guard gap $t = 193$), exact security plummets from $122.98$ bits at $d = 1$ to $43.65$ bits at $d = 2$ (a $-79.33$-bit exact cliff; $-79.36$ bits for $\Wuncap$), while the uncapped DP security bound drops further to $21.19$ bits at $d = 3$ ($-101.78$ bits) and $11.50$ bits at $d = 4$ ($-111.48$ bits). Any protocol that imports $d = 1$ intuition into $d = 2$ (R1CS/GKR inner products) or $d = 3$ (R1CS zero-checks) suffers catastrophic soundness failure.
+  \item \emph{The Galois-extension workaround and its overhead.} Standard ring SNARKs and ring Sumchecks~\cite{GNSV23,Vil24} bypass zero divisors by lifting $\Z/2^{64}\Z$ into a large Galois ring extension $\GR(2^{64}, r)$ with $r \approx 134$ so that the residue field $\F_{2^r}$ has size $2^{134}$ (an exceptional set of size $2^{134}$), where the naive exceptional-set Schwartz--Zippel bound $md / 2^r$ applies. Yet each element of $\GR(2^{64}, 134)$ costs $64 \times 134 = 8{,}576$ bits, inflating prover arithmetic, memory footprint, and communication by more than an order of magnitude compared to a pure modulus lift $\Z/2^{64+\ell}\Z$.
+  \item \emph{Failure of static-polynomial and order-invariant intuition.} Prior Schwartz--Zippel generalizations over rings~\cite{BCPS18} bound the zero density of a \emph{static} multivariate polynomial over a product grid. Over a chain ring, we show that an \emph{adaptive} Sumcheck prover can strictly outperform every static bivariate prover of the same bidegree (even on decreasing degree schedules and strictly below $q$), that the optimal winning probability exhibits a \emph{bidirectional variable-ordering reversal} on the very same ring---so neither decreasing nor ascending degree order is universally optimal---and that when $d > q$ an adaptive prover can profitably \emph{drop} the polynomial content below the current discrepancy valuation ($\val(e_i) < \val(\Delta_{i-1})$), strictly beating the naive non-dropping Hensel dynamic program.
+\end{itemize}
+
+This paper provides a complete, exact mathematical theory of higher-degree adaptive Sumcheck over finite chain rings and finite ring products, resolving every one of these phenomena with sharp theorems, explicit optimal witnesses, closed-form Chernoff bounds, and full end-to-end machine-checked verification in Lean~4.
+
+\begin{table}[t]
+\centering
+\caption{Comparison of polynomial zero-testing and Sumcheck soundness frameworks over finite fields, rings with exceptional sets, and general finite chain rings / ring products ($q = |R/(\pi)|$, nilpotency length $L$, guard gap $t = L - \val(\Delta)$, round degrees $d_1, \dots, d_m \le d$).}
+\label{tab:comparison}
+\scriptsize
+\renewcommand{\arraystretch}{1.18}
+\setlength{\tabcolsep}{2.0pt}
+\begin{tabular}{@{}lcccccl@{}}
+\toprule
+Work & Ring Class & Degree & Model & Soundness Characterization & Sharp? & Verified \\
+\midrule
+SZ~\cite{Zip79,Sch80}, LFKN~\cite{LFKN92} & Field $\F_q$ & Any $d$ & Adaptive & $\sum d_i / q$ & Exact ($m{=}1$) & --- \\
+BCPS~\cite{BCPS18} & Comm.\ ring grid & Static $d$ & Static & Alon--F\"uredi / grid SZ & Grid-tight & --- \\
+Rinocchio~\cite{GNSV23} & Exceptional set $A$ & QRP & Static & $d / |A|$ (requires $r \gg 1$) & Loose in $L$ & --- \\
+Galois-ring SC~\cite{Vil24} & $\GR(p^k, r)$ & $d \ge 1$ & Adaptive & $md / p^r$ (large $r$) & Loose in $L$ & --- \\
+\textbf{Thm.~\ref{thm:A}} (Hensel DP) & Any chain ring $R$ & Any $d \ge 1$ & $1$-round & Exact $\Phi_k, \PhiCap_k$ & \textbf{Exact} & \textbf{Lean~4} \\
+\textbf{Thm.~\ref{thm:B}} (Univ.\ MGF) & Any chain ring $R$ & Any $d \ge 1$ & Adaptive & Closed-form ($md \le t(q{-}1)$) & Exact ($d{=}1$) & \textbf{Lean~4} \\
+\textbf{Thm.~\ref{thm:C}} (Phase \& CRT) & Chain rings / $\prod R_j$ & Any $d_i$ & Adaptive & Exact $\Wcap$ ($d_i \le q$); CRT & \textbf{Exact} & \textbf{Lean~4} \\
+\textbf{Thm.~\ref{thm:D}} (Sep.\ \& Lift) & $\Z/p^k\Z$, $\Z/2^{64+\ell}\Z$ & Heterog. & Adapt./Stat. & Bidir.\ reversal; $18.09\times$ lift & \textbf{Exact} & \textbf{Lean~4} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Main Results}\label{subsec:main-results}
+
+A \emph{finite chain ring} $R$ is a finite commutative ring with a unique maximal ideal $(\pi)$, nilpotency length $L := \len(R) \ge 1$ satisfying $\pi^L = 0$ and $\pi^{L-1} \neq 0$, and surjective residue homomorphism $\red : R \to \F_q$ onto a finite field of cardinality $q := q(R) \ge 2$ with $\ker(\red) = (\pi)$. This single algebraic abstraction simultaneously captures prime-power residue rings $\Z/p^k\Z$ ($q = p$, $L = k$), Galois rings $\GR(p^k, r)$ ($q = p^r$, $L = k$), and truncated polynomial rings $\F_q[T]/(T^k)$ ($q = |\F_q|$, $L = k$). Every element $x \in R$ has a well-defined truncated $\pi$-adic valuation $\val(x) \in \{0, 1, \dots, L\}$, with $\val(0) = L$, $\val(x) = 0 \iff x \in R^\times$, and $x = \pi^{\val(x)} u$ ($u \in R^\times$) for all $x \neq 0$. A polynomial $f \in R[X]$ is \emph{primitive} if its residue reduction $\bar{f} := \red(f) \in \F_q[X]$ is nonzero.
+
+To capture exact single-round valuation drift under an arbitrary non-decreasing payoff $\varphi : \N \to \R$, we define the branch-budget knapsack operator $\bestGain(s_{\max}, d, g)$ as the maximum of $\sum_{j=1}^s g(c_j)$ over $0 \le s \le s_{\max}$, $c_j \ge 1$, and $\sum_{j=1}^s c_j \le d$, and write $(a - b)_+ := \max(0, a - b)$ for truncated natural-number subtraction (matching Lean's \lean{Nat.sub}). The \emph{uncapped} and \emph{level-$0$ capped Hensel--Hasse dynamic programs} $\Phi_k(d, \varphi; q)$ and $\PhiCap_k(d, \varphi; q)$ are defined recursively by $\Phi_0(d, \varphi; q) = \PhiCap_0(d, \varphi; q) = \varphi(0)$ and, for $k \ge 0$,
+\begin{align}
+  \Phi_{k+1}(d, \varphi; q)
+  &:= \varphi(0) + \frac{1}{q}\,\bestGain\Bigl(q,\, d,\, c \mapsto \Phi_{(k+1-c)_+}\bigl(c, \varphi(\min(k+1, c+\cdot)); q\bigr) - \varphi(0)\Bigr), \label{eq:def-Phi} \\
+  \PhiCap_{k+1}(d, \varphi; q)
+  &:= \varphi(0) + \frac{1}{q}\,\bestGain\Bigl(q - 1,\, d,\, c \mapsto \Phi_{(k+1-c)_+}\bigl(c, \varphi(\min(k+1, c+\cdot)); q\bigr) - \varphi(0)\Bigr). \label{eq:def-PhiCap}
+\end{align}
+Equivalently, $\Phi_{k+1}(d, \varphi; q)$ maximizes $\frac{q - s}{q}\varphi(0) + \frac{1}{q}\sum_{j=1}^s \Phi_{(k+1-c_j)_+}(c_j, \varphi(\min(k+1, c_j + \cdot)); q)$ over $0 \le s \le q$, $c_j \ge 1$, $\sum_{j=1}^s c_j \le d$, while $\PhiCap_{k+1}$ restricts the root count at level~$0$ to $s \le q - 1$ (since $f(0) + f(1) \in R^\times$ precludes both $0$ and $1$ from being roots of $\bar{f}$ in $\F_q$).
+
+\begin{maintheorem}[Exact Single-Round Hensel--Hasse DP and Constructive Sharpness]\label{thm:A}
+Let $R$ be any finite chain ring with residue field size $q \ge 2$ and nilpotency length $L \ge 1$. Let $k \le L$, $d \in \N$, and let $\varphi : \N \to \R$ be monotone non-decreasing.
+\begin{enumerate}
+  \item \emph{(Uncapped upper bound, \lean{hensel_expectation_le_Phi}.)} For every primitive polynomial $f \in R[X]$ with $\deg(\bar{f}) \le d$,
+  \[
+    \E_{r \sim \mathrm{Unif}(R)}\bigl[\varphi\bigl(\min(k, \val(f(r)))\bigr)\bigr] \le \Phi_k(d, \varphi; q).
+  \]
+  \item \emph{(Sumcheck-capped upper bound, \lean{hensel_expectation_le_PhiCap}.)} If in addition $f(0) + f(1) \in R^\times$, then
+  \[
+    \E_{r \sim \mathrm{Unif}(R)}\bigl[\varphi\bigl(\min(k, \val(f(r)))\bigr)\bigr] \le \PhiCap_k(d, \varphi; q).
+  \]
+  \item \emph{(Exact constructive attainability, \lean{exists_monic_poly_eq_Phi}, \lean{exists_sumcheck_poly_eq_PhiCap}.)} If $d \ge 1$, then:
+  \begin{enumerate}
+    \item there exists a \emph{monic} polynomial $f \in R[X]$ of exact degree $d$ achieving equality $\E[\varphi(\min(k, \val(f(r))))] = \Phi_k(d, \varphi; q)$;
+    \item for every unit $u \in R^\times$, there exists a primitive polynomial $f \in R[X]$ of exact degree $d$ satisfying $f(0) + f(1) = u$ and achieving equality $\E[\varphi(\min(k, \val(f(r))))] = \PhiCap_k(d, \varphi; q)$.
+  \end{enumerate}
+\end{enumerate}
+\end{maintheorem}
+
+Theorem~\ref{thm:A} reduces every single-round valuation-drift question over any finite chain ring to an exact finite combinatorial recursion depending only on $(q, k, d, \varphi)$. For concrete SNARK parameter selection over large rings (e.g., $\Z/2^{474}\Z$ or $\Z/2^{680}\Z$), one also wants a clean, closed-form analytical bound. Remarkably, the exponential payoff $\varphi(t) = \lambda^t$ collapses the entire recursive branching tree of $\Phi_k$ into a single depth-independent rational function.
+
+To state our multi-round bounds, consider the $m$-round \emph{adaptive Sumcheck game} over a finite commutative ring $R$ with degree schedule $\mathbf{d} = (d_1, \dots, d_m)$ and initial discrepancy $\Delta \in R$: in round $i$, given current discrepancy $\Delta_{i-1}$ ($\Delta_0 := \Delta$), the prover chooses \emph{any} polynomial $e_i \in R[X]$ with $\deg(e_i) \le d_i$ and $e_i(0) + e_i(1) = \Delta_{i-1}$ (with no restriction on the content valuation of $e_i$), the verifier samples $r_i \sim \mathrm{Unif}(R)$ independently, and the discrepancy updates to $\Delta_i := e_i(r_i)$. The prover wins if $\Delta_m = 0$; we write $\winProb(P)$ for the winning probability of an adaptive strategy $P$ and $\maxWin(R, \mathbf{d}, \Delta)$ for the supremum over all adaptive strategies.
+
+\begin{maintheorem}[Universal Superadditive MGF, Closed-Form Soundness, and Multilinear Exactness]\label{thm:B}
+Let $R$ be any finite chain ring with residue size $q \ge 2$ and length $L \ge 1$.
+\begin{enumerate}
+  \item \emph{(Four-line superadditivity and universal MGF bound, \lean{mgf_kernel_superadditive}, \lean{Phi_mgf_le}, \lean{hensel_mgf_le}.)} For all real $q > 0$, $\lambda \ge 1$, and $a, b \in \N$ with $\lambda^{a+b} < q$, the branch kernel $g(x) := q(\lambda^x - 1)/(q - \lambda^x)$ is superadditive: $g(a) + g(b) \le g(a+b)$. Consequently, for every $k \le L$, $d \in \N$, every primitive $f \in R[X]$ with $\deg(\bar{f}) \le d$, and every $\lambda \in \R$ with $\lambda \ge 1$ and $\lambda^d < q$,
+  \[
+    \E_{r \sim \mathrm{Unif}(R)}\bigl[\lambda^{\min(k, \val(f(r)))}\bigr]
+    \le \Phi_k(d, t \mapsto \lambda^t; q)
+    \le \frac{1 - 1/q}{1 - \lambda^d / q}.
+  \]
+  \item \emph{(Heterogeneous product-MGF and closed-form $m$-round adaptive soundness, \lean{W_uncap_le_prod_mgf}, \lean{adaptive_sumcheck_le_prod_mgf}, \lean{adaptive_sumcheck_batched_zerocheck_mgf}, \lean{W_uncap_closed_form}, \lean{adaptive_sumcheck_closed_form}.)} For any heterogeneous degree schedule $\mathbf{d} = (d_1, \dots, d_m)$, any $\Delta \in R$ with guard gap $t := L - \val(\Delta)$, any adaptive prover $P$, and any $\lambda \ge 1$ with $\lambda^{d_i} < q$ for all $i$,
+  \[
+    \winProb(P) \le \Wuncap(q, L, \mathbf{d}, \val(\Delta)) \le \left(\prod_{i=1}^m \mgfConst(q, d_i, \lambda)\right)\lambda^{-t},
+  \]
+  where $\mgfConst(q, d, \lambda) := (1 - 1/q)/(1 - \lambda^d/q)$. In particular, if $m \ge 1$, $d_i \le d$ ($d \ge 1$), $t \ge 1$, and the saddle-point side condition
+  \[
+    md \le t(q - 1)
+  \]
+  holds, then every adaptive Sumcheck prover $P$ for $(R, \mathbf{d}, \Delta)$---even one that arbitrarily drops polynomial valuations---satisfies
+  \[
+    \winProb(P)
+    \le \left(1 - \frac{1}{q}\right)^m
+        \left(\frac{t + md}{md}\right)^m
+        \left(\frac{t + md}{t}\right)^{t/d}
+        q^{-t/d}.
+  \]
+  Moreover, the side condition $md \le t(q - 1)$ is necessary: for the uncapped DP bound \lean{W_uncap_closed_form} at $(q, d, m, t) = (2, 2, 1, 1)$ (where $t(q-1) = 1 < 2 = md$), the unconstrained right-hand side evaluates to $3\sqrt{6}/8 \approx 0.9186 < 1 = \Wuncap(2, 1, [2], 0)$ (attained by $f(X) = X(X-1)$ over $\Z/2\Z$), and even for actual Sumcheck at $(q, d, m, t) = (2, 2, 2, 1)$ the unconstrained right-hand side evaluates to $25\sqrt{10}/128 \approx 0.6176 < 3/4 \le \maxWin(\Z/2\Z, [2, 2], 1)$.
+  \item \emph{(Exact multilinear reduction, \lean{multilinear_exact_negbin}.)} For every $m \in \N$ and every $\Delta \in R$, the exact winning probability of $m$-round multilinear ($\mathbf{d} = (1, \dots, 1)$) adaptive Sumcheck equals the exact negative-binomial tail
+  \[
+    \maxWin\bigl(R, (1,\dots,1), \Delta\bigr)
+    = \negBin(q, m, t)
+    := \begin{cases}
+      1 & \text{if } t = 0, \\
+      \displaystyle\sum_{j=0}^{m-1} \binom{t + j - 1}{j}\!\left(1 - \frac{1}{q}\right)^j \frac{1}{q^t} & \text{if } t \ge 1,
+    \end{cases}
+  \]
+  where $t = L - \val(\Delta)$ (with the empty sum equal to $0$ when $m = 0$ and $t \ge 1$), matching $\Prb[\sum_{i=1}^m G_i \ge t]$ for i.i.d.\ $G_i \sim \mathrm{Geom}_0(1 - 1/q)$.
+\end{enumerate}
+\end{maintheorem}
+
+Next, we determine the exact relationship between the adaptive Sumcheck game and the multi-round dynamic programs $\Wuncap$ and $\Wcap$ defined recursively over schedules $\mathbf{d}$ and valuation states $v \in \{0, \dots, L\}$ by $\Wuncap(q, L, [], v) = \Wcap(q, L, [], v) = \mathbf{1}_{v \ge L}$, and for $v < L$,
+\begin{align}
+  \Wuncap(q, L, d :: \mathbf{d}', v) &:= \Phi_{L - v}\bigl(d,\, t \mapsto \Wuncap(q, L, \mathbf{d}', v + t);\, q\bigr), \label{eq:def-Wuncap} \\
+  \Wcap(q, L, d :: \mathbf{d}', v) &:= \PhiCap_{L - v}\bigl(d,\, t \mapsto \Wcap(q, L, \mathbf{d}', v + t);\, q\bigr), \label{eq:def-Wcap}
+\end{align}
+with $\Wuncap = \Wcap = 1$ whenever $v \ge L$. One might naively expect $\Wcap$ to equal $\maxWin$ for all degree schedules. In fact, there is a sharp phase transition at $d = q$: when every round has $1 \le d_i \le q$, valuation-dropping can never help and $\Wcap$ is \emph{exact}; as soon as some $d_i > q$, a prover can deliberately choose a polynomial of strictly lower content valuation $u < \val(\Delta_{i-1})$ whose mod-$\pi$ reduction vanishes identically on $\F_q$ with higher-multiplicity roots, strictly beating $\Wcap$. Furthermore, over composite rings such as $\Z/N\Z$, soundness factors exactly across Chinese Remainder Theorem (CRT) components.
+
+\begin{maintheorem}[Adaptive Sumcheck Characterization, $d > q$ Phase Transition, and CRT Factorization]\label{thm:C}
+Let $R$ be a finite chain ring of residue size $q \ge 2$ and length $L \ge 1$.
+\begin{enumerate}
+  \item \emph{(Universal uncapped upper bound, \lean{adaptive_sumcheck_le_uncapped_DP}.)} For every degree schedule $\mathbf{d}$, every $\Delta \in R$, and every adaptive prover $P$ (even with arbitrary valuation-dropping),
+  \[
+    \winProb(P) \le \Wuncap(q, L, \mathbf{d}, \val(\Delta)).
+  \]
+  \item \emph{(Exactness in the regime $1 \le d_i \le q$, \lean{adaptive_sumcheck_exact_of_le_q}.)} Whenever every round degree satisfies $1 \le d_i \le q$, valuation-dropping never improves the prover's winning probability, and
+  \[
+    \maxWin(R, \mathbf{d}, \Delta) = \Wcap(q, L, \mathbf{d}, \val(\Delta)),
+  \]
+  attained exactly by an explicit adaptive prover.
+  \item \emph{(Sharp valuation-dropping phase transition at $d > q$, \lean{valuation_drop_single_round_Z8}, \lean{maxWinProb_Z8_1_3}, \lean{valuation_drop_beats_capped_Z8}.)} Over $\Z/8\Z$ ($q = 2$, $L = 3$) at degree $d = 3 > q$:
+  \begin{enumerate}
+    \item The cubic polynomial $e(X) = 2X + X^2 - X^3 \in (\Z/8\Z)[X]$ satisfies $e(0) + e(1) = 2$ (valuation $v_2 = 1$), drops content to $u = 0 < 1$, and vanishes on $\{0, 2, 4, 6, 7\} \subseteq \Z/8\Z$, achieving $\Prb[e(r) = 0] = 5/8 > 1/2 = \PhiCap_2(3, \mathbf{1}_{\ge 2}; 2)$.
+    \item In the two-round adaptive game with schedule $(1, 3)$ and $\Delta = 1$,
+    \[
+      \maxWin(\Z/8\Z, [1, 3], 1) = \frac{5}{8} > \frac{9}{16} = \Wcap(2, 3, [1, 3], 0),
+    \]
+    attained by an explicit two-round adaptive prover.
+  \end{enumerate}
+  \item \emph{(Exact CRT factorization, \lean{maxWinProb_prod}, \lean{crt_sumcheck_factorization}, \lean{crt_sumcheck_zmod_coprime}.)} For any finite family of finite commutative rings $R_1, \dots, R_r$, any degree schedule $\mathbf{d}$ with $d_i \ge 1$, and any discrepancy $\Delta = (\Delta_1, \dots, \Delta_r) \in \prod_{j=1}^r R_j$,
+  \[
+    \maxWin\!\Bigl(\prod_{j=1}^r R_j,\, \mathbf{d},\, \Delta\Bigr)
+    = \prod_{j=1}^r \maxWin(R_j, \mathbf{d}, \Delta_j).
+  \]
+  In particular, for coprime positive integers $m, n$, adaptive Sumcheck over $\Z/(mn)\Z$ factors identically as $\maxWin(\Z/(mn)\Z, \mathbf{d}, \Delta) = \maxWin(\Z/m\Z, \mathbf{d}, \Delta \bmod m) \cdot \maxWin(\Z/n\Z, \mathbf{d}, \Delta \bmod n)$.
+\end{enumerate}
+\end{maintheorem}
+
+Finally, Theorem~\ref{thm:D} uncovers two striking structural separations between ring Sumcheck and field Sumcheck---variable-ordering asymmetry and adaptive-vs-static separation---and applies our theory to native $64$-bit arithmetic verification over $\Z/2^{64}\Z$ via modulus lifting without range proofs.
+
+\begin{maintheorem}[Bidirectional Ordering Reversal, Adaptive-vs-Static Separation, and $64$-Bit Modulus-Lift Soundness]\label{thm:D}
+\leavevmode
+\begin{enumerate}
+  \item \emph{(Bidirectional variable-ordering reversal, \lean{bidirectional_ordering_reversal_Z27}, \lean{W_cap_eq_W_uncap_of_lt_q}, \lean{bidirectional_ordering_reversal_Z25_sub_q}, \lean{variable_ordering_asymmetry_Z8}, \lean{variable_ordering_asymmetry_Z256}.)} Unlike over finite fields, neither decreasing nor ascending degree order is universally optimal over finite chain rings---even on the exact same ring and even strictly below $q$ (where root-capping never activates, so $\maxWin = \Wcap = \Wuncap$ identically by \lean{adaptive_sumcheck_eq_W_uncap_of_lt_q}):
+  \begin{itemize}
+    \item \emph{Same-ring bidirectional reversal over $\Z/27\Z$ ($q = 3$, $L = 3$, $d_i \le q$):}
+    \begin{align*}
+      \maxWin(\Z/27\Z, [2, 1], 1) &= \frac{23}{81} < \frac{25}{81} = \maxWin(\Z/27\Z, [1, 2], 1) && \text{(decreasing wins)}, \\
+      \maxWin(\Z/27\Z, [2, 3], 1) &= \frac{42}{81} < \frac{43}{81} = \maxWin(\Z/27\Z, [3, 2], 1) && \text{(ascending wins)}.
+    \end{align*}
+    \item \emph{Strict-sub-$q$ uncapped bidirectional reversal over $\Z/25\Z$ ($q = 5$, $L = 2$, $d_i < q$, $\maxWin = \Wcap = \Wuncap$):}
+    \begin{align*}
+      \maxWin(\Z/25\Z, [2, 1], 1) &= \frac{29}{125} < \frac{33}{125} = \maxWin(\Z/25\Z, [1, 2], 1) && \text{(decreasing wins)}, \\
+      \maxWin(\Z/25\Z, [2, 3], 1) &= \frac{52}{125} < \frac{53}{125} = \maxWin(\Z/25\Z, [3, 2], 1) && \text{(ascending wins)}.
+    \end{align*}
+    \item \emph{Additional asymmetries over $\Z/8\Z$ and four-round $\Z/2^8\Z$:}
+    \begin{align*}
+      \maxWin(\Z/8\Z, [3, 1], 1) &= \frac{9}{16} < \frac{5}{8} = \maxWin(\Z/8\Z, [1, 3], 1), \\
+      \maxWin(\Z/2^8\Z, [2, 2, 1, 1], 1) &= \frac{349}{1024} < \frac{391}{1024} = \maxWin(\Z/2^8\Z, [1, 1, 2, 2], 1).
+    \end{align*}
+  \end{itemize}
+  \item \emph{(Universal bivariate symmetry and strict adaptive-vs-static separation, \lean{staticWinProb_le_min_adaptive}, \lean{adaptive_beats_static_Z27}, \lean{adaptive_beats_static_Z8}, \lean{adaptive_beats_static_Z27_3_2}, \lean{adaptive_beats_static_Z25_3_2}.)} For any finite commutative ring $R$ and any static bivariate Sumcheck prover $S$ sending a single polynomial $F(X, Y) \in R[X, Y]$ of bidegree $(d_1, d_2)$ with $\sum_{x, y \in \{0,1\}} F(x, y) = \Delta$,
+  \[
+    \staticWin(S) \le \min\bigl(\maxWin(R, [d_1, d_2], \Delta),\; \maxWin(R, [d_2, d_1], \Delta)\bigr).
+  \]
+  Consequently, adaptive provers strictly beat static provers in \emph{both} ascending and decreasing schedules and even strictly below $q$: over $\Z/27\Z$, static $(1, 2)$ provers satisfy $\staticWin(S) \le 23/81 < 25/81$ while static $(3, 2)$ provers satisfy $\staticWin(S) \le 42/81 < 43/81$; over $\Z/25\Z$ ($d_i < q$, no root-capping), static $(3, 2)$ provers satisfy $\staticWin(S) \le 52/125 < 53/125$; and over $\Z/8\Z$, static $(1, 3)$ provers satisfy $\staticWin(S) \le 9/16 < 5/8$. Thus static multivariate Schwartz--Zippel does not capture adaptive ring Sumcheck soundness.
+  \item \emph{(Zero-range-proof $64$-bit modulus-lift R1CS soundness, \lean{modulus_lift_mul_soundness}, \lean{modulus_lift_mul_soundness_64}, \lean{modulus_lift_64_sumcheck_soundness}.)} For any bit-width $k_0 \ge 1$, lifting margin $\ell \ge 1$, and arbitrary $a, b, c, q_w \in \Z/2^{k_0+\ell}\Z$, if $a \cdot b \not\equiv c \pmod{2^{k_0}}$, then for \emph{every} un-range-checked wrap witness $q_w$, the lifted constraint $z := ab - c - 2^{k_0} q_w \in \Z/2^{k_0+\ell}\Z$ satisfies $v_2(z) < k_0$ and hence guard gap $t := (k_0 + \ell) - v_2(z) \ge \ell + 1$. Specializing to $k_0 = 64$, any $m$-round adaptive Sumcheck ($m \ge 1$, $d \ge 1$, $d_i \le d$, $md \le \ell + 1$) checking $z = 0$ over $\Z/2^{64+\ell}\Z$ obeys
+  \[
+    \winProb(P)
+    \le 2^{-m}\left(\frac{t + md}{md}\right)^m \left(\frac{t + md}{t}\right)^{t/d} 2^{-t/d}
+    \quad\text{with } t \ge \ell + 1.
+  \]
+\end{enumerate}
+\end{maintheorem}
+
+In Section~\ref{sec:verification}, we benchmark Theorem~\ref{thm:D}(3) for $m = 20$ variables and $128$-bit target soundness against standard Galois-ring lifting $\GR(2^{64}, 134)$ ($8{,}576$ bits per element): pure modulus lifting achieves $128$-bit proven soundness using $\Z/2^{263}\Z$ ($32.61\times$ smaller) for $d = 1$ via exact DP, $\Z/2^{474}\Z$ ($18.09\times$ smaller) for $d = 2$ R1CS/GKR inner products, and $\Z/2^{680}\Z$ ($12.61\times$ smaller) for $d = 3$ R1CS zero-checks, with hybrid small-degree extensions such as $\GR(2^{83}, 16)$ ($1{,}328$ bits, $6.46\times$ smaller) offering an attractive intermediate operating point.
+
+\subsection{Technical Overview}\label{subsec:overview}
+
+Four clean algebraic insights drive the proofs of Theorems~\ref{thm:A}--\ref{thm:D}:
+
+\medskip
+\noindent\textbf{1. Division-free Hasse--Taylor content factorization and Hensel lift.}
+Over a finite chain ring $R$, the uniformizer $\pi$ is a zero divisor, so one cannot divide a polynomial $f(a + \pi Y)$ by $\pi^c$ in a fraction field. Instead, we expand $T(Y) := \mathrm{taylor}_a(f)(Y)$ via the formal Hasse--Taylor operator and set $c_0 := \min_i (\val(T_i) + i)$. Because $\bar{T}(Y) = \mathrm{taylor}_\alpha(\bar{f})(Y)$ vanishes to exact order $m = \mult_\alpha(\bar{f}) \ge 1$ at $Y = 0$, we get $1 \le c_0 \le m$. Either $c_0 \ge k$ (in which case $\val(f(a + \pi y)) \ge k$ uniformly on the entire fiber) or $c_0 < k$ and every coefficient $T_i$ with $i \le c_0$ admits a quotient $b_i \in R$ with $T_i = \pi^{c_0 - i} b_i$, while terms with $i > c_0$ acquire positive powers $\pi^{i - c_0}$ that vanish modulo $\pi$. Thus $f(a + \pi y) = \pi^{c_0} G(y)$ for a \emph{primitive} polynomial $G$ with $\deg(\bar{G}) \le c_0$. Conversely, the division-free Hensel lift $\henselLift_{a,c}(g)(X) := \sum_{i=0}^c (g_i \pi^{c-i})(X - a)^i$ turns any monic degree-$c$ sub-polynomial $g$ into a monic degree-$c$ polynomial satisfying $\henselLift_{a,c}(g)(a + \pi y) = \pi^c g(y)$, enabling exact constructive sharpness in Theorem~\ref{thm:A}.
+
+\medskip
+\noindent\textbf{2. The four-line superadditivity miracle.}
+Expanding $\Phi_{k+1}(d, t \mapsto \lambda^t; q)$ inductively yields a knapsack maximization over branch multiplicities $\sum c_j \le d$ with branch gain bounded by $g(c) = q(\lambda^c - 1)/(q - \lambda^c)$. Rather than analyzing partitions of $d$, we observe that for $\lambda \ge 1$ and $\lambda^{a+b} < q$, replacing the denominators $q - \lambda^a$ and $q - \lambda^b$ by the smaller positive denominator $q - \lambda^{a+b}$ and adding the nonnegative cross-term $(\lambda^a - 1)(\lambda^b - 1)/(q - \lambda^{a+b})$ immediately proves $g(a) + g(b) \le g(a + b)$ in four elementary lines. Hence the single concentrated root $c = d$ dominates all partitions, collapsing the entire Hensel tree uniformly in the depth $k$ to $M(q, d, \lambda) = (1 - 1/q)/(1 - \lambda^d/q)$.
+
+\medskip
+\noindent\textbf{3. Why $d \le q$ kills valuation-dropping, and why $d > q$ breaks it.}
+In a single Sumcheck round from discrepancy $\Delta \neq 0$ with $v = \val(\Delta)$, factoring the prover's polynomial as $e(X) = \pi^u f(X)$ ($f$ primitive) yields $u \le v$. When $u = v$, we automatically have $f(0) + f(1) \in R^\times$, giving the level-$0$ cap $s \le q - 1$ of $\PhiCap$. If the prover instead drops content to $u < v$ and still keeps at most $q - 1$ roots in $\F_q$, we can trivially round $u$ up to $v$ and apply $\PhiCap$. The only remaining case is when $\bar{f}$ vanishes on \emph{all} $q$ elements of $\F_q$. When $d \le q$, the root-multiplicity sum $\sum_{\alpha \in \F_q} \mult_\alpha(\bar{f}) \le \deg(\bar{f}) \le d \le q$ forces every root to be \emph{simple} ($\mult_\alpha(\bar{f}) = 1$). Every fiber therefore gains at most $c = 1$ valuation (just enough to reach $u + 1 \le v$) and drops to degree $1$, where $\Phi(\cdot, 1) = \PhiCap(\cdot, 1) \le \PhiCap(\cdot, d)$. When $d > q$ (e.g., $d = 3 > 2 = q$ over $\Z/8\Z$), a dropped polynomial can vanish on all $q$ residue classes \emph{and} still possess a double root at one class ($X^2(X-1) \bmod 2$), achieving valuation gain $2$ on half the ring and beating $\PhiCap$.
+
+\medskip
+\noindent\textbf{4. Universal bivariate transpose symmetry.}
+Any static bivariate prover $F(X, Y)$ of bidegree $(d_1, d_2)$ can be simulated as an adaptive $[d_1, d_2]$ prover by sending $e_1(X) = F(X, 0) + F(X, 1)$ and $e_2(Y) = F(r_1, Y)$. By swapping variables $F(X, Y) \mapsto F(Y, X)$, the exact same static prover also embeds into the reversed adaptive game $[d_2, d_1]$ with identical winning probability. Consequently, \emph{every} strict variable-ordering asymmetry in either direction ($\maxWin(R, [d_2, d_1], \Delta) < \maxWin(R, [d_1, d_2], \Delta)$) automatically implies a strict separation between adaptive and static bivariate provers.
+
+\section{Finite Chain Rings and Hasse--Taylor Content Factorization}\label{sec:prelims}
+
+We begin by setting up the algebraic infrastructure of finite chain rings, truncated $\pi$-adic valuations, uniform fiber sampling, and division-free Hasse--Taylor factorization, formalized in \leanfile{RingSumcheckHensel/ChainRing.lean}.
+
+\begin{definition}[Finite chain ring, \lean{FiniteChainRing}]\label{def:chain-ring}
+A \emph{finite chain ring} is a finite commutative ring $R$ equipped with a finite field $F$, a uniformizer $\pi \in R$, a nilpotency length $L = \len(R) \in \N$ with $L \ge 1$, and a surjective ring homomorphism $\red : R \to F$ such that:
+\begin{enumerate}
+  \item $\ker(\red) = (\pi)$, i.e., $\red(x) = 0 \iff \exists y \in R,\; x = \pi y$;
+  \item $\pi^L = 0$ and $\pi^{L-1} \neq 0$.
+\end{enumerate}
+We write $q := q(R) := |F| \ge 2$ for the residue field cardinality.
+\end{definition}
+
+Because $\red(0) = 0 \neq 1 = \red(1)$, every finite chain ring is nontrivial. Standard examples include $\Z/p^k\Z$ ($F = \F_p$, $\pi = p$, $L = k$; formalized via \lean{instFiniteChainRingZModPow}), Galois rings $\GR(p^k, r) = (\Z/p^k\Z)[X]/(h(X))$ where $h$ is monic of degree $r$ irreducible modulo $p$ ($F = \F_{p^r}$, $\pi = p$, $L = k$), and truncated polynomial rings $\F_q[T]/(T^k)$ ($F = \F_q$, $\pi = T$, $L = k$); see~\cite{McD74,Wan03,BiniFlamini02}.
+
+\begin{lemma}[Units and truncated valuation, \lean{isUnit_iff_red_ne_zero}, \lean{exists_val_decomp}, \lean{val_mul}]\label{lem:val-basic}
+Let $R$ be a finite chain ring with uniformizer $\pi$ and length $L \ge 1$.
+\begin{enumerate}
+  \item An element $u \in R$ is a unit if and only if $\red(u) \neq 0$.
+  \item Every nonzero $x \in R$ admits a representation $x = \pi^v u$ with $0 \le v < L$ and $u \in R^\times$, where the exponent $v$ is unique.
+  \item Defining $\val(0) := L$ and $\val(x) := v$ for $x = \pi^v u \neq 0$, the truncated valuation $\val : R \to \{0, 1, \dots, L\}$ satisfies:
+  \begin{enumerate}
+    \item $\val(x) = L \iff x = 0$, and $\val(x) = 0 \iff x \in R^\times \iff \red(x) \neq 0$;
+    \item $\val(xy) = \min(L, \val(x) + \val(y))$ and $\val(\pi^c x) = \min(L, c + \val(x))$;
+    \item $\val(x + y) \ge \min(\val(x), \val(y))$ and $\val(-x) = \val(x)$;
+    \item for every $m \le L$, $m \le \val(x) \iff \exists y \in R,\; x = \pi^m y$, and $\pi^m x = 0 \iff \exists y \in R,\; x = \pi^{L-m} y$.
+  \end{enumerate}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For (1), if $u \in R^\times$ then $\red(u) \in F^\times$, so $\red(u) \neq 0$. Conversely, if $\red(u) \neq 0$, surjectivity of $\red$ yields $v \in R$ with $\red(v) = \red(u)^{-1}$, so $z := 1 - uv \in \ker(\red) = (\pi)$ satisfies $z^L = 0$. The geometric identity $uv \sum_{i=0}^{L-1} z^i = (1 - z)\sum_{i=0}^{L-1} z^i = 1 - z^L = 1$ exhibits an inverse of $u$.
+
+For (2), repeated factoring of $\pi$ from elements of $\ker(\red)$ terminates in fewer than $L$ steps because $\pi^L = 0$ and $x \neq 0$. For uniqueness, if $\pi^{v_1} u_1 = \pi^{v_2} u_2$ with $v_1 < v_2 < L$ and $u_1, u_2 \in R^\times$, multiplying by $\pi^{L - 1 - v_1} u_1^{-1}$ yields $\pi^{L - 1} = \pi^{L - 1 - v_1 + v_2} u_2 u_1^{-1} = 0$ since $L - 1 - v_1 + v_2 \ge L$, contradicting $\pi^{L-1} \neq 0$.
+
+Properties (3)(a)--(d) follow immediately from (1), (2), and the fact that $\pi^n = 0 \iff n \ge L$.
+\end{proof}
+
+The next lemma shows that uniform sampling over a residue fiber $\{r \in R : \red(r) = \alpha\}$ is equivalent to uniform sampling of $a + \pi y$ as $y$ ranges over the \emph{entire} ring $R$. This identity makes Hensel recursion exact without any quotient-ring switching.
+
+\begin{lemma}[Uniform fiber-sampling identity, \lean{card_preimage_shift}, \lean{avg_fiber_eq_shift_avg}]\label{lem:fiber-avg}
+Let $\alpha \in F$ and choose any lift $a \in R$ with $\red(a) = \alpha$.
+\begin{enumerate}
+  \item $|\{z \in R : \pi z = 0\}| = q$, and for every $r \in R$ with $\red(r) = \alpha$, the shift map $y \mapsto a + \pi y$ has exactly $q$ preimages of $r$ in $R$.
+  \item For every function $g : R \to \R$,
+  \[
+    \frac{1}{|R|} \sum_{\substack{r \in R \\ \red(r) = \alpha}} g(r)
+    = \frac{1}{q} \cdot \frac{1}{|R|} \sum_{y \in R} g(a + \pi y),
+    \qquad
+    \frac{1}{|R|} \sum_{r \in R} g(r)
+    = \sum_{\alpha \in F} \frac{1}{|R|} \sum_{\substack{r \in R \\ \red(r) = \alpha}} g(r).
+  \]
+  In particular, each residue fiber $\{r \in R : \red(r) = \alpha\}$ has cardinality $|R|/q$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:val-basic}(3)(d), $\pi z = 0 \iff z \in \pi^{L-1} R$. Choosing a section $\mathrm{lift} : F \to R$ of $\red$, the map $\alpha \mapsto \pi^{L-1}\mathrm{lift}(\alpha)$ is a bijection $F \to \{z \in R : \pi z = 0\}$: if $\pi^{L-1}(\mathrm{lift}(\alpha) - \mathrm{lift}(\beta)) = 0$, then $\mathrm{lift}(\alpha) - \mathrm{lift}(\beta) \in (\pi) = \ker(\red)$, forcing $\alpha = \beta$; conversely, for any $w \in R$, $\mathrm{lift}(\red(w)) - w \in (\pi)$ implies $\pi^{L-1}\mathrm{lift}(\red(w)) = \pi^{L-1} w$. Thus $|\{z \in R : \pi z = 0\}| = |F| = q$.
+
+If $\red(r) = \alpha = \red(a)$, write $r - a = \pi y_0$. Then $a + \pi y = r \iff \pi(y - y_0) = 0$, so the preimage fiber is a translate of $\{z \in R : \pi z = 0\}$ and has cardinality $q$. Summing $g(a + \pi y)$ over $y \in R$ fiberwise over $r = a + \pi y$ gives $\sum_{y \in R} g(a + \pi y) = q \sum_{\red(r) = \alpha} g(r)$, from which (2) follows immediately.
+\end{proof}
+
+For $f \in R[X]$, we denote its coefficientwise reduction modulo $\pi$ by $\bar{f} := \red(f) \in F[X]$ (\lean{redPoly}), and call $f$ \emph{primitive} (\lean{IsPrimitive}) if $\bar{f} \neq 0$. Note that every monic polynomial is primitive. Every nonzero polynomial over $R$ factors out a unique content power of $\pi$:
+
+\begin{lemma}[Global content factorization, \lean{exists_content_factorization}]\label{lem:content-fact}
+For every nonzero $e \in R[X]$, there exist $u < L$ and a primitive polynomial $f \in R[X]$ with $\deg(f) \le \deg(e)$ such that $e = \pi^u f$, and consequently $\val(e(r)) \ge u$ for all $r \in R$.
+\end{lemma}
+
+\begin{proof}
+Set $u := \min_{0 \le i \le \deg(e)} \val(e_i)$, attained at some index $i_0$. Since the leading coefficient of $e$ is nonzero, $u < L$. By Lemma~\ref{lem:val-basic}(3)(d), each coefficient $e_i$ ($i \le \deg(e)$) can be written as $e_i = \pi^u b_i$ for some $b_i \in R$. Setting $f := \sum_{i=0}^{\deg(e)} b_i X^i$ gives $e = \pi^u f$ and $\deg(f) \le \deg(e)$. At $i_0$, $\min(L, u + \val(b_{i_0})) = \val(e_{i_0}) = u < L$ forces $\val(b_{i_0}) = 0$, so $\red(b_{i_0}) \neq 0$ and $f$ is primitive.
+\end{proof}
+
+We now prove the central algebraic engine of the paper: division-free Hensel--Hasse content factorization on any root fiber of $\bar{f}$, followed by its exact constructive inverse, the division-free Hensel lift.
+
+\begin{theorem}[Division-free Hensel--Hasse content factorization, \lean{hensel_hasse_factorization}]\label{thm:hensel-hasse}
+Let $f \in R[X]$ be primitive, let $1 \le k \le L$, let $\alpha \in F$ be a root of $\bar{f}$ with multiplicity $m := \mult_\alpha(\bar{f}) \ge 1$, and let $a \in R$ satisfy $\red(a) = \alpha$. Then there exists $c \in \N$ with $1 \le c \le \min(k, m)$ such that either:
+\begin{enumerate}
+  \item $c = k$ and $\val(f(a + \pi y)) \ge k$ for all $y \in R$, or
+  \item $c < k$ and there exists a primitive polynomial $G \in R[X]$ with $\deg(\bar{G}) \le c$ such that
+  \[
+    f(a + \pi y) = \pi^c G(y) \qquad \text{for all } y \in R.
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Let $T(Y) := \mathrm{taylor}_a(f)(Y) \in R[Y]$ be the formal Hasse--Taylor expansion of $f$ around $a$, so that $f(a + Z) = T(Z)$ identically in $R[Z]$ and $\bar{T}(Y) = \mathrm{taylor}_\alpha(\bar{f})(Y)$ in $F[Y]$. Since $(X - \alpha)^m \mid \bar{f}$ and $(X - \alpha)^{m+1} \nmid \bar{f}$ in $F[X]$, applying $\mathrm{taylor}_\alpha$ shows that $Y^m \mid \bar{T}$ and $Y^{m+1} \nmid \bar{T}$. Hence $\bar{T}_i = 0$ for all $i < m$ and $\bar{T}_m \neq 0$. In particular, $\val(T_m) = 0$ (so $m \le \deg(T)$) and $\val(T_0) \ge 1$.
+
+Define the Hasse content exponent
+\[
+  c_0 := \min_{0 \le i \le \deg(T)} \bigl(\val(T_i) + i\bigr),
+\]
+attained at some index $i_0 \in \{0, \dots, \deg(T)\}$. Evaluating at $i = m$ gives $c_0 \le \val(T_m) + m = m$. Since $\val(T_0) \ge 1$, every term $\val(T_i) + i$ is at least $1$, so $1 \le c_0 \le m$. Moreover, for every $i \in \N$ we have $c_0 \le \val(T_i) + i$ (for $i > \deg(T)$, $T_i = 0$ has $\val(T_i) = L$, while $c_0 \le m \le \deg(T) < i$).
+
+\emph{Case 1: $k \le c_0$.} Take $c := k$. Then $1 \le c \le k$ and $c \le c_0 \le m$. For every $y \in R$ and every $i \le \deg(T)$,
+\[
+  \val\bigl(T_i (\pi y)^i\bigr) = \min\bigl(L,\, i + \val(T_i y^i)\bigr) \ge \min(L, i + \val(T_i)) \ge \min(L, c_0) \ge k,
+\]
+so by the ultrametric inequality, $\val(f(a + \pi y)) = \val\bigl(\sum_{i=0}^{\deg(T)} T_i (\pi y)^i\bigr) \ge k$.
+
+\emph{Case 2: $c_0 < k$.} Take $c := c_0 < k \le L$. For each $i \le c_0$, we have $c_0 - i \le \val(T_i)$, so Lemma~\ref{lem:val-basic}(3)(d) supplies $b_i \in R$ with $T_i = \pi^{c_0 - i} b_i$. For each $i > c_0$, set $b_i := \pi^{i - c_0} T_i$. In both cases, $\pi^{c_0} b_i = T_i \pi^i$. Define
+\[
+  G(Y) := \sum_{i=0}^{\deg(T)} b_i Y^i \in R[Y].
+\]
+For every $y \in R$,
+\[
+  f(a + \pi y) = \sum_{i=0}^{\deg(T)} T_i \pi^i y^i = \sum_{i=0}^{\deg(T)} \pi^{c_0} b_i y^i = \pi^{c_0} G(y).
+\]
+For every $i > c_0$, $b_i = \pi^{i - c_0} T_i \in (\pi)$ has $\red(b_i) = 0$, so $\deg(\bar{G}) \le c_0$. Finally, at the minimizing index $i_0 \le c_0$, we have $\val(T_{i_0}) = c_0 - i_0 < L$, and $T_{i_0} = \pi^{c_0 - i_0} b_{i_0}$ forces $\min(L, (c_0 - i_0) + \val(b_{i_0})) = c_0 - i_0 < L$, whence $\val(b_{i_0}) = 0$, $\red(b_{i_0}) \neq 0$, and $G$ is primitive.
+\end{proof}
+
+\begin{proposition}[Division-free Hensel lift, \lean{henselLift}, \lean{henselLift_monic_and_natDegree}, \lean{redPoly_henselLift}, \lean{eval_henselLift_shift}]\label{prop:hensel-lift}
+For $a \in R$, $c \in \N$, and $g \in R[X]$, define the division-free Hensel lift
+\[
+  \henselLift_{a, c}(g)(X) := \sum_{i=0}^{c} \bigl(g_i \pi^{c - i}\bigr) (X - a)^i \in R[X].
+\]
+\begin{enumerate}
+  \item If $g$ is monic of degree $c$, then $\henselLift_{a,c}(g)$ is monic of exact degree $c$ and reduces modulo $\pi$ to $\overline{\henselLift_{a,c}(g)}(X) = (X - \red(a))^c$.
+  \item Whenever $\deg(g) \le c$, for all $y \in R$,
+  \[
+    \henselLift_{a,c}(g)(a + \pi y) = \pi^c g(y).
+  \]
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+When $g$ is monic of degree $c$, the $i = c$ term equals $(X - a)^c$ (monic of degree $c$) while every $i < c$ term has degree at most $i < c$ and coefficient divisible by $\pi^{c-i} \in (\pi)$. Hence $\henselLift_{a,c}(g)$ is monic of degree $c$ and reduces modulo $\pi$ to $(X - \red(a))^c$. For (2), substituting $X = a + \pi y$ gives
+\[
+  \henselLift_{a,c}(g)(a + \pi y) = \sum_{i=0}^c g_i \pi^{c-i} (\pi y)^i = \pi^c \sum_{i=0}^c g_i y^i = \pi^c g(y). \qedhere
+\]
+\end{proof}
+
+\section{Exact Single-Round Hensel--Hasse DP and Constructive Sharpness}\label{sec:hensel-dp}
+
+This section establishes the properties of the Hensel--Hasse dynamic programs $\Phi_k$ and $\PhiCap_k$ and proves Theorem~\ref{thm:A}, formalized in \leanfile{RingSumcheckHensel/HenselDP.lean}.
+
+\subsection{Branch-Budget Knapsack and Structural Properties of \texorpdfstring{$\Phi_k$ and $\PhiCap_k$}{Phi\_k and Phi\_k\^{}cap}}\label{subsec:dp-props}
+
+For $s_{\max}, d \in \N$ and a gain function $g : \N \to \R$, the branch-budget operator $\bestGain(s_{\max}, d, g)$ is defined recursively by $\bestGain(0, d, g) := 0$ and
+\[
+  \bestGain(s + 1, d, g) := \max\Bigl(\bestGain(s, d, g),\; \max_{1 \le c \le d} \bigl(g(c) + \bestGain(s, d - c, g)\bigr)\Bigr).
+\]
+By induction on $s_{\max}$ (\lean{sum_gain_le_bestGain}, \lean{list_gain_le_bestGain}, \lean{exists_list_eq_bestGain}), $\bestGain(s_{\max}, d, g)$ is nonnegative, monotone in $s_{\max}$ and $d$, bounds $\sum_{a \in S} g(c_a)$ for every finite set $S$ with $|S| \le s_{\max}$, $c_a \ge 1$, and $\sum_{a \in S} c_a \le d$, and is attained by an explicit list $L = [c_1, \dots, c_s]$ with $s \le s_{\max}$, $c_j \ge 1$, and $\sum_j c_j \le d$.
+
+To unify $\Phi_k$ and $\PhiCap_k$, we define $\Phi^{(s_{\max})}_0(d, \varphi; q) := \varphi(0)$ and, for $k \ge 0$,
+\begin{multline*}
+  \Phi^{(s_{\max})}_{k+1}(d, \varphi; q) \\
+  := \varphi(0) + \frac{1}{q}\,\bestGain\!\Bigl(s_{\max},\; d,\; c \mapsto \Phi_{(k+1-c)_+}\bigl(c,\, t \mapsto \varphi(\min(k+1, c+t));\, q\bigr) - \varphi(0)\Bigr),
+\end{multline*}
+so that $\Phi_k = \Phi^{(q)}_k$ and $\PhiCap_k = \Phi^{(q-1)}_k$. Using the algebraic rewrite
+\[
+  \varphi(0) + \frac{1}{q}\sum_{j=1}^s \bigl(F(c_j) - \varphi(0)\bigr)
+  = \frac{q - s}{q}\,\varphi(0) + \frac{1}{q}\sum_{j=1}^s F(c_j),
+\]
+straightforward inductions on $k$ establish the structural properties collected below.
+
+\begin{lemma}[Structural properties of $\Phi_k$ and $\PhiCap_k$]\label{lem:Phi-props}
+Let $q \ge 1$, $k, d \in \N$, and $\varphi, \psi : \N \to \R$.
+\begin{enumerate}
+  \item \emph{(Monotonicity and scaling, \lean{Phi_mono_d}, \lean{Phi_mono_phi}, \lean{Phi_const}, \lean{Phi_scale}.)} Both $\Phi_k$ and $\PhiCap_k$ are non-decreasing in $d$, satisfy $\PhiCap_k \le \Phi_k$, are monotone in $\varphi$ on $\{0, \dots, k\}$, preserve constants ($\Phi_k(d, C; q) = C$), and satisfy $\Phi_k(d, a\varphi; q) = a\,\Phi_k(d, \varphi; q)$ for all $a \ge 0$.
+  \item \emph{(Depth-shift monotonicity, \lean{Phi_depth_shift_le}, \lean{PhiCap_depth_shift_le}.)} If $\varphi$ is monotone non-decreasing, then for every $\delta \in \N$,
+  \[
+    \Phi_{k + \delta}(d, \varphi; q) \le \Phi_k\bigl(d,\, t \mapsto \varphi(t + \delta);\, q\bigr)
+    \quad\text{and}\quad
+    \PhiCap_{k + \delta}(d, \varphi; q) \le \PhiCap_k\bigl(d,\, t \mapsto \varphi(t + \delta);\, q\bigr).
+  \]
+  \item \emph{(Degree-$1$ collapse, \lean{Phi_deg_one_eq_PhiCap}, \lean{Phi_deg_one_succ}.)} If $q \ge 2$, then $\Phi_k(1, \varphi; q) = \PhiCap_k(1, \varphi; q)$, and whenever $\varphi$ is monotone non-decreasing,
+  \[
+    \Phi_{k+1}(1, \varphi; q) = \frac{q - 1}{q}\,\varphi(0) + \frac{1}{q}\,\Phi_k\bigl(1,\, t \mapsto \varphi(t + 1);\, q\bigr).
+  \]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Part (1) follows directly by strong induction on $k$ using the list attainment of $\bestGain$. For (2), strong induction on $k$ starts at $k = 0$ with $\Phi_\delta(d, \varphi; q) \le \Phi_\delta(d, \varphi(\delta); q) = \varphi(\delta) = \Phi_0(d, \varphi(\cdot + \delta); q)$. For $k + 1$, take an optimal list $L$ for $\Phi_{k+\delta+1}(d, \varphi; q)$. Each non-root class contributes $\varphi(0) \le \varphi(\delta)$, and each branch $c \in L$ either satisfies $c \ge k + 1$ (so $\Phi_{(k+\delta+1-c)_+}(c, \varphi(\min(k+\delta+1, c+\cdot)); q) \le \varphi(k+\delta+1) = \Phi_0(c, \varphi(\min(k+1, c+\cdot)+\delta); q)$) or satisfies $c < k + 1$ (where the induction hypothesis applies directly to depth $(k+1-c) + \delta$). The same one-step comparison gives the $\PhiCap$ inequality. Part (3) holds because $\bestGain(s, 1, g) = \max(0, g(1))$ for every $s \ge 1$, and for monotone $\varphi$ we have $\Phi_k(1, \varphi(\cdot + 1); q) \ge \varphi(1) \ge \varphi(0)$, so $\max(0, \Phi_k(1, \varphi(\cdot + 1); q) - \varphi(0)) = \Phi_k(1, \varphi(\cdot + 1); q) - \varphi(0)$.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:A}}\label{subsec:proof-thmA}
+
+\begin{proof}[Proof of Theorem~\ref{thm:A}(1)--(2)]
+We prove the unified bound (\lean{hensel_expectation_le_PhiWithCap}): for every $k \le L$, every primitive $f \in R[X]$ with $\deg(\bar{f}) \le d$ and at most $s_{\max}$ distinct roots of $\bar{f}$ in $F$, and every monotone $\varphi : \N \to \R$,
+\begin{equation}\label{eq:unified-phi}
+  \E_{r \sim R}\bigl[\varphi(\min(k, \val(f(r))))\bigr] \le \Phi^{(s_{\max})}_k(d, \varphi; q).
+\end{equation}
+We proceed by strong induction on $k$. For $k = 0$, both sides equal $\varphi(0)$. For $k' + 1 \le L$, partition $F$ into the root set $S := \{\alpha \in F : \bar{f}(\alpha) = 0\}$ (of size $|S| \le s_{\max}$) and its complement $T := F \setminus S$ (of size $|T| = q - |S|$). By Lemma~\ref{lem:fiber-avg}(2),
+\begin{align*}
+  \E_{r \sim R}\bigl[\varphi(\min(k' + 1, \val(f(r))))\bigr]
+  &= \sum_{\alpha \in T} \frac{1}{|R|}\sum_{\red(r) = \alpha} \varphi(\min(k' + 1, \val(f(r)))) \\
+  &\quad + \sum_{\alpha \in S} \frac{1}{|R|}\sum_{\red(r) = \alpha} \varphi(\min(k' + 1, \val(f(r)))).
+\end{align*}
+For every $\alpha \in T$ and every $r$ with $\red(r) = \alpha$, we have $\red(f(r)) = \bar{f}(\alpha) \neq 0$, hence $\val(f(r)) = 0$ by Lemma~\ref{lem:val-basic}(3)(a). Since each fiber has size $|R|/q$, the total contribution of $T$ equals $\frac{q - |S|}{q}\,\varphi(0)$.
+
+For each $\alpha \in S$, pick a lift $a \in R$ with $\red(a) = \alpha$ and apply Theorem~\ref{thm:hensel-hasse} at depth $k' + 1$ to obtain $c_\alpha$ with $1 \le c_\alpha \le \min(k' + 1, \mult_\alpha(\bar{f}))$. By Lemma~\ref{lem:fiber-avg}(2), the fiber contribution equals $\frac{1}{q}\E_{y \sim R}[\varphi(\min(k'+1, \val(f(a + \pi y))))]$.
+\begin{itemize}
+  \item If $c_\alpha = k' + 1$ and $\val(f(a + \pi y)) \ge k' + 1$ for all $y$, then the fiber expectation equals $\varphi(k' + 1) = \Phi_0(c_\alpha, \varphi(\min(k'+1, c_\alpha + \cdot)); q)$.
+  \item If $c_\alpha < k' + 1$ and $f(a + \pi y) = \pi^{c_\alpha} G(y)$ for a primitive $G$ with $\deg(\bar{G}) \le c_\alpha$, then $\min(k'+1, \val(f(a + \pi y))) = \min(k'+1, c_\alpha + \min(k'+1-c_\alpha, \val(G(y))))$. Since $\bar{G}$ has at most $q$ roots in $F$ and $k' + 1 - c_\alpha < k' + 1$, the induction hypothesis with $s_{\max} = q$ and monotone payoff $t \mapsto \varphi(\min(k'+1, c_\alpha + t))$ bounds the fiber expectation by $\Phi_{k'+1-c_\alpha}(c_\alpha, \varphi(\min(k'+1, c_\alpha + \cdot)); q)$.
+\end{itemize}
+Because $\bar{f} \neq 0$ over the field $F$, $\sum_{\alpha \in S} c_\alpha \le \sum_{\alpha \in S} \mult_\alpha(\bar{f}) \le \deg(\bar{f}) \le d$. Since $|S| \le s_{\max}$ and $c_\alpha \ge 1$ for all $\alpha \in S$, the definition of $\bestGain$ yields
+\[
+  \sum_{\alpha \in S}\Bigl(\Phi_{k'+1-c_\alpha}\bigl(c_\alpha,\, \varphi(\min(k'+1, c_\alpha + \cdot));\, q\bigr) - \varphi(0)\Bigr)
+  \le \bestGain\bigl(s_{\max}, d, \mathrm{gain}\bigr),
+\]
+establishing~\eqref{eq:unified-phi}.
+
+Part (1) of Theorem~\ref{thm:A} is the case $s_{\max} = q$ (since $|S| \le |F| = q$). For Part (2), if $f(0) + f(1) \in R^\times$, then $\bar{f}(0) + \bar{f}(1) = \red(f(0) + f(1)) \neq 0$, so $0$ and $1$ cannot both lie in $S$. Hence $|S| \le q - 1$, and taking $s_{\max} = q - 1$ gives $\PhiCap_k(d, \varphi; q)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:A}(3)]
+We first prove Part (3)(a) (\lean{exists_monic_poly_eq_Phi}) by strong induction on $k \le L$. For $k = 0$, $f(X) = X^d$ is monic of degree $d$ and achieves $\varphi(0) = \Phi_0(d, \varphi; q)$. For $k' + 1 \le L$, let $L^* = [c_1, \dots, c_s]$ be an optimal branch list attaining $\Phi_{k'+1}(d, \varphi; q)$ with $s \le q$, $c_j \ge 1$, and $\sum_{j=1}^s c_j \le d$.
+
+If $s = 0$ (i.e., $L^*$ is empty), then $\Phi_{k'+1}(d, \varphi; q) = \varphi(0)$; taking $f(X) = X^d$, monotonicity of $\varphi$ gives $\E[\varphi(\min(k'+1, \val(f(r))))] \ge \varphi(0) = \Phi_{k'+1}(d, \varphi; q)$, while Part (1) gives the reverse inequality.
+
+If $s \ge 1$, choose $s$ distinct elements $\alpha_1, \dots, \alpha_s \in F$ and lifts $a_1, \dots, a_s \in R$ with $\red(a_j) = \alpha_j$. For each $j \in \{1, \dots, s\}$, since $(k' + 1 - c_j)_+ < k' + 1$ and $c_j \ge 1$, the induction hypothesis yields a monic polynomial $g_j \in R[X]$ of exact degree $c_j$ such that
+\begin{align*}
+  \E_{y \sim R}\bigl[\varphi\bigl(\min(k'+1,\, c_j &+ \min((k'+1-c_j)_+, \val(g_j(y))))\bigr)\bigr] \\
+  &= \Phi_{(k'+1-c_j)_+}\bigl(c_j,\, t \mapsto \varphi(\min(k'+1, c_j + t));\, q\bigr).
+\end{align*}
+Set $\delta := d - \sum_{j=1}^s c_j \ge 0$ and define the full-degree-saturated product polynomial (\lean{build_monic_from_list}):
+\[
+  f(X) := (X - a_1)^\delta \prod_{j=1}^s \henselLift_{a_j, c_j}(g_j)(X).
+\]
+By Proposition~\ref{prop:hensel-lift}(1), each $\henselLift_{a_j, c_j}(g_j)$ is monic of exact degree $c_j$, so $f$ is monic of exact degree $\delta + \sum_{j=1}^s c_j = d$ and satisfies $\bar{f}(X) = (X - \alpha_1)^\delta \prod_{j=1}^s (X - \alpha_j)^{c_j}$. On each fiber outside $\{\alpha_1, \dots, \alpha_s\}$, $\varphi(\min(k'+1, \val(f(r)))) \ge \varphi(0)$. On each root fiber $\red(r) = \alpha_j$, writing $r = a_j + \pi y$ and applying Proposition~\ref{prop:hensel-lift}(2) to the $j$-th factor gives
+\[
+  \val\bigl(f(a_j + \pi y)\bigr)
+  \ge \min\bigl(L,\, \val\bigl(\henselLift_{a_j, c_j}(g_j)(a_j + \pi y)\bigr)\bigr)
+  = \min\bigl(L,\, c_j + \val(g_j(y))\bigr),
+\]
+so by monotonicity of $\varphi$ and Lemma~\ref{lem:fiber-avg}(2),
+\begin{align*}
+  \E_{r \sim R}\bigl[\varphi(\min(k'+1, \val(f(r))))\bigr]
+  &\ge \frac{q - s}{q}\,\varphi(0)
+       + \frac{1}{q}\sum_{j=1}^s \Phi_{(k'+1-c_j)_+}\bigl(c_j,\, \varphi(\min(k'+1, c_j + \cdot));\, q\bigr) \\
+  &= \Phi_{k'+1}(d, \varphi; q).
+\end{align*}
+Combining with Part (1) gives exact equality.
+
+For Part (3)(b) (\lean{exists_sumcheck_poly_eq_PhiCap}), given any unit $u \in R^\times$: if $k = 0$ or the optimal capped list $L^*$ for $\PhiCap_{k'+1}(d, \varphi; q)$ is empty, take $f(X) = u X^d$, which is primitive of exact degree $d$ with $f(0) + f(1) = u$. Otherwise $1 \le s = |L^*| \le q - 1$, so we can select $s$ distinct points $\alpha_1, \dots, \alpha_s \in F \setminus \{1\}$ with $\alpha_1 = 0$. Building the monic polynomial $f_0(X) := (X - a_1)^\delta \prod_{j=1}^s \henselLift_{a_j, c_j}(g_j)(X)$ via Part (3)(a) for the sub-polynomials $g_j$ gives $\bar{f}_0(0) = 0$ (since $\alpha_1 = 0$ and $c_1 \ge 1$) and $\bar{f}_0(1) = (1 - \alpha_1)^\delta \prod_{j=1}^s (1 - \alpha_j)^{c_j} \neq 0$ (since $\alpha_j \neq 1$ for all $j$). Thus $\red(f_0(0) + f_0(1)) = \bar{f}_0(1) \neq 0$, meaning $w := f_0(0) + f_0(1) \in R^\times$. Setting $f(X) := (u w^{-1}) f_0(X)$ preserves primitivity, exact degree $d$, and all pointwise valuations $\val(f(r)) = \val(f_0(r))$ (since $u w^{-1} \in R^\times$), while achieving $f(0) + f(1) = u$ and exact equality with $\PhiCap_{k'+1}(d, \varphi; q)$ by Part (2).
+\end{proof}
+
+\begin{example}[Worked Hensel--Hasse DP and full-degree witness over $\Z/8\Z$]\label{ex:worked-dp}
+Consider $R = \Z/8\Z$ ($q = 2$, $L = 3$), degree $d = 2$, and the zero-indicator payoff $\varphi(v) = \mathbf{1}_{v \ge 3}$ (measuring $\Prb[f(r) = 0]$). At level~$0$, the uncapped DP $\Phi_3(2, \varphi; 2)$ considers two nonempty branch partitions of degree budget $d = 2$ with at most $s \le q = 2$ roots:
+\begin{itemize}
+  \item $L^* = [2]$ (one double root in $\F_2$): valuation shifts by $c = 2$ on one fiber of weight $1/2$, leaving depth $3 - 2 = 1$ with degree $2$ and payoff $\mathbf{1}_{t \ge 1}$. At depth $1$, two simple roots $L' = [1, 1]$ vanish on all of $\F_2$, achieving $\Phi_1(2, \mathbf{1}_{\ge 1}; 2) = 1$, so the branch $[2]$ yields $\frac{1}{2} \cdot 0 + \frac{1}{2} \cdot 1 = 1/2$.
+  \item $L^* = [1, 1]$ (two simple roots in $\F_2$): each fiber shifts by $c = 1$ with degree $1$ and depth $2$, achieving $\Phi_2(1, \mathbf{1}_{\ge 2}; 2) = 1/4$, so $[1, 1]$ yields $\frac{1}{2} \cdot \frac{1}{4} + \frac{1}{2} \cdot \frac{1}{4} = 1/4$.
+\end{itemize}
+Hence $\Phi_3(2, \mathbf{1}_{\ge 3}; 2) = 1/2$. The constructive witness of Theorem~\ref{thm:A}(3)(a) places the double root at $\alpha_1 = 0$ with sub-polynomial $g_1(Y) = Y(Y - 1)$ (which vanishes modulo $2$ on all of $\F_2$), giving the Hensel lift
+\[
+  f(X) = \henselLift_{0, 2}(Y^2 - Y)(X) = X^2 - 2X \in (\Z/8\Z)[X].
+\]
+Indeed, $f(0) = 0$, $f(2) = 0$, $f(4) = 8 \equiv 0$, and $f(6) = 24 \equiv 0 \pmod{8}$, so $f$ is monic of exact degree $2$ and vanishes on all $4$ even residues ($\Prb[f(r) = 0] = 1/2$). Moreover, $f(0) + f(1) = 0 + (-1) = 7 \in (\Z/8\Z)^\times$, so $f$ simultaneously witnesses $\PhiCap_3(2, \mathbf{1}_{\ge 3}; 2) = 1/2$. By contrast, for the linear valuation payoff $\varphi(v) = v$, the two-root partition $[1, 1]$ outperforms $[2]$ in the uncapped setting ($\Phi_3(2, v; 2) = 7/4$), whereas the Sumcheck cap $s \le q - 1 = 1$ forbids $[1, 1]$ and strictly lowers the optimum to $\PhiCap_3(2, v; 2) = 3/2$.
+\end{example}
+
+\section{Universal Superadditive MGF, Closed-Form Soundness, and Multilinear Exactness}\label{sec:mgf}
+
+We now prove Theorem~\ref{thm:B}, formalized in \leanfile{RingSumcheckHensel/UniversalMGF.lean}. The key step is an extraordinarily short algebraic superadditivity lemma that eliminates all partition combinatorics from the moment-generating function (MGF) of valuation drift.
+
+\begin{lemma}[Four-line superadditivity kernel]\label{lem:mgf-superadd}
+Let $q, \lambda \in \R$ satisfy $q > 0$ and $\lambda \ge 1$. For any $a, b \in \N$ with $\lambda^{a+b} < q$, the function $g(x) := q(\lambda^x - 1)/(q - \lambda^x)$ satisfies (\lean{mgf_kernel_superadditive})
+\[
+  g(a) + g(b) \le g(a + b).
+\]
+Furthermore, for any gain function $g : \N \to \R$ with $g(0) = 0$ that is non-decreasing and superadditive on $\{0, \dots, d\}$, we have $\bestGain(s, d, g) \le g(d)$ for all $s \in \N$ (\lean{bestGain_le_of_superadditive}).
+\end{lemma}
+
+\begin{proof}
+Since $\lambda \ge 1$, we have $1 \le \lambda^a, \lambda^b \le \lambda^{a+b} < q$, so $0 < q - \lambda^{a+b} \le q - \lambda^a$ and $0 < q - \lambda^{a+b} \le q - \lambda^b$. Replacing both denominators by $q - \lambda^{a+b}$ and adding the nonnegative product $(\lambda^a - 1)(\lambda^b - 1)/(q - \lambda^{a+b})$ yields
+\begin{align*}
+  \frac{\lambda^a - 1}{q - \lambda^a} + \frac{\lambda^b - 1}{q - \lambda^b}
+  &\le \frac{\lambda^a - 1}{q - \lambda^{a+b}} + \frac{\lambda^b - 1}{q - \lambda^{a+b}}
+       + \frac{(\lambda^a - 1)(\lambda^b - 1)}{q - \lambda^{a+b}} \\
+  &= \frac{\lambda^a \lambda^b - 1}{q - \lambda^{a+b}}
+  = \frac{\lambda^{a+b} - 1}{q - \lambda^{a+b}}.
+\end{align*}
+Multiplying both sides by $q > 0$ gives $g(a) + g(b) \le g(a + b)$. The second claim follows immediately by induction on $s$: for $s = 0$, $0 = g(0) \le g(d)$; for $s + 1$, every branch $1 \le c \le d$ satisfies $g(c) + \bestGain(s, d - c, g) \le g(c) + g(d - c) \le g(d)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:B}(1)]
+Define $\mgfConst(q, d, \lambda) := \frac{1 - 1/q}{1 - \lambda^d/q} = \frac{q - 1}{q - \lambda^d}$. For $q \ge 2$, $\lambda \ge 1$, and $\lambda^d < q$, we have $\mgfConst(q, d, \lambda) \ge 1$. We prove $\Phi_k(d, t \mapsto \lambda^t; q) \le \mgfConst(q, d, \lambda)$ (\lean{Phi_mgf_le}) by strong induction on $k$, generalizing over all $d$ with $\lambda^d < q$.
+
+For $k = 0$, $\Phi_0(d, \lambda^{(\cdot)}; q) = 1 \le \mgfConst(q, d, \lambda)$. For $k' + 1$, consider any branch $1 \le c \le d$. Since $\lambda \ge 1$, we have $\lambda^c \le \lambda^d < q$ and $\lambda^{\min(k'+1, c+t)} \le \lambda^c \cdot \lambda^t$. By monotonicity and scaling of $\Phi$ (Lemma~\ref{lem:Phi-props}(1)) and the induction hypothesis at depth $(k' + 1 - c)_+ < k' + 1$ and degree $c$,
+\begin{align*}
+  \Phi_{(k'+1-c)_+}\bigl(c,\, t \mapsto \lambda^{\min(k'+1, c+t)};\, q\bigr) - 1
+  &\le \lambda^c \Phi_{(k'+1-c)_+}(c, t \mapsto \lambda^t; q) - 1 \\
+  &\le \lambda^c \mgfConst(q, c, \lambda) - 1
+   = \frac{q(\lambda^c - 1)}{q - \lambda^c} = g(c).
+\end{align*}
+Since $g(0) = 0$, $g$ is non-decreasing on $\{0, \dots, d\}$, and $g$ is superadditive on $\{0, \dots, d\}$ by Lemma~\ref{lem:mgf-superadd}, we obtain
+\[
+  \Phi_{k'+1}(d, t \mapsto \lambda^t; q)
+  \le 1 + \frac{\bestGain(q, d, g)}{q}
+  \le 1 + \frac{g(d)}{q}
+  = 1 + \frac{\lambda^d - 1}{q - \lambda^d}
+  = \frac{q - 1}{q - \lambda^d}
+  = \mgfConst(q, d, \lambda).
+\]
+Combining this with Theorem~\ref{thm:A}(1) for the monotone payoff $\varphi(t) = \lambda^t$ proves \lean{hensel_mgf_le}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:B}(2)]
+First, we prove the multi-round Chernoff bound (\lean{W_uncap_chernoff_le}): for $q \ge 2$, $d \in \N$, $\mathbf{d} = (d_1, \dots, d_m)$ with $d_i \le d$, $\lambda \ge 1$ with $\lambda^d < q$, and any $v \in \N$,
+\begin{equation}\label{eq:Wuncap-chernoff}
+  \Wuncap(q, L, \mathbf{d}, v) \le \mgfConst(q, d, \lambda)^m \cdot \frac{\lambda^v}{\lambda^L}.
+\end{equation}
+We induct on the list $\mathbf{d}$. For $\mathbf{d} = []$, if $L \le v$ then $1 \le \lambda^v / \lambda^L$, and if $v < L$ then $0 \le \lambda^v / \lambda^L$. For $d_1 :: \mathbf{d}'$, if $L \le v$ then $\Wuncap = 1 \le \mgfConst(q, d, \lambda)^{|\mathbf{d}'| + 1} (\lambda^v / \lambda^L)$ since $\mgfConst \ge 1$ and $\lambda^v / \lambda^L \ge 1$. If $v < L$, then by the induction hypothesis, monotonicity, scaling, degree monotonicity of $\Phi$, and Theorem~\ref{thm:B}(1),
+\begin{align*}
+  \Wuncap(q, L, d_1 :: \mathbf{d}', v)
+  &= \Phi_{L - v}\bigl(d_1,\, t \mapsto \Wuncap(q, L, \mathbf{d}', v + t);\, q\bigr) \\
+  &\le \mgfConst(q, d, \lambda)^{|\mathbf{d}'|}\,\frac{\lambda^v}{\lambda^L}\,\Phi_{L - v}(d_1, t \mapsto \lambda^t; q) \\
+  &\le \mgfConst(q, d, \lambda)^{|\mathbf{d}'|}\,\frac{\lambda^v}{\lambda^L}\,\Phi_{L - v}(d, t \mapsto \lambda^t; q)
+  \le \mgfConst(q, d, \lambda)^{|\mathbf{d}'| + 1}\,\frac{\lambda^v}{\lambda^L}.
+\end{align*}
+
+Now set $t := L - v \ge 1$, $m := |\mathbf{d}| \ge 1$, $d \ge 1$, and assume the side condition $md \le t(q - 1)$. Define
+\[
+  A := \frac{tq}{t + md}, \qquad \lambda^* := A^{1/d}.
+\]
+The side condition $md \le t(q - 1)$ is \emph{equivalent} to $t + md \le tq$, i.e., $A \ge 1$, which ensures $\lambda^* \ge 1$. Moreover, $md > 0$ implies $A < q$, so $(\lambda^*)^d = A < q$. Substituting $\lambda = \lambda^*$ into~\eqref{eq:Wuncap-chernoff} gives
+\[
+  \mgfConst(q, d, \lambda^*) = \frac{1 - 1/q}{1 - t/(t + md)} = \left(1 - \frac{1}{q}\right)\frac{t + md}{md}
+\]
+and
+\[
+  (\lambda^*)^{-t} = A^{-t/d} = \left(\frac{t + md}{t}\right)^{t/d} q^{-t/d},
+\]
+yielding \lean{W_uncap_closed_form}. Combining this bound with Theorem~\ref{thm:C}(1) (proved in Section~\ref{sec:adaptive} independently of Theorem~\ref{thm:B}), which gives $\winProb(P) \le \Wuncap(q, L, \mathbf{d}, \val(\Delta))$, yields \lean{adaptive_sumcheck_closed_form}.
+
+To verify necessity of $md \le t(q - 1)$, take $q = 2, d = 2, m = 1, t = 1$ (so $t(q - 1) = 1 < 2 = md$). Here $A = 2/3 < 1$ and $\lambda^* = \sqrt{2/3} \approx 0.8165 < 1$ falls outside the validity domain $\lambda \ge 1$ of Lemma~\ref{lem:mgf-superadd}. Plugging $(q, d, m, t) = (2, 2, 1, 1)$ into the unconstrained formula yields $(1/2)(3/2)(3)^{1/2} 2^{-1/2} = 3\sqrt{6}/8 \approx 0.91856 < 1 = \Wuncap(2, 1, [2], 0)$, witnessed by the primitive quadratic $f(X) = X(X - 1) \in (\Z/2\Z)[X]$ which vanishes identically on $\Z/2\Z$ (verified in \lean{scripts/verify_ring_sumcheck.py}). Moreover, actual adaptive Sumcheck also violates the unconstrained formula when $(q, d, m, t) = (2, 2, 2, 1)$ (where $t(q - 1) = 1 < 4 = md$): the unconstrained formula gives $(1/2)^2 (5/4)^2 (5)^{1/2} 2^{-1/2} = 25\sqrt{10}/128 \approx 0.6176 < 3/4 = \maxWin(\Z/2\Z, [1, 1], 1) \le \maxWin(\Z/2\Z, [2, 2], 1)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:B}(3)]
+First, verify the negative-binomial recurrence (\lean{negBinTail_recurrence}): for all $q \ge 1$ and $m, t \in \N$,
+\begin{equation}\label{eq:negbin-rec}
+  \negBin(q, m + 1, t + 1)
+  = \left(1 - \frac{1}{q}\right)\negBin(q, m, t + 1) + \frac{1}{q}\,\negBin(q, m + 1, t).
+\end{equation}
+For $t = 0$, $\negBin(q, m+1, 0) = 1$ and splitting off the $j = 0$ term $(1/q)$ of $\sum_{j=0}^m (1 - 1/q)^j (1/q)$ leaves $(1 - 1/q)\sum_{j=0}^{m-1} (1 - 1/q)^j (1/q) = (1 - 1/q)\negBin(q, m, 1)$. For $t \ge 1$, splitting off the $j = 0$ term $(1/q)^{t+1}$ and applying Pascal's identity $\binom{t + 1 + j}{j + 1} = \binom{t + j}{j} + \binom{t + j}{j + 1}$ to each $j \in \{0, \dots, m - 1\}$ yields~\eqref{eq:negbin-rec}.
+
+From~\eqref{eq:negbin-rec}, induction on $m$ and $t$ shows that $t \mapsto \negBin(q, m, t)$ is antitone, so $u \mapsto \negBin(q, m, t - u)$ is monotone non-decreasing. By induction on $t$ using Lemma~\ref{lem:Phi-props}(3), we obtain $\Phi_t(1, u \mapsto \negBin(q, m, t - u); q) = \negBin(q, m + 1, t)$ (\lean{Phi_deg_one_negBinTail}). A second induction on $m$ using $\Phi_t(1, \cdot) = \PhiCap_t(1, \cdot)$ gives $\Wcap(q, L, (1, \dots, 1), v) = \negBin(q, m, L - v)$ (\lean{W_cap_multilinear_eq_negBinTail}). Since every round has $d_i = 1 \le q$, Theorem~\ref{thm:C}(2) (proved independently below) gives $\maxWin(R, (1, \dots, 1), \Delta) = \Wcap(q, L, (1, \dots, 1), \val(\Delta)) = \negBin(q, m, L - \val(\Delta))$.
+\end{proof}
+
+\section{Adaptive Ring Sumcheck, Valuation-Dropping Phase Transition, and CRT Factorization}\label{sec:adaptive}
+
+We now formalize the adaptive ring Sumcheck game, establish the exact $d = q$ valuation-dropping phase transition, and prove CRT product factorization (Theorem~\ref{thm:C}), corresponding to \leanfile{RingSumcheckHensel/AdaptiveSumcheck.lean}.
+
+\subsection{The Adaptive Sumcheck Game and Dynamic Programs}\label{subsec:game-def}
+
+Over an arbitrary finite commutative ring $R$, an \emph{adaptive Sumcheck prover} $P \in \mathrm{AdaptiveProver}(R, \mathbf{d}, \Delta)$ is defined inductively on the degree schedule $\mathbf{d} \in \mathrm{List}(\N)$:
+\begin{itemize}
+  \item For $\mathbf{d} = []$, $P = \mathrm{nil}(\Delta)$ wins with probability $\winProb(\mathrm{nil}(\Delta)) := \mathbf{1}_{\Delta = 0}$.
+  \item For $\mathbf{d} = d :: \mathbf{d}'$, $P = \mathrm{cons}(e, \mathrm{next})$ specifies \emph{any} polynomial $e \in R[X]$ with $\deg(e) \le d$ and $e(0) + e(1) = \Delta$ together with a family of continuation provers $\mathrm{next}(r) \in \mathrm{AdaptiveProver}(R, \mathbf{d}', e(r))$ for each $r \in R$. Its winning probability is $\winProb(P) := \frac{1}{|R|}\sum_{r \in R} \winProb(\mathrm{next}(r))$.
+\end{itemize}
+Crucially, this definition imposes \emph{no} content restriction on $e$, faithfully allowing a cheating prover to choose $\val(e) < \val(\Delta)$ (valuation-dropping). Whenever $d_i \ge 1$ for all $i$, the set of valid provers is nonempty (witnessed by \lean{trivialProver}, which sends $\Delta X$ each round), and when $\Delta = 0$, sending $0$ every round (\lean{zeroProver}) achieves $\maxWin(R, \mathbf{d}, 0) = 1$. Moreover, any ring isomorphism $e : R \xrightarrow{\sim} S$ transports adaptive provers bijectively and preserves $\maxWin$ (\lean{maxWinProb_ringEquiv}).
+
+By induction on $\mathbf{d}$ using Lemma~\ref{lem:Phi-props}(1)--(2), both $\Wuncap(q, L, \mathbf{d}, v)$ and $\Wcap(q, L, \mathbf{d}, v)$ take values in $[0, 1]$, are monotone non-decreasing in $v$, and satisfy $\Wcap \le \Wuncap$ (\lean{W_uncap_monotone}, \lean{W_cap_monotone}, \lean{W_cap_le_W_uncap}).
+
+\subsection{Proof of Theorem~\ref{thm:C}(1)--(2): Universal Bound and Exactness for \texorpdfstring{$d_i \le q$}{d\_i <= q}}\label{subsec:proof-thmC12}
+
+\begin{proof}[Proof of Theorem~\ref{thm:C}(1)]
+We induct on the adaptive prover $P \in \mathrm{AdaptiveProver}(R, \mathbf{d}, \Delta)$. For $\mathbf{d} = []$, $\val(\Delta) \ge L \iff \Delta = 0$, so both sides equal $\mathbf{1}_{\Delta = 0}$. For $P = \mathrm{cons}(e, \mathrm{next})$ with schedule $d :: \mathbf{d}'$, if $\val(\Delta) \ge L$ then $\Wuncap = 1 \ge \winProb(P)$. Otherwise $\Delta \neq 0$, so $e(0) + e(1) = \Delta \neq 0$ forces $e \neq 0$. By Lemma~\ref{lem:content-fact}, factor $e = \pi^u f$ with $u < L$, $f$ primitive, and $\deg(f) \le \deg(e) \le d$. Since $\val(e(0)), \val(e(1)) \ge u$, the ultrametric inequality yields $u \le \val(e(0) + e(1)) = \val(\Delta)$. Hence for every $r \in R$,
+\[
+  \val(e(r)) = \min(L, u + \val(f(r))) \le \val(\Delta) + \min\bigl(L - \val(\Delta),\, \val(f(r))\bigr).
+\]
+By the induction hypothesis, monotonicity of $\Wuncap(q, L, \mathbf{d}', \cdot)$, and Theorem~\ref{thm:A}(1),
+\begin{align*}
+  \winProb(P)
+  &\le \E_{r \sim R}\bigl[\Wuncap(q, L, \mathbf{d}', \val(e(r)))\bigr] \\
+  &\le \E_{r \sim R}\bigl[\Wuncap\bigl(q, L, \mathbf{d}', \val(\Delta) + \min(L - \val(\Delta), \val(f(r)))\bigr)\bigr] \\
+  &\le \Phi_{L - \val(\Delta)}\bigl(d,\, t \mapsto \Wuncap(q, L, \mathbf{d}', \val(\Delta) + t);\, q\bigr)
+  = \Wuncap(q, L, d :: \mathbf{d}', \val(\Delta)). \qedhere
+\end{align*}
+\end{proof}
+
+Before proving exactness for $1 \le d_i \le q$, we note that the lower bound $\maxWin \ge \Wcap$ holds for \emph{every} degree schedule with $d_i \ge 1$ (\lean{exists_adaptive_prover_eq_W_cap}): by induction on $\mathbf{d}$, if $\Delta \neq 0$ write $\Delta = \pi^v u$ ($v = \val(\Delta)$, $u \in R^\times$), invoke Theorem~\ref{thm:A}(3)(b) to construct a primitive $f$ of degree $d$ with $f(0) + f(1) = u$ attaining $\PhiCap_{L - v}(d, t \mapsto \Wcap(q, L, \mathbf{d}', v + t); q)$, and send $e(X) := \pi^v f(X)$ followed by optimal continuations.
+
+The heart of Theorem~\ref{thm:C}(2) is the single-round lemma proving that when $1 \le d \le q$, dropping content below $\val(\Delta)$ can never beat $\PhiCap$.
+
+\begin{lemma}[No valuation-dropping advantage when $d \le q$, \lean{single_round_le_PhiCap_of_le_q}]\label{lem:no-drop}
+Let $R$ be a finite chain ring of residue size $q$ and length $L$. Let $1 \le d \le q$, $\Delta \in R \setminus \{0\}$ with $v := \val(\Delta) < L$, and let $e \in R[X]$ satisfy $\deg(e) \le d$ and $e(0) + e(1) = \Delta$. Then for every monotone non-decreasing $\varphi : \N \to \R$,
+\[
+  \E_{r \sim R}\bigl[\varphi(\val(e(r)))\bigr] \le \PhiCap_{L - v}\bigl(d,\, t \mapsto \varphi(v + t);\, q\bigr).
+\]
+\end{lemma}
+
+\begin{proof}
+Factor $e = \pi^u f$ via Lemma~\ref{lem:content-fact}, where $u \le v$, $f$ is primitive, and $\deg(\bar{f}) \le \deg(f) \le d$.
+
+\emph{Case 1: $u = v$.} Then $\Delta = \pi^v(f(0) + f(1))$ with $v < L$ forces $\val(f(0) + f(1)) = 0$, so $f(0) + f(1) \in R^\times$ and Theorem~\ref{thm:A}(2) directly yields the bound.
+
+\emph{Case 2: $u < v$ and $\bar{f}$ has at most $q - 1$ distinct roots in $F$.} Since $u < v$, we have $\val(e(r)) = \min(L, u + \val(f(r))) \le v + \min(L - v, \val(f(r)))$ for all $r \in R$. Applying monotonicity of $\varphi$ and the unified bound~\eqref{eq:unified-phi} with $s_{\max} = q - 1$ gives $\E[\varphi(\val(e(r)))] \le \PhiCap_{L - v}(d, \varphi(v + \cdot); q)$.
+
+\emph{Case 3: $u < v$ and every $\alpha \in F$ is a root of $\bar{f}$.} Here $u + 1 \le v < L$ and $\mult_\alpha(\bar{f}) \ge 1$ for every $\alpha \in F$. Because $d \le q$, we have
+\[
+  q = \sum_{\alpha \in F} 1 \le \sum_{\alpha \in F} \mult_\alpha(\bar{f}) \le \deg(\bar{f}) \le d \le q,
+\]
+forcing $\mult_\alpha(\bar{f}) = 1$ for \emph{every} $\alpha \in F$. Fix any $\alpha \in F$ with lift $a \in R$ ($\red(a) = \alpha$), and apply Theorem~\ref{thm:hensel-hasse} to $f$ at depth $k := L - u \ge 2$ (since $u + 1 \le v < L$). Because $1 \le c \le \mult_\alpha(\bar{f}) = 1$, we must have $c = 1 < k$, so Theorem~\ref{thm:hensel-hasse}(2) yields a primitive polynomial $G_\alpha \in R[X]$ with $\deg(\bar{G}_\alpha) \le 1$ such that $f(a + \pi y) = \pi G_\alpha(y)$ for all $y \in R$. Thus
+\[
+  e(a + \pi y) = \pi^{u+1} G_\alpha(y),
+\]
+and since $u + 1 \le v$, we have $\val(e(a + \pi y)) = \min(L, u + 1 + \val(G_\alpha(y))) \le v + \min(L - v, \val(G_\alpha(y)))$. Applying Theorem~\ref{thm:A}(1) with degree $1$ on each fiber and averaging over all $q$ residue classes $\alpha \in F$ via Lemma~\ref{lem:fiber-avg}(2), we obtain
+\begin{align*}
+  \E_{r \sim R}\bigl[\varphi(\val(e(r)))\bigr]
+  &\le \frac{1}{q}\sum_{\alpha \in F} \Phi_{L - v}\bigl(1,\, t \mapsto \varphi(v + t);\, q\bigr) \\
+  &= \Phi_{L - v}\bigl(1,\, t \mapsto \varphi(v + t);\, q\bigr) \\
+  &= \PhiCap_{L - v}\bigl(1,\, t \mapsto \varphi(v + t);\, q\bigr)
+   \le \PhiCap_{L - v}\bigl(d,\, t \mapsto \varphi(v + t);\, q\bigr),
+\end{align*}
+where the last two steps use Lemma~\ref{lem:Phi-props}(3) and (1) (since $d \ge 1$).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:C}(2)]
+Induction on $P \in \mathrm{AdaptiveProver}(R, \mathbf{d}, \Delta)$ using Lemma~\ref{lem:no-drop} and monotonicity of $\Wcap$ gives $\winProb(P) \le \Wcap(q, L, \mathbf{d}, \val(\Delta))$ (\lean{winProb_le_W_cap_of_le_q}), matching the explicit prover from \lean{exists_adaptive_prover_eq_W_cap}.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:C}(3): The Valuation-Dropping Phase Transition at \texorpdfstring{$d > q$}{d > q}}\label{subsec:phase-transition}
+
+When $d > q$, Case~3 of Lemma~\ref{lem:no-drop} breaks: a dropped polynomial can vanish on all $q$ residue classes while still assigning multiplicity at least $2$ to one class. Over $\Z/8\Z$ ($q = 2$, $L = 3$, $d = 3 > q$), consider
+\[
+  e(X) := 2X + X^2 - X^3 \in (\Z/8\Z)[X].
+\]
+Modulo $2$, $\bar{e}(X) = X^2(1 - X)$ vanishes at both $0$ and $1$ in $\F_2$ with multiplicity $2$ at $0$ and $1$ at $1$. Evaluating $e$ directly over $\Z/8\Z$ gives:
+\begin{align*}
+  e(0) &= 0, & e(1) &= 2, & e(2) &= 0, & e(3) &= 4, \\
+  e(4) &= 0, & e(5) &= 6, & e(6) &= 0, & e(7) &= 0 \pmod{8}.
+\end{align*}
+Thus $e(0) + e(1) = 2$ (initial discrepancy valuation $v_2 = 1$), yet $e$ is primitive (content $u = 0 < 1$) and vanishes on the $5$ elements $\{0, 2, 4, 6, 7\} \subseteq \Z/8\Z$, achieving $\Prb[e(r) = 0] = 5/8$. By contrast, a non-dropping polynomial $e(X) = 2f(X)$ with $f(0) + f(1) \in (\Z/8\Z)^\times$ is capped at $\PhiCap_2(3, \mathbf{1}_{\ge 2}; 2) = 1/2 < 5/8$ (\lean{valuation_drop_single_round_Z8}).
+
+This single-round separation propagates into the two-round adaptive game over $\Z/8\Z$ with schedule $(1, 3)$ and unit discrepancy $\Delta = 1$ (\lean{maxWinProb_Z8_1_3}, \lean{valuation_drop_beats_capped_Z8}):
+\begin{itemize}
+  \item \emph{Lower bound ($5/8$):} In Round~1, the prover sends $e_1(X) = X$ (so $e_1(0) + e_1(1) = 1$). Depending on $r_1 \in \Z/8\Z$, Round~2 receives $\Delta_1 = r_1$ and plays: $0$ if $r_1 = 0$ (win prob $1$); $e(X)$ if $r_1 = 2$ or $3e(X)$ if $r_1 = 6$ (win prob $5/8$); $2e(X)$ if $r_1 = 4$ (vanishing on $\{0, 2, 3, 4, 6, 7\}$, win prob $3/4$); and $r_1 X^3$ if $r_1$ is odd (vanishing on $\{0, 2, 4, 6\}$, win prob $1/2$). Averaging over the $8$ values of $r_1$ yields
+  \[
+    \frac{1}{8}\left(1 + \frac{3}{4} + 2 \cdot \frac{5}{8} + 4 \cdot \frac{1}{2}\right) = \frac{40}{64} = \frac{5}{8}.
+  \]
+  \item \emph{Matching upper bound ($5/8$):} In Round~2, applying the general drop-aware single-round bound (\lean{single_round_le_drop_bound})---which takes the maximum of $\PhiCap_{3-v}(3, \mathbf{1}_{\ge 3-v}; 2)$ (no drop) and $\max_{u < v} \Phi_{3-u}(3, \mathbf{1}_{\ge 3-u}; 2)$ (content drop to $u$)---gives the exact Round-2 value profile $\varphi_{\Z_8}(v) = (1/2,\, 5/8,\, 3/4,\, 1)$ for $v = 0, 1, 2, 3$. Since Round~1 has degree $d_1 = 1 \le 2 = q$, Lemma~\ref{lem:no-drop} bounds the two-round game by $\PhiCap_3(1, \varphi_{\Z_8}; 2) = 5/8$.
+  \item \emph{Strict separation from $\Wcap$:} Direct kernel-checked integer evaluation via \lean{W_capTableZ} computes $\Wcap(2, 3, [1, 3], 0) = 9/16 < 5/8$.
+\end{itemize}
+
+\subsection{Proof of Theorem~\ref{thm:C}(4): Exact CRT Product Factorization}\label{subsec:crt}
+
+\begin{proof}[Proof of Theorem~\ref{thm:C}(4)]
+It suffices to prove the binary product identity $\maxWin(R_1 \times R_2, \mathbf{d}, (\Delta_1, \Delta_2)) = \maxWin(R_1, \mathbf{d}, \Delta_1) \cdot \maxWin(R_2, \mathbf{d}, \Delta_2)$ (\lean{maxWinProb_prod}); induction on $r$ via the ring isomorphism $\prod_{j=1}^{r+1} R_j \cong R_1 \times \prod_{j=2}^{r+1} R_j$ and \lean{maxWinProb_ringEquiv} then yields \lean{crt_sumcheck_factorization}, and the Chinese Remainder isomorphism $\Z/(mn)\Z \xrightarrow{\sim} \Z/m\Z \times \Z/n\Z$ for $\gcd(m, n) = 1$ yields \lean{crt_sumcheck_zmod_coprime}.
+
+We prove the binary identity by induction on $\mathbf{d}$. For $\mathbf{d} = []$, $\mathbf{1}_{(\Delta_1, \Delta_2) = (0, 0)} = \mathbf{1}_{\Delta_1 = 0} \cdot \mathbf{1}_{\Delta_2 = 0}$. Now consider $d :: \mathbf{d}'$ with $d \ge 1$ and $d_i \ge 1$ for $d_i \in \mathbf{d}'$.
+
+\emph{Upper bound ($\le$).} Given any adaptive prover $P = \mathrm{cons}(e, \mathrm{next})$ over $R_1 \times R_2$, project $e$ along the two ring homomorphisms $\pi_1 : R_1 \times R_2 \to R_1$ and $\pi_2 : R_1 \times R_2 \to R_2$ to obtain $p_1 \in R_1[X]$ and $p_2 \in R_2[X]$ of degree at most $d$ satisfying $e(r_1, r_2) = (p_1(r_1), p_2(r_2))$ and $p_j(0) + p_j(1) = \Delta_j$. By the induction hypothesis,
+\begin{align*}
+  \winProb(P)
+  &= \frac{1}{|R_1||R_2|} \sum_{r_1 \in R_1} \sum_{r_2 \in R_2} \winProb(\mathrm{next}(r_1, r_2)) \\
+  &\le \frac{1}{|R_1||R_2|} \sum_{r_1 \in R_1} \sum_{r_2 \in R_2} \maxWin(R_1, \mathbf{d}', p_1(r_1)) \cdot \maxWin(R_2, \mathbf{d}', p_2(r_2)) \\
+  &= \Bigl(\E_{r_1 \sim R_1}[\maxWin(R_1, \mathbf{d}', p_1(r_1))]\Bigr)
+     \Bigl(\E_{r_2 \sim R_2}[\maxWin(R_2, \mathbf{d}', p_2(r_2))]\Bigr).
+\end{align*}
+For each $j \in \{1, 2\}$ and any $\varepsilon > 0$, choosing $\varepsilon$-near-optimal continuations for each $r_j \in R_j$ shows $\E_{r_j}[\maxWin(R_j, \mathbf{d}', p_j(r_j))] \le \maxWin(R_j, d :: \mathbf{d}', \Delta_j)$ (\lean{avg_maxWinProb_le}). Multiplying the two nonnegative inequalities yields $\winProb(P) \le \maxWin(R_1, d :: \mathbf{d}', \Delta_1) \cdot \maxWin(R_2, d :: \mathbf{d}', \Delta_2)$.
+
+\emph{Lower bound ($\ge$).} Given any two provers $P_1 \in \mathrm{AdaptiveProver}(R_1, d :: \mathbf{d}', \Delta_1)$ and $P_2 \in \mathrm{AdaptiveProver}(R_2, d :: \mathbf{d}', \Delta_2)$, combining their polynomials coefficientwise into $(R_1 \times R_2)[X]$ (\lean{prodPoly}, \lean{prodProver}) defines a valid adaptive prover $P_1 \times P_2$ over $R_1 \times R_2$ with $\winProb(P_1 \times P_2) = \winProb(P_1) \cdot \winProb(P_2)$ (\lean{winProb_prodProver}). Taking $\delta$-near-optimal $P_1, P_2$ for arbitrarily small $\delta > 0$ gives $\maxWin(R_1 \times R_2, d :: \mathbf{d}', (\Delta_1, \Delta_2)) \ge \maxWin(R_1, d :: \mathbf{d}', \Delta_1) \cdot \maxWin(R_2, d :: \mathbf{d}', \Delta_2)$.
+\end{proof}
+
+\begin{remark}[Worst-case soundness over composite moduli]\label{rem:crt-worst}
+Over a product ring $R = \prod_{j=1}^r R_j$, a cheating prover whose initial discrepancy $\Delta$ is a \emph{unit} (nonzero in every factor) faces the \emph{product} $\prod_{j=1}^r \maxWin(R_j, \mathbf{d}, \Delta_j)$ of the per-factor soundness errors. However, if the prover may choose an arbitrary nonzero discrepancy $\Delta \neq 0$, setting $\Delta_i = 0$ on all factors $i \neq j$ gives $\maxWin(R_i, \mathbf{d}, 0) = 1$, so the worst-case soundness over all $\Delta \neq 0$ equals $\max_j \max_{\Delta_j \neq 0} \maxWin(R_j, \mathbf{d}, \Delta_j)$ (confirmed explicitly over $\Z/12\Z \cong \Z/4\Z \times \Z/3\Z$ in Section~\ref{sec:verification}).
+\end{remark}
+
+\subsection{Kernel-Certified Exact Rational DP Evaluation}\label{subsec:integer-dp}
+
+Because $\Phi_k$, $\PhiCap_k$, and $\Wcap$ are defined over $\R$ (via division by $q \in \R$), directly normalizing rational values inside the Lean~4 kernel requires eliminating real-number division. To obtain fast, zero-axiom exact evaluations for concrete chain rings such as $\Z/8\Z$, $\Z/27\Z$, and $\Z/2^8\Z$, \leanfile{AdaptiveSumcheck.lean} defines pure-integer mirrors \lean{PhiZ}, \lean{PhiCapZ}, and the memoized table evaluator \lean{W_capTableZ} satisfying the exact scaling identities
+\[
+  \frac{\mathrm{PhiZ}(q, k, d, \tilde{\varphi})}{q^k S}
+  = \Phi_k\!\Bigl(d,\, t \mapsto \frac{\tilde{\varphi}(t)}{S};\, q\Bigr),
+  \qquad
+  \frac{\mathrm{W\_capTableZ}(q, L, \mathbf{d})[v]}{q^{L \cdot |\mathbf{d}|}}
+  = \Wcap(q, L, \mathbf{d}, v)
+\]
+for every integer-valued table $\tilde{\varphi} : \N \to \Z$ and scale $S > 0$ (\lean{PhiZ_cast_div}, \lean{PhiCapZ_cast_div}, \lean{W_capTableZ_getD_cast}). Because \lean{W_capTableZ} memoizes each round into a flat list of $L + 1$ integers, even four-round schedules over $\Z/2^8\Z$ (with denominator $2^{32}$) evaluate by kernel reduction (\lean{decide}) in milliseconds, certifying every rational equality in Theorems~\ref{thm:C}(3) and~\ref{thm:D}(1) without external decision procedures or floating-point arithmetic.
+
+\section{Structural Separations and \texorpdfstring{$64$}{64}-Bit Modulus-Lift Soundness}\label{sec:separations}
+
+We now prove all three parts of Theorem~\ref{thm:D}, formalized in \leanfile{RingSumcheckHensel/Separations.lean}.
+
+\subsection{Bidirectional Variable-Ordering Reversal}\label{subsec:ordering}
+
+Over a finite field $\F_q$, the soundness bound $\sum_{i=1}^m d_i / q$ is symmetric in the round degrees $(d_1, \dots, d_m)$. Over a finite chain ring, the Hensel--Hasse dynamic program is non-commutative across rounds---and, counterintuitively, \emph{neither decreasing nor ascending degree order is universally optimal}, even on the exact same ring and even strictly below the residue field size $q$ where root-capping never activates.
+
+We first record the exact collapse of $\Wcap$ and $\Wuncap$ in the strict sub-$q$ regime (\lean{bestGain_eq_of_d_le}, \lean{PhiCap_eq_Phi_of_lt_q}, \lean{W_cap_eq_W_uncap_of_lt_q}, \lean{adaptive_sumcheck_eq_W_uncap_of_lt_q}): whenever $1 \le d_i < q$ for every round, any partition of at most $d_i$ into positive parts has length $s \le d_i \le q - 1$, so the level-$0$ Sumcheck cap $s \le q - 1$ never binds; hence $\PhiCap_k(d_i, \cdot; q) = \Phi_k(d_i, \cdot; q)$ and
+\[
+  \maxWin(R, \mathbf{d}, \Delta) = \Wcap(q, L, \mathbf{d}, \val(\Delta)) = \Wuncap(q, L, \mathbf{d}, \val(\Delta)).
+\]
+We now establish all parts of Theorem~\ref{thm:D}(1) via Theorem~\ref{thm:C}(2) and kernel-certified integer DP tables (\lean{W_capTableZ}):
+\begin{enumerate}
+  \item \emph{Same-ring bidirectional reversal over $\Z/27\Z$ ($q = 3$, $L = 3$, $d_i \le q$).} All four schedules $[1, 2]$, $[2, 1]$, $[2, 3]$, and $[3, 2]$ satisfy $1 \le d_i \le 3 = q$, so $\maxWin(\Z/27\Z, \mathbf{d}, 1) = \Wcap(3, 3, \mathbf{d}, 0)$ by Theorem~\ref{thm:C}(2). Kernel-reducible evaluation of $3^6 \cdot \Wcap(3, 3, \mathbf{d}, 0)$ yields $207, 225, 378, 387$ respectively (\lean{maxWinProb_Z27_1_2}, \lean{maxWinProb_Z27_2_1}, \lean{maxWinProb_Z27_2_3}, \lean{maxWinProb_Z27_3_2}, \lean{bidirectional_ordering_reversal_Z27}):
+  \begin{align*}
+    \maxWin(\Z/27\Z, [2, 1], 1) &= \frac{207}{729} = \frac{23}{81}
+    \;<\;
+    \frac{25}{81} = \frac{225}{729} = \maxWin(\Z/27\Z, [1, 2], 1), \\
+    \maxWin(\Z/27\Z, [2, 3], 1) &= \frac{378}{729} = \frac{42}{81}
+    \;<\;
+    \frac{43}{81} = \frac{387}{729} = \maxWin(\Z/27\Z, [3, 2], 1).
+  \end{align*}
+  Thus on $\Z/27\Z$, decreasing $[2, 1]$ strictly beats ascending $[1, 2]$, whereas ascending $[2, 3]$ strictly beats decreasing $[3, 2]$.
+  \item \emph{Strict-sub-$q$ uncapped bidirectional reversal over $\Z/25\Z$ ($q = 5$, $L = 2$, $d_i < q$).} Here every degree satisfies $d_i \le 3 < 5 = q$, so root-capping never activates and $\maxWin = \Wcap = \Wuncap$ identically. Kernel evaluation of $5^4 \cdot \Wcap(5, 2, \mathbf{d}, 0)$ yields $145, 165, 260, 265$ (\lean{maxWinProb_Z25_1_2}, \lean{maxWinProb_Z25_2_1}, \lean{maxWinProb_Z25_2_3}, \lean{maxWinProb_Z25_3_2}, \lean{bidirectional_ordering_reversal_Z25_sub_q}):
+  \begin{align*}
+    \maxWin(\Z/25\Z, [2, 1], 1) &= \frac{145}{625} = \frac{29}{125}
+    \;<\;
+    \frac{33}{125} = \frac{165}{625} = \maxWin(\Z/25\Z, [1, 2], 1), \\
+    \maxWin(\Z/25\Z, [2, 3], 1) &= \frac{260}{625} = \frac{52}{125}
+    \;<\;
+    \frac{53}{125} = \frac{265}{625} = \maxWin(\Z/25\Z, [3, 2], 1),
+  \end{align*}
+  proving that the bidirectional reversal is an intrinsic property of the uncapped Hensel--Hasse recursion itself, not an artifact of level-$0$ root-capping at $d = q$. (The exact same strict-sub-$q$ reversal also occurs at depth $L = 3$ over $\Z/125\Z$, where $[2, 1] = 69/625 < 73/625 = [1, 2]$ while $[3, 4] = 249/625 < 265/625 = [4, 3]$.)
+  \item \emph{Over $\Z/8\Z$ ($q = 2$, $L = 3$, $d = 3 > q$) and four-round $\Z/2^8\Z$ ($q = 2$, $L = 8$, $d_i \le q$).} Over $\Z/8\Z$, Round~1 of $[3, 1]$ starts at $\val(\Delta) = 0$ where valuation-dropping ($u < 0$) is impossible, while Round~2 ($d_2 = 1 \le q$) is exact by Lemma~\ref{lem:no-drop} (\lean{maxWinProb_Z8_3_1}, \lean{variable_ordering_asymmetry_Z8}); over $\Z/2^8\Z$, exact integer DP evaluation (\lean{maxWinProb_Z256_2_2_1_1}, \lean{maxWinProb_Z256_1_1_2_2}, \lean{variable_ordering_asymmetry_Z256}) certifies:
+  \begin{align*}
+    \maxWin(\Z/8\Z, [3, 1], 1) &= \frac{9}{16} < \frac{5}{8} = \maxWin(\Z/8\Z, [1, 3], 1), \\
+    \maxWin(\Z/2^8\Z, [2, 2, 1, 1], 1) &= \frac{349}{1024} < \frac{391}{1024} = \maxWin(\Z/2^8\Z, [1, 1, 2, 2], 1).
+  \end{align*}
+\end{enumerate}
+
+\medskip
+\noindent\emph{Why does the reversal happen?}
+The reversal reflects a fundamental multiplicative trade-off between maximizing root count $s$ in early versus late rounds as the round degree $d$ approaches the nilpotency length $L$ or residue size $q$. When all degrees stay small ($d < L$, e.g., $\{1, 2\}$ over $\Z/27\Z$ or $\Z/25\Z$), putting the larger degree second lets the prover first boost valuation to $v \ge 1$ in Round~1 and then convert the high degree into multiple simple roots when the remaining guard gap $t = L - v$ is small, so decreasing order $[2, 1]$ is tighter. Once the larger degree reaches or exceeds $L$ (or $q$)---as in $\{2, 3\}$ over $\Z/25\Z$ ($L = 2$) or $\Z/27\Z$ ($q = L = 3$)---putting the high degree $d_1 = 3$ \emph{first} lets the prover split $3 = 2 + 1$ so the double root jumps directly to $v \ge 2$ (an immediate win when $L = 2$, or $t = 1$ when $L = 3$) while still retaining a second branch at $v \ge 1$, whereas placing $d_2 = 3$ second wastes part of its degree budget against the $v \le L$ ceiling or $s \le q - 1$ root cap; consequently ascending $[2, 3]$ strictly outperforms decreasing $[3, 2]$. Thus no degree-monotonicity heuristic is universally optimal, and evaluating the exact Hensel--Hasse DP $\Wcap$ is essential for choosing the tightest variable order.
+
+\subsection{Universal Bivariate Symmetry and Strict Adaptive-vs-Static Separation}\label{subsec:static-vs-adaptive}
+
+A \emph{static bivariate Sumcheck prover} $S \in \mathrm{StaticBivarProver}(R, d_1, d_2, \Delta)$ commits ahead of time to a single bivariate polynomial $F(X, Y) \in (R[X])[Y]$ of $X$-degree at most $d_1$ and $Y$-degree at most $d_2$ satisfying $F(0,0) + F(0,1) + F(1,0) + F(1,1) = \Delta$, and wins under $(r_1, r_2) \sim \mathrm{Unif}(R^2)$ with probability
+\[
+  \staticWin(S) := \Prb_{(r_1, r_2) \sim \mathrm{Unif}(R^2)}\bigl[F(r_1, r_2) = 0\bigr].
+\]
+
+\begin{proof}[Proof of Theorem~\ref{thm:D}(2)]
+First, embed $S$ into $\mathrm{AdaptiveProver}(R, [d_1, d_2], \Delta)$ (\lean{staticToAdaptive}) by setting $e_1(X) := F(X, 0) + F(X, 1)$ (degree $\le d_1$, with $e_1(0) + e_1(1) = \Delta$) and $e_2^{(r_1)}(Y) := F(r_1, Y)$ (degree $\le d_2$, with $e_2^{(r_1)}(0) + e_2^{(r_1)}(1) = e_1(r_1)$). The winning probability of this adaptive prover equals $\staticWin(S)$ identically (\lean{winProb_staticToAdaptive}), so $\staticWin(S) \le \maxWin(R, [d_1, d_2], \Delta)$.
+
+Second, writing $F(X, Y) = \sum_{j=0}^{d_2} \bigl(\sum_{i=0}^{d_1} c_{i,j} X^i\bigr) Y^j$, define the transposed polynomial
+\[
+  \widetilde{F}(Y, X) := \sum_{i=0}^{d_1} \Bigl(\sum_{j=0}^{d_2} c_{i,j} Y^j\Bigr) X^i
+\]
+(\lean{swapBivar}, \lean{swapStaticProver}). This yields a valid static prover $\widetilde{S} \in \mathrm{StaticBivarProver}(R, d_2, d_1, \Delta)$ satisfying $\widetilde{F}(r_2, r_1) = F(r_1, r_2)$ identically (\lean{evalBivar_swapBivar}). By Fubini's theorem on finite sums, $\staticWin(\widetilde{S}) = \staticWin(S)$ (\lean{staticWinProb_swap}). Embedding $\widetilde{S}$ into $\mathrm{AdaptiveProver}(R, [d_2, d_1], \Delta)$ gives $\staticWin(S) \le \maxWin(R, [d_2, d_1], \Delta)$, proving \lean{staticWinProb_le_min_adaptive}.
+
+Applying $\staticWin(S) \le \maxWin(R, [d_2, d_1], 1)$ together with Theorem~\ref{thm:D}(1) immediately yields strict adaptive-vs-static separations in \emph{both} ascending and decreasing schedules, including strictly below $q$ (\lean{adaptive_beats_static_Z27}, \lean{adaptive_beats_static_Z8}, \lean{adaptive_beats_static_Z27_3_2}, \lean{adaptive_beats_static_Z25_3_2}):
+\begin{align*}
+  \staticWin(S_1) &\le \frac{23}{81} < \frac{25}{81} = \maxWin(\Z/27\Z, [1, 2], 1), \\
+  \staticWin(S_2) &\le \frac{9}{16} < \frac{5}{8} = \maxWin(\Z/8\Z, [1, 3], 1), \\
+  \staticWin(S_3) &\le \frac{42}{81} < \frac{43}{81} = \maxWin(\Z/27\Z, [3, 2], 1), \\
+  \staticWin(S_4) &\le \frac{52}{125} < \frac{53}{125} = \maxWin(\Z/25\Z, [3, 2], 1),
+\end{align*}
+for every static prover $S_1$ of bidegree $(1, 2)$ over $\Z/27\Z$, $S_2$ of bidegree $(1, 3)$ over $\Z/8\Z$, $S_3$ of bidegree $(3, 2)$ over $\Z/27\Z$, and $S_4$ of bidegree $(3, 2)$ over $\Z/25\Z$.
+\end{proof}
+
+\subsection{Zero-Range-Proof \texorpdfstring{$64$}{64}-Bit Modulus-Lift R1CS Soundness}\label{subsec:modulus-lift}
+
+A central obstacle in zkVMs executing native $64$-bit CPU arithmetic is enforcing $a \cdot b \equiv c \pmod{2^{64}}$ without $64$-bit bit-decomposition range proofs. In prime-field SNARKs, verifying $a \cdot b = c + 2^{64} q_w$ requires range-checking $q_w \in [0, 2^{64})$ to prevent wrap-around modulo the field prime $p$. Over a modulus-lifted power-of-two ring $\Z/2^{64+\ell}\Z$, however, $2^{64} q_w$ lies strictly in the ideal $(2^{64})$ regardless of the size of $q_w$, so \emph{no range proof on $q_w$ is needed at all}.
+
+\begin{proof}[Proof of Theorem~\ref{thm:D}(3)]
+Let $\mathrm{proj} : \Z/2^{k_0+\ell}\Z \to \Z/2^{k_0}\Z$ be the canonical ring projection, so $\mathrm{proj}(2^{k_0}) = 0$. Let $z := ab - c - 2^{k_0} q_w \in \Z/2^{k_0+\ell}\Z$, and suppose for contradiction that $v_2(z) \ge k_0$. By Lemma~\ref{lem:val-basic}(3)(d), there exists $w \in \Z/2^{k_0+\ell}\Z$ with $z = 2^{k_0} w$, whence $\mathrm{proj}(z) = \mathrm{proj}(2^{k_0})\mathrm{proj}(w) = 0$. On the other hand,
+\[
+  \mathrm{proj}(z) = \mathrm{proj}(a)\mathrm{proj}(b) - \mathrm{proj}(c) - \mathrm{proj}(2^{k_0})\mathrm{proj}(q_w) = \mathrm{proj}(a)\mathrm{proj}(b) - \mathrm{proj}(c),
+\]
+contradicting $\mathrm{proj}(a)\mathrm{proj}(b) \neq \mathrm{proj}(c)$. Therefore $v_2(z) < k_0$, which implies
+\[
+  t := (k_0 + \ell) - v_2(z) \ge (k_0 + \ell) - (k_0 - 1) = \ell + 1.
+\]
+Specializing to $k_0 = 64$ gives \lean{modulus_lift_mul_soundness_64}. Finally, for any $m$-round adaptive Sumcheck over $\Z/2^{64+\ell}\Z$ ($q = 2$, $q - 1 = 1$) with $m \ge 1$, $d \ge 1$, $d_i \le d$, and $md \le \ell + 1 \le t = t(q - 1)$, Theorem~\ref{thm:B}(2) applies directly to yield \lean{modulus_lift_64_sumcheck_soundness}.
+\end{proof}
+
+In a batched $2^m$-gate R1CS zero-check over $\Z/2^{64+\ell}\Z$, the verifier samples $\tau \in (\Z/2^{64+\ell}\Z)^m$ and checks
+\[
+  \sum_{x \in \{0,1\}^m} \mathrm{eq}(\tau, x)\, z(x) = 0,
+  \qquad z(x) := a(x)b(x) - c(x) - 2^{64} q_w(x),
+\]
+a degree-$3$ Sumcheck (since $\mathrm{eq}(\tau, x)$ is multilinear and $z(x)$ has degree $2$). If any gate $x^*$ violates $64$-bit multiplication, then $v_2(z(x^*)) < 64$ by Theorem~\ref{thm:D}(3), so the multilinear polynomial $\tau \mapsto \sum_{x \in \{0,1\}^m} \mathrm{eq}(\tau, x)\, z(x)$ has content valuation at most $63$. Because the random challenge $\tau \sim \mathrm{Unif}(R^m)$ can itself increase the valuation of $\Delta_0 := \sum_x \mathrm{eq}(\tau, x)\, z(x)$ above $63$, the end-to-end soundness of the full batched zero-check is governed by the $2m$-round schedule $(1^m, 3^m) = (1, \dots, 1, 3, \dots, 3)$---which Theorem~\ref{thm:B}(2) bounds directly via the Lean-certified product MGF bound $\mgfConst(q, 1, \lambda)^m \mgfConst(q, 3, \lambda)^m \lambda^{-t}$ (\lean{adaptive_sumcheck_batched_zerocheck_mgf}), adding only $+25$ bits in pure $\Z/2^{64+\ell}\Z$ (from $680$ to $705$ bits under the product MGF bound, or $+6$ bits to $686$ bits under exact $\Wuncap$, and $+0$ bits for $\GR(2^{93}, 16)$; see Table~\ref{tab:benchmarks}) with zero wrap-witness range proofs. The same modulus-lift mechanism extends seamlessly to $R = \GR(2^{64+\ell}, r)$: since $\Z/2^{64+\ell}\Z$ embeds as the prime subring of $\GR(2^{64+\ell}, r)$, any invalid $64$-bit multiplication preserves guard gap $t \ge \ell + 1$ with residue field cardinality $q = 2^r$, yielding a smooth tradeoff between lifting margin $\ell$ and extension degree $r$.
+
+\begin{remark}[Actionable design rules for ring-based SNARKs]\label{rem:design-rules}
+Theorems~\ref{thm:B}--\ref{thm:D} yield three immediate engineering prescriptions for Sumcheck-based SNARKs and zkVMs over $\Z/2^k\Z$ and $\GR(2^k, r)$:
+\begin{enumerate}
+  \item \emph{Size the lifting margin linearly in $d$.} By Theorem~\ref{thm:B}(2), the asymptotic security of an $m$-round degree-$d$ Sumcheck with guard gap $t = \ell + 1$ scales roughly as $(t / d)\log_2 q - m \cdot O(\log(t/(md)))$. Thus moving from $d = 1$ to $d = 2$ or $d = 3$ requires multiplying the lifting margin $\ell$ by roughly $d$ (e.g., $\ell \approx 205 \to 410 \to 616$ over $\Z/2^{64+\ell}\Z$ for $m = 20$ at $128$-bit security).
+  \item \emph{Optimize variable ordering via the exact Hensel--Hasse DP.} By Theorem~\ref{thm:D}(1), neither decreasing nor ascending degree order is universally optimal when round degrees are heterogeneous (for instance, decreasing wins for $\{1, 2\}$ while ascending wins for $\{2, 3\}$ on both $\Z/27\Z$ and $\Z/25\Z$). Verifiers should therefore select variable order by evaluating the exact DP $\Wcap$ rather than relying on monotonic heuristics.
+  \item \emph{Eliminate wrap-witness range proofs.} By Theorem~\ref{thm:D}(3), checking $ab - c - 2^{64} q_w = 0$ over $\Z/2^{64+\ell}\Z$ requires zero range constraints on $q_w$, replacing $64$-bit bit-decomposition gadgets with a single degree-$2$ ring constraint.
+\end{enumerate}
+\end{remark}
+
+\section{Lean~4 Formalization and Computational Benchmarks}\label{sec:verification}
+
+\subsection{Lean~4 Formalization and Axiom Audit}\label{subsec:lean-audit}
+
+Every theorem and lemma in this paper is machine-checked end-to-end in the standalone Lean~4 library \lean{RingSumcheckHensel} (Lean \lean{v4.36.0} with Mathlib \lean{v4.36.0}), totaling $5{,}292$ lines across five submodules plus the root file ($4{,}314$ Lake build jobs, zero \lean{sorry}s, zero compiler warnings):
+\begin{itemize}
+  \item \leanfile{RingSumcheckHensel.lean} ($11$ lines): root module re-exporting all five submodules.
+  \item \leanfile{RingSumcheckHensel/ChainRing.lean} ($880$ lines): \lean{FiniteChainRing} typeclass, truncated valuation theory, uniform fiber-sampling identity, division-free Hasse--Taylor content factorization (\lean{hensel_hasse_factorization}), division-free Hensel lift (\lean{henselLift}), global content factorization (\lean{exists_content_factorization}), and the concrete \lean{ZMod (p ^ k)} instance.
+  \item \leanfile{RingSumcheckHensel/HenselDP.lean} ($1{,}370$ lines): branch-budget knapsack (\lean{bestGain}), recursions \lean{Phi} and \lean{PhiCap}, depth-shift monotonicity, degree-$1$ collapse, and all parts of Theorem~\ref{thm:A}.
+  \item \leanfile{RingSumcheckHensel/AdaptiveSumcheck.lean} ($1{,}598$ lines): \lean{AdaptiveProver}, \lean{winProb}, \lean{maxWinProb}, \lean{W_uncap}, \lean{W_cap}, kernel-reducible integer-scaled evaluators (\lean{PhiZ}, \lean{PhiCapZ}, \lean{W_capTableZ}), universal uncapped bound, exactness for $d_i \le q$, the $\Z/8\Z$ valuation-dropping phase transition, and CRT product factorization (Theorem~\ref{thm:C}).
+  \item \leanfile{RingSumcheckHensel/UniversalMGF.lean} ($639$ lines): four-line superadditivity lemma, universal MGF bound, heterogeneous product-MGF and batched zero-check bounds, closed-form Chernoff bound under $md \le t(q-1)$, and exact multilinear negative-binomial reduction (Theorem~\ref{thm:B}).
+  \item \leanfile{RingSumcheckHensel/Separations.lean} ($794$ lines): same-ring bidirectional variable-ordering reversals over $\Z/27\Z$ and strictly sub-$q$ $\Z/25\Z$ (with general $\Wcap = \Wuncap$ equivalence for $d_i < q$), asymmetries over $\Z/8\Z$ and $\Z/2^8\Z$, universal bivariate transpose symmetry, strict adaptive-vs-static separations in both schedule directions, and zero-range-proof $64$-bit modulus-lift soundness (Theorem~\ref{thm:D}).
+\end{itemize}
+Direct execution of \texttt{\#print axioms} across all $53$ \lean{theorem} declarations in the library confirms that every single theorem depends strictly on Lean's three standard logical axioms \lean{[propext, Classical.choice, Quot.sound]} with zero custom axioms. Table~\ref{tab:lean-map} maps every paper result to its exact Lean~4 file and declaration name.
+
+\begin{table}[t]
+\centering
+\renewcommand{\UrlFont}{\normalfont\ttfamily\scriptsize}
+\caption{Complete verification map from paper results to exact Lean~4 declarations in \lean{RingSumcheckHensel} ($5{,}292$ lines, $4{,}314$ Lake jobs, zero \lean{sorry}s, standard axioms only across all $53$ theorems).}
+\label{tab:lean-map}
+\scriptsize
+\renewcommand{\arraystretch}{1.14}
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\linewidth}{@{}ll>{\raggedright\arraybackslash}X@{}}
+\toprule
+Paper Result & Lean~4 File & Exact Declaration Name(s) \\
+\midrule
+Lem.~\ref{lem:val-basic}, \ref{lem:fiber-avg} & \leanfile{ChainRing.lean} & \lean{exists_val_decomp}, \lean{val_mul}, \lean{avg_fiber_eq_shift_avg} \\
+Lem.~\ref{lem:content-fact}, Thm.~\ref{thm:hensel-hasse} & \leanfile{ChainRing.lean} & \lean{exists_content_factorization}, \lean{hensel_hasse_factorization} \\
+Prop.~\ref{prop:hensel-lift} & \leanfile{ChainRing.lean} & \lean{henselLift_monic_and_natDegree}, \lean{eval_henselLift_shift} \\
+\midrule
+Thm.~\ref{thm:A}(1)--(2) & \leanfile{HenselDP.lean} & \lean{hensel_expectation_le_Phi}, \lean{hensel_expectation_le_PhiCap} \\
+Thm.~\ref{thm:A}(3) & \leanfile{HenselDP.lean} & \lean{exists_monic_poly_eq_Phi}, \lean{exists_sumcheck_poly_eq_PhiCap} \\
+Lem.~\ref{lem:Phi-props} & \leanfile{HenselDP.lean} & \lean{Phi_depth_shift_le}, \lean{Phi_deg_one_eq_PhiCap}, \lean{Phi_deg_one_succ} \\
+\midrule
+Thm.~\ref{thm:B}(1), Lem.~\ref{lem:mgf-superadd} & \leanfile{UniversalMGF.lean} & \lean{mgf_kernel_superadditive}, \lean{Phi_mgf_le}, \lean{hensel_mgf_le} \\
+Thm.~\ref{thm:B}(2) & \leanfile{UniversalMGF.lean} & \lean{W_uncap_le_prod_mgf}, \lean{adaptive_sumcheck_le_prod_mgf}, \lean{adaptive_sumcheck_batched_zerocheck_mgf}, \lean{W_uncap_chernoff_le}, \lean{W_uncap_closed_form}, \lean{adaptive_sumcheck_closed_form} \\
+Thm.~\ref{thm:B}(3) & \leanfile{UniversalMGF.lean} & \lean{W_cap_multilinear_eq_negBinTail}, \lean{multilinear_exact_negbin} \\
+\midrule
+Thm.~\ref{thm:C}(1) & \leanfile{AdaptiveSumcheck.lean} & \lean{adaptive_sumcheck_le_uncapped_DP} \\
+Thm.~\ref{thm:C}(2), Lem.~\ref{lem:no-drop} & \leanfile{AdaptiveSumcheck.lean} & \lean{single_round_le_PhiCap_of_le_q}, \lean{winProb_le_W_cap_of_le_q}, \lean{exists_adaptive_prover_eq_W_cap}, \lean{adaptive_sumcheck_exact_of_le_q} \\
+Thm.~\ref{thm:C}(3) & \leanfile{AdaptiveSumcheck.lean} & \lean{valuation_drop_single_round_Z8}, \lean{maxWinProb_Z8_1_3}, \lean{valuation_drop_beats_capped_Z8} \\
+Thm.~\ref{thm:C}(4) & \leanfile{AdaptiveSumcheck.lean} & \lean{maxWinProb_prod}, \lean{crt_sumcheck_factorization}, \lean{crt_sumcheck_zmod_coprime} \\
+\midrule
+Thm.~\ref{thm:D}(1) ($\Z/27\Z$) & \leanfile{Separations.lean} & \lean{maxWinProb_Z27_1_2}, \lean{maxWinProb_Z27_2_1}, \lean{maxWinProb_Z27_2_3}, \lean{maxWinProb_Z27_3_2}, \lean{variable_ordering_asymmetry_Z27}, \lean{bidirectional_ordering_reversal_Z27} \\
+Thm.~\ref{thm:D}(1) (sub-$q$, $\Z/25\Z$) & \leanfile{Separations.lean} & \lean{W_cap_eq_W_uncap_of_lt_q}, \lean{adaptive_sumcheck_eq_W_uncap_of_lt_q}, \lean{maxWinProb_Z25_1_2}, \lean{maxWinProb_Z25_2_1}, \lean{maxWinProb_Z25_2_3}, \lean{maxWinProb_Z25_3_2}, \lean{bidirectional_ordering_reversal_Z25_sub_q} \\
+Thm.~\ref{thm:D}(1) ($\Z/8\Z$, $\Z/2^8\Z$) & \leanfile{Separations.lean} & \lean{maxWinProb_Z8_3_1}, \lean{variable_ordering_asymmetry_Z8}, \lean{maxWinProb_Z256_2_2_1_1}, \lean{maxWinProb_Z256_1_1_2_2}, \lean{variable_ordering_asymmetry_Z256} \\
+Thm.~\ref{thm:D}(2) & \leanfile{Separations.lean} & \lean{staticWinProb_le_min_adaptive}, \lean{adaptive_beats_static_Z27}, \lean{adaptive_beats_static_Z8}, \lean{adaptive_beats_static_Z27_3_2}, \lean{adaptive_beats_static_Z25_3_2} \\
+Thm.~\ref{thm:D}(3) & \leanfile{Separations.lean} & \lean{modulus_lift_mul_soundness}, \lean{modulus_lift_mul_soundness_64}, \lean{modulus_lift_64_sumcheck_soundness} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Exact-Rational Verification and the Soundness Cliff}\label{subsec:exact-verif}
+
+Our pure-Python verification and benchmark script \lean{scripts/verify_ring_sumcheck.py} (using only exact \lean{fractions.Fraction} arithmetic for all DP, brute-force, witness, and CRT checks, executing in under $2$~seconds) independently cross-validates every theorem:
+\begin{itemize}
+  \item \emph{Theorem~\ref{thm:A} brute-force cross-check:} Across all five parameter tuples $(p, k, d)$ in $(2,3,2)$, $(2,3,3)$, $(2,4,2)$, $(3,2,2)$, and $(3,3,2)$ and four payoff families (zero indicator, linear valuation, exponential $\lambda^v$, and step $\mathbf{1}_{v \ge 1}$), exhaustive enumeration over all primitive polynomials matches both the exact DP ($\Phi_k, \PhiCap_k$) and the constructively built full-degree-$d$ monic / Sumcheck witnesses across $40/40$ exact rational checks ($0$ mismatches; Table~\ref{tab:thmA-verif}).
+  \item \emph{Theorem~\ref{thm:B} MGF and regime check:} The universal MGF bound $\Phi_k(d, \lambda^{(\cdot)}; q) \le M(q, d, \lambda)$ is verified across $24$ exact $(q, k, d, \lambda)$ instances ($0$ violations), the boundary counterexample at $(q, d, m, t) = (2, 2, 1, 1)$ is confirmed ($3\sqrt{6}/8 \approx 0.9186 < 1$), and the guarded Theorem~\ref{thm:B}(2) security bound is verified against exact uncapped DP across $108$ parameter tuples with $t(q - 1) \ge md$.
+  \item \emph{Theorems~\ref{thm:C}--\ref{thm:D} separations and CRT check:} Table~\ref{tab:separations} summarizes all exact rational values for actual brute-force Sumcheck, $\Wcap$, and $\Wuncap$ across $\Z/8\Z$, $\Z/27\Z$, $\Z/25\Z$, and $\Z/2^8\Z$ (including full brute-force confirmation of the strict-sub-$q$ bidirectional reversal over $\Z/25\Z$, plus exact DP confirmation over $\Z/125\Z$). Over $\Z/12\Z \cong \Z/4\Z \times \Z/3\Z$ at $d = 2$, brute-force verification confirms the CRT factorization identity
+  \begin{align*}
+    \maxWin(\Z/12\Z, [2], \Delta)
+    &= \maxWin(\Z/4\Z, [2], \Delta \bmod 4) \\
+    &\quad \cdot \maxWin(\Z/3\Z, [2], \Delta \bmod 3)
+  \end{align*}
+  for all $11$ nonzero $\Delta$ (e.g., $1/3 = (1/2)(2/3)$ at $\Delta = 1$, and worst-case $2/3 = \max(1/2, 2/3)$ over all $\Delta \neq 0$).
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Exact-rational verification of Theorem~\ref{thm:A} (\lean{scripts/verify_ring_sumcheck.py}, Part~1): exhaustive brute-force (BF), Hensel--Hasse DP, and constructively built full-degree-$d$ witnesses agree identically across all $40/40$ checks ($0$ mismatches).}
+\label{tab:thmA-verif}
+\scriptsize
+\renewcommand{\arraystretch}{1.14}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}cccc|cccc@{}}
+\toprule
+$(p, k, d)$ & Payoff $\varphi(v)$ & $\Phi_k$ (Exact) & $\PhiCap_k$ (Exact) & $(p, k, d)$ & Payoff $\varphi(v)$ & $\Phi_k$ (Exact) & $\PhiCap_k$ (Exact) \\
+\midrule
+$(2,3,2)$ & $\mathbf{1}_{v=3}$ & $1/2$ & $1/2$ & $(2,4,2)$ & $(5/4)^v$ & $1637/1024$ & $1637/1024$ \\
+$(2,3,2)$ & $v$ & $7/4$ & $3/2$ & $(2,4,2)$ & $\mathbf{1}_{v \ge 1}$ & $1$ & $1/2$ \\
+$(2,3,2)$ & $(5/4)^v$ & $385/256$ & $189/128$ & $(3,2,2)$ & $\mathbf{1}_{v=2}$ & $1/3$ & $1/3$ \\
+$(2,3,2)$ & $\mathbf{1}_{v \ge 1}$ & $1$ & $1/2$ & $(3,2,2)$ & $v$ & $8/9$ & $8/9$ \\
+$(2,3,3)$ & $\mathbf{1}_{v=3}$ & $5/8$ & $1/2$ & $(3,2,2)$ & $(3/2)^v$ & $3/2$ & $3/2$ \\
+$(2,3,3)$ & $v$ & $19/8$ & $3/2$ & $(3,2,2)$ & $\mathbf{1}_{v \ge 1}$ & $2/3$ & $2/3$ \\
+$(2,3,3)$ & $(6/5)^v$ & $39/25$ & $341/250$ & $(3,3,2)$ & $\mathbf{1}_{v=3}$ & $2/9$ & $2/9$ \\
+$(2,3,3)$ & $\mathbf{1}_{v \ge 1}$ & $1$ & $1/2$ & $(3,3,2)$ & $v$ & $26/27$ & $26/27$ \\
+$(2,4,2)$ & $\mathbf{1}_{v=4}$ & $1/4$ & $1/4$ & $(3,3,2)$ & $(3/2)^v$ & $5/3$ & $5/3$ \\
+$(2,4,2)$ & $v$ & $15/8$ & $7/4$ & $(3,3,2)$ & $\mathbf{1}_{v \ge 1}$ & $2/3$ & $2/3$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Exact-rational comparison of actual adaptive Sumcheck ($\maxWin$), capped DP ($\Wcap$), and uncapped DP ($\Wuncap$) for unit discrepancy $\Delta = 1$ (\lean{scripts/verify_ring_sumcheck.py}, Theorems~\ref{thm:C}--\ref{thm:D}). Asterisks denote exact equality $\maxWin = \Wcap$ guaranteed by Theorem~\ref{thm:C}(2) since $d_i \le q$.}
+\label{tab:separations}
+\scriptsize
+\renewcommand{\arraystretch}{1.16}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lcccccl@{}}
+\toprule
+Ring & Schedule & $d_i \le q$? & Actual SC & $\Wcap$ DP & $\Wuncap$ DP & Structural Implication \\
+\midrule
+$\Z/8\Z$ & $(1, 3)$ & No & $5/8$ & $9/16$ & $3/4$ & Val-drop beats $\Wcap$ ($5/8 > 9/16$) \\
+$\Z/8\Z$ & $(3, 1)$ & No & $9/16$ & $9/16$ & $3/4$ & Order asym.; static $\le 9/16 < 5/8$ \\
+$\Z/8\Z$ & $(1, 2)$ & Yes & $9/16$ & $9/16$ & $5/8$ & Exact $\Wcap = 9/16 < 5/8$ uncapped \\
+$\Z/8\Z$ & $(2, 1)$ & Yes & $9/16$ & $9/16$ & $9/16$ & Both orders equal $9/16$ ($d_i \le q$) \\
+$\Z/27\Z$ & $(1, 2)$ & Yes & $25/81$ & $25/81$ & $25/81$ & Dec.\ $(2,1)$ beats $(1,2)$ ($23/81 < 25/81$) \\
+$\Z/27\Z$ & $(2, 1)$ & Yes & $23/81$ & $23/81$ & $23/81$ & Static $(1,2) \le 23/81 < 25/81$ adaptive \\
+$\Z/27\Z$ & $(2, 3)$ & Yes & $42/81^*$ & $14/27$ & $5/9$ & \textbf{Reversal:} asc.\ $(2,3)$ beats $(3,2)$ \\
+$\Z/27\Z$ & $(3, 2)$ & Yes & $43/81^*$ & $43/81$ & $43/81$ & Static $(3,2) \le 42/81 < 43/81$ adaptive \\
+$\Z/25\Z$ & $(1, 2)$ & $d_i < q$ & $33/125$ & $33/125$ & $33/125$ & Sub-$q$ uncapped: dec.\ $(2,1)$ beats $(1,2)$ \\
+$\Z/25\Z$ & $(2, 1)$ & $d_i < q$ & $29/125$ & $29/125$ & $29/125$ & $\mathrm{BF} = \Wcap = \Wuncap = 29/125$ \\
+$\Z/25\Z$ & $(2, 3)$ & $d_i < q$ & $52/125$ & $52/125$ & $52/125$ & \textbf{Sub-$q$ reversal:} asc.\ $(2,3) < (3,2)$ \\
+$\Z/25\Z$ & $(3, 2)$ & $d_i < q$ & $53/125$ & $53/125$ & $53/125$ & Static $(3,2) \le 52/125 < 53/125$ adaptive \\
+$\Z/2^8\Z$ & $(2,2,1,1)$ & Yes & $349/1024^*$ & $349/1024$ & $365/1024$ & $4$-round decreasing beats ascending \\
+$\Z/2^8\Z$ & $(1,1,2,2)$ & Yes & $391/1024^*$ & $391/1024$ & $211/512$ & Ascending worse by $21/512$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:cliff} quantifies the \emph{higher-degree soundness cliff} over $\Z/2^{256}\Z$ for $m = 20$ rounds and worst-case $64$-bit initial valuation $v_0 = 63$ (guard gap $t = 193$, $q = 2$). Moving from multilinear ($d = 1$) to quadratic ($d = 2$) slashes exact security by $79.33$ bits (from $122.98$ bits to $43.65$ bits exact, and $-79.36$ bits to $43.62$ bits for $\Wuncap$), and moving to cubic ($d = 3$) slashes the uncapped DP security bound by $101.78$ bits (to $21.19$ bits), demonstrating why exact Hensel--Hasse analysis is indispensable for higher-degree ring Sumcheck. Notice also how remarkably tight the closed-form Theorem~\ref{thm:B}(2) bound is---tracking the uncapped DP within $2.8$ to $5.7$ bits across all four degrees.
+
+\begin{table}[t]
+\centering
+\caption{The higher-degree soundness cliff over $\Z/2^{256}\Z$ ($m = 20$ rounds, initial valuation $v_0 = 63$, guard gap $t = 193$, $q = 2$). Security is reported in bits ($-\log_2 \varepsilon$); the final column reports the unrounded $\Wuncap$ drop relative to $d = 1$.}
+\label{tab:cliff}
+\scriptsize
+\renewcommand{\arraystretch}{1.16}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+Degree $d$ & $md \le t(q - 1)$? & Exact $\Wcap$ DP & Uncapped $\Wuncap$ DP & Thm.~\ref{thm:B}(2) Bound & Drop ($\Wuncap$) \\
+\midrule
+$1$ & Yes ($20 \le 193$) & $122.98$b & $122.98$b & $117.29$b & baseline \\
+$2$ & Yes ($40 \le 193$) & $43.65$b & $43.62$b & $39.43$b & $-79.36$b \\
+$3$ & Yes ($60 \le 193$) & N/A ($d > q$) & $21.19$b & $17.69$b & $-101.78$b \\
+$4$ & Yes ($80 \le 193$) & N/A ($d > q$) & $11.50$b & $8.69$b & $-111.48$b \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Concrete \texorpdfstring{$\Z/2^{64}\Z$}{Z/2\^{}64 Z} Modulus-Lifted SNARK Benchmarks}\label{subsec:benchmarks}
+
+Table~\ref{tab:benchmarks} compares concrete ring parameters achieving at least $128$-bit soundness for an $m = 20$-round Sumcheck given worst-case $64$-bit initial valuation $v_0 \le 63$ (via Theorem~\ref{thm:D}(3)) against the standard Galois-ring extension baseline $\GR(2^{64}, 134)$ ($64 \times 134 = 8{,}576$ bits per ring element, tight for $d = 2, 3$ since $40/2^{134}, 60/2^{134} < 2^{-128}$; for $d = 1$ alone, $r = 133$ and $8{,}512$ bits already suffice, shifting the $d = 1$ ratio slightly from $32.61\times$ to $32.37\times$). Pure modulus lifting with zero range proofs achieves $32.61\times$ smaller elements at $d = 1$ ($\Z/2^{263}\Z$ via exact negative-binomial DP; $31.88\times$ via $\Z/2^{269}\Z$ using only the closed-form Theorem~\ref{thm:B}(2) bound), $18.09\times$ smaller elements at $d = 2$ ($\Z/2^{474}\Z$, $133.41$ bits exact / $128.06$ bits closed-form), and $12.61\times$ smaller elements at $d = 3$ inner Sumcheck ($\Z/2^{680}\Z$, $133.70$ bits uncapped DP / $128.21$ bits closed-form).
+
+To capture the \emph{end-to-end} $2m = 40$-round batched R1CS zero-check schedule $(1^{20}, 3^{20})$ (including all $20$ outer $\tau$-sampling rounds from $v_0 \le 63$; total degree sum $20 \cdot 1 + 20 \cdot 3 = 80$, for which the tight Galois-ring baseline is $\GR(2^{64}, 135) = 8{,}640$ bits since $80/2^{135} < 2^{-128} < 80/2^{134}$), Table~\ref{tab:benchmarks} also evaluates the Lean-certified product MGF bound $\mgfConst(q, 1, \lambda)^{20}\mgfConst(q, 3, \lambda)^{20}\lambda^{-t}$ (\lean{adaptive_sumcheck_batched_zerocheck_mgf}) alongside the exact uncapped DP $\Wuncap$:
+\begin{itemize}
+  \item In pure $\Z/2^{64+\ell}\Z$, the product MGF bound attains $\ge 128$-bit soundness at minimum bit-width $\Z/2^{705}\Z$ ($128.20$ bits MGF, $133.65$ bits $\Wuncap$, only $+25$ bits above the inner $d = 3$ ring---still $12.26\times$ smaller than $\GR(2^{64}, 135)$ and $12.16\times$ smaller than $\GR(2^{64}, 134)$), while exact $\Wuncap$ alone requires only $\Z/2^{686}\Z$ ($128.13$ bits, $12.59\times$ vs.\ $\GR(2^{64}, 135)$ and $12.50\times$ vs.\ $\GR(2^{64}, 134)$).
+  \item In hybrid $\GR(2^{64+\ell}, 16)$, the same $\GR(2^{93}, 16)$ ring ($1{,}488$ bits, $5.81\times$ vs.\ $\GR(2^{64}, 135)$ / $5.76\times$ vs.\ $\GR(2^{64}, 134)$) already achieves $132.44$ bits under the product MGF bound and $135.74$ bits under exact $\Wcap$, while exact $\Wcap$ alone drops further to $\GR(2^{91}, 16)$ ($1{,}456$ bits, $132.44$ bits, $5.93\times$ vs.\ $\GR(2^{64}, 135)$ / $5.89\times$ vs.\ $\GR(2^{64}, 134)$).
+\end{itemize}
+Hybrid small-degree Galois-ring lifts such as $\GR(2^{83}, 16)$ ($d = 2$, $6.46\times$ smaller) and $\GR(2^{93}, 16)$ ($d = 3$ and end-to-end batched zero-check, $5.76\times$--$5.81\times$ smaller) keep the modulus close to $64$--$96$ bits while still cutting element size by roughly $6\times$. While these ratios directly measure communication and memory footprint, the prover arithmetic advantage is even more favorable in practice (multiplying $8$-limb integers in $\Z/2^{474}\Z$ versus degree-$134$ polynomial multiplication modulo an irreducible polynomial over $\Z/2^{64}\Z$).
+
+\begin{table}[t]
+\centering
+\caption{Concrete $\Z/2^{64}\Z$ modulus-lifted Sumcheck benchmarks ($m = 20$ variables, worst-case $v_0 \le 63$ via Theorem~\ref{thm:D}(3), target $\ge 128$-bit soundness) vs.\ standard Galois-extension baseline $\GR(2^{64}, 134) = 8{,}576$ bits/element (\lean{scripts/verify_ring_sumcheck.py}). The final row evaluates the end-to-end $2m = 40$-round batched R1CS zero-check $(1^{20}, 3^{20})$ via the product MGF bound (\lean{adaptive_sumcheck_batched_zerocheck_mgf}) and exact $\Wuncap$; $^\dagger$total degree sum $20\cdot 1 + 20\cdot 3 = 80$ has tight Galois baseline $\GR(2^{64}, 135) = 8{,}640$ bits ($12.16\times$ vs.\ $\GR(2^{64}, 134)$; exact $\Wuncap$ alone needs only $\Z/2^{686}\Z$ at $128.13$b, and hybrid $\GR(2^{93}, 16)$ clears $132.44$b MGF / $135.74$b $\Wcap$).}
+\label{tab:benchmarks}
+\scriptsize
+\renewcommand{\arraystretch}{1.16}
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Workload & Ring & Bits & vs.\ Base & Exact $\Wcap$ DP & Uncapped $\Wuncap$ DP & Thm.~\ref{thm:B}(2) \\
+\midrule
+$d = 1$ Multilinear & $\Z/2^{263}\Z$ & $263$ & $32.61\times$ & $129.05$b & $129.05$b & $123.31$b \\
+$d = 1$ Multilinear & $\Z/2^{269}\Z$ (Thm.~\ref{thm:B}) & $269$ & $31.88\times$ & $134.28$b & $134.28$b & $128.50$b \\
+$d = 1$ Multilinear & $\GR(2^{85}, 8)$ & $680$ & $12.61\times$ & $138.27$b & $138.27$b & $134.18$b \\
+\midrule
+$d = 2$ R1CS/GKR IP & $\Z/2^{474}\Z$ & $474$ & $18.09\times$ & $133.41$b & $133.40$b & $128.06$b \\
+$d = 2$ R1CS/GKR IP & $\GR(2^{83}, 16)$ & $1{,}328$ & $6.46\times$ & $135.74$b & $135.74$b & $132.45$b \\
+\midrule
+$d = 3$ R1CS Zero-Check & $\Z/2^{680}\Z$ & $680$ & $12.61\times$ & N/A ($d > q$) & $133.70$b & $128.21$b \\
+$d = 3$ R1CS Zero-Check & $\GR(2^{93}, 16)$ & $1{,}488$ & $5.76\times$ & $135.74$b & $135.74$b & $132.45$b \\
+\midrule
+Batched $(1^{20}, 3^{20})$ Zero-Chk & $\Z/2^{705}\Z$ (prod.\ MGF) & $705$ & $12.26\times^\dagger$ & N/A ($d > q$) & $133.65$b & $128.20$b \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Open Problems}\label{sec:open-problems}
+
+Theorems~\ref{thm:A}--\ref{thm:D} completely settle single-round Hensel--Hasse valuation drift, universal MGF Chernoff bounds, exact adaptive soundness in the regime $1 \le d_i \le q$, CRT factorization, and zero-range-proof $64$-bit modulus lifting. Three sharp open problems emerge directly from our results:
+
+\begin{enumerate}
+  \item \emph{Exact polynomial-time DP for the valuation-dropping phase ($d > q$).} Theorem~\ref{thm:C}(2)--(3) proves that $\Wcap$ is exact whenever $d_i \le q$, while $\Wuncap$ universally upper-bounds $\maxWin$ for all $d_i$ and $\maxWin$ strictly exceeds $\Wcap$ at $d > q$. Over $\Z/8\Z$ at schedule $(1, 3)$, we have $\Wcap = 9/16 < \maxWin = 5/8 < 3/4 = \Wuncap$. Does there exist a polynomial-time exact dynamic program computing $\maxWin(R, \mathbf{d}, \Delta)$ for arbitrary $(q, L, \mathbf{d})$ when $d_i > q$, capturing the exact algebraic constraint $e(0) + e(1) = \Delta$ across dropped content levels $u < v$ without brute-force polynomial enumeration?
+  \item \emph{Non-uniserial local Artinian rings and non-commutative rings.} Our theory relies on the total ordering of ideals $(1) \supset (\pi) \supset \cdots \supset (\pi^L) = (0)$ in a finite chain ring. Extending Hensel--Hasse valuation-drift analysis to local Artinian rings with non-principal maximal ideal---such as $\F_q[X, Y]/(X^2, XY, Y^2)$ or $\Z_p[X]/(p^2, X^2)$---or to finite matrix/group rings requires replacing scalar valuations $\val \in \{0, \dots, L\}$ by lattice-valued ideal profiles and multi-variable Hasse derivatives.
+  \item \emph{Zero-knowledge masking, folding, and small-challenge batching under valuation drift.} In lattice-based folding protocols such as LatticeFold+~\cite{BC25}, challenges are drawn from a small-norm subset $C \subset R$ rather than uniformly from all of $R$, and prover polynomials are masked for zero knowledge. Combining our Hensel--Hasse MGF method with non-uniform / small-norm challenge distributions and zero-knowledge masking over $\Z/2^{64+\ell}\Z$ or $\GR(2^{64+\ell}, r)$ is an attractive direction for next-generation post-quantum zkVMs.
+\end{enumerate}
+
+\section*{AI Disclosure}
+
+This paper, the accompanying standalone Lean~4 formalization (\lean{RingSumcheckHensel}, $5{,}292$ lines across five submodules plus the root file, available at \url{https://github.com/michielkosters/lean/tree/main/ring_sumcheck_hensel}), and the Python verification and benchmark script (\leanfile{scripts/verify\_ring\_sumcheck.py}) were developed collaboratively by Michiel Kosters and AI research assistants (Google's Gemini models, used for proof discovery, adversarial auditing, Lean~4 formalization, benchmark scripting, and LaTeX drafting). Every main theorem in this paper (Theorems~\ref{thm:A}--\ref{thm:D}, Theorem~\ref{thm:hensel-hasse}, Proposition~\ref{prop:hensel-lift}, and Lemmas~\ref{lem:val-basic}--\ref{lem:no-drop}) is machine-checked end-to-end by the Lean~4 kernel (\lean{v4.36.0} with Mathlib \lean{v4.36.0}) with zero \lean{sorry}s, zero compiler warnings, and zero custom axioms (\lean{[propext, Classical.choice, Quot.sound]} only across all $53$ theorems), so the mathematical soundness of all results rests directly on the Lean~4 kernel check rather than unformalized prose. The Python verification and benchmark script was executed deterministically and passed all assertions. The human author directed the research program, problem formulation, and verification standards, while the prose exposition and Lean proof scripts were drafted with AI assistance.
+
+\begin{thebibliography}{99}\raggedright
+\setlength{\itemsep}{1pt}
+
+\bibitem{BiniFlamini02}
+G.~Bini and F.~Flamini,
+\emph{Finite Commutative Rings and Their Applications},
+The Kluwer International Series in Engineering and Computer Science, vol.~680, Kluwer Academic Publishers, Boston, MA, 2002.
+
+\bibitem{BCPS18}
+A.~Bishnoi, P.~L.~Clark, A.~Potukuchi, and J.~R.~Schmitt,
+\emph{On zeros of a polynomial in a finite grid},
+Combin.\ Probab.\ Comput.\ \textbf{27} (2018), no.~3, 310--333.
+
+\bibitem{BC24}
+D.~Boneh and B.~Chen,
+\emph{LatticeFold: A lattice-based folding scheme and its applications to succinct proof systems},
+IACR Cryptology ePrint Archive, Report 2024/257, 2024.
+
+\bibitem{BC25}
+D.~Boneh and B.~Chen,
+\emph{LatticeFold+: Faster, shorter, simpler lattice-based folding for succinct proof systems},
+IACR Cryptology ePrint Archive, Report 2025/247, 2025.
+
+\bibitem{CCHLRRW18}
+R.~Cramer, I.~Damg\aa rd, D.~Escudero, P.~Scholl, and C.~Xing,
+\emph{$\mathrm{SPD}\Z_{2^k}$: Efficient MPC $\bmod\, 2^k$ for dishonest majority},
+in \emph{Advances in Cryptology --- CRYPTO 2018}, Lecture Notes in Comput.\ Sci., vol.~10992, Springer, 2018, pp.~769--798.
+
+\bibitem{GNSV23}
+C.~Ganesh, A.~Nitulescu, and E.~Soria-Vazquez,
+\emph{Rinocchio: SNARKs for ring arithmetic},
+J.\ Cryptology \textbf{36} (2023), no.~4, Art.~41.\ (Preliminary version in IACR Cryptology ePrint Archive, Report 2021/322.)
+
+\bibitem{GKR15}
+S.~Goldwasser, Y.~T.~Kalai, and G.~N.~Rothblum,
+\emph{Delegating computation: Interactive proofs for muggles},
+J.\ ACM \textbf{62} (2015), no.~4, Art.~27, 64~pp.\ (Preliminary version in \emph{STOC 2008}.)
+
+\bibitem{LFKN92}
+C.~Lund, L.~Fortnow, H.~Karloff, and N.~Nisan,
+\emph{Algebraic methods for interactive proof systems},
+J.\ ACM \textbf{39} (1992), no.~4, 859--868.\ (Preliminary version in \emph{FOCS 1990}.)
+
+\bibitem{McD74}
+B.~R.~McDonald,
+\emph{Finite Rings with Identity},
+Pure and Applied Mathematics, vol.~28, Marcel Dekker, New York, 1974.
+
+\bibitem{Sch80}
+J.~T.~Schwartz,
+\emph{Fast probabilistic algorithms for verification of polynomial identities},
+J.\ ACM \textbf{27} (1980), no.~4, 701--717.
+
+\bibitem{Set20}
+S.~Setty,
+\emph{Spartan: Efficient and general-purpose zkSNARKs without trusted setup},
+in \emph{Advances in Cryptology --- CRYPTO 2020}, Lecture Notes in Comput.\ Sci., vol.~12172, Springer, 2020, pp.~704--737.
+
+\bibitem{Tha22}
+J.~Thaler,
+\emph{Proofs, Arguments, and Zero-Knowledge},
+Found.\ Trends Priv.\ Secur.\ \textbf{4} (2022), no.~2--4, 117--660.
+
+\bibitem{Vil24}
+D.~Vilardell~Regu\'e,
+\emph{Sailor: Sumcheck and GKR over $\Z_{p^k}$ via Galois rings},
+Bachelor's thesis, Universitat Polit\`ecnica de Catalunya, 2024.
+
+\bibitem{Wan03}
+Z.-X.~Wan,
+\emph{Lectures on Finite Fields and Galois Rings},
+World Scientific Publishing, River Edge, NJ, 2003.
+
+\bibitem{Zip79}
+R.~Zippel,
+\emph{Probabilistic algorithms for sparse polynomials},
+in \emph{Symbolic and Algebraic Computation (EUROSAM '79)}, Lecture Notes in Comput.\ Sci., vol.~72, Springer, 1979, pp.~216--226.
+
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,1165 @@
+\documentclass[11pt]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[letterpaper,margin=1.05in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,tabularx}
+\usepackage[obeyspaces]{url}
+\usepackage[hidelinks]{hyperref}
+
+\renewcommand{\UrlFont}{\normalfont\ttfamily\small}
+\def\UrlBreaks{\do\/\do\.\do\_\do\-}
+\newcommand{\lean}[1]{\nolinkurl{#1}}
+\newcommand{\leanfile}[1]{\mbox{\UrlFont #1}}
+
+\emergencystretch=1.5em
+
+\theoremstyle{plain}
+\newtheorem{maintheorem}{Theorem}
+\renewcommand{\themaintheorem}{\Alph{maintheorem}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\RS}{\mathrm{RS}}
+\newcommand{\MCA}{\mathrm{MCA}}
+\newcommand{\agree}{\operatorname{agree}}
+\newcommand{\Prb}{\operatorname{Pr}}
+\newcommand{\Bad}{\mathcal{B}}
+\newcommand{\Poly}[1]{\F_q[X]_{\le #1}}
+\newcommand{\Spers}{S_{\mathrm{pers}}}
+\newcommand{\Bbad}{\mathcal{B}_{\mathrm{bad}}}
+\newcommand{\Bgood}{\mathcal{B}_{\mathrm{good}}}
+
+\title[Degree-$t$ Polynomial Combiners for RS Mutual Correlated Agreement]{Degree-$t$ Polynomial Combiners for Reed--Solomon\\ Mutual Correlated Agreement}
+\author{Michiel Kosters}
+\date{December 25, 2026}
+
+\begin{document}
+
+\begin{abstract}\renewcommand{\UrlFont}{\normalfont\ttfamily\footnotesize}
+We analyze degree-$t$ polynomial combiners $f + P\cdot g$, where $P$ is drawn uniformly from $\F_q[X]_{\le t}$, for Reed--Solomon Mutual Correlated Agreement (MCA) over an arbitrary finite field $\F_q$ of any characteristic, including binary extension fields $\F_{2^r}$. Let $D \subseteq \F_q$ be an evaluation domain of size $n$, let $k, t \ge 1$ be integers with $d := k + t - 1 < n$, and write $\RS[D, m] := \{h|_D : h \in \F_q[X],\, \deg h < m\}$.
+
+First, in the $1/3$-distance regime $3A > 2n + d + t$ with no asymptotic restriction on $n$, we prove via three-combiner rational rigidity that whenever $(f,g)$ has no MCA of size $A - t$ with $\RS[D, k+t] \times \RS[D, k]$,
+\begin{align*}
+  \Prb_{P \leftarrow \F_q[X]_{\le t}}\bigl[\agree_D(f + Pg, \RS[D, k+t]) \ge A\bigr]
+  &\le \max\!\left(\frac{1}{q},\, \frac{\binom{n}{t+1}}{q^{t+1}}\right) \\
+  &\le \max\!\left(\frac{1}{q},\, \frac{1}{(t+1)!}\left(\frac{n}{q}\right)^{t+1}\right)
+\end{align*}
+(Theorem~\ref{thm:A}). Second, across the full unique-decoding regime $A \ge \frac{n+d}{2} + \eta n$ for any $\eta > 0$, setting $M := \lceil 1/\eta \rceil$ and assuming $A \le n$, $A > d + 5t$, and $n > t(M+1)/\eta$, we prove that whenever $(f,g)$ has no MCA of size $A - t$ with $\RS[D, k+t] \times \RS[D, k]$,
+\[
+  \Prb_{P \leftarrow \F_q[X]_{\le t}}\bigl[\agree_D(f + Pg, \RS[D, k+t]) \ge A\bigr]
+  \le \frac{1}{q} + \frac{(M+1)^{t+1}}{(t+1)!}\left(\frac{n}{q}\right)^{t+1}
+\]
+(Theorem~\ref{thm:B}). This achieves the exact leading constant $1$ on the universal $1/q$ floor and lowers the $O(1/q)$ small-field threshold from $q = \Omega(n^2)$ for affine combiners (Chiesa, Weissenberg, Yogev, and Zheng, \lean{arXiv:2611.15128}) down to $q \ge C(t,\eta)\,n^{1+1/t}$. Our proof replaces bivariate UFD factorization and Hensel lifting with linear-in-$Z$ trivariate interpolation, univariate GCD content removal in $\F_q[X]$, a $(t+1)$-wise Lagrange counting dichotomy, and three-combiner rational rigidity, thereby holding identically in every characteristic.
+
+Third, we establish matching lower bounds showing that (i)~the $1/q$ floor with leading constant $1$ is unavoidable for every $t \ge 1$ and any $n < q$; (ii)~the $t$-coordinate agreement loss is sharp, as allowing only $s-1$ coordinates of loss for any $1 \le s \le t$ forces error $\Omega_{s,\rho}((n/q)^s)$; and (iii)~even with $t$-coordinate loss, an $\Omega_{t,\rho}((n/q)^{t+1})$ tail is unavoidable (Theorem~\ref{thm:C}). Fourth, whenever $A - mt$ remains in the unique-decoding regime (specifically $A - mt \ge \frac{n+d}{2} + \eta n$, $A > d + (m+5)t$, and $n > t(M+1)/\eta$), we extend Theorem~\ref{thm:B} to independent multi-word combiners $f_0 + \sum_{i=1}^m P_i g_i$ and homogeneous equal-degree combiners $\sum_{i=1}^m P_i g_i$ testing $\RS[D, k]^m$, incurring agreement loss $mt$ and failure probability at most $m\bigl(\frac{1}{q} + \frac{(M+1)^{t+1}}{(t+1)!}(n/q)^{t+1}\bigr)$ (Theorem~\ref{thm:D}). Fifth, we prove an out-of-domain (OOD) / WHIR-style evaluation-constrained version of Theorems~\ref{thm:A} and~\ref{thm:B} for any finite family of evaluation points $(z_j)_{j=1}^s \subseteq \F_q$ and claimed values $(v_j, w_j)_{j=1}^s$: enforcing $h(z_j) = v_j + P(z_j) w_j$ achieves the \emph{exact same} bounds, leading constant $1$ on $1/q$, and $t$-coordinate agreement loss---with zero extra loss and zero dependence on $s$ (Theorem~\ref{thm:E}), extending Section~5 of~\lean{arXiv:2611.15128} to arbitrary degree-$t$ combiners in every characteristic.
+
+All five main theorems (Theorems~\ref{thm:A}--\ref{thm:E}) are machine-checked end-to-end in the Lean~4 library \lean{PolyCombinerRSMCA} ($3{,}078$ lines, zero \lean{sorry}s, zero warnings, zero custom axioms), accompanied by exhaustive small-field verification and production zkVM benchmarks. Extending degree-$t$ combiners for $t \ge 2$ beyond unique decoding to the Johnson regime remains an open problem due to higher-$Z$-degree nonpersistent incidence in $\F_q^{t+1}$.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+Random linear combination of Reed--Solomon codewords lies at the core of modern succinct arguments, interactive oracle proofs of proximity (IOPPs), and zero-knowledge virtual machines (zkVMs), including FRI~\cite{BBHR18,Hab22}, DEEP-FRI~\cite{BGKS20}, Aurora~\cite{BCRSVW19}, STIR~\cite{ACFY24}, WHIR~\cite{ACFY25}, and binary-field constructions such as Binius~\cite{DP24}. Given a finite field $\F_q$, an evaluation domain $D \subseteq \F_q$ of size $n$, and two (or more) received words $f, g : D \to \F_q$, a verifier seeks to compress batch proximity testing to a single Reed--Solomon test on a random combination $f + P \cdot g$. Soundness requires that whenever $f + P \cdot g$ has large agreement with a Reed--Solomon code with non-negligible probability over $P$, the input words $(f, g)$ themselves exhibit \emph{Mutual Correlated Agreement} (MCA) on a single shared subset $S \subseteq D$~\cite{BCIKS23,BCGM25}.
+
+In the classical setting of \emph{scalar} combiners $P(X) = r \in \F_q$ ($t = 0$), Ben-Sasson, Carmon, Ishai, Kopparty, and Saraf~\cite{BCIKS23} proved that across the unique-decoding regime the soundness error is at most $n/q$ (and $O(n^2/q)$ up to the Johnson bound), with zero agreement loss. This $\Theta(n/q)$ bound is tight: for $n = 2^{22}$ over a $31$-bit prime field such as BabyBear ($q = 2^{31} - 2^{27} + 1 \approx 2^{30.91}$), a single scalar batching round delivers less than $9$ bits of proven soundness, forcing protocol designers either to lift challenges to a quadratic or quartic extension field (multiplying prover arithmetic) or to repeat batching queries.
+
+In November~2026, Chiesa, Weissenberg, Yogev, and Zheng~\cite{CWYZ26} broke the $n/q$ barrier by introducing \emph{affine} combiners $P(X) = r_0 + r_1 X$ ($t = 1$). Paying a tiny $1$-coordinate agreement loss and increasing the target codeword degree by $1$, an affine combiner reduces the soundness error from $\Theta(n/q)$ to $O(1/q + (n/q)^2)$, thereby attaining optimal $O(1/q)$ soundness whenever $q = \Omega(n^2)$. However, in contemporary small-field STARKs and binary-field SNARKs, the domain size $n$ routinely satisfies $q \ll n^2$: for BabyBear ($\log_2 q \approx 30.91$) at $n = 2^{22}$, we have $n^2/q \approx 2^{13.1}$, and for $32$-bit binary tower fields $\F_{2^{32}}$ at $n = 2^{24}$, we have $n^2/q = 2^{16}$. In this regime $q \ll n^2$, even the optimistic $(n/q)^2$ error of an affine combiner still loses $13$ to $16$ bits relative to $\log_2 q$.
+
+\begin{table}[t]
+\centering
+\caption{Comparison of Reed--Solomon MCA combiners over $\F_q$ on domain $D$ of size $n$ ($d = k + t - 1$, $M = \lceil 1/\eta \rceil$). The Floor-Dominated Threshold gives the field size $q$ above which the leading $1/q$ (or $m/q$ for Theorem~\ref{thm:D}) floor dominates the tail; Theorem~\ref{thm:E} holds for any number $s \in \N$ of OOD evaluation constraints with zero dependence on $s$.}
+\label{tab:comparison}
+\small
+\renewcommand{\arraystretch}{1.18}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lcccccl@{}}
+\toprule
+Combiner & Deg.\ $t$ & Loss & Error Bound (UD) & Floor-Dom.\ Threshold & Char.\ & Formalized \\
+\midrule
+Scalar~\cite{BCIKS23} & $0$ & $0$ & $n/q$ & never & any & --- \\
+Affine~\cite{CWYZ26} & $1$ & $1$ & $O\bigl(1/q + (n/q)^2\bigr)$ & $q = \Omega(n^2)$ & any & --- \\
+\textbf{Thm.~\ref{thm:A}} ($1/3$-dist.) & $t \ge 1$ & $t$ & $\max\!\bigl(\frac{1}{q},\, \frac{\binom{n}{t+1}}{q^{t+1}}\bigr)$ & $q \ge \bigl(\frac{n^{t+1}}{(t+1)!}\bigr)^{1/t}$ & \textbf{any} & \textbf{\mbox{Lean~4}} \\
+\textbf{Thm.~\ref{thm:B}} (full UD) & $t \ge 1$ & $t$ & $\frac{1}{q} + \frac{(M+1)^{t+1}}{(t+1)!}\bigl(\frac{n}{q}\bigr)^{t+1}$ & $q \ge C(t,\eta)\,n^{1+1/t}$ & \textbf{any} & \textbf{\mbox{Lean~4}} \\
+\textbf{Thm.~\ref{thm:D}} ($m$-word) & $t \ge 1$ & $mt$ & $m\bigl(\frac{1}{q} + \frac{(M+1)^{t+1}}{(t+1)!}\bigl(\frac{n}{q}\bigr)^{t+1}\bigr)$ & $q \ge C(t,\eta)\,n^{1+1/t}$ & \textbf{any} & \textbf{\mbox{Lean~4}} \\
+\textbf{Thm.~\ref{thm:E}} (OOD) & $t \ge 1$ & $t$ & $\frac{1}{q} + \frac{(M+1)^{t+1}}{(t+1)!}\bigl(\frac{n}{q}\bigr)^{t+1}$ & $q \ge C(t,\eta)\,n^{1+1/t}$ & \textbf{any} & \textbf{\mbox{Lean~4}} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Main Results}\label{subsec:main-results}
+
+We resolve the small-field $q \ll n^2$ regime across the entire unique-decoding radius by analyzing \emph{degree-$t$ polynomial combiners} $f + P \cdot g$ with $P \leftarrow \F_q[X]_{\le t}$ for any integer $t \ge 1$. Throughout, $\F_q$ is an arbitrary finite field of cardinality $q$ (of any characteristic), $D \subseteq \F_q$ is a subset of size $n := |D|$, and $k, t \ge 1$ are integers with $d := k + t - 1$. We write $\Poly{m} := \{h \in \F_q[X] : \deg h \le m\}$ (with the convention $\deg 0 = 0$ matching Lean's \lean{natDegree}), and $\RS[D, m] := \{h|_D : h \in \Poly{m-1}\}$ for $m \ge 1$. For $u : D \to \F_q$, we write
+\[
+  \agree_D(u, h) := \{x \in D : u(x) = h(x)\}, \qquad
+  \agree_D(u, \RS[D, m]) := \max_{h \in \Poly{m-1}} |\agree_D(u, h)|,
+\]
+and denote the set of bad combiners at agreement threshold $A$ by
+\[
+  \Bad_A(f, g) := \bigl\{P \in \Poly{t} : \exists\, h \in \Poly{d},\; |\agree_D(f + Pg, h)| \ge A\bigr\}.
+\]
+We say that $(f, g)$ has \emph{Mutual Correlated Agreement} (MCA) of size $B$ with $\RS[D, k+t] \times \RS[D, k]$ if there exist $p \in \Poly{k+t-1}$ and $r \in \Poly{k-1}$ such that $|\{x \in D : f(x) = p(x) \text{ and } g(x) = r(x)\}| \ge B$.
+
+Our first theorem requires no interpolation and no asymptotic assumption on $n$, establishing a sharp bound throughout the $1/3$-distance regime.
+
+\begin{maintheorem}[$1/3$-Distance Regime; \lean{theorem\_A\_third\_distance\_prob}]\label{thm:A}
+Let $\F_q$ be any finite field, $D \subseteq \F_q$ of size $n$, $k, t \ge 1$ integers, $d := k + t - 1$, and $A \in \N$ satisfy
+\[
+  3A > 2n + d + t.
+\]
+Let $f, g : D \to \F_q$. If $(f, g)$ has no MCA of size $A - t$ with $\RS[D, k+t] \times \RS[D, k]$, then
+\[
+  |\Bad_A(f, g)| \le \max\!\left(q^t,\, \binom{n}{t+1}\right),
+\]
+and consequently
+\[
+  \Prb_{P \leftarrow \Poly{t}}\bigl[\agree_D(f + Pg, \RS[D, k+t]) \ge A\bigr]
+  \le \max\!\left(\frac{1}{q},\, \frac{\binom{n}{t+1}}{q^{t+1}}\right)
+  \le \max\!\left(\frac{1}{q},\, \frac{1}{(t+1)!}\left(\frac{n}{q}\right)^{t+1}\right).
+\]
+\end{maintheorem}
+
+Our second main theorem extends the $(n/q)^{t+1}$ tail and the exact leading constant $1$ on $1/q$ all the way to the full unique-decoding radius.
+
+\begin{maintheorem}[Full Unique-Decoding Regime; \lean{MainUpperBound.lean}]\label{thm:B}
+Let $\F_q$ be any finite field, $D \subseteq \F_q$ of size $n$, $k, t \ge 1$ integers, and $d := k + t - 1$.
+\begin{enumerate}
+  \item[\textup{(a)}] \textup{(Parameterized form.)} Let $M \ge 1$ and $A \le n$ be integers satisfying
+  \[
+    A > d + 5t, \qquad A \ge d + tM + 1, \qquad
+    n(M + 2) < (M + 1)(A - d) + (M + 2)A - t(M + 1)^2.
+  \]
+  If $f, g : D \to \F_q$ have no MCA of size $A - t$ with $\RS[D, k+t] \times \RS[D, k]$, then
+  \[
+    |\Bad_A(f, g)| \le q^t + (M + 1)^{t+1}\binom{n}{t+1},
+  \]
+  and consequently
+  \[
+    \Prb_{P \leftarrow \Poly{t}}\bigl[\agree_D(f + Pg, \RS[D, k+t]) \ge A\bigr]
+    \le \frac{1}{q} + \frac{(M + 1)^{t+1}}{(t + 1)!}\left(\frac{n}{q}\right)^{t+1}.
+  \]
+  \item[\textup{(b)}] \textup{($\eta$-gap form.)} For any real $\eta > 0$, let $M := \lceil 1/\eta \rceil$. Whenever $A \le n$, $A > d + 5t$,
+  \[
+    A \ge \frac{n + d}{2} + \eta n, \qquad\text{and}\qquad n > \frac{t(M + 1)}{\eta},
+  \]
+  the hypotheses of part~\textup{(a)} hold automatically, and hence if $(f, g)$ has no MCA of size $A - t$ with $\RS[D, k+t] \times \RS[D, k]$,
+  \[
+    \Prb_{P \leftarrow \Poly{t}}\bigl[\agree_D(f + Pg, \RS[D, k+t]) \ge A\bigr]
+    \le \frac{1}{q} + \frac{(M + 1)^{t+1}}{(t + 1)!}\left(\frac{n}{q}\right)^{t+1}.
+  \]
+\end{enumerate}
+\end{maintheorem}
+
+In particular, setting $C(t, \eta) := \bigl((M+1)^{t+1}/(t+1)!\bigr)^{1/t}$, whenever $q \ge C(t, \eta)\,n^{1+1/t}$ the second term in Theorem~\ref{thm:B} is at most $1/q$, yielding soundness error at most $2/q$ (within $1$ bit of $\log_2 q$). As shown in Section~\ref{sec:benchmarks}, for BabyBear ($q \approx 2^{30.91}$) at $n = 2^{22}$ and $\eta = 0.05$, choosing $t = 5$ raises proven soundness from $8.91$ bits (scalar) and $10.03$ bits ($t = 1$, Theorem~\ref{thm:B}) to $30.88$ bits at rate overhead $t/n = 1.19 \times 10^{-6}$; for characteristic-$2$ Binius $\F_{2^{32}}$ at $n = 2^{24}$, choosing $t = 6$ jumps from $8.00$ bits (scalar) to $31.97$ bits at rate overhead $3.58 \times 10^{-7}$.
+
+Our third theorem proves that every feature of Theorems~\ref{thm:A} and~\ref{thm:B}---the $1/q$ floor with leading constant $1$, the $t$-coordinate agreement loss, and the $(n/q)^{t+1}$ tail---is quantitatively sharp.
+
+\begin{maintheorem}[Matching Lower Bounds; \lean{LowerBounds.lean}]\label{thm:C}
+Let $\F_q$ be any finite field, $D \subseteq \F_q$ of size $n$, $k, t \ge 1$, $d := k + t - 1$, and $A \le n$.
+\begin{enumerate}
+  \item[\textup{(i)}] \textup{(Universal $1/q$ floor; \lean{lower\_bound\_universal\_pole\_prob}.)} For any $\gamma \in \F_q \setminus D$, the pair $f \equiv 0$ and $g(x) := (x - \gamma)^{-1}$ has no MCA of size $k + 1$ with $\RS[D, k+t] \times \RS[D, k]$, yet $|\Bad_A(f, g)| \ge q^t$, so $\Prb_P[P \in \Bad_A(f, g)] \ge 1/q$.
+  \item[\textup{(ii)}] \textup{(Sharpness of $t$-coordinate agreement loss; \lean{lower\_bound\_loss\_necessity}.)} For every integer $1 \le s \le t$ with $s \le A$ and every subset $S \subseteq D$ of size $|S| = A - s$ whose complement $U := D \setminus S$ of size $N := n - A + s$ satisfies $N < A - s + 1$ and $2(k - 1) < A - s + 1$, the pair $f(x) := 0$ on $S$, $f(x) := -1$ on $U$, and $g(x) := 0$ on $S$, $g(x) := 1$ on $U$ satisfies: $(f, g)$ has MCA of size $A - s$, has no MCA of size $A - s + 1$, and yet
+  \[
+    \Prb_{P \leftarrow \Poly{t}}\bigl[P \in \Bad_A(f, g)\bigr]
+    \ge \frac{\binom{N}{s}}{q^s}\left(1 - \frac{s(N - s)}{(s + 1)q}\right).
+  \]
+  In particular, when $N = \Theta(n)$ and $q \ge 2n$, permitting only $s - 1$ coordinates of agreement loss forces error $\Omega_{s,\rho}((n/q)^s)$.
+  \item[\textup{(iii)}] \textup{(Tightness of $(n/q)^{t+1}$ with $t$-coordinate loss; \lean{lower\_bound\_degree\_t\_plus\_1\_tight\_prob}.)} For any $t + 1 \le A$ and any subset $S \subseteq D$ of size $|S| = A - (t + 1)$ with $N := |D \setminus S|$ satisfying $N < A - t$ and $2(k - 1) < A - t$, the pair $f(x) := 0$ on $S$, $f(x) := -x^{t+1}$ on $D \setminus S$, and $g(x) := 0$ on $S$, $g(x) := 1$ on $D \setminus S$ has no MCA of size $A - t$ with $\RS[D, k+t] \times \RS[D, k]$, yet $|\Bad_A(f, g)| \ge \binom{N}{t+1}$, so
+  \[
+    \Prb_{P \leftarrow \Poly{t}}\bigl[P \in \Bad_A(f, g)\bigr]
+    \ge \frac{\binom{N}{t+1}}{q^{t+1}}.
+  \]
+  In particular, whenever $N = \Theta(n)$ (e.g., for constant relative distance $1 - A/n = \Theta(1)$ with $2(k - 1) < A - t$), this gives $\Omega_{t,\rho}((n/q)^{t+1})$.
+\end{enumerate}
+\end{maintheorem}
+
+Our fourth theorem extends Theorem~\ref{thm:B} to batching $m$ words simultaneously via independent degree-$t$ combiners, including the homogeneous equal-degree variant needed in STARKs when all batched polynomials share the same degree bound $k$.
+
+\begin{maintheorem}[Multi-Word and Equal-Degree Combiners; \lean{MainUpperBound.lean}]\label{thm:D}
+Let $\F_q$ be any finite field, $D \subseteq \F_q$ of size $n$, $m \ge 1$, $k, t, M \ge 1$, $d := k + t - 1$, and $A \le n$ satisfy
+\begin{gather*}
+  A > d + 5t + mt, \qquad A \ge d + tM + 1 + mt, \qquad n + (k - 1) < 2(A - mt), \\
+  n(M + 2) < (M + 1)(A - mt - d) + (M + 2)(A - mt) - t(M + 1)^2.
+\end{gather*}
+\begin{enumerate}
+  \item[\textup{(a)}] For any $f_0, g_1, \dots, g_m : D \to \F_q$, if $(f_0, g_1, \dots, g_m)$ has no joint MCA of size $A - mt$ with $\RS[D, k+t] \times \RS[D, k]^m$, then for independent uniform $P_1, \dots, P_m \leftarrow \Poly{t}$,
+  \[
+    \Prb_{P_1,\dots,P_m}\!\left[\agree_D\!\left(f_0 + \sum_{i=1}^m P_i g_i,\; \RS[D, k+t]\right) \ge A\right]
+    \le m\left(\frac{1}{q} + \frac{(M + 1)^{t+1}}{(t + 1)!}\left(\frac{n}{q}\right)^{t+1}\right).
+  \]
+  \item[\textup{(b)}] \textup{(Homogeneous equal-degree specialization.)} Setting $f_0 \equiv 0$, if $(g_1, \dots, g_m)$ has no joint MCA of size $A - mt$ with $\RS[D, k]^m$, then
+  \[
+    \Prb_{P_1,\dots,P_m}\!\left[\agree_D\!\left(\sum_{i=1}^m P_i g_i,\; \RS[D, k+t]\right) \ge A\right]
+    \le m\left(\frac{1}{q} + \frac{(M + 1)^{t+1}}{(t + 1)!}\left(\frac{n}{q}\right)^{t+1}\right).
+  \]
+\end{enumerate}
+Moreover, for any $\eta > 0$ and $M := \lceil 1/\eta \rceil$, the four displayed integer inequalities follow automatically from $A - mt \ge \frac{n+d}{2} + \eta n$, $n > t(M+1)/\eta$, and $A > d + (m + 5)t$.
+\end{maintheorem}
+
+Our fifth theorem establishes out-of-domain (OOD) / WHIR-style evaluation-constrained soundness for degree-$t$ combiners, matching Section~5 of~\cite{CWYZ26} with zero extra agreement loss, zero dependence on the number $s$ of evaluation constraints, and the exact same leading constant $1$ on $1/q$. Given $s \in \N$, evaluation points $z = (z_1, \dots, z_s) \in \F_q^s$ (in particular out-of-domain points $z_j \notin D$), and claimed evaluations $v, w \in \F_q^s$, we say that $(f, g)$ has \emph{OOD-MCA} of size $B$ with respect to $(z, v, w)$ if there exist $p \in \Poly{k+t-1}$ and $r \in \Poly{k-1}$ agreeing with $(f, g)$ on at least $B$ points of $D$ and satisfying $p(z_j) = v_j$ and $r(z_j) = w_j$ for all $1 \le j \le s$. Define the OOD-constrained bad combiner set
+\begin{align*}
+  \Bad_A^{\mathrm{OOD}}(f, g; z, v, w) := \bigl\{P \in \Poly{t} :{}& \exists\, h \in \Poly{d},\; |\agree_D(f + Pg, h)| \ge A \\
+  &\text{and } h(z_j) = v_j + P(z_j) w_j \;\forall\, 1 \le j \le s\bigr\}.
+\end{align*}
+
+\begin{maintheorem}[Out-of-Domain Evaluation-Constrained Combiners; \lean{MainUpperBound.lean}]\label{thm:E}
+Let $\F_q$ be any finite field, $D \subseteq \F_q$ of size $n$, $k, t \ge 1$, $d := k + t - 1$, $s \in \N$, $f, g : D \to \F_q$, and $z, v, w \in \F_q^s$. Assume that $(f, g)$ has no OOD-MCA of size $A - t$ with respect to $(z, v, w)$.
+\begin{enumerate}
+  \item[\textup{(a)}] \textup{($1/3$-distance OOD regime; \lean{theorem\_E\_ood\_third\_distance\_prob}.)} If $3A > 2n + d + t$ (with no asymptotic restriction on $n$), then
+  \[
+    \Prb_{P \leftarrow \Poly{t}}\bigl[P \in \Bad_A^{\mathrm{OOD}}(f, g; z, v, w)\bigr]
+    \le \max\!\left(\frac{1}{q},\, \frac{\binom{n}{t+1}}{q^{t+1}}\right)
+    \le \max\!\left(\frac{1}{q},\, \frac{1}{(t+1)!}\left(\frac{n}{q}\right)^{t+1}\right).
+  \]
+  \item[\textup{(b)}] \textup{(Full unique-decoding OOD regime; \lean{theorem\_E\_ood\_unique\_decoding\_prob}.)} For any integer $M \ge 1$ and $A \le n$ satisfying $A > d + 5t$, $A \ge d + tM + 1$, and $n(M + 2) < (M + 1)(A - d) + (M + 2)A - t(M + 1)^2$,
+  \[
+    \Prb_{P \leftarrow \Poly{t}}\bigl[P \in \Bad_A^{\mathrm{OOD}}(f, g; z, v, w)\bigr]
+    \le \frac{1}{q} + \frac{(M + 1)^{t+1}}{(t + 1)!}\left(\frac{n}{q}\right)^{t+1}.
+  \]
+\end{enumerate}
+Moreover \textup{(\lean{theorem\_E\_ood\_eta\_form})}, for any $\eta > 0$ and $M := \lceil 1/\eta \rceil$, the hypotheses of part~\textup{(b)} follow automatically from $A \le n$, $A > d + 5t$, $A \ge \frac{n+d}{2} + \eta n$, and $n > t(M + 1)/\eta$.
+\end{maintheorem}
+
+\subsection{Technical Overview}\label{subsec:tech-overview}
+
+Why does moving from $t = 1$ to arbitrary $t \ge 2$ require a new proof architecture? In the affine case $P(X) = r_0 + r_1 X$, fixing $r_1$ reduces $f + (r_0 + r_1 X) g = (f + r_1 X g) + r_0 g$ to a scalar combiner along a $1$-dimensional coset, and classical BCIKS~\cite{BCIKS23} or bivariate Berlekamp--Welch decoding~\cite{BW86} can be applied fiber-by-fiber. For $t \ge 2$, however, naive coset averaging over the $(t+1)$-dimensional space $\Poly{t}$ loses the sharp $(n/q)^{t+1}$ tail because bad combiners can cluster along algebraic hypersurfaces rather than affine lines. Conversely, attempting to lift Guruswami--Sudan~\cite{GS99} or Hensel-lifting arguments directly into $\F_q[X, Y_0, \dots, Y_t]$ faces multivariate UFD factorization, high-degree hypersurface incidence over finite fields, and separability or characteristic restrictions (which break in characteristic~$2$ binary tower fields).
+
+Our proof bypasses all of these obstacles using five completely elementary algebraic steps over $\F_q[X]$ alone:
+
+\begin{enumerate}
+  \item \textbf{Linear-in-$Z$ Trivariate Interpolation (Section~\ref{sec:thmB}, Proposition~\ref{prop:exists-interpolant}).} Rather than interpolating over the $(t+1)$-dimensional coefficient space of $P$, we introduce a single scalar variable $Y$ representing the pointwise evaluation $P(x)$ and a single linear variable $Z$ representing $f(x) + Y g(x)$. We construct univariate polynomials $A_0, \dots, A_M \in \F_q[X]$ (not all zero) and $B_0, \dots, B_{M+1} \in \F_q[X]$ with weighted degree bounds $\deg A_j \le A - 1 - d - tj$ and $\deg B_j \le A - 1 - tj$ such that the trivariate polynomial
+  \[
+    Q(X, Y, Z) := \left(\sum_{j=0}^M A_j(X) Y^j\right) Z - \sum_{j=0}^{M+1} B_j(X) Y^j
+  \]
+  vanishes identically as a polynomial in $Y$ at $(x, Y, f(x) + Y g(x))$ for every $x \in D$. Because the $Y$-degree of $Q(x, Y, f(x) + Y g(x))$ is at most $M + 1$, this imposes $n(M + 2)$ homogeneous linear constraints on $(M + 1)(A - d) + (M + 2)A - t(M + 1)^2$ unknown coefficients, guaranteeing a nontrivial kernel element across the entire unique-decoding regime $A \ge (n + d)/2 + \eta n$.
+
+  \item \textbf{Exact Polynomial Vanishing on Bad Combiners (Lemma~\ref{lem:interpolant-id}).} For every $P \in \Bad_A(f, g)$ with witness $h_P \in \Poly{d}$, the weighted degree constraints force the univariate polynomial $Q(X, P(X), h_P(X))$ to have degree at most $A - 1$. Since it vanishes at all $A$ points of $\agree_D(f + Pg, h_P)$, it vanishes identically in $\F_q[X]$:
+  \[
+    \left(\sum_{j=0}^M A_j(X) P(X)^j\right) h_P(X) = \sum_{j=0}^{M+1} B_j(X) P(X)^j.
+  \]
+
+  \item \textbf{Univariate Content Removal (Lemma~\ref{lem:content-removal}).} To avoid spurious common zeros in $X$, we divide all $A_j, B_j$ by their single univariate GCD $G_0 := \gcd(\{A_j\} \cup \{B_j\}) \in \F_q[X]$, obtaining primitive polynomials $\widetilde{A}_j, \widetilde{B}_j \in \F_q[X]$ with no common root $x \in \F_q$. Because $\F_q[X]$ is a Euclidean domain, this requires no multivariate UFD theory and no characteristic restriction.
+
+  \item \textbf{Persistent Set Dichotomy and $(t+1)$-Wise Lagrange Counting (Proposition~\ref{prop:persistent-split}).} For each $x \in D$, define the univariate polynomial in $Y$
+  \[
+    \Phi_x(Y) := \widetilde{A}(x, Y)\bigl(f(x) + Y g(x)\bigr) - \widetilde{B}(x, Y) \in \F_q[Y]_{\le M+1},
+  \]
+  and let $\Spers := \{x \in D : \Phi_x(Y) \equiv 0\}$ be the \emph{persistent set}.
+  \begin{itemize}
+    \item If $|\Spers| \le A - t - 1$, then every $P \in \Bad_A(f, g)$ must hit a root of the nonzero polynomial $\Phi_x(Y)$ at $Y = P(x)$ for at least $A - |\Spers| \ge t + 1$ points $x \in D \setminus \Spers$. By the $(t+1)$-Wise Lagrange Counting Lemma (Proposition~\ref{prop:lagrange-counting}), since evaluation on any $t + 1$ points uniquely determines $P \in \Poly{t}$, there are at most $\binom{n}{t+1}(M+1)^{t+1}$ such $P$.
+    \item If $|\Spers| \ge A - t$, then for every $x \in \Spers$, primitivity forces $\widetilde{A}(x, Y) \not\equiv 0$ (otherwise $\widetilde{B}(x, Y) \equiv 0$ as well, contradicting no common root). The combiners $P \in \Bad_A$ for which $\widetilde{A}(x, P(x)) = 0$ on at least $t + 1$ points of $\Spers$ number at most $\binom{n}{t+1} M^{t+1}$ by Proposition~\ref{prop:lagrange-counting}. Every remaining combiner $P \in \Bgood$ satisfies $\widetilde{A}(x, P(x)) \neq 0$ on at least $|\Spers| - t$ points of $\Spers$; at each such point, cancelling $\widetilde{A}(x, P(x))$ between $\Phi_x(P(x)) = 0$ and the primitive polynomial identity forces $f(x) + P(x)g(x) = h_P(x)$. Thus every $P \in \Bgood$ agrees with $f + Pg$ on all but at most $t$ points of $\Spers$.
+  \end{itemize}
+
+  \item \textbf{Three-Combiner Rational Rigidity (Section~\ref{sec:rigidity}, Theorem~\ref{thm:rational-rigidity}).} Any three combiners $P_1, P_2, P_3 \in \Bgood$ share at least $|\Spers| - 3t \ge A - 4t > d + t$ simultaneous agreement points (and in Theorem~\ref{thm:A}, any three combiners in $\Bad_A$ already share $3A - 2n > d + t$ points directly). Evaluating the elimination identity
+  \[
+    (h_{P_1} - h_{P_2})(P_1 - P_3) = (h_{P_1} - h_{P_3})(P_1 - P_2)
+  \]
+  at those $> d + t$ points forces it to hold identically in $\F_q[X]$. Reducing $(h_{P_1} - h_{P_2})/(P_1 - P_2) = U/V$ to lowest terms in $\F_q[X]$ yields a clean dichotomy:
+  \begin{itemize}
+    \item If $\deg V \ge 1$, then $V \mid (P_1 - P_3)$ for every $P_3 \in \Bgood$, so $|\Bgood| \le q^t$ (yielding the exact constant $1$ on $1/q$).
+    \item If $\deg V = 0$, then $R := V^{-1} U \in \F_q[X]$ satisfies $h_{P_1} - h_{P_3} = R(P_1 - P_3)$ for all $P_3 \in \Bgood$. Either all $P_3 \in \Bgood$ share the same $X^t$-coefficient as $P_1$ (again giving $|\Bgood| \le q^t$), or some $P_3$ has $\deg(P_1 - P_3) = t$, forcing $\deg R \le d - t = k - 1$ and $F := h_{P_1} - P_1 R \in \Poly{d}$ so that $h_P = F + PR$ for all $P \in \Bgood$. Since $(f, g)$ has no MCA of size $A - t$, the mutual agreement set $S_{\mathrm{mut}}$ of $(f, g)$ with $(F, R)$ has size at most $A - t - 1$; every $P \in \Bgood$ must therefore hit the unique bad value $(F(x) - f(x))/(g(x) - R(x))$ on at least $t + 1$ points outside $S_{\mathrm{mut}}$, giving $|\Bgood| \le \binom{n}{t+1}$.
+  \end{itemize}
+  Combining $|\Bbad| \le \binom{n}{t+1} M^{t+1}$ and $|\Bgood| \le \max(q^t, \binom{n}{t+1}) \le q^t + \binom{n}{t+1}$ with $M^{t+1} + 1 \le (M + 1)^{t+1}$ immediately yields Theorem~\ref{thm:B}.
+\end{enumerate}
+
+The multi-word bound (Theorem~\ref{thm:D}) follows by induction on $m$: conditioning on the first $m - 1$ combiners $(P_1, \dots, P_{m-1})$, those tuples that do not yield MCA of size $A - t$ with $g_m$ contribute at most one copy of Theorem~\ref{thm:B}'s error over $P_m$, while all remaining tuples share the \emph{unique} closest degree-$(k-1)$ codeword $r_m$ to $g_m$ on $D$ (by unique decoding at radius $A - mt$), reducing the problem to $m - 1$ combiners on the restricted domain $S := \agree_D(g_m, r_m) \subseteq D$ at threshold $A - t$.
+
+The out-of-domain bound (Theorem~\ref{thm:E}) drops out with remarkable economy from the same pipeline. Factoring Step~5 into a pure structural dichotomy (Lemma~\ref{lem:rigidity-dichotomy}) shows that either $|\Bgood| \le q^t$ or all witnesses are affine, $h_P = F + PR$. Under $\neg\mathrm{OOD\text{-}MCA}$, if $(F, R)$ already agrees with $(f, g)$ on at least $A - t$ points of $D$, then $(F, R)$ must violate some single evaluation claim $(z_j, v_j, w_j)$; substituting $h_P = F + PR$ into $h_P(z_j) = v_j + P(z_j) w_j$ gives $P(z_j)(R(z_j) - w_j) = v_j - F(z_j)$, which forces either $\Bgood = \emptyset$ (when $R(z_j) = w_j$) or uniquely pins $P(z_j)$ (giving $|\Bgood| \le q^t$ by Proposition~\ref{prop:t1-indep} on the singleton $\{z_j\}$), with zero dependence on $s$. In the full unique-decoding regime, Proposition~\ref{prop:persistent-split} applies unchanged to $\Bad_A^{\mathrm{OOD}} \subseteq \Bad_A$, and the unique-decoding inequality $n + d < 2A$ (automatically implied by Theorem~\ref{thm:B}'s dimension inequality) guarantees that every persistent witness $h_P$ coincides with the OOD witness.
+
+\subsection{Lean~4 Mechanization and Open Problem}\label{subsec:formalization-intro}
+
+Every result stated in Theorems~\ref{thm:A}--\ref{thm:E}---with zero unformalized gaps---has been machine-checked end-to-end in Lean~4 (\lean{v4.36.0}, Mathlib \lean{v4.36.0}) in the standalone package \lean{PolyCombinerRSMCA} ($3{,}078$ lines across five submodules plus the root file, $6{,}382$ Lake build jobs, zero \lean{sorry}s, zero warnings, and zero custom axioms beyond Lean's standard \lean{[propext, Classical.choice, Quot.sound]}). Section~\ref{sec:benchmarks} provides a complete theorem-to-declaration map (Table~\ref{tab:lean-map}), exhaustive small-field verification including Part~1E for Theorem~\ref{thm:E} (Table~\ref{tab:exhaustive}), and production zkVM soundness tables (Table~\ref{tab:production}). Finally, Section~\ref{sec:open-problem} discusses the main open problem left by our work: extending degree-$t$ combiners for $t \ge 2$ beyond the unique-decoding radius to the Johnson bound $1 - \sqrt{\rho} - \eta$, where higher-$Z$-degree nonpersistent incidence in $\F_q^{t+1}$ presents a sharp geometric obstruction.
+
+\section{Preliminaries and \texorpdfstring{$(t+1)$}{(t+1)}-Wise Lagrange Counting}\label{sec:prelim}
+
+Let $\F_q$ be a finite field of cardinality $q$ (of arbitrary characteristic), and let $D \subseteq \F_q$ be a nonempty finite subset of size $n := |D|$. For an integer $m \ge 0$, we denote by $\Poly{m} \subset \F_q[X]$ the $\F_q$-vector space of univariate polynomials of degree at most $m$ (with $\deg 0 = 0$), which has dimension $m + 1$ and cardinality $|\Poly{m}| = q^{m+1}$ (\lean{card\_polyLe}). For $m \ge 1$, the Reed--Solomon code of dimension $m$ over $D$ is
+\[
+  \RS[D, m] := \{h|_D : h \in \Poly{m-1}\} \subseteq \F_q^D.
+\]
+Throughout the paper, $k, t \ge 1$ are positive integers and $d := k + t - 1$, so that $\RS[D, k+t]$ corresponds to $\Poly{d}$ and $\RS[D, k]$ corresponds to $\Poly{k-1}$.
+
+\begin{definition}[Agreement sets, combinations, and MCA; \lean{Basic.lean}]\label{def:mca}
+For $u : D \to \F_q$ and $h \in \F_q[X]$, define the agreement set $\agree_D(u, h) := \{x \in D : u(x) = h(x)\}$. For $f, g : D \to \F_q$ and $P \in \F_q[X]$, define the combined word $(f + Pg)(x) := f(x) + P(x) g(x)$ (\lean{comb}).
+\begin{enumerate}
+  \item For $B \in \N$, the pair $(f, g)$ has \emph{heterogeneous Mutual Correlated Agreement} of size $B$ with $\RS[D, k+t] \times \RS[D, k]$ (\lean{HasMCA}) if there exist $p \in \Poly{k+t-1}$ and $r \in \Poly{k-1}$ such that
+  \[
+    \bigl|\{x \in D : f(x) = p(x) \text{ and } g(x) = r(x)\}\bigr| \ge B.
+  \]
+  \item For $m \ge 0$ and $f_0, g_1, \dots, g_m : D \to \F_q$, the tuple $(f_0, g_1, \dots, g_m)$ has \emph{multi-word MCA} of size $B$ with $\RS[D, k+t] \times \RS[D, k]^m$ (\lean{HasMultiMCA}) if there exist $p \in \Poly{k+t-1}$ and $r_1, \dots, r_m \in \Poly{k-1}$ such that
+  \[
+    \bigl|\{x \in D : f_0(x) = p(x) \text{ and } g_i(x) = r_i(x) \text{ for all } 1 \le i \le m\}\bigr| \ge B.
+  \]
+  When $f_0 \equiv 0$, we say $(g_1, \dots, g_m)$ has \emph{homogeneous equal-degree MCA} of size $B$ with $\RS[D, k]^m$ (\lean{HasHomogMultiMCA}) if there exist $r_1, \dots, r_m \in \Poly{k-1}$ with $|\{x \in D : g_i(x) = r_i(x) \text{ for all } i\}| \ge B$.
+  \item For $s \in \N$ and $z, v, w \in \F_q^s$, the pair $(f, g)$ has \emph{out-of-domain (OOD) / evaluation-constrained MCA} of size $B$ with respect to $(z, v, w)$ (\lean{HasOODMCA}) if there exist $p \in \Poly{k+t-1}$ and $r \in \Poly{k-1}$ such that $|\{x \in D : f(x) = p(x) \text{ and } g(x) = r(x)\}| \ge B$ and $p(z_j) = v_j$, $r(z_j) = w_j$ for all $1 \le j \le s$. The corresponding OOD-constrained bad combiner set is $\Bad_A^{\mathrm{OOD}}(f, g; z, v, w)$ (\lean{badCombinersOOD}), consisting of all $P \in \Poly{t}$ admitting $h \in \Poly{d}$ with $|\agree_D(f + Pg, h)| \ge A$ and $h(z_j) = v_j + P(z_j) w_j$ for all $1 \le j \le s$.
+\end{enumerate}
+\end{definition}
+
+We record two foundational properties of $\Poly{t}$: a counting bound for hitting bounded-degree root sets on at least $t + 1$ points, and exact $(t + 1)$-wise independence.
+
+\begin{lemma}[Uniqueness on $t + 1$ points; \lean{eq\_of\_eval\_eq\_on\_finset}, \lean{eval\_injOn\_polyLe}]\label{lem:eval-inj}
+If $P, Q \in \Poly{m}$ agree at strictly more than $m$ points of $\F_q$, then $P = Q$. In particular, for any $T \subseteq \F_q$ of size $|T| = t + 1$, the evaluation map $\mathrm{ev}_T : \Poly{t} \to \F_q^T$, $P \mapsto (P(x))_{x \in T}$, is injective.
+\end{lemma}
+
+\begin{proof}
+The difference $P - Q$ has degree at most $m$ and strictly more than $m$ distinct roots in $\F_q$, so $P - Q = 0$. Setting $m = t$ gives injectivity of $\mathrm{ev}_T$.
+\end{proof}
+
+\begin{proposition}[$(t+1)$-Wise Lagrange Counting Lemma; \lean{card\_polyLe\_hit\_ge\_le}]\label{prop:lagrange-counting}
+Let $t, r \in \N$, let $U \subseteq \F_q$ be a finite subset, and for each $x \in U$ let $\Phi_x \in \F_q[Y]$ be a nonzero polynomial of degree at most $r$. Then
+\[
+  \Bigl|\bigl\{P \in \Poly{t} : \bigl|\{x \in U : \Phi_x(P(x)) = 0\}\bigr| \ge t + 1\bigr\}\Bigr|
+  \le \binom{|U|}{t+1} r^{t+1}.
+\]
+In particular, for any map $y : U \to \F_q$ (taking $\Phi_x(Y) = Y - y(x)$ with $r = 1$),
+\[
+  \Bigl|\bigl\{P \in \Poly{t} : \bigl|\{x \in U : P(x) = y(x)\}\bigr| \ge t + 1\bigr\}\Bigr|
+  \le \binom{|U|}{t+1}.
+\]
+\end{proposition}
+
+\begin{proof}
+Let $\mathcal{S} := \{P \in \Poly{t} : |\{x \in U : \Phi_x(P(x)) = 0\}| \ge t + 1\}$. Every $P \in \mathcal{S}$ admits at least one $(t + 1)$-element subset $T \subseteq U$ such that $\Phi_x(P(x)) = 0$ for every $x \in T$. Writing $\mathcal{F}_T := \{P \in \Poly{t} : \forall x \in T,\; \Phi_x(P(x)) = 0\}$, we have $\mathcal{S} \subseteq \bigcup_{T \in \binom{U}{t+1}} \mathcal{F}_T$.
+
+Fix any $T \in \binom{U}{t+1}$. By Lemma~\ref{lem:eval-inj}, the evaluation map $\mathrm{ev}_T : \mathcal{F}_T \to \F_q^T$ is injective. Moreover, for every $P \in \mathcal{F}_T$ and $x \in T$, $P(x)$ lies in the root set $Z(\Phi_x) \subseteq \F_q$, which satisfies $|Z(\Phi_x)| \le \deg \Phi_x \le r$ because $\Phi_x \neq 0$. Thus $\mathrm{ev}_T(\mathcal{F}_T) \subseteq \prod_{x \in T} Z(\Phi_x)$, whence
+\[
+  |\mathcal{F}_T| \le \prod_{x \in T} |Z(\Phi_x)| \le r^{|T|} = r^{t+1}.
+\]
+Summing over all $\binom{|U|}{t+1}$ subsets $T \in \binom{U}{t+1}$ yields $|\mathcal{S}| \le \binom{|U|}{t+1} r^{t+1}$.
+\end{proof}
+
+\begin{proposition}[Exact $(t+1)$-wise independence; \lean{card\_polyLe\_eq\_on\_subset}]\label{prop:t1-indep}
+For any subset $T \subseteq \F_q$ of size $|T| \le t + 1$ and any target map $c : T \to \F_q$,
+\[
+  \bigl|\{P \in \Poly{t} : \forall x \in T,\; P(x) = c(x)\}\bigr| = q^{t + 1 - |T|}.
+\]
+\end{proposition}
+
+\begin{proof}
+Consider the $\F_q$-linear evaluation map $\mathrm{ev}_T : \Poly{t} \to \F_q^T$, $P \mapsto (P(x))_{x \in T}$. For any $w \in \F_q^T$, the Lagrange interpolant
+\[
+  P_w(X) := \sum_{x_0 \in T} w(x_0) \prod_{y \in T \setminus \{x_0\}} \frac{X - y}{x_0 - y}
+\]
+has degree at most $\max(0, |T| - 1) \le t$ and satisfies $\mathrm{ev}_T(P_w) = w$. Hence $\mathrm{ev}_T$ is surjective. By rank--nullity, $\dim_{\F_q}(\ker \mathrm{ev}_T) = (t + 1) - |T|$. Since the fiber $\mathrm{ev}_T^{-1}(c)$ is a nonempty affine translate of $\ker \mathrm{ev}_T$, its cardinality is $|\ker \mathrm{ev}_T| = q^{t + 1 - |T|}$.
+\end{proof}
+
+We also note the standard real inequality (\lean{choose\_mul\_pow\_div\_le}): for all $n, m, r \in \N$ and $q \ge 1$, since $\binom{n}{m} m! = n(n-1)\cdots(n-m+1) \le n^m$,
+\begin{equation}\label{eq:choose-bound}
+  \frac{\binom{n}{m} r^m}{q^m} \le \frac{r^m}{m!} \left(\frac{n}{q}\right)^m.
+\end{equation}
+
+\section{Three-Combiner Rational Rigidity and Theorem~\ref{thm:A}}\label{sec:rigidity}
+
+We now establish the core rigidity mechanism shared by Theorems~\ref{thm:A}, \ref{thm:B}, and~\ref{thm:E}. Whenever a family $\Bgood \subseteq \Poly{t}$ of bad combiners has the property that every triple shares strictly more than $d + t$ simultaneous agreement points, algebraic elimination in $\F_q[X]$ collapses all of $\Bgood$ into a sharp structural dichotomy: either $|\Bgood| \le q^t$ directly, or all witnesses are affine, $h_P = F + PR$ with $(F, R) \in \Poly{d} \times \Poly{k-1}$. From this single dichotomy we immediately derive both the plain rigidity bound (Theorem~\ref{thm:rational-rigidity}) and its out-of-domain evaluation-constrained counterpart (Proposition~\ref{prop:ood-rigidity}).
+
+\begin{lemma}[Triple intersection; \lean{card\_inter\_three\_add\_two\_mul}]\label{lem:triple-inter}
+For any finite set $S$ and subsets $E_1, E_2, E_3 \subseteq S$,
+\[
+  |E_1| + |E_2| + |E_3| \le |E_1 \cap E_2 \cap E_3| + 2|S|.
+\]
+\end{lemma}
+
+\begin{proof}
+Applying $|E_1 \cup E_2| + |E_1 \cap E_2| = |E_1| + |E_2|$ with $|E_1 \cup E_2| \le |S|$ gives $|E_1| + |E_2| \le |E_1 \cap E_2| + |S|$. Applying the same inequality to $E_1 \cap E_2$ and $E_3$ yields $|E_1 \cap E_2| + |E_3| \le |E_1 \cap E_2 \cap E_3| + |S|$; adding the two inequalities concludes the proof.
+\end{proof}
+
+\begin{lemma}[Three-Combiner Rational Rigidity Dichotomy; \lean{rational\_rigidity\_dichotomy}]\label{lem:rigidity-dichotomy}
+Let $D \subseteq \F_q$, $k, t \ge 1$, $d := k + t - 1$, and $f, g : D \to \F_q$. Suppose $\Bgood \subseteq \Poly{t}$ and $h : \Bgood \to \Poly{d}$ satisfy
+\[
+  |E_{P_1} \cap E_{P_2} \cap E_{P_3}| > d + t \qquad \forall\, P_1, P_2, P_3 \in \Bgood,
+\]
+where $E_P := \agree_D(f + Pg, h_P)$. Then at least one of the following holds:
+\begin{enumerate}
+  \item[\textup{(a)}] $|\Bgood| \le q^t$; or
+  \item[\textup{(b)}] there exist $F \in \Poly{d}$ and $R \in \Poly{k-1}$ such that $h_P = F + P R$ for every $P \in \Bgood$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+If $|\Bgood| \le 1$, then $|\Bgood| \le q^t$ trivially since $q, t \ge 1$. Assume therefore that $|\Bgood| \ge 2$, and fix two distinct polynomials $P_1, P_2 \in \Bgood$.
+
+\emph{Step 1: Three-way elimination identity.}
+For any $P_3 \in \Bgood$ and every $x \in E_{P_1} \cap E_{P_2} \cap E_{P_3}$, we have $h_{P_i}(x) = f(x) + P_i(x) g(x)$ for $i \in \{1, 2, 3\}$. Subtracting eliminates $f(x)$:
+\[
+  h_{P_1}(x) - h_{P_2}(x) = \bigl(P_1(x) - P_2(x)\bigr) g(x), \qquad
+  h_{P_1}(x) - h_{P_3}(x) = \bigl(P_1(x) - P_3(x)\bigr) g(x).
+\]
+Cross-multiplying eliminates $g(x)$:
+\[
+  \bigl(h_{P_1}(x) - h_{P_2}(x)\bigr)\bigl(P_1(x) - P_3(x)\bigr)
+  = \bigl(h_{P_1}(x) - h_{P_3}(x)\bigr)\bigl(P_1(x) - P_2(x)\bigr).
+\]
+Both sides are polynomials in $\F_q[X]$ of degree at most $d + t$, and by hypothesis they agree on strictly more than $d + t$ points of $D$. By Lemma~\ref{lem:eval-inj}, they are identically equal in $\F_q[X]$:
+\begin{equation}\label{eq:three-way}
+  (h_{P_1} - h_{P_2})(P_1 - P_3) = (h_{P_1} - h_{P_3})(P_1 - P_2) \qquad \forall\, P_3 \in \Bgood.
+\end{equation}
+
+\emph{Step 2: Coprime reduction in $\F_q[X]$.}
+Set $\Delta h := h_{P_1} - h_{P_2}$ and $\Delta P := P_1 - P_2 \neq 0$. Let $G := \gcd(\Delta h, \Delta P) \in \F_q[X]$; since $\Delta P \neq 0$, we have $G \neq 0$. Write $\Delta h = G U$ and $\Delta P = G V$ with $U, V \in \F_q[X]$, $V \neq 0$. By B\'ezout's identity in the Euclidean domain $\F_q[X]$, $U$ and $V$ are coprime: there exist $a, b \in \F_q[X]$ with $aU + bV = 1$. Cancelling $G \neq 0$ from~\eqref{eq:three-way} yields
+\begin{equation}\label{eq:uv-ident}
+  U(P_1 - P_3) = (h_{P_1} - h_{P_3}) V \qquad \forall\, P_3 \in \Bgood.
+\end{equation}
+
+\emph{Case 1: $\deg V \ge 1$.}
+For every $P_3 \in \Bgood$, equation~\eqref{eq:uv-ident} gives $V \mid U(P_1 - P_3)$. Because $\gcd(U, V) = 1$, Gauss's lemma implies $V \mid (P_1 - P_3)$, so $P_3 = P_1 - V Q$ for some $Q \in \F_q[X]$. Since $\deg(P_1 - P_3) \le t$ and $\deg V \ge 1$, we have $\deg Q \le t - 1$ (including $Q = 0$). Hence $\Bgood$ is contained in the image of $\Poly{t-1}$ under the map $Q \mapsto P_1 - VQ$, yielding $|\Bgood| \le |\Poly{t-1}| = q^t$, which is alternative~\textup{(a)}.
+
+\emph{Case 2: $\deg V = 0$.}
+Then $V = c \in \F_q^\times$ is a nonzero constant. Define $R := c^{-1} U \in \F_q[X]$; equation~\eqref{eq:uv-ident} becomes
+\begin{equation}\label{eq:r-ident}
+  h_{P_1} - h_{P_3} = R (P_1 - P_3) \qquad \forall\, P_3 \in \Bgood.
+\end{equation}
+We split into two subcases according to the coefficient of $X^t$ in $P_3$.
+
+\emph{Subcase 2(a): Every $P_3 \in \Bgood$ has the same $X^t$-coefficient as $P_1$.}
+Then for every $P_3 \in \Bgood$, $P_3 - P_1 \in \Poly{t-1}$, so $\Bgood \subseteq \{P_1 + Q : Q \in \Poly{t-1}\}$ and again $|\Bgood| \le q^t$ (\lean{card\_le\_pow\_of\_same\_coeff\_t}), giving alternative~\textup{(a)}.
+
+\emph{Subcase 2(b): Some $P_3 \in \Bgood$ has a different $X^t$-coefficient from $P_1$.}
+Then $\deg(P_1 - P_3) = t$ exactly. If $R \neq 0$, then by~\eqref{eq:r-ident},
+\[
+  \deg R + t = \deg\bigl(R(P_1 - P_3)\bigr) = \deg(h_{P_1} - h_{P_3}) \le d = k + t - 1,
+\]
+so $\deg R \le k - 1$ (which also holds if $R = 0$). Now define $F := h_{P_1} - P_1 R \in \F_q[X]$. Since $\deg h_{P_1} \le d = k + t - 1$ and $\deg(P_1 R) \le t + (k - 1) = d$, we have $F \in \Poly{d}$. Moreover, by~\eqref{eq:r-ident}, every $P \in \Bgood$ satisfies
+\[
+  h_P = h_{P_1} - R(P_1 - P) = F + P R,
+\]
+yielding alternative~\textup{(b)}.
+\end{proof}
+
+\begin{theorem}[Three-Combiner Rational Rigidity; \lean{rational\_rigidity\_card\_bound}]\label{thm:rational-rigidity}
+Let $D \subseteq \F_q$ have size $n$, let $k, t \ge 1$, $d := k + t - 1$, $A \in \N$, and $f, g : D \to \F_q$. Suppose $\Bgood \subseteq \Poly{t}$ and $h : \Bgood \to \Poly{d}$ satisfy:
+\begin{enumerate}
+  \item[\textup{(1)}] $|\agree_D(f + Pg, h_P)| \ge A$ for every $P \in \Bgood$;
+  \item[\textup{(2)}] $|E_{P_1} \cap E_{P_2} \cap E_{P_3}| > d + t$ for all $P_1, P_2, P_3 \in \Bgood$, where $E_P := \agree_D(f + Pg, h_P)$;
+  \item[\textup{(3)}] $(f, g)$ has no MCA of size $A - t$ with $\RS[D, k+t] \times \RS[D, k]$.
+\end{enumerate}
+Then $|\Bgood| \le \max\bigl(q^t,\, \binom{n}{t+1}\bigr)$.
+\end{theorem}
+
+\begin{proof}
+Apply Lemma~\ref{lem:rigidity-dichotomy}. If alternative~\textup{(a)} holds, $|\Bgood| \le q^t$. Otherwise alternative~\textup{(b)} yields $(F, R) \in \Poly{d} \times \Poly{k-1}$ with $h_P = F + P R$ for all $P \in \Bgood$. Consider the mutual agreement set $S_{\mathrm{mut}} := \{x \in D : f(x) = F(x) \text{ and } g(x) = R(x)\}$. By hypothesis~\textup{(3)}, $|S_{\mathrm{mut}}| \le A - t - 1$.
+
+Now take any $P \in \Bgood$ and any $x \in E_P \setminus S_{\mathrm{mut}}$. Since $x \in E_P$,
+\[
+  f(x) + P(x) g(x) = h_P(x) = F(x) + P(x) R(x).
+\]
+If $g(x) = R(x)$, this forces $f(x) = F(x)$, contradicting $x \notin S_{\mathrm{mut}}$. Therefore $g(x) \neq R(x)$, and solving for $P(x)$ yields
+\[
+  P(x) = y(x) := \frac{F(x) - f(x)}{g(x) - R(x)}.
+\]
+Letting $U_0 := \{x \in D : g(x) \neq R(x)\}$, we have $E_P \setminus S_{\mathrm{mut}} \subseteq \{x \in U_0 : P(x) = y(x)\}$. Since $|E_P| \ge A$ and $|S_{\mathrm{mut}}| \le A - t - 1$, it follows that
+\[
+  \bigl|\{x \in U_0 : P(x) = y(x)\}\bigr| \ge |E_P \setminus S_{\mathrm{mut}}| \ge |E_P| - |S_{\mathrm{mut}}| \ge t + 1.
+\]
+Applying Proposition~\ref{prop:lagrange-counting} with $r = 1$ gives $|\Bgood| \le \binom{|U_0|}{t+1} \le \binom{n}{t+1}$ (\lean{card\_le\_choose\_of\_affine\_witness}). In both cases, $|\Bgood| \le \max\bigl(q^t, \binom{n}{t+1}\bigr)$.
+\end{proof}
+
+\begin{proposition}[Out-of-Domain Rational Rigidity; \lean{rational\_rigidity\_ood\_card\_bound}]\label{prop:ood-rigidity}
+Under the setup of Theorem~\ref{thm:rational-rigidity}, let $s \in \N$ and $z, v, w \in \F_q^s$. Assume that $\Bgood \subseteq \Poly{t}$ and $h : \Bgood \to \Poly{d}$ satisfy hypotheses~\textup{(1)} and~\textup{(2)} of Theorem~\ref{thm:rational-rigidity}, together with:
+\begin{enumerate}
+  \item[\textup{(3')}] $h_P(z_j) = v_j + P(z_j) w_j$ for every $P \in \Bgood$ and every $1 \le j \le s$;
+  \item[\textup{(4')}] $(f, g)$ has no OOD-MCA of size $A - t$ with respect to $(z, v, w)$.
+\end{enumerate}
+Then $|\Bgood| \le \max\bigl(q^t,\, \binom{n}{t+1}\bigr)$, with zero dependence on $s$.
+\end{proposition}
+
+\begin{proof}
+Apply Lemma~\ref{lem:rigidity-dichotomy}. If alternative~\textup{(a)} holds, $|\Bgood| \le q^t$. Otherwise alternative~\textup{(b)} yields $(F, R) \in \Poly{d} \times \Poly{k-1}$ with $h_P = F + PR$ for all $P \in \Bgood$. Let $S_{\mathrm{mut}} := \{x \in D : f(x) = F(x) \text{ and } g(x) = R(x)\}$.
+\begin{itemize}
+  \item If $|S_{\mathrm{mut}}| < A - t$, the identical affine-witness counting argument from the proof of Theorem~\ref{thm:rational-rigidity} (\lean{card\_le\_choose\_of\_affine\_witness}) gives $|\Bgood| \le \binom{n}{t+1}$.
+  \item If $|S_{\mathrm{mut}}| \ge A - t$, then because $(f, g)$ has no OOD-MCA of size $A - t$ with respect to $(z, v, w)$, there must exist an index $1 \le j \le s$ such that $F(z_j) \neq v_j$ or $R(z_j) \neq w_j$. For every $P \in \Bgood$, evaluating $h_P = F + PR$ at $z_j$ and combining with~\textup{(3')} yields
+  \begin{equation}\label{eq:ood-pin}
+    P(z_j)\bigl(R(z_j) - w_j\bigr) = v_j - F(z_j).
+  \end{equation}
+  If $R(z_j) = w_j$, then $F(z_j) \neq v_j$, so~\eqref{eq:ood-pin} reads $0 = v_j - F(z_j) \neq 0$, forcing $\Bgood = \emptyset$ and $|\Bgood| = 0 \le q^t$. If $R(z_j) \neq w_j$, then~\eqref{eq:ood-pin} uniquely pins
+  \[
+    P(z_j) = c_0 := \frac{v_j - F(z_j)}{R(z_j) - w_j} \qquad \forall\, P \in \Bgood.
+  \]
+  By Proposition~\ref{prop:t1-indep} applied to the singleton $T := \{z_j\}$ (since $|T| = 1 \le t + 1$), we obtain $|\Bgood| \le |\{P \in \Poly{t} : P(z_j) = c_0\}| = q^t$.
+\end{itemize}
+In every case, $|\Bgood| \le \max\bigl(q^t, \binom{n}{t+1}\bigr)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:A}]
+Take $\Bgood := \Bad_A(f, g)$, and for each $P \in \Bad_A(f, g)$ choose a witness $h_P \in \Poly{d}$ with $|E_P| = |\agree_D(f + Pg, h_P)| \ge A$. For any triple $P_1, P_2, P_3 \in \Bad_A(f, g)$, Lemma~\ref{lem:triple-inter} applied with $S = D$ gives
+\[
+  |E_{P_1} \cap E_{P_2} \cap E_{P_3}| \ge |E_{P_1}| + |E_{P_2}| + |E_{P_3}| - 2n \ge 3A - 2n > d + t.
+\]
+Theorem~\ref{thm:rational-rigidity} therefore yields $|\Bad_A(f, g)| \le \max\bigl(q^t, \binom{n}{t+1}\bigr)$. Dividing by $|\Poly{t}| = q^{t+1}$ and applying~\eqref{eq:choose-bound} with $m = t + 1$ and $r = 1$ establishes the probability bound.
+\end{proof}
+
+\section{Linear-in-\texorpdfstring{$Z$}{Z} Interpolation, Content Removal, and Theorem~\ref{thm:B}}\label{sec:thmB}
+
+To go beyond the $1/3$-distance threshold $3A > 2n + d + t$ all the way to the unique-decoding threshold $A \ge \frac{n+d}{2} + \eta n$, we cannot assume that arbitrary triples of bad combiners share more than $d + t$ agreement points. Instead, we construct a low-degree algebraic relation satisfied by all bad combiners and extract a large \emph{persistent} subset $\Spers \subseteq D$ on which almost all bad combiners agree with their witnesses outside at most $t$ points---restoring the triple-intersection condition of Theorem~\ref{thm:rational-rigidity}.
+
+\subsection{Step 1: Linear-in-\texorpdfstring{$Z$}{Z} Trivariate Interpolation}\label{subsec:step1}
+
+\begin{lemma}[Dimension identity; \lean{sum\_interp\_dims}]\label{lem:sum-interp-dims}
+For any integers $d, t, A, M \in \N$ satisfying $d + tM + 1 \le A$ and $t(M + 1) + 1 \le A$,
+\[
+  \sum_{j=0}^{M} (A - d - tj) + \sum_{j=0}^{M+1} (A - tj)
+  = (M + 1)(A - d) + (M + 2)A - t(M + 1)^2.
+\]
+\end{lemma}
+
+\begin{proof}
+Because every summand is nonnegative under the hypotheses, we compute directly:
+\[
+  \sum_{j=0}^{M} (A - d - tj) + \sum_{j=0}^{M+1} (A - tj)
+  = (M + 1)(A - d) + (M + 2)A - t\left(\frac{M(M+1)}{2} + \frac{(M+1)(M+2)}{2}\right),
+\]
+and $\frac{M(M+1)}{2} + \frac{(M+1)(M+2)}{2} = (M + 1)^2$.
+\end{proof}
+
+\begin{proposition}[Linear-in-$Z$ Trivariate Interpolant; \lean{exists\_interpolant}]\label{prop:exists-interpolant}
+Let $D \subseteq \F_q$ have size $n$, let $d, t, A, M \in \N$, and let $f, g : D \to \F_q$. Assume:
+\begin{enumerate}
+  \item[\textup{(i)}] $d + tM + 1 \le A$ and $t(M + 1) + 1 \le A$;
+  \item[\textup{(ii)}] $A \le n$;
+  \item[\textup{(iii)}] $n(M + 2) < (M + 1)(A - d) + (M + 2)A - t(M + 1)^2$.
+\end{enumerate}
+Then there exist polynomials $A_0, \dots, A_M \in \F_q[X]$ and $B_0, \dots, B_{M+1} \in \F_q[X]$ such that:
+\begin{enumerate}
+  \item $\deg A_j \le A - 1 - d - tj$ for all $0 \le j \le M$, and $\deg B_j \le A - 1 - tj$ for all $0 \le j \le M + 1$;
+  \item $A_j \neq 0$ for at least one index $0 \le j \le M$;
+  \item for every $x \in D$ and every $y \in \F_q$,
+  \begin{equation}\label{eq:interp-eval}
+    \left(\sum_{j=0}^M A_j(x) y^j\right)\bigl(f(x) + y g(x)\bigr) = \sum_{j=0}^{M+1} B_j(x) y^j.
+  \end{equation}
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Consider the $\F_q$-vector space of unknown coefficient tuples
+\[
+  V := \left(\prod_{j=0}^M \Poly{A - 1 - d - tj}\right) \times \left(\prod_{j=0}^{M+1} \Poly{A - 1 - tj}\right).
+\]
+By Lemma~\ref{lem:sum-interp-dims},
+\[
+  \dim_{\F_q} V = \sum_{j=0}^M (A - d - tj) + \sum_{j=0}^{M+1} (A - tj)
+  = (M + 1)(A - d) + (M + 2)A - t(M + 1)^2.
+\]
+Define the $\F_q$-linear map $L : V \to \F_q^{D \times \{0, 1, \dots, M+1\}}$ sending $((A_j), (B_j))$ to the coefficient of $Y^r$ in $\bigl(\sum_{j=0}^M A_j(x) Y^j\bigr)(f(x) + Y g(x)) - \sum_{j=0}^{M+1} B_j(x) Y^j$ at each $x \in D$ and $0 \le r \le M + 1$:
+\[
+  L\bigl((A_j), (B_j)\bigr)(x, r) :=
+  \mathbf{1}_{r \le M}\, A_r(x) f(x) + \mathbf{1}_{r \ge 1}\, A_{r-1}(x) g(x) - B_r(x).
+\]
+The codomain has dimension $n(M + 2) < \dim_{\F_q} V$ by hypothesis~\textup{(iii)}. By rank--nullity (\lean{exists\_ne\_zero\_mem\_ker\_of\_finrank\_lt}), there exists a nonzero tuple $((A_j), (B_j)) \in \ker L$.
+
+By construction, every $(A_j), (B_j)$ satisfies the degree bounds~(1). For any $x \in D$ and $y \in \F_q$, multiplying the kernel equation $B_r(x) = \mathbf{1}_{r \le M} A_r(x) f(x) + \mathbf{1}_{r \ge 1} A_{r-1}(x) g(x)$ by $y^r$ and summing over $r = 0, \dots, M + 1$ yields~\eqref{eq:interp-eval}:
+\[
+  \sum_{r=0}^{M+1} B_r(x) y^r
+  = \left(\sum_{j=0}^M A_j(x) y^j\right) f(x) + \left(\sum_{j=0}^M A_j(x) y^j\right) y g(x)
+  = \left(\sum_{j=0}^M A_j(x) y^j\right)\bigl(f(x) + y g(x)\bigr).
+\]
+It remains to verify~(2). Suppose for contradiction that $A_j = 0$ for every $0 \le j \le M$. Then for every $0 \le r \le M + 1$ and every $x \in D$, the kernel equation gives $B_r(x) = 0$. Since $\deg B_r \le A - 1 - tr \le A - 1 < A \le n = |D|$ by hypothesis~\textup{(ii)}, Lemma~\ref{lem:eval-inj} forces $B_r = 0$ for all $r$, contradicting $((A_j), (B_j)) \neq 0$.
+\end{proof}
+
+\subsection{Steps 2 and 3: Exact Polynomial Vanishing and Univariate Content Removal}\label{subsec:steps23}
+
+\begin{lemma}[Polynomial identity on bad combiners; \lean{interpolant\_identity\_on\_bad}]\label{lem:interpolant-id}
+Let $(A_j)_{j=0}^M$ and $(B_j)_{j=0}^{M+1}$ satisfy~\textup{(1)} and~\textup{(3)} of Proposition~\ref{prop:exists-interpolant}, with $d + tM + 1 \le A$ and $t(M + 1) + 1 \le A$. For every $P \in \Poly{t}$ and $h \in \Poly{d}$ with $|\agree_D(f + Pg, h)| \ge A$, the following identity holds in $\F_q[X]$:
+\begin{equation}\label{eq:poly-vanish}
+  \left(\sum_{j=0}^M A_j(X) P(X)^j\right) h(X) = \sum_{j=0}^{M+1} B_j(X) P(X)^j.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Write $L(X) := \bigl(\sum_{j=0}^M A_j(X) P(X)^j\bigr) h(X)$ and $R(X) := \sum_{j=0}^{M+1} B_j(X) P(X)^j$. For each $0 \le j \le M$,
+\[
+  \deg(A_j P^j h) \le (A - 1 - d - tj) + tj + d = A - 1,
+\]
+and for each $0 \le j \le M + 1$,
+\[
+  \deg(B_j P^j) \le (A - 1 - tj) + tj = A - 1.
+\]
+Hence $\deg L \le A - 1$ and $\deg R \le A - 1$. At every $x \in \agree_D(f + Pg, h)$, we have $h(x) = f(x) + P(x) g(x)$, so setting $y = P(x)$ in~\eqref{eq:interp-eval} gives $L(x) = R(x)$. Because $|\agree_D(f + Pg, h)| \ge A > A - 1$, Lemma~\ref{lem:eval-inj} implies $L = R$ in $\F_q[X]$.
+\end{proof}
+
+\begin{lemma}[Univariate content removal; \lean{univariate\_content\_removal}]\label{lem:content-removal}
+Given polynomials $(A_j)_{j=0}^M$ and $(B_j)_{j=0}^{M+1}$ in $\F_q[X]$ with $A_{j_0} \neq 0$ for some $j_0$, there exist a nonzero polynomial $G_0 \in \F_q[X]$ and primitive polynomials $(\widetilde{A}_j)_{j=0}^M$, $(\widetilde{B}_j)_{j=0}^{M+1}$ in $\F_q[X]$ such that:
+\begin{enumerate}
+  \item $A_j = G_0 \widetilde{A}_j$ for all $0 \le j \le M$ and $B_j = G_0 \widetilde{B}_j$ for all $0 \le j \le M + 1$;
+  \item no $x \in \F_q$ simultaneously satisfies $\widetilde{A}_j(x) = 0$ for all $0 \le j \le M$ and $\widetilde{B}_j(x) = 0$ for all $0 \le j \le M + 1$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Let $G_0 := \gcd\bigl(\{A_0, \dots, A_M, B_0, \dots, B_{M+1}\}\bigr) \in \F_q[X]$. Because $G_0 \mid A_{j_0}$ and $A_{j_0} \neq 0$, we have $G_0 \neq 0$. Write $A_j = G_0 \widetilde{A}_j$ and $B_j = G_0 \widetilde{B}_j$. If some $x \in \F_q$ were a common root of all $\widetilde{A}_j$ and all $\widetilde{B}_j$, then $(X - x)$ would divide every $\widetilde{A}_j$ and $\widetilde{B}_j$, so $G_0(X - x)$ would divide every $A_j$ and $B_j$, and hence $G_0(X - x) \mid G_0$. Writing $G_0 = G_0(X - x)Q$ and cancelling $G_0 \neq 0$ yields $(X - x)Q = 1$, impossible by degrees.
+\end{proof}
+
+\subsection{Step 4: Persistent Set Split}\label{subsec:step4}
+
+\begin{proposition}[Persistent set split; \lean{persistent\_set\_split}]\label{prop:persistent-split}
+Under the hypotheses of Proposition~\ref{prop:exists-interpolant}, at least one of the following two alternatives holds:
+\begin{enumerate}
+  \item[\textup{(Case 4a)}] $|\Bad_A(f, g)| \le \binom{n}{t+1} (M + 1)^{t+1}$;
+  \item[\textup{(Case 4b)}] there exist a subset $\Spers \subseteq D$ with $|\Spers| \ge A - t$, a covering $\Bad_A(f, g) \subseteq \Bbad \cup \Bgood$ with $\Bgood \subseteq \Bad_A(f, g)$ and $|\Bbad| \le \binom{n}{t+1} M^{t+1}$, and a witness map $P \mapsto h_P \in \Poly{d}$ on $\Bgood$ such that every $P \in \Bgood$ satisfies $|\agree_D(f + Pg, h_P)| \ge A$ and
+  \[
+    \bigl|\Spers \cap \agree_D(f + Pg, h_P)\bigr| \ge |\Spers| - t.
+  \]
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Apply Proposition~\ref{prop:exists-interpolant} and Lemma~\ref{lem:content-removal} to obtain $G_0 \neq 0$ and primitive polynomials $(\widetilde{A}_j)_{j=0}^M$, $(\widetilde{B}_j)_{j=0}^{M+1}$ in $\F_q[X]$ with no common root in $\F_q$. For each $P \in \Bad_A(f, g)$, fix a witness $h_P \in \Poly{d}$ with $|E_P| = |\agree_D(f + Pg, h_P)| \ge A$. Substituting $A_j = G_0 \widetilde{A}_j$ and $B_j = G_0 \widetilde{B}_j$ into~\eqref{eq:poly-vanish} and cancelling $G_0 \neq 0$ yields
+\begin{equation}\label{eq:prim-poly-id}
+  \left(\sum_{j=0}^M \widetilde{A}_j(X) P(X)^j\right) h_P(X) = \sum_{j=0}^{M+1} \widetilde{B}_j(X) P(X)^j
+  \qquad \forall\, P \in \Bad_A(f, g).
+\end{equation}
+For each $x \in D$, define univariate polynomials in $Y$:
+\begin{align*}
+  \widetilde{A}_x(Y) &:= \sum_{j=0}^M \widetilde{A}_j(x) Y^j \in \F_q[Y]_{\le M}, \\
+  \widetilde{B}_x(Y) &:= \sum_{j=0}^{M+1} \widetilde{B}_j(x) Y^j \in \F_q[Y]_{\le M+1}, \\
+  \Phi_x(Y) &:= \widetilde{A}_x(Y)\bigl(f(x) + Y g(x)\bigr) - \widetilde{B}_x(Y) \in \F_q[Y]_{\le M+1}.
+\end{align*}
+Evaluating~\eqref{eq:prim-poly-id} at any $x \in D$ gives
+\begin{equation}\label{eq:prim-eval-id}
+  \widetilde{A}_x(P(x))\, h_P(x) = \widetilde{B}_x(P(x)) \qquad \forall\, P \in \Bad_A(f, g),\; \forall\, x \in D.
+\end{equation}
+Now define the \emph{persistent set}
+\[
+  \Spers := \{x \in D : \Phi_x(Y) = 0 \text{ in } \F_q[Y]\}.
+\]
+
+\emph{Case 4a: $|\Spers| \le A - t - 1$.}
+For every $P \in \Bad_A(f, g)$ and every $x \in E_P \setminus \Spers$, we have $f(x) + P(x)g(x) = h_P(x)$, so~\eqref{eq:prim-eval-id} implies
+\[
+  \Phi_x(P(x)) = \widetilde{A}_x(P(x)) h_P(x) - \widetilde{B}_x(P(x)) = 0.
+\]
+Since $|E_P \setminus \Spers| \ge |E_P| - |\Spers| \ge A - (A - t - 1) = t + 1$, every $P \in \Bad_A(f, g)$ satisfies $\Phi_x(P(x)) = 0$ on at least $t + 1$ points $x \in D \setminus \Spers$. By definition of $\Spers$, $\Phi_x \neq 0$ and $\deg \Phi_x \le M + 1$ for every $x \in D \setminus \Spers$. Proposition~\ref{prop:lagrange-counting} therefore gives
+\[
+  |\Bad_A(f, g)| \le \binom{|D \setminus \Spers|}{t+1} (M + 1)^{t+1} \le \binom{n}{t+1} (M + 1)^{t+1}.
+\]
+
+\emph{Case 4b: $|\Spers| \ge A - t$.}
+First observe that $\widetilde{A}_x \neq 0$ in $\F_q[Y]$ for every $x \in \Spers$: indeed, if $\widetilde{A}_x = 0$, then $\Phi_x = 0$ forces $\widetilde{B}_x = -\Phi_x = 0$, meaning $\widetilde{A}_j(x) = 0$ for all $j \le M$ and $\widetilde{B}_j(x) = 0$ for all $j \le M + 1$, contradicting Lemma~\ref{lem:content-removal}(2).
+
+Partition $\Bad_A(f, g) = \Bbad \cup \Bgood$ by setting
+\[
+  \Bbad := \bigl\{P \in \Bad_A(f, g) : \bigl|\{x \in \Spers : \widetilde{A}_x(P(x)) = 0\}\bigr| \ge t + 1\bigr\},
+  \qquad \Bgood := \Bad_A(f, g) \setminus \Bbad.
+\]
+Since $\widetilde{A}_x \neq 0$ and $\deg \widetilde{A}_x \le M$ for all $x \in \Spers$, Proposition~\ref{prop:lagrange-counting} gives
+\[
+  |\Bbad| \le \binom{|\Spers|}{t+1} M^{t+1} \le \binom{n}{t+1} M^{t+1}.
+\]
+Finally, take any $P \in \Bgood$. By definition, $Z_P := \{x \in \Spers : \widetilde{A}_x(P(x)) = 0\}$ has size at most $t$. For every $x \in \Spers \setminus Z_P$, we have $\widetilde{A}_x(P(x)) \neq 0$, while $\Phi_x = 0$ gives $\widetilde{A}_x(P(x))(f(x) + P(x)g(x)) = \widetilde{B}_x(P(x))$. Combining this with~\eqref{eq:prim-eval-id} gives
+\[
+  \widetilde{A}_x(P(x))\bigl(f(x) + P(x) g(x)\bigr) = \widetilde{A}_x(P(x)) h_P(x),
+\]
+and cancelling $\widetilde{A}_x(P(x)) \neq 0$ yields $f(x) + P(x) g(x) = h_P(x)$, i.e., $x \in E_P$. Hence $\Spers \setminus Z_P \subseteq \Spers \cap E_P$, so $|\Spers \cap E_P| \ge |\Spers| - |Z_P| \ge |\Spers| - t$.
+\end{proof}
+
+\subsection{Step 5: Proof of Theorem~\ref{thm:B}}\label{subsec:step5}
+
+\begin{proof}[Proof of Theorem~\ref{thm:B}]
+\emph{Part~\textup{(a)}.} Since $k \ge 1$ and $d = k + t - 1 \ge t$, the hypothesis $d + tM + 1 \le A$ implies $t(M + 1) + 1 = t + tM + 1 \le d + tM + 1 \le A$. Thus Proposition~\ref{prop:persistent-split} applies.
+
+If Case~4a holds, then trivially
+\[
+  |\Bad_A(f, g)| \le (M + 1)^{t+1}\binom{n}{t+1} \le q^t + (M + 1)^{t+1}\binom{n}{t+1}.
+\]
+Assume therefore that Case~4b holds, yielding $\Spers \subseteq D$ with $|\Spers| \ge A - t$, a covering $\Bad_A(f, g) \subseteq \Bbad \cup \Bgood$ with $|\Bbad| \le M^{t+1}\binom{n}{t+1}$, and witnesses $h_P \in \Poly{d}$ on $\Bgood$ satisfying $|\Spers \cap E_P| \ge |\Spers| - t$.
+
+For any three combiners $P_1, P_2, P_3 \in \Bgood$, Lemma~\ref{lem:triple-inter} applied to $S = \Spers$ and the subsets $\Spers \cap E_{P_i}$ yields
+\begin{align*}
+  |E_{P_1} \cap E_{P_2} \cap E_{P_3}|
+  &\ge |\Spers \cap E_{P_1} \cap E_{P_2} \cap E_{P_3}| \\
+  &\ge 3(|\Spers| - t) - 2|\Spers|
+  = |\Spers| - 3t \ge (A - t) - 3t = A - 4t > d + t,
+\end{align*}
+where the last strict inequality uses $A > d + 5t$. Therefore $\Bgood$ satisfies all hypotheses of Theorem~\ref{thm:rational-rigidity}, giving
+\[
+  |\Bgood| \le \max\!\left(q^t,\, \binom{n}{t+1}\right) \le q^t + \binom{n}{t+1}.
+\]
+Because $M \ge 1$, we have $M^{t+1} + 1 \le M^{t+1} + M^t = (M + 1) M^t \le (M + 1)^{t+1}$ (\lean{pow\_add\_one\_le\_succ\_pow}). Combining $\Bbad$ and $\Bgood$,
+\[
+  |\Bad_A(f, g)| \le |\Bbad| + |\Bgood|
+  \le M^{t+1}\binom{n}{t+1} + q^t + \binom{n}{t+1}
+  \le q^t + (M + 1)^{t+1}\binom{n}{t+1}.
+\]
+Dividing by $q^{t+1}$ and applying~\eqref{eq:choose-bound} with $m = t + 1$ and $r = M + 1$ yields the probability bound.
+
+\emph{Part~\textup{(b)}.} Let $\eta > 0$ and $M := \lceil 1/\eta \rceil \ge 1$, so $\eta M \ge 1$ and $\eta(M + 1) > 1$. From $n > t(M + 1)/\eta$, we obtain $\eta n > t(M + 1) > 0$. Since $d < A \le n$, we have $(n + d)/2 \ge d$, and since $t \ge 1$, $\eta n > t(M + 1) = tM + t \ge tM + 1$. Consequently,
+\[
+  A \ge \frac{n + d}{2} + \eta n > d + tM + 1,
+\]
+so $d + tM + 1 \le A$. Finally, using $2A - d - n \ge 2\eta n$ and $A \ge 0$,
+\begin{align*}
+  (M + 1)(A - d) + (M + 2)A - n(M + 2)
+  &= (M + 1)(2A - d - n) + A - n \\
+  &\ge (M + 1)(2\eta n) - n \\
+  &= \bigl((M + 1)\eta n - n\bigr) + (M + 1)(\eta n) \\
+  &> 0 + (M + 1)\cdot t(M + 1) = t(M + 1)^2,
+\end{align*}
+where $(M + 1)\eta n > n$ holds because $\eta(M + 1) > 1$ and $n > 0$. Hence all hypotheses of part~\textup{(a)} are satisfied, completing the proof.
+\end{proof}
+
+\begin{remark}[Small-field threshold and optimizing $M$ in practice]\label{rem:threshold}
+In Theorem~\ref{thm:B}(b), the tail term $\frac{(M+1)^{t+1}}{(t+1)!}(n/q)^{t+1}$ is at most $1/q$ whenever
+\[
+  q \ge C(t, \eta)\, n^{1 + 1/t}, \qquad C(t, \eta) := \left(\frac{(M + 1)^{t+1}}{(t + 1)!}\right)^{1/t}.
+\]
+By Stirling's inequality $(t+1)! \ge ((t+1)/e)^{t+1}$, $C(t, \eta) \le \bigl(\frac{e(M+1)}{t+1}\bigr)^{1+1/t}$. Thus for any fixed proximity gap $\eta > 0$ and any $q \ge C(t, \eta)\, n^{1 + 1/t}$, a degree-$t$ polynomial combiner achieves soundness error at most $2/q$ (within $1$ bit of the optimal $\log_2 q$-bit security). Moreover, while Theorem~\ref{thm:B}(b) fixes $M = \lceil 1/\eta \rceil$ and discards $A \ge 0$ in $A - n \ge -n$ for a clean closed form, concrete parameterizations can directly minimize the free integer $M \ge 1$ in Theorem~\ref{thm:B}(a) subject to $(M+2)n < (M+1)(A-d) + (M+2)A - t(M+1)^2$: since $A/n > 1/2$, this requires only $M + 1 > (1 - A/n)/(2\eta) + O(t M^2 / n)$, i.e.\ $M \approx \lfloor(1 - A/n)/(2\eta)\rfloor < 1/(4\eta)$---reducing $M$ by more than $4\times$ (e.g., from $M = 20$ down to $M = 3$ at $\rho = 1/4, \eta = 0.05$, as shown in Table~\ref{tab:production}) and shrinking the $(M+1)^{t+1}/(t+1)!$ tail factor dramatically.
+\end{remark}
+
+\section{Multi-Word, Equal-Degree, and Out-of-Domain Combiners}\label{sec:multiword}
+
+\subsection{Multi-Word and Equal-Degree Combiners: Proof of Theorem~\ref{thm:D}}\label{subsec:multiword}
+
+In STARK and zkVM batching protocols, a verifier combines $m$ oracle words $g_1, \dots, g_m : D \to \F_q$ (optionally with a leading word $f_0 : D \to \F_q$) using independent random combiners $P_1, \dots, P_m \leftarrow \Poly{t}$. We write
+\[
+  \mathrm{multiComb}(f_0, g; P)(x) := f_0(x) + \sum_{i=1}^m P_i(x) g_i(x),
+\]
+and let $\Bad_A^{(m)}(f_0, g) \subseteq (\Poly{t})^m$ (\lean{multiBadCombiners}) denote the set of tuples $P = (P_1, \dots, P_m)$ such that $\agree_D(\mathrm{multiComb}(f_0, g; P), \RS[D, k+t]) \ge A$.
+
+The inductive reduction uses standard unique decoding for $\RS[D, k]$.
+
+\begin{lemma}[Unique closest codeword; \lean{unique\_closest\_poly}]\label{lem:unique-closest}
+Let $D \subseteq \F_q$, $r_{\deg}, B \in \N$, and $u : D \to \F_q$. If $|D| + r_{\deg} < 2B$, then at most one polynomial $r \in \Poly{r_{\deg}}$ satisfies $|\agree_D(u, r)| \ge B$.
+\end{lemma}
+
+\begin{proof}
+If $r_1, r_2 \in \Poly{r_{\deg}}$ both satisfy $|\agree_D(u, r_i)| \ge B$, then
+\[
+  |\agree_D(u, r_1) \cap \agree_D(u, r_2)| \ge |\agree_D(u, r_1)| + |\agree_D(u, r_2)| - |D| \ge 2B - |D| > r_{\deg}.
+\]
+Since $r_1$ and $r_2$ agree at every point of this intersection, Lemma~\ref{lem:eval-inj} gives $r_1 = r_2$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:D}]
+We prove by induction on $m \in \N$ (including the base case $m = 0$) that under the four displayed hypotheses and the assumption that $(f_0, g_1, \dots, g_m)$ has no joint MCA of size $A - mt$ with $\RS[D, k+t] \times \RS[D, k]^m$, the cardinality bound (\lean{theorem\_D\_multi\_word\_card})
+\begin{equation}\label{eq:thmD-card}
+  \bigl|\Bad_A^{(m)}(f_0, g)\bigr| \cdot q^{t+1}
+  \le m \bigl(q^{t+1}\bigr)^m \left(q^t + (M + 1)^{t+1}\binom{n}{t+1}\right)
+\end{equation}
+holds for every finite subset $D \subseteq \F_q$ of size $n$.
+
+\emph{Base case $m = 0$.}
+There is only the empty tuple $P = ()$, and $\mathrm{multiComb}(f_0, (); ()) = f_0$. If $\Bad_A^{(0)}(f_0, ()) \neq \emptyset$, then some $h \in \Poly{d}$ agrees with $f_0$ on at least $A = A - 0 \cdot t$ points of $D$, directly witnessing joint MCA of size $A$ and contradicting the hypothesis. Thus $\Bad_A^{(0)}(f_0, ()) = \emptyset$, and~\eqref{eq:thmD-card} holds as $0 \le 0$.
+
+\emph{Inductive step $m \to m + 1$.}
+Suppose~\eqref{eq:thmD-card} holds for $m$ (for all domains $S \subseteq \F_q$ and thresholds $A'$ satisfying the hypotheses), and consider $m + 1$ words $g = (g_1, \dots, g_{m+1})$ on $D$ of size $n$ at threshold $A$. Write $g_{\mathrm{init}} := (g_1, \dots, g_m)$ and $g_{\mathrm{last}} := g_{m+1}$, and set
+\[
+  E := q^t + (M + 1)^{t+1}\binom{n}{t+1}.
+\]
+Every tuple $P \in (\Poly{t})^{m+1}$ splits uniquely as $(P_{\mathrm{init}}, P_{\mathrm{last}})$ with $P_{\mathrm{init}} \in \mathcal{I} := (\Poly{t})^m$ and $P_{\mathrm{last}} \in \Poly{t}$. Abbreviate $F(P_{\mathrm{init}}) := \mathrm{multiComb}(f_0, g_{\mathrm{init}}; P_{\mathrm{init}})$, so that
+\[
+  \mathrm{multiComb}(f_0, g; P) = F(P_{\mathrm{init}}) + P_{\mathrm{last}} \cdot g_{\mathrm{last}}.
+\]
+Let $\mathcal{F}(P_{\mathrm{init}}) := \{P_{\mathrm{last}} \in \Poly{t} : (P_{\mathrm{init}}, P_{\mathrm{last}}) \in \Bad_A^{(m+1)}(f_0, g)\}$ be the fiber over $P_{\mathrm{init}}$, so that
+\[
+  \bigl|\Bad_A^{(m+1)}(f_0, g)\bigr| = \sum_{P_{\mathrm{init}} \in \mathcal{I}} |\mathcal{F}(P_{\mathrm{init}})|.
+\]
+Partition $\mathcal{I} = \mathcal{I}_{\mathrm{bad}} \sqcup \mathcal{I}_{\mathrm{good}}$, where $\mathcal{I}_{\mathrm{good}}$ consists of all $P_{\mathrm{init}} \in \mathcal{I}$ such that the pair $(F(P_{\mathrm{init}}),\, g_{\mathrm{last}})$ \emph{has} MCA of size $A - t$ with $\RS[D, k+t] \times \RS[D, k]$, and $\mathcal{I}_{\mathrm{bad}} := \mathcal{I} \setminus \mathcal{I}_{\mathrm{good}}$.
+
+\emph{Contribution of $\mathcal{I}_{\mathrm{bad}}$.}
+For each $P_{\mathrm{init}} \in \mathcal{I}_{\mathrm{bad}}$, the pair $(F(P_{\mathrm{init}}),\, g_{\mathrm{last}})$ has no MCA of size $A - t$. Since $A \ge A - (m + 1)t$, the hypotheses $A > d + 5t + (m+1)t$, $A \ge d + tM + 1 + (m+1)t$, and the dimension inequality at $A - (m+1)t$ immediately imply the hypotheses of Theorem~\ref{thm:B}(a) at threshold $A$. Hence $|\mathcal{F}(P_{\mathrm{init}})| \le E$ for every $P_{\mathrm{init}} \in \mathcal{I}_{\mathrm{bad}}$, giving
+\begin{equation}\label{eq:ibad-sum}
+  \sum_{P_{\mathrm{init}} \in \mathcal{I}_{\mathrm{bad}}} |\mathcal{F}(P_{\mathrm{init}})|
+  \le |\mathcal{I}_{\mathrm{bad}}| \cdot E \le \bigl(q^{t+1}\bigr)^m E.
+\end{equation}
+
+\emph{Contribution of $\mathcal{I}_{\mathrm{good}}$.}
+If $\mathcal{I}_{\mathrm{good}} = \emptyset$, its contribution is $0$. Otherwise, choose any $P^{(0)} \in \mathcal{I}_{\mathrm{good}}$, and let $(p^{(0)}, r_{\mathrm{last}}) \in \Poly{d} \times \Poly{k-1}$ witness its MCA of size $A - t$ with $g_{\mathrm{last}}$. Define the restricted domain
+\[
+  S := \agree_D(g_{\mathrm{last}}, r_{\mathrm{last}}) \subseteq D,
+\]
+so $A - t \le |S| \le n$. We verify two key properties:
+\begin{enumerate}
+  \item \emph{Every $P_{\mathrm{init}} \in \mathcal{I}_{\mathrm{good}}$ lies in $\Bad_{A - t}^{(m)}(f_0, g_{\mathrm{init}})$ over the restricted domain $S$.}
+  Indeed, let $(p_u, r_u) \in \Poly{d} \times \Poly{k-1}$ witness MCA of size $A - t$ for $(F(P_{\mathrm{init}}),\, g_{\mathrm{last}})$ on $D$. Then $|\agree_D(g_{\mathrm{last}}, r_u)| \ge A - t$ and $|\agree_D(g_{\mathrm{last}}, r_{\mathrm{last}})| \ge A - t$. Since $n + (k - 1) < 2(A - (m + 1)t) \le 2(A - t)$, Lemma~\ref{lem:unique-closest} forces $r_u = r_{\mathrm{last}}$. Consequently, every point of the mutual agreement set of $(p_u, r_u)$ lies in $S = \agree_D(g_{\mathrm{last}}, r_{\mathrm{last}})$ and satisfies $F(P_{\mathrm{init}})(x) = p_u(x)$, so $P_{\mathrm{init}} \in \Bad_{A - t}^{(m)}(f_0, g_{\mathrm{init}})$ on $S$.
+
+  \item \emph{$(f_0, g_{\mathrm{init}})$ has no joint MCA of size $(A - t) - mt = A - (m + 1)t$ on $S$.}
+  Indeed, if $(p, r_1, \dots, r_m)$ witnessed joint MCA of size $A - (m + 1)t$ on $S$, then because $g_{\mathrm{last}}(x) = r_{\mathrm{last}}(x)$ for every $x \in S \subseteq D$, appending $r_{\mathrm{last}}$ would witness joint MCA of size $A - (m + 1)t$ for $(f_0, g)$ on $D$, contradicting our hypothesis.
+\end{enumerate}
+Moreover, since $|S| \le n$ and $(A - t) - mt = A - (m + 1)t$, all four inductive hypotheses hold for $(m, S, A - t)$: specifically $A - t \le |S|$, $(A - t) > d + 5t + mt$, $(A - t) \ge d + tM + 1 + mt$, $|S|(M + 2) \le n(M + 2) < (M + 1)(A - (m+1)t - d) + (M + 2)(A - (m+1)t) - t(M + 1)^2$, and $|S| + (k - 1) \le n + (k - 1) < 2(A - (m + 1)t)$. Applying the induction hypothesis on $S$ and noting $\binom{|S|}{t+1} \le \binom{n}{t+1}$, we obtain
+\[
+  |\mathcal{I}_{\mathrm{good}}| \cdot q^{t+1}
+  \le \bigl|\Bad_{A-t}^{(m)}(f_0, g_{\mathrm{init}})\text{ on }S\bigr| \cdot q^{t+1}
+  \le m\bigl(q^{t+1}\bigr)^m E.
+\]
+Since every fiber $\mathcal{F}(P_{\mathrm{init}}) \subseteq \Poly{t}$ has size at most $q^{t+1}$,
+\begin{equation}\label{eq:igood-sum}
+  \sum_{P_{\mathrm{init}} \in \mathcal{I}_{\mathrm{good}}} |\mathcal{F}(P_{\mathrm{init}})|
+  \le |\mathcal{I}_{\mathrm{good}}| \cdot q^{t+1} \le m\bigl(q^{t+1}\bigr)^m E.
+\end{equation}
+Adding~\eqref{eq:ibad-sum} and~\eqref{eq:igood-sum} yields $|\Bad_A^{(m+1)}(f_0, g)| \le (m + 1)(q^{t+1})^m E$; multiplying both sides by $q^{t+1}$ completes the induction for~\eqref{eq:thmD-card}.
+
+Dividing~\eqref{eq:thmD-card} by $(q^{t+1})^{m+1}$ and applying~\eqref{eq:choose-bound} gives part~\textup{(a)}. For part~\textup{(b)}, set $f_0 \equiv 0$: any joint MCA $(p, r_1, \dots, r_m)$ of $(0, g_1, \dots, g_m)$ of size $A - mt$ immediately yields homogeneous equal-degree MCA $(r_1, \dots, r_m)$ of size $A - mt$ for $(g_1, \dots, g_m)$ (forgetting $p$), so part~\textup{(a)} directly implies part~\textup{(b)}.
+
+Finally, to verify the $\eta$-gap sufficient condition (\lean{theorem\_D\_eta\_form}, \lean{theorem\_D\_homogeneous\_eta\_form}), set $A' := A - mt$. Assuming $A' \ge \frac{n+d}{2} + \eta n$, $n > t(M+1)/\eta$, and $A > d + (m+5)t$: the first inequality $A > d + 5t + mt$ is immediate; the second and fourth inequalities follow identically to the proof of Theorem~\ref{thm:B}(b) with $A'$ in place of $A$ (noting $d < A' \le n$ since $A' > d + 5t > d$); and the third inequality follows from $2A' \ge n + d + 2\eta n > n + (k - 1)$ since $d = k + t - 1 \ge k - 1$ and $\eta n > 0$.
+\end{proof}
+
+\begin{remark}[Independent versus power batching for large $m$]\label{rem:large-m}
+Theorem~\ref{thm:D} batches $m$ words using independent combiners $P_1, \dots, P_m \leftarrow \Poly{t}$, which keeps the combined target degree fixed at $k + t$ (independent of $m$) at the cost of $m(t+1)$ random field elements and agreement loss $mt$. For zkVMs batching hundreds or thousands of columns over $n = 2^{22}$, $mt \ll n$ remains negligible; by contrast, a single-seed power combiner $f_0 + \sum_{i=1}^m P^i g_i$ reduces verifier randomness to $t + 1$ elements but inflates the target codeword degree to $k + mt$, degrading the code rate whenever $mt$ is non-negligible relative to $k$.
+\end{remark}
+
+\subsection{Out-of-Domain Evaluation-Constrained Combiners: Proof of Theorem~\ref{thm:E}}\label{subsec:ood}
+
+In modern IOPPs such as DEEP-FRI~\cite{BGKS20} and WHIR~\cite{ACFY25}, the verifier checks not only proximity of $(f, g)$ to $\RS[D, k+t] \times \RS[D, k]$, but also claimed out-of-domain evaluations $p(z_j) = v_j$ and $r(z_j) = w_j$ at a finite set of points $z_1, \dots, z_s \in \F_q$ (typically $z_j \notin D$). Under a degree-$t$ polynomial combiner $P \leftarrow \Poly{t}$, the combined claim is simply $h(z_j) = v_j + P(z_j) w_j$. Theorem~\ref{thm:E} establishes that these $s$ evaluation constraints can be enforced simultaneously with zero extra agreement loss, zero dependence on $s$, and the exact same $1/q$ leading constant.
+
+\begin{proof}[Proof of Theorem~\ref{thm:E}]
+\emph{Part~\textup{(a)} ($1/3$-distance OOD regime).}
+Formalized in \lean{theorem\_E\_ood\_third\_distance} and \lean{theorem\_E\_ood\_third\_distance\_prob}. Set $\Bgood := \Bad_A^{\mathrm{OOD}}(f, g; z, v, w)$, and for each $P \in \Bgood$ choose a witness $h_P \in \Poly{d}$ satisfying $|E_P| = |\agree_D(f + Pg, h_P)| \ge A$ and $h_P(z_j) = v_j + P(z_j) w_j$ for all $1 \le j \le s$. For any triple $P_1, P_2, P_3 \in \Bgood$, Lemma~\ref{lem:triple-inter} applied with $S = D$ gives
+\[
+  |E_{P_1} \cap E_{P_2} \cap E_{P_3}| \ge 3A - 2n > d + t.
+\]
+Proposition~\ref{prop:ood-rigidity} immediately yields $|\Bad_A^{\mathrm{OOD}}(f, g; z, v, w)| \le \max\bigl(q^t, \binom{n}{t+1}\bigr)$. Dividing by $q^{t+1}$ and applying~\eqref{eq:choose-bound} gives part~\textup{(a)}.
+
+\emph{Part~\textup{(b)} (Full unique-decoding OOD regime; \lean{theorem\_E\_ood\_unique\_decoding\_card}, \lean{theorem\_E\_ood\_unique\_decoding\_prob}).}
+First observe that the unique-decoding inequality $n + d < 2A$ for $\RS[D, k+t]$ follows automatically from $A \le n$, $d < A$, and the dimension hypothesis:
+\begin{align*}
+  (M + 1)n + A &\le (M + 2)n \\
+  &< (M + 1)(A - d) + (M + 2)A - t(M + 1)^2 \\
+  &\le (M + 1)(2A - d) + A.
+\end{align*}
+Subtracting $A$ and dividing by $M + 1 \ge 2$ yields $n < 2A - d$, i.e., $n + d < 2A$.
+
+Write $\Bad_{\mathrm{OOD}} := \Bad_A^{\mathrm{OOD}}(f, g; z, v, w) \subseteq \Bad_A(f, g)$. As in the proof of Theorem~\ref{thm:B}(a), Proposition~\ref{prop:persistent-split} applies directly to $\Bad_A(f, g)$. If Case~4a holds, then
+\[
+  |\Bad_{\mathrm{OOD}}| \le |\Bad_A(f, g)| \le (M + 1)^{t+1}\binom{n}{t+1} \le q^t + (M + 1)^{t+1}\binom{n}{t+1}.
+\]
+Otherwise Case~4b yields $\Spers \subseteq D$ with $|\Spers| \ge A - t$, a covering $\Bad_A(f, g) \subseteq \Bbad \cup \Bgood$ with $|\Bbad| \le M^{t+1}\binom{n}{t+1}$, and persistent witnesses $h_P \in \Poly{d}$ on $\Bgood$ satisfying $|E_P| \ge A$ and $|\Spers \cap E_P| \ge |\Spers| - t$. Set
+\[
+  \Bgood^{\mathrm{OOD}} := \Bgood \cap \Bad_{\mathrm{OOD}},
+\]
+so that $\Bad_{\mathrm{OOD}} \subseteq \Bbad \cup \Bgood^{\mathrm{OOD}}$. For every $P \in \Bgood^{\mathrm{OOD}}$, by definition of $\Bad_{\mathrm{OOD}}$ there exists $h_P^{\mathrm{OOD}} \in \Poly{d}$ satisfying $|\agree_D(f + Pg, h_P^{\mathrm{OOD}})| \ge A$ and $h_P^{\mathrm{OOD}}(z_j) = v_j + P(z_j) w_j$ for all $1 \le j \le s$. Because $n + d < 2A$, Lemma~\ref{lem:unique-closest} applied with $r_{\deg} = d$ and $B = A$ forces $h_P = h_P^{\mathrm{OOD}}$, so the persistent witness $h_P$ itself satisfies all $s$ evaluation constraints $h_P(z_j) = v_j + P(z_j) w_j$.
+
+Moreover, for any triple $P_1, P_2, P_3 \in \Bgood^{\mathrm{OOD}} \subseteq \Bgood$, Lemma~\ref{lem:triple-inter} on $S = \Spers$ gives $|E_{P_1} \cap E_{P_2} \cap E_{P_3}| \ge |\Spers| - 3t \ge A - 4t > d + t$. Applying Proposition~\ref{prop:ood-rigidity} to $\Bgood^{\mathrm{OOD}}$ yields
+\[
+  |\Bgood^{\mathrm{OOD}}| \le \max\!\left(q^t,\, \binom{n}{t+1}\right) \le q^t + \binom{n}{t+1}.
+\]
+Combining $|\Bbad| \le M^{t+1}\binom{n}{t+1}$ and $|\Bgood^{\mathrm{OOD}}| \le q^t + \binom{n}{t+1}$ with $M^{t+1} + 1 \le (M + 1)^{t+1}$ gives
+\[
+  |\Bad_{\mathrm{OOD}}| \le |\Bbad| + |\Bgood^{\mathrm{OOD}}|
+  \le q^t + (M + 1)^{t+1}\binom{n}{t+1},
+\]
+and dividing by $q^{t+1}$ with~\eqref{eq:choose-bound} proves part~\textup{(b)}. Finally, the $\eta$-gap clause (\lean{theorem\_E\_ood\_eta\_form}) follows identically to Theorem~\ref{thm:B}(b) (specializing the multi-word $\eta$-gap implication to $m = 0$).
+\end{proof}
+
+\begin{remark}[Sharpness of the OOD $1/q$ floor]\label{rem:ood-sharp}
+Even when $(f, g) = (p|_D, r|_D)$ consists of \emph{exact} Reed--Solomon codewords on all $n$ points of $D$ (so plain MCA holds with agreement $n$ and $|\Bad_A(f, g)| = q^{t+1}$), a single false OOD claim $(z_0, v_0, w_0)$ with $w_0 \neq r(z_0)$ pins $P(z_0) = (v_0 - p(z_0))/(r(z_0) - w_0)$, yielding \emph{exact} $|\Bad_A^{\mathrm{OOD}}| = q^t$ (probability $1/q$), whereas $w_0 = r(z_0)$ with $v_0 \neq p(z_0)$ yields $|\Bad_A^{\mathrm{OOD}}| = 0$. This confirms that the leading $1/q$ floor with constant $1$ in Theorem~\ref{thm:E} is exact even for valid codewords with false OOD claims.
+\end{remark}
+
+\section{Matching Lower Bounds: Proof of Theorem~\ref{thm:C}}\label{sec:lower}
+
+We now prove all three parts of Theorem~\ref{thm:C}, demonstrating that the $1/q$ floor with exact constant $1$, the $t$-coordinate agreement loss, and the $(n/q)^{t+1}$ tail are each tight.
+
+\subsection{Part~\textup{(i)}: Universal \texorpdfstring{$1/q$}{1/q} Floor}\label{subsec:lower-pole}
+
+\begin{proof}[Proof of Theorem~\ref{thm:C}\textup{(i)}]
+Fix $\gamma \in \F_q \setminus D$, and set $f \equiv 0$ and $g(x) := (x - \gamma)^{-1}$ for $x \in D$.
+
+\emph{Upper bound on MCA.} Suppose for contradiction that $(p, r) \in \Poly{d} \times \Poly{k-1}$ witnesses MCA of size $k + 1$ for $(f, g)$. Consider the polynomial $Q(X) := (X - \gamma) r(X) - 1 \in \F_q[X]$. Evaluating at $X = \gamma$ gives $Q(\gamma) = -1 \neq 0$, so $Q \neq 0$. Moreover, $\deg Q \le 1 + (k - 1) = k$. On the other hand, for every $x \in D$ with $g(x) = r(x)$, we have $r(x) = (x - \gamma)^{-1}$ and hence $Q(x) = (x - \gamma)(x - \gamma)^{-1} - 1 = 0$. Thus $Q$ has at least $k + 1$ distinct roots in $D$, contradicting $\deg Q \le k$ and $Q \neq 0$.
+
+\emph{Lower bound on bad combiners.} Consider the injective map $\varphi : \Poly{t-1} \to \Poly{t}$ defined by $\varphi(Q) := (X - \gamma) Q(X)$. For every $Q \in \Poly{t-1}$, we have $\deg \varphi(Q) \le t$ and $\deg Q \le t - 1 \le k + t - 1 = d$, and for every $x \in D$,
+\[
+  f(x) + \varphi(Q)(x) g(x) = (x - \gamma) Q(x) (x - \gamma)^{-1} = Q(x).
+\]
+Thus $f + \varphi(Q) g$ agrees with $Q \in \Poly{d}$ on all of $D$, hence on at least $A \le n$ points. Therefore $\varphi(\Poly{t-1}) \subseteq \Bad_A(f, g)$, giving $|\Bad_A(f, g)| \ge |\Poly{t-1}| = q^t$, and dividing by $q^{t+1}$ gives $\Prb_P[P \in \Bad_A(f, g)] \ge 1/q$.
+\end{proof}
+
+\subsection{Part~\textup{(ii)}: Sharpness of \texorpdfstring{$t$}{t}-Coordinate Agreement Loss}\label{subsec:lower-loss}
+
+We first record two auxiliary lemmas: a non-correlation lemma for indicator functions and an exact integer Bonferroni inequality.
+
+\begin{lemma}[Indicator non-correlation; \lean{no\_mca\_indicator\_g}]\label{lem:no-mca-ind}
+Let $S \subseteq D \subseteq \F_q$, $k, t, B \in \N$, and $f : D \to \F_q$. Define $g(x) := 0$ for $x \in S$ and $g(x) := 1$ for $x \in D \setminus S$. If $|S| < B$, $|D \setminus S| < B$, and $2(k - 1) < B$, then $(f, g)$ has no MCA of size $B$ with $\RS[D, k+t] \times \RS[D, k]$.
+\end{lemma}
+
+\begin{proof}
+Suppose $(p, r) \in \Poly{d} \times \Poly{k-1}$ witnesses MCA of size $B$; then $|\agree_D(g, r)| \ge B$. If $r = 0$, then $\agree_D(g, 0) \subseteq S$, contradicting $|S| < B$. If $r = 1$, then $\agree_D(g, 1) \subseteq D \setminus S$, contradicting $|D \setminus S| < B$. If $r \neq 0$ and $r \neq 1$, then every $x \in \agree_D(g, r)$ is either a root of $r$ (if $x \in S$) or a root of $r - 1$ (if $x \in D \setminus S$), so
+\[
+  B \le |\agree_D(g, r)| \le |Z(r)| + |Z(r - 1)| \le (k - 1) + (k - 1) = 2(k - 1),
+\]
+contradicting $2(k - 1) < B$.
+\end{proof}
+
+\begin{lemma}[Integer Bonferroni inequality; \lean{bonferroni\_choose\_le}]\label{lem:bonf-choose}
+For all integers $X \ge 0$ and $s \ge 1$,
+\[
+  \binom{X}{s} - s\binom{X}{s+1} \le \mathbf{1}_{X \ge s}.
+\]
+\end{lemma}
+
+\begin{proof}
+If $X < s$, both sides equal $0$. If $X = s$, the left-hand side is $1 - 0 = 1$. If $X = s + 1$, the left-hand side is $(s + 1) - s = 1$. Finally, if $X \ge s + 2$, then $X - s \ge 2$ and $s \ge 1$ imply $s(X - s) \ge s + 1$. Using the identity $(s + 1)\binom{X}{s+1} = (X - s)\binom{X}{s}$, we obtain
+\[
+  (s + 1)\binom{X}{s} \le s(X - s)\binom{X}{s} = s(s + 1)\binom{X}{s+1} < (s + 1)\left(1 + s\binom{X}{s+1}\right),
+\]
+and dividing by $s + 1 > 0$ yields $\binom{X}{s} \le 1 + s\binom{X}{s+1}$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:C}\textup{(ii)}]
+Set $U := D \setminus S$, $N := |U|$, $f(x) := 0$ on $S$ and $-1$ on $U$, and $g(x) := 0$ on $S$ and $1$ on $U$. Clearly $(p, r) = (0, 0)$ witnesses MCA of size $|S| = A - s$. By Lemma~\ref{lem:no-mca-ind} with $B = A - s + 1$, $(f, g)$ has no MCA of size $A - s + 1$ since $|S| = A - s < B$, $|U| = N < B$, and $2(k - 1) < B$.
+
+For each $P \in \Poly{t}$, let $X(P) := |\{x \in U : P(x) = 1\}|$. If $X(P) \ge s$, then the combined word $f + Pg$ vanishes identically on $S$ and also at every $x \in U$ with $P(x) = 1$ (since $-1 + 1 \cdot 1 = 0$), giving agreement with the zero polynomial $0 \in \Poly{d}$ on at least $|S| + X(P) \ge (A - s) + s = A$ points. Hence $\{P \in \Poly{t} : X(P) \ge s\} \subseteq \Bad_A(f, g)$.
+
+For any integer $r \le t + 1$, double counting over $r$-subsets $T \in \binom{U}{r}$ and applying exact $(t + 1)$-wise independence (Proposition~\ref{prop:t1-indep}) yields
+\[
+  \sum_{P \in \Poly{t}} \binom{X(P)}{r}
+  = \sum_{T \in \binom{U}{r}} \bigl|\{P \in \Poly{t} : \forall x \in T,\; P(x) = 1\}\bigr|
+  = \binom{N}{r} q^{t + 1 - r}.
+\]
+Because $s + 1 \le t + 1$, we may sum Lemma~\ref{lem:bonf-choose} over all $P \in \Poly{t}$ and apply the double-counting identity for $r = s$ and $r = s + 1$:
+\[
+  |\Bad_A(f, g)|
+  \ge \sum_{P \in \Poly{t}} \mathbf{1}_{X(P) \ge s}
+  \ge \binom{N}{s} q^{t+1-s} - s\binom{N}{s+1} q^{t-s}.
+\]
+Dividing by $q^{t+1}$ and substituting $\binom{N}{s+1} = \binom{N}{s}\frac{N - s}{s + 1}$ produces
+\[
+  \frac{|\Bad_A(f, g)|}{q^{t+1}}
+  \ge \frac{\binom{N}{s}}{q^s}\left(1 - \frac{s(N - s)}{(s + 1)q}\right). \qedhere
+\]
+\end{proof}
+
+\subsection{Part~\textup{(iii)}: Tightness of \texorpdfstring{$(n/q)^{t+1}$}{(n/q)\string^(t+1)} with \texorpdfstring{$t$}{t}-Coordinate Loss}\label{subsec:lower-tight}
+
+\begin{proof}[Proof of Theorem~\ref{thm:C}\textup{(iii)}]
+Set $U := D \setminus S$, $N := |U|$, $f(x) := 0$ on $S$ and $-x^{t+1}$ on $U$, and $g(x) := 0$ on $S$ and $1$ on $U$. By Lemma~\ref{lem:no-mca-ind} with $B = A - t$, since $|S| = A - t - 1 < A - t$, $N < A - t$, and $2(k - 1) < A - t$, $(f, g)$ has no MCA of size $A - t$.
+
+For each $(t + 1)$-element subset $T \subseteq U$, define
+\[
+  P_T(X) := X^{t+1} - \prod_{a \in T} (X - a).
+\]
+Because $\prod_{a \in T} (X - a)$ is monic of degree $t + 1$, its leading $X^{t+1}$-term cancels, so $P_T \in \Poly{t}$. For every $x \in S$, $(f + P_T g)(x) = 0$. For every $x \in T \subseteq U$, $(f + P_T g)(x) = -x^{t+1} + P_T(x) = -\prod_{a \in T}(x - a) = 0$. Because $S$ and $T$ are disjoint, $f + P_T g$ agrees with $0 \in \Poly{d}$ on $S \cup T$, which has size $(A - t - 1) + (t + 1) = A$. Thus $P_T \in \Bad_A(f, g)$.
+
+Finally, the map $T \mapsto P_T$ is injective on $\binom{U}{t+1}$, because $T$ is uniquely recovered as the root set in $\F_q$ of $X^{t+1} - P_T(X) = \prod_{a \in T}(X - a)$. Hence $|\Bad_A(f, g)| \ge \binom{N}{t+1}$.
+\end{proof}
+
+\section{Lean~4 Formalization and Computational Benchmarks}\label{sec:benchmarks}
+
+\subsection{End-to-End Lean~4 Formalization}\label{subsec:lean}
+
+The entire theory of Theorems~\ref{thm:A}--\ref{thm:E} has been formalized in Lean~4 (\lean{leanprover/lean4:v4.36.0}, Mathlib \lean{v4.36.0}) as the standalone library \lean{PolyCombinerRSMCA}, totaling $3{,}078$ lines across five submodules plus the root import file:
+\begin{itemize}
+  \item \leanfile{PolyCombinerRSMCA.lean} ($11$ lines): root module re-exporting all submodules;
+  \item \leanfile{PolyCombinerRSMCA/Basic.lean} ($419$ lines): core MCA and OOD definitions (\lean{HasMCA}, \lean{HasOODMCA}, \lean{badCombiners}, \lean{badCombinersOOD}), $(t+1)$-wise Lagrange counting, exact $(t+1)$-wise independence, and binomial tail bound;
+  \item \leanfile{PolyCombinerRSMCA/RationalRigidity.lean} ($483$ lines): three-set intersection, Three-Combiner Rational Rigidity Dichotomy, plain and OOD rigidity bounds, and Theorem~\ref{thm:A};
+  \item \leanfile{PolyCombinerRSMCA/TrivariateInterpolation.lean} ($672$ lines): dimension identity, linear-in-$Z$ trivariate interpolation, exact vanishing on bad combiners, univariate GCD content removal, and persistent set split;
+  \item \leanfile{PolyCombinerRSMCA/MainUpperBound.lean} ($987$ lines): Theorem~\ref{thm:B} (cardinality, probability, and $\eta$-gap forms), unique closest codeword, Theorem~\ref{thm:D} (multi-word, homogeneous equal-degree, and $\eta$-gap forms), and Theorem~\ref{thm:E} ($1/3$-distance, full unique-decoding, and $\eta$-gap OOD forms);
+  \item \leanfile{PolyCombinerRSMCA/LowerBounds.lean} ($506$ lines): Theorem~\ref{thm:C}(i)--(iii) (cardinality and probability forms), indicator non-correlation, and integer Bonferroni inequality.
+\end{itemize}
+Running \lean{lake build} completes cleanly across $6{,}382$ build jobs with zero \lean{sorry}s and zero compiler warnings. Executing \lean{\#print axioms} on all thirteen exported top-level probability theorems (spanning Theorems~\ref{thm:A}--\ref{thm:E}, as catalogued in Table~\ref{tab:lean-map}) confirms that every theorem depends solely on Lean's three standard axioms \lean{[propext, Classical.choice, Quot.sound]}. Table~\ref{tab:lean-map} maps every paper result to its exact Lean~4 declaration.
+
+\begin{table}[t]
+\centering
+\caption{Complete Lean~4 verification map for \lean{PolyCombinerRSMCA} ($3{,}078$ lines, $0$ \lean{sorry}s, $0$ warnings, standard axioms only).}
+\label{tab:lean-map}
+\footnotesize
+\renewcommand{\UrlFont}{\normalfont\ttfamily\footnotesize}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}ll>{\raggedright\arraybackslash}X@{}}
+\toprule
+Paper Result & Lean~4 Module & Exact Declaration Name(s) \\
+\midrule
+Lemma~\ref{lem:eval-inj} & \leanfile{Basic.lean} & \lean{eq\_of\_eval\_eq\_on\_finset}, \lean{eval\_injOn\_polyLe} \\
+Prop.~\ref{prop:lagrange-counting} & \leanfile{Basic.lean} & \lean{card\_polyLe\_hit\_ge\_le}, \lean{card\_polyLe\_hit\_val\_ge\_le} \\
+Prop.~\ref{prop:t1-indep} & \leanfile{Basic.lean} & \lean{card\_polyLe\_eq\_on\_subset} \\
+Inequality~\eqref{eq:choose-bound} & \leanfile{Basic.lean} & \lean{choose\_mul\_pow\_div\_le} \\
+Lemma~\ref{lem:triple-inter} & \leanfile{RationalRigidity.lean} & \lean{card\_inter\_three\_add\_two\_mul} \\
+Lemma~\ref{lem:rigidity-dichotomy} & \leanfile{RationalRigidity.lean} & \lean{rational\_rigidity\_dichotomy} \\
+Theorem~\ref{thm:rational-rigidity} & \leanfile{RationalRigidity.lean} & \lean{rational\_rigidity\_card\_bound} \\
+Prop.~\ref{prop:ood-rigidity} & \leanfile{RationalRigidity.lean} & \lean{rational\_rigidity\_ood\_card\_bound} \\
+\textbf{Theorem~\ref{thm:A}} & \leanfile{RationalRigidity.lean} & \lean{theorem\_A\_third\_distance}, \lean{theorem\_A\_third\_distance\_prob} \\
+Lemma~\ref{lem:sum-interp-dims} & \leanfile{TrivariateInterpolation.lean} & \lean{sum\_interp\_dims} \\
+Prop.~\ref{prop:exists-interpolant} & \leanfile{TrivariateInterpolation.lean} & \lean{exists\_interpolant} \\
+Lemma~\ref{lem:interpolant-id} & \leanfile{TrivariateInterpolation.lean} & \lean{interpolant\_identity\_on\_bad} \\
+Lemma~\ref{lem:content-removal} & \leanfile{TrivariateInterpolation.lean} & \lean{univariate\_content\_removal} \\
+Prop.~\ref{prop:persistent-split} & \leanfile{TrivariateInterpolation.lean} & \lean{persistent\_set\_split} \\
+\textbf{Theorem~\ref{thm:B}(a)} & \leanfile{MainUpperBound.lean} & \lean{theorem\_B\_unique\_decoding\_card}, \lean{theorem\_B\_unique\_decoding\_prob} \\
+\textbf{Theorem~\ref{thm:B}(b)} & \leanfile{MainUpperBound.lean} & \lean{theorem\_B\_eta\_form} \\
+Lemma~\ref{lem:unique-closest} & \leanfile{MainUpperBound.lean} & \lean{unique\_closest\_poly} \\
+\textbf{Theorem~\ref{thm:D}(a)} & \leanfile{MainUpperBound.lean} & \lean{theorem\_D\_multi\_word\_card}, \lean{theorem\_D\_multi\_word\_prob}, \lean{theorem\_D\_eta\_form} \\
+\textbf{Theorem~\ref{thm:D}(b)} & \leanfile{MainUpperBound.lean} & \lean{theorem\_D\_homogeneous\_equal\_degree\_prob}, \lean{theorem\_D\_homogeneous\_eta\_form} \\
+\textbf{Theorem~\ref{thm:E}(a)} & \leanfile{MainUpperBound.lean} & \lean{theorem\_E\_ood\_third\_distance}, \lean{theorem\_E\_ood\_third\_distance\_prob} \\
+\textbf{Theorem~\ref{thm:E}(b)} & \leanfile{MainUpperBound.lean} & \lean{theorem\_E\_ood\_unique\_decoding\_card}, \lean{theorem\_E\_ood\_unique\_decoding\_prob}, \lean{theorem\_E\_ood\_eta\_form} \\
+\textbf{Theorem~\ref{thm:C}(i)} & \leanfile{LowerBounds.lean} & \lean{lower\_bound\_universal\_pole}, \lean{lower\_bound\_universal\_pole\_prob} \\
+Lemmas~\ref{lem:no-mca-ind}, \ref{lem:bonf-choose} & \leanfile{LowerBounds.lean} & \lean{no\_mca\_indicator\_g}, \lean{bonferroni\_choose\_le} \\
+\textbf{Theorem~\ref{thm:C}(ii)} & \leanfile{LowerBounds.lean} & \lean{lower\_bound\_loss\_necessity} \\
+\textbf{Theorem~\ref{thm:C}(iii)} & \leanfile{LowerBounds.lean} & \lean{lower\_bound\_degree\_t\_plus\_1\_tight}, \lean{lower\_bound\_degree\_t\_plus\_1\_tight\_prob} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Exhaustive Small-Field Verification (\texorpdfstring{$q \ll n^2$}{q << n\string^2})}\label{subsec:exhaustive}
+
+To complement the formal proof with direct empirical checks in the small-field regime $q \ll n^2$, we executed a zero-dependency deterministic Python script (\leanfile{scripts/verify\_poly\_combiners.py}) implementing exact generalized Reed--Solomon Berlekamp--Massey unique decoding (cross-verified $500/500$ against brute-force codeword search) and exact heterogeneous MCA computation. Over five small-field parameter sets with $q/n^2 \in [0.101, 0.215]$ and $t \in \{2, 3\}$, the script exhaustively enumerates all $q^{t+1}$ combiners $P \in \Poly{t}$ for the constructions of Theorem~\ref{thm:C}(i)--(iii). On small instances where $N \ge A - t$ (or $N \ge A - t + 1$), the literal unweighted choice $g|_U \equiv 1$ can correlate with constant polynomials in $\RS[D, k]$. To avoid this small-field artifact while preserving the exact lower-bound mechanism, the script applies a non-constant nonzero weight $g|_U$: for Theorem~\ref{thm:C}(ii) it sets $f \equiv 0$ (which has the exact same $(t+1)$-wise zero-codeword statistics for $P(x) = 0$ as for $P(x) = 1$), and for Theorem~\ref{thm:C}(iii) it sets $f|_U(x) = -x^{t+1} g(x)$. On rows~4--5, the literal unweighted choice $g|_U \equiv 1$ already satisfies Theorem~\ref{thm:C}(iii)'s hypothesis $N < A - t$, and on row~3 it achieves $\MCA = 5 < 6 = A - t$ because $\deg(-x^{t+1}) = t + 1 = 4 > 3 = d$. Table~\ref{tab:exhaustive} reports the exact counts:
+\begin{itemize}
+  \item \emph{Theorem~\ref{thm:C}(i)} hits exact probability $1/q$ on all five instances ($49/343$, $121/1331$, $4913/83521$, $529/12167$, $961/29791$) with $\MCA \le k$.
+  \item \emph{Theorem~\ref{thm:C}(ii)} ($s = t$, $|S| = A - t$, weighted $g|_U$ with $f \equiv 0$) matches the Bonferroni lower bound within a factor of $1.04\times$--$1.95\times$, converging tightly toward $1.00\times$ as $q$ grows.
+  \item \emph{Theorem~\ref{thm:C}(iii)} ($s = t + 1$, $|S| = A - t - 1$) achieves \emph{exact equality} $|\Bad_A| = \binom{N}{t+1}$ ($70/83521$, $35/12167$, $20/29791$) on the three larger instances, using literal $g|_U \equiv 1$ on row~3 and non-constant nonzero $g|_U$ on rows~1--2 and~4--5. On rows~1--2, the counts exceed $\binom{N}{t+1}$ ($37/343$ vs.\ $4/343$ and $35/1331$ vs.\ $10/1331$) because at very small $(q, n)$ additional combiners accidentally agree with \emph{nonzero} codewords in $\RS[D, k+t]$; the unweighted $g|_U \equiv 1$ construction also satisfies $|\Bad_A| \ge \binom{N}{t+1}$ on every row.
+  \item \emph{Adversarial hill-climbing} subject to $\MCA(f, g; \RS[D, k+t] \times \RS[D, k]) < A - t$ over $50$ random restarts ($6{,}272$ exhaustive evaluations) on $(7, 6, 1, 2, 5)$ and $20$ restarts ($7{,}567$ evaluations) on $(11, 9, 2, 2, 7)$ attains maximum bad-combiner counts of $49/343 = 1/7$ and $121/1331 = 1/11$, matching the Theorem~\ref{thm:C}(i) pole floor and never exceeding $1/q$.
+  \item \emph{Theorem~\ref{thm:E} OOD verification (Part~1E):} On $(11, 9, 2, 2, 7)$ and $(17, 13, 1, 3, 9)$ with out-of-domain point $z_0 = 0 \notin D$ and exact codewords $f = p|_D$, $g = r|_D$ (full on-domain agreement $\MCA = n$, so $100\%$ of combiners pass plain proximity: $1331/1331$ and $83521/83521$), adding a single false OOD claim $(z_0, v_0, w_0)$ drops the exhaustive OOD-constrained bad-combiner count to \emph{exact} $q^t$ ($121/1331 = 1/11$ and $4913/83521 = 1/17$) whenever $w_0 \neq r(z_0)$, and to \emph{exact} $0$ ($0/1331$ and $0/83521$) whenever $w_0 = r(z_0)$ and $v_0 \neq p(z_0)$, confirming Remark~\ref{rem:ood-sharp} and both branches of Proposition~\ref{prop:ood-rigidity}.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Exhaustive finite-field verification over all $q^{t+1}$ combiners in the small-field regime $q \ll n^2$ (\leanfile{scripts/verify\_poly\_combiners.py}); C(i) attains exact $1/q$ on every row. Note: row~3 uses literal unweighted $g|_U \equiv 1$ for C(iii) ($\MCA = 5 < 6$), whereas C(ii) (all rows) and C(iii) on rows~1--2 and~4--5 use a non-constant nonzero weight $g|_U$ to prevent small-field correlation with constant polynomials in $\RS[D, k]$ while preserving exact zero-set combinatorics (rows~4--5 also satisfy $N < A - t$ under literal $g|_U \equiv 1$, yielding $70/12167$ and $40/29791$; see Section~\ref{subsec:exhaustive}).}
+\label{tab:exhaustive}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+$(q, n, k, t, A)$ & $q/n^2$ & C(i) ($= 1/q$) & C(ii) Emp.\ & C(ii) Bonf.\ & C(iii) Exact & $\binom{N}{t+1}/q^{t+1}$ & Hill-Climb Max \\
+\midrule
+$(7, 6, 1, 2, 5)$ & $0.194$ & $49/343$ & $37/343$ & $0.05539$ & $37/343$ & $4/343$ & $49/343$ ($50$ rst.) \\
+$(11, 9, 2, 2, 7)$ & $0.136$ & $121/1331$ & $71/1331$ & $0.04358$ & $35/1331$ & $10/1331$ & $121/1331$ ($20$ rst.) \\
+$(17, 13, 1, 3, 9)$ & $0.101$ & $4913/83521$ & $561/83521$ & $0.00587$ & $70/83521$ & $70/83521$ & --- \\
+$(23, 14, 2, 2, 10)$ & $0.117$ & $529/12167$ & $331/12167$ & $0.02507$ & $35/12167$ & $35/12167$ & --- \\
+$(31, 12, 2, 2, 9)$ & $0.215$ & $961/29791$ & $301/29791$ & $0.00973$ & $20/29791$ & $20/29791$ & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Production Small-Field zkVM and STARK Benchmarks}\label{subsec:prod-bench}
+
+Table~\ref{tab:production} evaluates the proven soundness bits $-\log_2 \varepsilon$ of Theorem~\ref{thm:B}(b) across production zkVM and STARK fields at rate $\rho = 1/4$ and proximity gap $\eta = 0.05$ ($M = 20$, unique-decoding radius $(1 - \rho)/2 - \eta = 0.325$), comparing against scalar combiners ($t = 0$, BCIKS bound $n/q$) and the optimistic affine floor ($t = 1$, $1/q + (n/q)^2$). Here $t^*$ denotes the smallest integer $t \ge 1$ whose Theorem~\ref{thm:B} tail satisfies $\frac{(M+1)^{t+1}}{(t+1)!}(n/q)^{t+1} \le 1/q$, achieving within $1$ bit of the universal $\log_2 q$ ceiling.
+
+The impact is most dramatic in the native $31$- and $32$-bit regimes where $q \ll n^2$:
+\begin{itemize}
+  \item \emph{BabyBear $\F_p$ ($p = 2^{31} - 2^{27} + 1$, $\log_2 q = 30.91$) at $n = 2^{22}$ ($n^2/q = 2^{+13.1}$):} Scalar batching achieves only $8.91$ bits, and even the optimistic affine floor $1/q + (n/q)^2$ caps at $17.81$ bits ($10.03$ bits under Theorem~\ref{thm:B} at $t = 1$). Raising the combiner degree to $t^* = 5$ achieves $30.88$ bits (within $0.03$ bits of $\log_2 q$) while requiring $n > t^*(M+1)/\eta = 2{,}100 \ll 2^{22}$ and incurring a rate overhead of only $t^*/n = 1.19 \times 10^{-6}$.
+  \item \emph{KoalaBear $\F_p$ ($p = 2^{31} - 2^{24} + 1$, $\log_2 q = 30.99$) at $n = 2^{20}$ ($n^2/q = 2^{+9.0}$):} Soundness jumps from $10.99$ bits (scalar) and $14.19$ bits ($t = 1$ Theorem~\ref{thm:B}) to $30.99$ bits at $t^* = 4$ (rate overhead $3.81 \times 10^{-6}$).
+  \item \emph{Binius binary tower $\F_{2^{32}}$ (characteristic~$2$) at $n = 2^{24}$ ($n^2/q = 2^{+16.0}$):} Because Theorem~\ref{thm:B} holds identically in characteristic~$2$, choosing $t^* = 6$ raises proven soundness from $8.00$ bits (scalar) and $16.00$ bits (optimistic affine) to $31.97$ bits at rate overhead $3.58 \times 10^{-7}$.
+  \item \emph{Direct Theorem~\ref{thm:B}(a) optimization of $M$ (Remark~\ref{rem:threshold}):} Minimizing $M \ge 1$ directly in Theorem~\ref{thm:B}(a)'s exact integer inequality $(M+2)n < (M+1)(A-d) + (M+2)A - t(M+1)^2$ at $\rho = 1/4, \eta = 0.05$ ($A = \lceil(n+d)/2 + \eta n\rceil \approx 0.675n$) reduces $M$ from $20$ down to $M = 3$ across every row of Table~\ref{tab:production} (while $M = 2$ violates the inequality). As shown in the explicit $t_{\mathrm{opt}}^*$ ($M{=}3$) column of Table~\ref{tab:production}, this cuts the required combiner degree even further: BabyBear at $n = 2^{22}$ drops from $t^* = 5$ ($30.88$ bits) to $t_{\mathrm{opt}}^* = 3$ ($30.42$ bits; $30.91$ bits at $t = 4$, rate overhead $7.15 \times 10^{-7}$), KoalaBear at $n = 2^{20}$ drops from $t^* = 4$ to $t_{\mathrm{opt}}^* = 3$ ($30.99$ bits), Binius $\F_{2^{32}}$ at $n = 2^{20}$ drops from $t^* = 3$ to $t_{\mathrm{opt}}^* = 2$ ($31.26$ bits), and Binius $\F_{2^{32}}$ at $n = 2^{24}$ drops from $t^* = 6$ ($31.97$ bits) to $t_{\mathrm{opt}}^* = 4$ ($31.95$ bits, rate overhead $2.38 \times 10^{-7}$).
+  \item \emph{Standard proximity gap $\eta = 0.10$ ($M = 10$, unique-decoding radius $0.275$):} The required degree $t^*$ under Theorem~\ref{thm:B}(b) drops further---e.g., $t^* = 4$ ($30.76$ bits) for BabyBear at $n = 2^{22}$, $t^* = 3$ ($30.88$ bits) for KoalaBear at $n = 2^{20}$, and $t^* = 5$ ($31.95$ bits) for Binius $\F_{2^{32}}$ at $n = 2^{24}$.
+  \item \emph{Large base/extension fields ($q > n^2$, e.g., BabyBear $\F_{p^2}$, Goldilocks $\F_p/\F_{p^2}$, Binius $\F_{2^{64}}$):} Even $t^* = 1$ recovers full $\log_2 q$-bit soundness (up to $0.08$ bits at $M = 20$, and matching $\log_2 q$ to two decimals at $M = 3$), confirming that Theorem~\ref{thm:B} smoothly subsumes the affine regime with exact leading constant~$1$.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Proven soundness bits $-\log_2 \varepsilon$ across production small-field zkVM and STARK parameters ($\rho = 1/4$, $\eta = 0.05$, unique-decoding radius $(1-\rho)/2 - \eta = 0.325$). Columns compare scalar ($t = 0$, $n/q$), optimistic affine ($t = 1_{\mathrm{opt}}$, $1/q + (n/q)^2$), Theorem~\ref{thm:B}(b) ($M = 20$) for $t \in \{1, 2, 4, 6\}$ and minimal $t^*$, and direct Theorem~\ref{thm:B}(a) optimization of $M$ ($M = 3$ across all rows; Remark~\ref{rem:threshold}), showing the exact reduced $t_{\mathrm{opt}}^*$ and soundness bits.}
+\label{tab:production}
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}lrrrrrrrrrrrr@{}}
+\toprule
+Field & $\log_2 q$ & $\log_2 n$ & $n^2/q$ & $t{=}0$ & $t{=}1_{\mathrm{opt}}$ & $t{=}1$ & $t{=}2$ & $t{=}4$ & $t{=}6$ & $t^*$ ($M{=}20$) & $t_{\mathrm{opt}}^*$ ($M{=}3$) & $t^*/n$ \\
+\midrule
+BabyBear $\F_p$ & $30.91$ & $16$ & $2^{+1.1}$ & $14.91$ & $29.26$ & $22.03$ & $30.76$ & $30.91$ & $30.91$ & $2$ ($30.76$) & $2$ ($30.91$) & $3.05{\times}10^{-5}$ \\
+BabyBear $\F_p$ & $30.91$ & $20$ & $2^{+9.1}$ & $10.91$ & $21.81$ & $14.03$ & $22.13$ & $30.90$ & $30.91$ & $4$ ($30.90$) & $3$ ($30.90$) & $3.81{\times}10^{-6}$ \\
+BabyBear $\F_p$ & $30.91$ & $22$ & $2^{+13.1}$ & $8.91$ & $17.81$ & $10.03$ & $16.13$ & $29.02$ & $30.91$ & $5$ ($30.88$) & $3$ ($30.42$) & $1.19{\times}10^{-6}$ \\
+BabyBear $\F_{p^2}$ & $61.81$ & $24$ & $2^{-13.8}$ & $37.81$ & $61.81$ & $61.79$ & $61.81$ & $61.81$ & $61.81$ & $1$ ($61.79$) & $1$ ($61.81$) & $5.96{\times}10^{-8}$ \\
+KoalaBear $\F_p$ & $30.99$ & $18$ & $2^{+5.0}$ & $12.99$ & $25.93$ & $18.19$ & $28.16$ & $30.99$ & $30.99$ & $3$ ($30.98$) & $2$ ($30.93$) & $1.14{\times}10^{-5}$ \\
+KoalaBear $\F_p$ & $30.99$ & $20$ & $2^{+9.0}$ & $10.99$ & $21.97$ & $14.19$ & $22.37$ & $30.99$ & $30.99$ & $4$ ($30.99$) & $3$ ($30.99$) & $3.81{\times}10^{-6}$ \\
+Goldilocks $\F_p$ & $64.00$ & $20$ & $2^{-24.0}$ & $44.00$ & $64.00$ & $64.00$ & $64.00$ & $64.00$ & $64.00$ & $1$ ($64.00$) & $1$ ($64.00$) & $9.54{\times}10^{-7}$ \\
+Goldilocks $\F_p$ & $64.00$ & $24$ & $2^{-16.0}$ & $40.00$ & $64.00$ & $64.00$ & $64.00$ & $64.00$ & $64.00$ & $1$ ($64.00$) & $1$ ($64.00$) & $5.96{\times}10^{-8}$ \\
+Goldilocks $\F_p$ & $64.00$ & $26$ & $2^{-12.0}$ & $38.00$ & $64.00$ & $63.92$ & $64.00$ & $64.00$ & $64.00$ & $1$ ($63.92$) & $1$ ($64.00$) & $1.49{\times}10^{-8}$ \\
+Goldilocks $\F_{p^2}$ & $128.00$ & $28$ & $2^{-72.0}$ & $100.00$ & $128.00$ & $128.00$ & $128.00$ & $128.00$ & $128.00$ & $1$ ($128.00$) & $1$ ($128.00$) & $3.73{\times}10^{-9}$ \\
+Binius $\F_{2^{32}}$ & $32.00$ & $20$ & $2^{+8.0}$ & $12.00$ & $23.99$ & $16.22$ & $25.39$ & $32.00$ & $32.00$ & $3$ ($31.83$) & $2$ ($31.26$) & $2.86{\times}10^{-6}$ \\
+Binius $\F_{2^{32}}$ & $32.00$ & $24$ & $2^{+16.0}$ & $8.00$ & $16.00$ & $8.22$ & $13.41$ & $24.93$ & $31.97$ & $6$ ($31.97$) & $4$ ($31.95$) & $3.58{\times}10^{-7}$ \\
+Binius $\F_{2^{64}}$ & $64.00$ & $20$ & $2^{-24.0}$ & $44.00$ & $64.00$ & $64.00$ & $64.00$ & $64.00$ & $64.00$ & $1$ ($64.00$) & $1$ ($64.00$) & $9.54{\times}10^{-7}$ \\
+Binius $\F_{2^{64}}$ & $64.00$ & $24$ & $2^{-16.0}$ & $40.00$ & $64.00$ & $64.00$ & $64.00$ & $64.00$ & $64.00$ & $1$ ($64.00$) & $1$ ($64.00$) & $5.96{\times}10^{-8}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Open Problem: The Johnson Regime for \texorpdfstring{$t \ge 2$}{t >= 2}}\label{sec:open-problem}
+
+While Theorem~\ref{thm:B} completely settles degree-$t$ polynomial combiners across the entire unique-decoding regime $A \ge \frac{n+d}{2} + \eta n$ over every finite field, extending the bound
+\[
+  \Prb_{P \leftarrow \Poly{t}}\bigl[\agree_D(f + Pg, \RS[D, k+t]) \ge A\bigr]
+  \le O_{t,\eta}\!\left(\frac{1}{q} + \left(\frac{n}{q}\right)^{t+1}\right)
+\]
+to the Johnson list-decoding regime $A \ge \sqrt{dn} + \eta n$ for $t \ge 2$ remains an open problem. We briefly isolate what extends directly from our proof and where the genuine geometric obstruction lies (see also~\cite{BCIKS23,CWYZ26,GYXK26}).
+
+\emph{What generalizes directly.}
+In Step~1 (Proposition~\ref{prop:exists-interpolant}), replacing the linear-in-$Z$ ansatz $Q(X, Y, Z) = A(X, Y) Z - B(X, Y)$ with a Guruswami--Sudan~\cite{GS99} trivariate polynomial $Q(X, Y, Z) = \sum_{\ell=0}^L Q_\ell(X, Y) Z^\ell$ (where $Q_\ell(X, Y) = \sum_{j=0}^M Q_{\ell,j}(X) Y^j$) vanishing to multiplicity $s$ along the curves $(x, Y, f(x) + Y g(x))$ for $x \in D$ works smoothly down to the Johnson radius $A \ge \sqrt{dn} + \eta n$ under the per-monomial weighted degree condition $i + tj + \ell d < sA$ (equivalently, $\deg Q_{\ell,j} + tj + \ell d < sA$). Any $P \in \Bad_A(f, g)$ with witness $h_P \in \Poly{d}$ still forces $Q(X, P(X), h_P(X)) \equiv 0$ in $\F_q[X]$. Moreover, if we factor $Q$ into irreducible factors in $\F_q[X, Y, Z]$, every factor of $Z$-degree $\ell = 1$ (of the form $A(X, Y) Z - B(X, Y)$) is handled verbatim by our Steps~3--5: univariate content removal, persistent set split, and Three-Combiner Rational Rigidity (or, for list size $> 1$, an analogous finite-list rigidity bound).
+
+\emph{The geometric obstruction for $\deg_Z R \ge 2$.}
+Suppose $R(X, Y, Z) \in \F_q[X, Y, Z]$ is an irreducible factor of $Q$ of degree $\ell := \deg_Z R \ge 2$. In the unique-decoding proof, linearity in $Z$ meant that for every persistent $x \in \Spers$ with $\widetilde{A}_x(P(x)) \neq 0$, the equation $Q(x, P(x), z) = 0$ had a \emph{unique} root $z = \widetilde{B}_x(P(x))/\widetilde{A}_x(P(x))$, automatically forcing $h_P(x) = f(x) + P(x)g(x)$ without any auxiliary incidence analysis. When $\deg_Z R \ge 2$, two subtleties emerge simultaneously:
+\begin{enumerate}
+  \item \emph{Higher-degree persistence.} Even if $R(x, Y, f(x) + Y g(x)) \equiv 0$ identically in $Y$, the polynomial $z \mapsto R(x, P(x), z)$ has up to $\ell$ roots, so $R(x, P(x), h_P(x)) = 0$ no longer directly forces $h_P(x) = f(x) + P(x)g(x)$ unless $R$ splits off a rational branch $Z - h(X, Y)$ (which is impossible when $R$ is irreducible over $\F_q(X, Y)$ of $Z$-degree $\ge 2$).
+  \item \emph{Nonpersistent incidence in $\F_q^{t+1}$.} To show that an irreducible factor $R(X, Y, Z)$ with $\deg_Z R \ge 2$ can support at most $O(q^t + n^{t+1})$ bad combiners $P \in \Poly{t}$ for which $R(X, P(X), Z)$ splits off a polynomial root $Z - h_P(X) \in \F_q[X][Z]$, one must bound the number of specializations $P \in \Poly{t} \cong \F_q^{t+1}$ at which the univariate polynomial $R(X, P(X), Z) \in \F_q[X][Z]$ acquires a root in $\F_q[X]$. For $t = 1$, this is a two-parameter family where effective Hilbert irreducibility and bivariate Hensel lifting yield $O(q + n^2)$ bounds~\cite{CWYZ26}. For $t \ge 2$, naive Hilbert irreducibility in $\F_q^{t+1}$ yields a bound of $O(\deg(R)\, q^t)$, which gives $O(1/q)$ error with a \emph{degree-dependent} constant $C(\eta)/q$ rather than the sharp $1/q + O_{t,\eta}((n/q)^{t+1})$ bound, and requires separability conditions that fail in small characteristic.
+\end{enumerate}
+Resolving whether degree-$t$ combiners for $t \ge 2$ achieve $O(1/q + C(t,\eta)(n/q)^{t+1})$ (or exact $1/q + C(t,\eta)(n/q)^{t+1}$) up to the Johnson bound---especially over characteristic-$2$ fields---is therefore a compelling open problem at the intersection of coding theory and effective arithmetic geometry.
+
+\section*{AI Disclosure}
+
+This paper, the accompanying standalone Lean~4 formalization (\lean{PolyCombinerRSMCA}, $3{,}078$ lines across five submodules plus the root file, available at \url{https://github.com/michielkosters/lean/tree/main/poly_combiner_rs_mca}), and the Python verification and benchmark script (\leanfile{scripts/verify\_poly\_combiners.py}) were developed collaboratively by Michiel Kosters and AI research assistants (Google's Gemini models, used for proof discovery, adversarial auditing, Lean~4 formalization, benchmark scripting, and LaTeX drafting). Every main theorem in this paper (Theorems~\ref{thm:A}--\ref{thm:E}) is machine-checked end-to-end by the Lean~4 kernel (\lean{v4.36.0} with Mathlib \lean{v4.36.0}) with zero \lean{sorry}s, zero compiler warnings, and zero custom axioms (\lean{[propext, Classical.choice, Quot.sound]} only), so the mathematical soundness of Theorems~\ref{thm:A}--\ref{thm:E} rests directly on the Lean~4 kernel check rather than unformalized prose. The Python benchmark script was executed deterministically and passed all assertions. The human author directed the research program, problem formulation, and verification standards, while the prose exposition and Lean proof scripts were drafted with AI assistance.
+
+\begin{thebibliography}{99}\raggedright
+\setlength{\itemsep}{1pt}
+
+\bibitem{ACFY24}
+G.~Arnon, A.~Chiesa, G.~Fenzi, and E.~Yogev,
+\emph{STIR: Reed--Solomon proximity testing with fewer queries},
+in \emph{Advances in Cryptology --- CRYPTO 2024}, Lecture Notes in Comput.\ Sci., Springer, 2024.
+
+\bibitem{ACFY25}
+G.~Arnon, A.~Chiesa, G.~Fenzi, and E.~Yogev,
+\emph{WHIR: Reed--Solomon proximity testing with super-fast verification},
+in \emph{Advances in Cryptology --- EUROCRYPT 2025}, Lecture Notes in Comput.\ Sci., Springer, 2025.
+
+\bibitem{BBHR18}
+E.~Ben-Sasson, I.~Bentov, Y.~Horesh, and M.~Riabzev,
+\emph{Fast Reed--Solomon interactive oracle proofs of proximity},
+in \emph{45th International Colloquium on Automata, Languages, and Programming (ICALP 2018)}, LIPIcs, vol.~107, 2018, Art.~14, 17~pp.
+
+\bibitem{BCIKS23}
+E.~Ben-Sasson, D.~Carmon, Y.~Ishai, S.~Kopparty, and S.~Saraf,
+\emph{Proximity gaps for Reed--Solomon codes},
+J.\ ACM \textbf{70} (2023), no.~5, Art.~31, 57~pp.\ (Preliminary version in \emph{FOCS 2020}.)
+
+\bibitem{BCRSVW19}
+E.~Ben-Sasson, A.~Chiesa, M.~Riabzev, N.~Spooner, M.~Virza, and N.~P.~Ward,
+\emph{Aurora: Transparent succinct arguments for R1CS},
+in \emph{Advances in Cryptology --- EUROCRYPT 2019}, Lecture Notes in Comput.\ Sci., vol.~11476, Springer, 2019, pp.~103--128.
+
+\bibitem{BGKS20}
+E.~Ben-Sasson, L.~Goldberg, S.~Kopparty, and S.~Saraf,
+\emph{DEEP-FRI: Sampling outside the box improves soundness},
+in \emph{11th Innovations in Theoretical Computer Science Conference (ITCS 2020)}, LIPIcs, vol.~151, 2020, Art.~5, 32~pp.
+
+\bibitem{BW86}
+E.~R.~Berlekamp and L.~R.~Welch,
+\emph{Error correction for algebraic block codes},
+U.S.\ Patent 4,633,470, December~1986.
+
+\bibitem{BCGM25}
+S.~Bordage, A.~Chiesa, Z.~Guan, and M.~Manzur,
+\emph{On mutual correlated agreement for Reed--Solomon codes},
+IACR Cryptology ePrint Archive, Report 2025/2051, 2025.
+
+\bibitem{CWYZ26}
+A.~Chiesa, G.~Weissenberg, E.~Yogev, and K.~Z.~Zheng,
+\emph{Affine combiners for Reed--Solomon proximity gaps},
+preprint \lean{arXiv:2611.15128}, November~2026.
+
+\bibitem{DP24}
+B.~E.~Diamond and J.~Posen,
+\emph{Succinct arguments over towers of binary fields},
+in \emph{Advances in Cryptology --- EUROCRYPT 2024}, Lecture Notes in Comput.\ Sci., Springer, 2024.
+
+\bibitem{GYXK26}
+S.~Gao, Y.~Yang, C.~Xu, and H.~Kan,
+\emph{On proximity gaps for Reed--Solomon codes},
+preprint \lean{arXiv:2607.10572}, July~2026.
+
+\bibitem{GS99}
+V.~Guruswami and M.~Sudan,
+\emph{Improved decoding of Reed--Solomon and algebraic-geometry codes},
+IEEE Trans.\ Inform.\ Theory \textbf{45} (1999), no.~6, 1757--1767.
+
+\bibitem{Hab22}
+U.~Hab\"ock,
+\emph{A summary on the FRI low degree test},
+IACR Cryptology ePrint Archive, Report 2022/1216, 2022.
+
+\end{thebibliography}
+
+\end{document}

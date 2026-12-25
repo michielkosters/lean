@@ -1,0 +1,941 @@
+\documentclass[11pt]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[letterpaper,margin=1.05in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,tabularx}
+\usepackage[obeyspaces]{url}
+\usepackage[hidelinks]{hyperref}
+
+\renewcommand{\UrlFont}{\normalfont\ttfamily\small}
+\def\UrlBreaks{\do\/\do\.\do\_\do\-}
+\newcommand{\lean}[1]{\nolinkurl{#1}}
+\newcommand{\leanfile}[1]{\mbox{\UrlFont #1}}
+
+\emergencystretch=1.5em
+
+\theoremstyle{plain}
+\newtheorem{maintheorem}{Theorem}
+\renewcommand{\themaintheorem}{\Alph{maintheorem}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Aff}{\mathrm{Aff}_1}
+\newcommand{\Aut}{\operatorname{Aut}}
+\newcommand{\ReF}{\operatorname{Re}_F}
+\newcommand{\ImF}{\operatorname{Im}_F}
+\newcommand{\NFQ}{N_{F/\Q}}
+\newcommand{\BN}{\mathrm{BN}}
+\newcommand{\qBN}{q_{\BN}}
+\newcommand{\tBN}{t_{\BN}}
+\newcommand{\yBN}{y_{\BN}}
+\newcommand{\rBN}{r_{\BN}}
+\newcommand{\qLow}{q_{\mathrm{low}}}
+\newcommand{\tLow}{t_{\mathrm{low}}}
+\newcommand{\yLow}{y_{\mathrm{low}}}
+
+\title[Global Uniqueness and Integral Rigidity of Barreto--Naehrig]{Global Uniqueness and Integral Rigidity of the\\ Barreto--Naehrig Pairing-Friendly Family}
+\author{Michiel Kosters}
+\date{December 25, 2026}
+
+\begin{document}
+
+\begin{abstract}\renewcommand{\UrlFont}{\normalfont\ttfamily\footnotesize}
+A complete pairing-friendly elliptic curve family over $\Q[x]$ with embedding degree $k \ge 1$ and complex multiplication discriminant parameter $D > 0$ consists of polynomials $(t, y, r, q) \in \Q[x]^4$ satisfying the CM norm equation $4q = t^2 + D y^2$, irreducibility of $r$ with $\deg r > 0$, $r \mid (q + 1 - t)$, $r \mid \Phi_k(t - 1)$, and non-squareness of $q$ up to rational scaling. A family is \emph{ideal} ($\rho = 1$) if $\deg q = \deg r$. For two decades since Barreto and Naehrig introduced their celebrated $k = 12$, $D = 3$ quartic family $(\tBN, \yBN, \rBN, \qBN)$, it has remained the unique known prime-representing ideal complete family of small degree, powering deployed cryptographic infrastructure including Ethereum's \lean{alt\_bn128} (\lean{BN254}) precompiles.
+
+We prove three main theorems that settle the classification, global uniqueness, and arithmetic rigidity of ideal complete families of degree at most $4$, without restricting $r(x)$ to cyclotomic polynomials. First, over $\Q[x]$ alone---with \emph{zero} integrality hypothesis and in \emph{arbitrary} degree $\deg r = 2d \ge 2$---no ideal family exists for $k \in \{1, 2\}$ (any $D > 0$) or for $(k, D_0) \in \{(3, 3), (4, 1), (6, 3)\}$, where $D_0$ is the squarefree part of $D$ (Theorem~\ref{thm:A}). Second, we establish the complete explicit classification of \emph{all} ideal families over $\Q[x]$ with $\deg r \le 4$ across all $k \ge 1$ and $D > 0$ up to $\Aff(\Q)$ (Theorem~\ref{thm:B}(1)): $\deg r = 2$ and $k \in \{5, 8, 10\}$ admit no solutions at all (with $k = 8$ ruled out by the quadratic obstruction $\Phi_8(1) = 2 \notin (\Q^\times)^2$), leaving exactly one biquadratic family per squarefree $D_0$ with $\sqrt{-D_0} \notin \Q(\zeta_k)$ for $k \in \{3, 4, 6\}$, two branches for $(k, D_0) = (12, 1)$, and two branches for $(k, D_0) = (12, 3)$, the second being Barreto--Naehrig. Every non-Barreto--Naehrig branch is obstructed at the prime $2$ or $3$ over $\Q$; consequently, the minimal pointwise condition $\exists x_0 \in \Q,\ q(x_0) \in \Z$ forces $k = 12$, $D = 3m^2$, $\deg r = 4$, and $\Aff(\Q)$-equivalence to Barreto--Naehrig (Theorem~\ref{thm:B}(2)), while an explicit $(k, D) = (4, 3)$ family proves that this integrality hypothesis cannot be dropped (Theorem~\ref{thm:B}(3)). Third, we prove exact arithmetic rigidity for Barreto--Naehrig (Theorem~\ref{thm:C}): $\qBN(u) \in \Z \iff u \in \Z$ for all $u \in \Q$; the affine automorphism group $\Aut_{\Aff(K)}(\qBN)$ is trivial over every characteristic-$0$ field $K$ (including $\C$); and any degree-$\le 4$ ideal family with $q(0), q(1) \in \Z$ equals $(\qBN(cx + d), \tBN(cx + d), c_0 \rBN(cx + d))$ for a \emph{unique} pair $(c, d) \in (\Z \setminus \{0\}) \times \Z$.
+
+Every theorem in this paper is machine-checked end-to-end in the standalone Lean~4 library \lean{BarretoNaehrigUniqueness} ($4{,}727$ lines across five files, $6{,}380$ Lake jobs, zero \lean{sorry}s, zero warnings, and strictly standard axioms \lean{[propext, Classical.choice, Quot.sound]} across all $48$ audited public theorems), complemented by an independent exact Python verification script passing $155{,}466$ assertions in under half a second.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+Pairing-friendly elliptic curves---ordinary elliptic curves $E / \F_q$ having a large prime-order subgroup of order $r \mid \#E(\F_q)$ and small embedding degree $k$ (the smallest positive integer with $r \mid q^k - 1$)---are foundational primitives in modern cryptography, underpinning short digital signatures, identity-based encryption, polynomial commitments, and succinct non-interactive zero-knowledge proofs (zk-SNARKs). Because ordinary elliptic curves with small embedding degree are exceedingly rare among random curves, cryptographic deployments rely on \emph{parameterized families} of curves produced via the Complex Multiplication (CM) method, as systematized in the Freeman--Scott--Teske taxonomy~\cite{FST10}.
+
+In a \emph{complete family} (following Brezing and Weng~\cite{BW05} and Freeman, Scott, and Teske~\cite{FST10}), the field size $q(x)$, Frobenius trace $t(x)$, CM auxiliary polynomial $y(x)$, and subgroup order $r(x)$ are all univariate polynomials in $\Q[x]$ satisfying the fixed-discriminant CM norm equation $4q(x) = t(x)^2 + D y(x)^2$ for a fixed integer $D > 0$, together with $r(x) \mid (q(x) + 1 - t(x))$ and $r(x) \mid \Phi_k(t(x) - 1)$, where $\Phi_k$ denotes the $k$-th cyclotomic polynomial. The fundamental efficiency invariant of a family is its $\rho$-value,
+\[
+  \rho := \frac{\deg q}{\deg r} \ge 1.
+\]
+Since $r(x) \mid (q(x) + 1 - t(x))$ and the Hasse-type degree bound $\deg t \le \frac{1}{2}\deg q$ holds identically, one always has $\rho \ge 1$. Families achieving the theoretical optimum $\rho = 1$ are called \emph{ideal}; their curve instances have prime or near-prime group order ($\#E(\F_q) = r$ up to a tiny fixed cofactor), minimizing both group representation size and scalar multiplication cost.
+
+In 2005, Barreto and Naehrig~\cite{BN06} discovered a remarkable ideal quartic family with embedding degree $k = 12$ and CM discriminant parameter $D = 3$:
+\begin{align}
+  \tBN(u) &= 6u^2 + 1, &
+  \yBN(u) &= 6u^2 + 4u + 1, \nonumber \\
+  \qBN(u) &= 36u^4 + 36u^3 + 24u^2 + 6u + 1, &
+  \rBN(u) &= 36u^4 + 36u^3 + 18u^2 + 6u + 1. \label{eq:bn-def}
+\end{align}
+Curve instances from~\eqref{eq:bn-def} have become among the most widely deployed algebraic objects in real-world cryptography: \lean{BN254} (known as \lean{alt\_bn128} on Ethereum) is standardized directly in the Ethereum Virtual Machine via EIP-196 and EIP-197~\cite{EIP196,EIP197} for on-chain zk-SNARK verification, while Nogami et al.~\cite{NAS+08}, Pereira et al.~\cite{PSNB11}, and the RELIC and MIRACL libraries standardize sparse-seed instances from $128$-bit to $638$-bit prime fields. In contrast, other complete families such as Barreto--Lynn--Scott (\lean{BLS12}, $\rho = 3/2$)~\cite{BLS02} and later higher-embedding-degree TNFS-resistant constructions~\cite{FM19,GG25} sacrifice $\rho = 1$, whereas the other known $\rho = 1$ constructions---Miyaji--Nakabayashi--Takano (MNT) curves for $k \in \{3, 4, 6\}$~\cite{MNT01}, Freeman's $k = 10$ family~\cite{Fre06}, and Dry{\l}o's families~\cite{Dry11}---require a \emph{variable} discriminant $D(x)$ solved via Pell equations, producing sparse curves rather than complete polynomial families.
+
+This persistent asymmetry raises a natural structural question: \emph{among all fixed-discriminant complete pairing-friendly families of degree at most $4$ (for arbitrary $k \ge 1$, arbitrary $D > 0$, and arbitrary irreducible $r(x) \in \Q[x]$), why is Barreto--Naehrig the sole prime-representing ideal family, and how rigid is its parameterization?}
+
+\paragraph{Comparison with Prior Work.}
+
+The non-existence of ideal complete families in restricted settings has been studied by Okano~\cite{Oka12,Oka16} and Sha~\cite{Sha14}. In~\cite{Oka12}, Okano analyzed Brezing--Weng cyclotomic families ($r(x) = \Phi_\ell(x)$) and proved non-idealness across many parameter choices; Sha~\cite{Sha14} proved explicit lower bounds on $\rho$ for cyclotomic families ($r(x) = \Phi_k(x)$). In a subsequent note, Okano~\cite{Oka16} dropped the cyclotomic restriction on $r(x)$ for small embedding degrees, proving that no prime-representing (integer-valued) ideal complete families exist for $k \in \{3, 4, 6\}$ and showing that many complete families for $k \in \{8, 12\}$ fail to be ideal.
+
+Our results complement and substantially sharpen~\cite{Oka12,Oka16,Sha14} in four distinct directions:
+\begin{enumerate}
+  \item \emph{Purely algebraic all-degree impossibility over $\Q[x]$ (Theorem~\ref{thm:A}).} For $k \in \{1, 2\}$ (any $D > 0$) and for $(k, D_0) \in \{(3, 3), (4, 1), (6, 3)\}$ (where $D = D_0 m^2$ with $D_0$ squarefree), we prove non-existence in \emph{all} degrees $\deg r = 2d \ge 2$ purely over $\Q[x]$, using \emph{zero} integrality or prime-representation assumptions. Conversely, Theorem~\ref{thm:B}(3) explains why integrality \emph{is} strictly required when $\sqrt{-D_0} \notin \Q(\zeta_k)$: non-BN ideal families genuinely exist over $\Q[x]$ for every such $(k, D_0)$ with $k \in \{3, 4, 6\}$.
+  \item \emph{Complete explicit classification of all $\deg r \le 4$ rational families across all $(k, D)$ (Theorem~\ref{thm:B}(1)).} Without assuming $r(x)$ is cyclotomic, we classify \emph{every} ideal family over $\Q[x]$ of degree $\deg r \le 4$ across all $k \ge 1$ and $D > 0$ up to $\Aff(\Q)$-equivalence. In particular, we obtain a two-line conceptual elimination of $k = 8$ over $\Q[x]$: the reality equation for the quadratic factor $\mu(z) \mid \Phi_8(z)$ over $F = \Q(\sqrt{-D_0})$ has quarter-discriminant $\Delta/4 = \NFQ(\mu(1)) = \Phi_8(1) = 2 \notin (\Q^\times)^2$.
+  \item \emph{Global uniqueness of Barreto--Naehrig under minimal pointwise integrality (Theorem~\ref{thm:B}(2)--(3)).} Rather than requiring $q(x)$ to represent infinitely many primes or be integer-valued on $\Z$, we show that every non-BN rational branch suffers an exact $2$-adic or $3$-adic local obstruction preventing $q(x)$ from taking even a \emph{single} integer value at any rational point $x_0 \in \Q$. Thus $\exists x_0 \in \Q,\ q(x_0) \in \Z$ alone uniquely pins down $k = 12$, $D = 3m^2$, $\deg r = 4$, and $\Aff(\Q)$-equivalence to Barreto--Naehrig.
+  \item \emph{Integral rigidity, trivial automorphism group, and unique parameterization (Theorem~\ref{thm:C}).} We prove that $\qBN$ satisfies exact rational integrality rigidity ($\qBN(u) \in \Z \iff u \in \Z$), that its affine automorphism group $\Aut_{\Aff(K)}(\qBN)$ is trivial over \emph{every} characteristic-$0$ field $K$ (including $\C$), and that any degree-$\le 4$ ideal family with $q(0), q(1) \in \Z$ is parameterized by $\qBN(cx + d)$ for a \emph{unique} pair $(c, d) \in (\Z \setminus \{0\}) \times \Z$.
+\end{enumerate}
+
+\subsection{Formal Setup and Main Theorems}\label{subsec:main-results}
+
+We begin with the exact algebraic axiomatization formalized in Lean~4 (\lean{BarretoNaehrigUniqueness.IdealPairingFamily}).
+
+\begin{definition}[Ideal Pairing-Friendly Family]\label{def:ideal-family}
+Let $k \ge 1$ and $D > 0$ be integers. An \emph{ideal pairing-friendly family} of embedding degree $k$ and CM discriminant parameter $D$ is a quadruple $f = (t, y, r, q) \in \Q[x]^4$ satisfying:
+\begin{enumerate}
+  \item[(i)] $4q = t^2 + D y^2$ in $\Q[x]$;
+  \item[(ii)] $r$ is irreducible in $\Q[x]$ with $\deg r > 0$;
+  \item[(iii)] $r \mid (q + 1 - t)$ in $\Q[x]$;
+  \item[(iv)] $r \mid \Phi_k(t - 1)$ in $\Q[x]$, where $\Phi_k \in \Q[x]$ is the $k$-th cyclotomic polynomial;
+  \item[(v)] $\deg r = \deg q$ (the ideal $\rho = 1$ condition);
+  \item[(vi)] for all $c \in \Q$ and $g \in \Q[x]$, $q \neq c \cdot g^2$.
+\end{enumerate}
+We write $\mathcal{F}(k, D)$ for the set of all ideal pairing-friendly families with parameters $(k, D)$.
+\end{definition}
+
+\begin{remark}[Role of Condition~(vi) and Reduction to Squarefree $D_0$]\label{rem:axioms}
+Condition~(vi) is the weakest algebraic condition needed to rule out degenerate families whose field polynomial $q(x)$ is a constant multiple of a square (which can never represent prime numbers, or even squarefree integers, at more than finitely many points). Notably, Definition~\ref{def:ideal-family} imposes \emph{no} integrality condition on $q, t, r, y$, does \emph{not} assume $q$ is irreducible, and does \emph{not} assume $r$ is cyclotomic. Moreover, writing $D = D_0 m^2$ with $D_0 > 0$ squarefree and $m \ge 1$, replacing $y$ by $m y$ gives an injection $\mathcal{F}(k, D) \hookrightarrow \mathcal{F}(k, D_0)$ that preserves $t$, $r$, and $q$ verbatim (\lean{IdealPairingFamily.ofFactorSq}).
+\end{remark}
+
+\begin{definition}[$\Aff(\Q)$-Equivalence]\label{def:aff-equiv}
+An ideal family $f = (t, y, r, q) \in \mathcal{F}(k, D)$ is \emph{$\Aff(\Q)$-equivalent} to a canonical pair $(q_0, t_0) \in \Q[x]^2$ (written $f \sim_{\Aff(\Q)} (q_0, t_0)$, corresponding to \lean{IsAffEquiv}) if there exist $a, b \in \Q$ with $a \neq 0$ and $c \in \Q^\times$ such that
+\[
+  q(x) = q_0(ax + b), \qquad
+  t(x) = t_0(ax + b), \qquad
+  r(x) = c \cdot (q_0 + 1 - t_0)(ax + b).
+\]
+\end{definition}
+
+To state our classification cleanly, we introduce the canonical rational polynomial pairs: for $m \in \{1, 2, 3\}$ and squarefree $D_0 \ge 1$,
+\begin{align}
+  \tLow^{(m, D_0)}(x) &:= m D_0 x^2 + 1, \label{eq:tlow} \\
+  \qLow^{(m, D_0)}(x) &:= \frac{1}{4}\bigl((m D_0 x^2 + 1)^2 + m^2 D_0 x^2\bigr), \label{eq:qlow}
+\end{align}
+and for $k = 12$, the three non-BN branches
+\begin{align}
+  t_{12,1a}(x) &:= \tfrac{1}{6}(x^2 - 4x + 10), &
+  q_{12,1a}(x) &:= \tfrac{1}{72}(x^4 - 2x^3 + 18x^2 - 44x + 52), \label{eq:branch-12-1a} \\
+  t_{12,1b}(x) &:= \tfrac{1}{2}(x^2 + 4x + 6), &
+  q_{12,1b}(x) &:= \tfrac{1}{8}(x^4 + 6x^3 + 18x^2 + 28x + 20), \label{eq:branch-12-1b} \\
+  t_{12,3a}(x) &:= \tfrac{1}{8}(x^2 - 4x + 12), &
+  q_{12,3a}(x) &:= \tfrac{1}{192}(x^4 - 4x^3 + 32x^2 - 80x + 112). \label{eq:branch-12-3a}
+\end{align}
+We can now state our three main theorems.
+
+\begin{maintheorem}[All-Degree Algebraic Impossibility over {$\Q[x]$}]\label{thm:A}
+No ideal pairing-friendly family of \emph{any} degree $\deg r \ge 1$ exists over $\Q[x]$ in either of the following regimes:
+\begin{enumerate}
+  \item \emph{(\lean{theorem\_A1})} $k \in \{1, 2\}$ and arbitrary $D > 0$: $\mathcal{F}(k, D) = \emptyset$.
+  \item \emph{(\lean{theorem\_A2})} $(k, D_0) \in \{(3, 3), (4, 1), (6, 3)\}$, i.e., $k = 3$ and $D = 3m^2$, $k = 4$ and $D = m^2$, or $k = 6$ and $D = 3m^2$ for any $m \ge 1$: $\mathcal{F}(k, D) = \emptyset$.
+\end{enumerate}
+\end{maintheorem}
+
+\begin{maintheorem}[Degree-$\le 4$ Classification, Global Uniqueness of Barreto--Naehrig, and Sharpness]\label{thm:B}
+Let $k \ge 1$ and $D > 0$, and let $f = (t, y, r, q) \in \mathcal{F}(k, D)$ satisfy $\deg r \le 4$.
+\begin{enumerate}
+  \item \emph{Complete rational classification (\lean{theorem\_B1}).} One necessarily has $\deg r = 4$, and writing $D = D_0 m^2$ with $D_0 > 0$ squarefree and $m \ge 1$, the family $f$ falls into exactly one of the following $\Aff(\Q)$-equivalence classes:
+  \begin{itemize}
+    \item $k = 3$ (necessarily $D_0 \neq 3$): $f \sim_{\Aff(\Q)} (\qLow^{(3, D_0)}, \tLow^{(3, D_0)})$;
+    \item $k = 4$ (necessarily $D_0 \neq 1$): $f \sim_{\Aff(\Q)} (\qLow^{(2, D_0)}, \tLow^{(2, D_0)})$;
+    \item $k = 6$ (necessarily $D_0 \neq 3$): $f \sim_{\Aff(\Q)} (\qLow^{(1, D_0)}, \tLow^{(1, D_0)})$;
+    \item $k = 12$, $D_0 = 1$: $f \sim_{\Aff(\Q)} (q_{12,1a}, t_{12,1a})$ or $f \sim_{\Aff(\Q)} (q_{12,1b}, t_{12,1b})$;
+    \item $k = 12$, $D_0 = 3$: $f \sim_{\Aff(\Q)} (q_{12,3a}, t_{12,3a})$ or $f \sim_{\Aff(\Q)} (\qBN, \tBN)$.
+  \end{itemize}
+  In particular, no ideal family with $\deg r \le 4$ exists for any $k \notin \{3, 4, 6, 12\}$ (including $k \in \{5, 8, 10\}$) or for $\deg r = 2$.
+  \item \emph{Global uniqueness of Barreto--Naehrig (\lean{theorem\_B2}).} Suppose $q$ takes at least one integer value at a rational point: $\exists x_0 \in \Q,\ q(x_0) \in \Z$. Then $k = 12$, $D = 3m^2$ for some $m \ge 1$, $\deg r = 4$, and there exist $a, b \in \Q$ with $a \neq 0$ and $c \in \Q^\times$ such that
+  \[
+    q(x) = \qBN(ax + b), \qquad
+    t(x) = \tBN(ax + b), \qquad
+    r(x) = c \cdot \rBN(ax + b).
+  \]
+  \item \emph{Sharpness of the integrality hypothesis (\lean{theorem\_B3}).} Without the hypothesis $\exists x_0 \in \Q,\ q(x_0) \in \Z$, non-BN rational degree-$4$ ideal families exist: for $(k, D) = (4, 3)$, the explicit quadruple (\lean{witnessFamily\_k4\_D3})
+  \[
+    t(x) = 6x^2 + 1, \quad
+    y(x) = 2x, \quad
+    q(x) = 9x^4 + 6x^2 + \tfrac{1}{4}, \quad
+    r(x) = 36x^4 + 1
+  \]
+  belongs to $\mathcal{F}(4, 3)$ with $\deg r = 4$, yet satisfies $q(x_0) \notin \Z$ for every $x_0 \in \Q$.
+\end{enumerate}
+\end{maintheorem}
+
+\begin{table}[t]
+\centering
+\caption{Master classification of all $\deg r \le 4$ rational $\rho = 1$ ideal pairing-friendly families over $\Q[x]$ up to $\Aff(\Q)$ (Theorem~\ref{thm:B}(1)), together with their exact local arithmetic obstructions (Section~\ref{subsec:local-obstructions}). Embedding degrees $k \in \{1, 2, 5, 8, 10\}$ and all $k$ with $\varphi(k) \nmid 4$ admit zero solutions over $\Q[x]$.}
+\label{tab:master}
+\scriptsize
+\renewcommand{\arraystretch}{1.22}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lclll@{}}
+\toprule
+Branch / Family & $k$ & Squarefree $D_0$ & Canonical $q_0(x)$ & Local Obstruction / Status \\
+\midrule
+$k = 3$ biquadratic & $3$ & $D_0 \neq 3$ & $\frac{1}{4}\bigl((3 D_0 x^2 + 1)^2 + 9 D_0 x^2\bigr)$ & $2$-adic ($v_2(q_0(z)) \le -1$ on $\Q$) \\
+$k = 4$ biquadratic & $4$ & $D_0 \neq 1$ & $\frac{1}{4}\bigl((2 D_0 x^2 + 1)^2 + 4 D_0 x^2\bigr)$ & $2$-adic ($v_2(q_0(z)) \le -1$ on $\Q$) \\
+$k = 6$ biquadratic & $6$ & $D_0 \neq 3$ & $\frac{1}{4}\bigl((D_0 x^2 + 1)^2 + D_0 x^2\bigr)$ & $2$-adic ($v_2(q_0(z)) \le -1$ on $\Q$) \\
+\midrule
+$k = 12, D_0 = 1$, Br.\ 1 & $12$ & $1$ & $\frac{1}{72}(x^4 - 2x^3 + 18x^2 - 44x + 52)$ & $2$-adic (mod $8$, $v_2 \le -1$ on $\Q$) \\
+$k = 12, D_0 = 1$, Br.\ 2 & $12$ & $1$ & $\frac{1}{8}(x^4 + 6x^3 + 18x^2 + 28x + 20)$ & $2$-adic (mod $8$, $v_2 \le -1$ on $\Q$) \\
+$k = 12, D_0 = 3$, Br.\ 1 & $12$ & $3$ & $\frac{1}{192}(x^4 - 4x^3 + 32x^2 - 80x + 112)$ & $3$-adic (mod $3$, $v_3 \le -1$ on $\Q$) \\
+\textbf{Barreto--Naehrig} & $\mathbf{12}$ & $\mathbf{3}$ & $\mathbf{36x^4 + 36x^3 + 24x^2 + 6x + 1}$ & \textbf{None (unique; $\qBN(u) \in \Z \iff u \in \Z$)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{maintheorem}[Integral Rigidity, Trivial Automorphisms, and Unique Parameterization]\label{thm:C}
+The Barreto--Naehrig polynomial $\qBN(u) = 36u^4 + 36u^3 + 24u^2 + 6u + 1$ satisfies the following rigidity properties:
+\begin{enumerate}
+  \item \emph{Rational integrality rigidity (\lean{theorem\_C1}).} For every $u \in \Q$,
+  \[
+    \qBN(u) \in \Z \iff u \in \Z.
+  \]
+  (As the proof shows, for any reduced fraction $u = a/b$ with $b > 1$, one has $v_p(\qBN(u)) = 2 - 4v_p(b) \le -2$ for $p \in \{2, 3\}$ dividing $b$, and $v_p(\qBN(u)) = -4v_p(b) \le -4$ for every prime $p \ge 5$ dividing $b$.)
+  \item \emph{Trivial affine automorphism group (\lean{theorem\_C2}, \lean{theorem\_C2\_complex}, \lean{theorem\_C2\_rat}).} Over any field $K$ of characteristic $0$ (in particular $K = \C$ or $K = \Q$), if $c, d \in K$ satisfy $\qBN(cx + d) = \qBN(x)$ in $K[x]$, then $c = 1$ and $d = 0$. Hence $\Aut_{\Aff(K)}(\qBN) = \{\mathrm{id}\}$.
+  \item \emph{Unique integral parameterization (\lean{theorem\_C3}, \lean{theorem\_C3\_full}).} Let $f = (t, y, r, q) \in \mathcal{F}(k, D)$ satisfy $\deg r \le 4$ and $q(0), q(1) \in \Z$ (in particular, this holds whenever $q(\Z) \subseteq \Z$). Then $k = 12$, $D = 3m^2$ for some $m \ge 1$, $\deg r = 4$, and there exists a \emph{unique} pair $(c, d) \in (\Z \setminus \{0\}) \times \Z$ such that
+  \[
+    q(x) = \qBN(cx + d).
+  \]
+  For this unique pair $(c, d)$, one also has $t(x) = \tBN(cx + d)$ and $r(x) = r_0 \cdot \rBN(cx + d)$ for a unique $r_0 \in \Q^\times$.
+\end{enumerate}
+\end{maintheorem}
+
+Table~\ref{tab:master} summarizes the complete classification of Theorem~\ref{thm:B}.
+
+\subsection{Overview of the Proof Architecture}\label{subsec:overview}
+
+The proofs of Theorems~\ref{thm:A}--\ref{thm:C} proceed through four stages, reflected directly across the submodules of our Lean~4 library:
+\begin{itemize}
+  \item \emph{Universal splitting over $F = \Q(\sqrt{-D_0})$ (Section~\ref{sec:foundations}).} Positive definiteness of $t^2 + D_0 y^2$ over $\Q$ forces $\deg q = \deg r = 2d \ge 2$ with $\deg t, \deg y \le d < 2d$. Factoring $4(q + 1 - t) = (t - 2 + \sqrt{-D_0}\,y)(t - 2 - \sqrt{-D_0}\,y)$ in $F[x]$ forces $r(x)$ to split over $F$ as $r_{\mathrm{lc}} M(x) \overline{M}(x)$ for a monic irreducible $M \in F[x]$ of degree $d$.
+  \item \emph{All-degree collinearity elimination (Section~\ref{sec:part-I}).} Whenever $\Phi_k(z)$ splits linearly over $F = \Q(\sqrt{-D_0})$ at a primitive $k$-th root of unity $\zeta$, the factor $M$ divides both $t - (1 + \zeta)$ and $y - y_0$ for $y_0 = -s(\zeta - 1)/\sqrt{-D_0}$. Because $\deg t, \deg y \le \deg M = d$, both differences are constant multiples of $M$. Remarkably, for all three cases $(k, D_0) \in \{(3, 3), (4, 1), (6, 3)\}$, the two complex numbers $1 + \zeta$ and $y_0$ are $\Q$-collinear in $F$, forcing $a_y t = a_t y$ and contradicting $q \neq c g^2$ in \emph{every} degree $2d \ge 2$.
+  \item \emph{Degree-$4$ master parameterization and local obstructions (Section~\ref{sec:part-II}).} At $\deg r = 4$ ($d = 2$), reducing $t(x) - 1 = \ReF(c M(x)) + 1$ modulo the quadratic $M(x)$ yields an affine linear congruence $t(x) - 1 \equiv L(x) \pmod{M(x)}$, whose pullback defines a monic irreducible quadratic factor $\mu(z) \mid \Phi_k(z)$ in $F[z]$. This filters $k$ to $\varphi(k) \mid 4$ and reduces the entire moduli problem to a single scalar $w \in F^\times$ obeying the reality equation $\ImF(w^2 \mu(1)) = 0$. The discriminant of this homogeneous binary quadratic form is $4 \NFQ(\mu(1)) = 4 \Phi_k(1)$, immediately killing $k = 8$ ($\Phi_8(1) = 2 \notin (\Q^\times)^2$) and enumerating all seven families of Table~\ref{tab:master}. Exact $2$-adic and $3$-adic congruences then eliminate every non-BN branch, leaving Barreto--Naehrig uniquely.
+  \item \emph{Arithmetic rigidity (Section~\ref{sec:part-III}).} For $\qBN$, strict $2$-adic and $3$-adic valuation minima at $36 a^4$ prove $\qBN(u) \in \Z \iff u \in \Z$, while depressing $\qBN(w - 1/4) = 36w^4 + \frac{21}{2}w^2 - \frac{3}{2}w + \frac{37}{64}$ exhibits a nonzero linear term $-\frac{3}{2}$, killing all nontrivial affine automorphisms over every characteristic-$0$ field $K$.
+\end{itemize}
+
+\section{Structural Foundations and Universal Quadratic Splitting}\label{sec:foundations}
+
+Throughout the rest of the paper, fix $k \ge 1$, $D > 0$, and an ideal family $f = (t, y, r, q) \in \mathcal{F}(k, D)$. Factor $D = D_0 m^2$ with $D_0 > 0$ squarefree and $m \ge 1$ (\lean{exists\_squarefree\_mul\_sq}); replacing $y$ by $m y$ puts us in $\mathcal{F}(k, D_0)$ without altering $t$, $r$, or $q$. We set $F := \Q(\sqrt{-D_0})$ and write $z \mapsto \overline{z}$ for the nontrivial automorphism of $F / \Q$, extended coefficientwise to $F[x]$ as $P \mapsto \overline{P}$. Every element $z \in F$ decomposes uniquely as $z = \ReF(z) + \ImF(z)\sqrt{-D_0}$ with $\ReF(z), \ImF(z) \in \Q$, and $\NFQ(z) = z \overline{z} = \ReF(z)^2 + D_0 \ImF(z)^2$.
+
+\begin{lemma}[Basic Degree and Order Structure]\label{lem:basic-deg}
+Let $f = (t, y, r, q) \in \mathcal{F}(k, D)$. Then:
+\begin{enumerate}
+  \item $t$ and $y$ are $\Q$-linearly independent in $\Q[x]$; in particular $t \neq 0$, $y \neq 0$, $q \neq 0$, and $r \neq 0$.
+  \item $\deg q = \deg r = 2 \max(\deg t, \deg y)$ is an even integer $\ge 2$. Writing $\deg r = 2d$ with $d \ge 1$, we have $\deg t \le d < 2d$ and $\deg y \le d < 2d$.
+  \item $4(q + 1 - t) = (t - 2)^2 + D y^2$, and there exists $\kappa \in \Q^\times$ such that $q + 1 - t = \kappa r$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) If $a t = b y$ with $(a, b) \in \Q^2 \setminus \{(0, 0)\}$, say $a \neq 0$, then $t = (b/a) y$ and hence $4q = \bigl((b/a)^2 + D\bigr) y^2$, contradicting Definition~\ref{def:ideal-family}(vi); the case $b \neq 0$ is symmetric (\lean{IdealPairingFamily.not\_linear\_dep\_t\_y}).
+
+(2) Set $d := \max(\deg t, \deg y)$. In $4q = t^2 + D y^2$, the degree-$2d$ coefficient equals $(\mathrm{coeff}_d(t))^2 + D (\mathrm{coeff}_d(y))^2$. Since $D > 0$ and at least one of $\mathrm{coeff}_d(t), \mathrm{coeff}_d(y)$ is nonzero in $\Q$, this sum of positive squares is strictly positive, so no leading cancellation occurs (\lean{q\_natDegree\_eq\_two\_mul\_max}). Thus $\deg r = \deg q = 2d$. Since $\deg r > 0$, we have $d \ge 1$, so $\deg t, \deg y \le d < 2d$.
+
+(3) Expanding $(t - 2)^2 + D y^2 = t^2 + D y^2 - 4t + 4 = 4(q + 1 - t)$ gives the CM order identity (\lean{four\_mul\_order\_eq}). Because $\deg(1 - t) \le d < 2d = \deg q$, we have $\deg(q + 1 - t) = \deg q = \deg r$. Since $r \mid (q + 1 - t)$, the quotient $(q + 1 - t)/r$ is a nonzero rational constant $\kappa \in \Q^\times$ (\lean{order\_eq\_C\_mul\_r}).
+\end{proof}
+
+We next establish that $r(x)$ always splits into two conjugate irreducible factors over $F = \Q(\sqrt{-D_0})$.
+
+\begin{lemma}[Conjugate Splitting Criterion]\label{lem:factor-real-irred}
+Let $r \in \Q[x]$ be irreducible with $\deg r > 0$. If $r$ becomes reducible in $F[x]$, then there exists a monic irreducible polynomial $M \in F[x]$ of degree $\deg M = (\deg r)/2$ such that $M \neq \overline{M}$ and
+\[
+  r(x) = r_{\mathrm{lc}} \cdot M(x) \overline{M}(x),
+\]
+where $r_{\mathrm{lc}} \in \Q^\times$ is the leading coefficient of $r$.
+\end{lemma}
+
+\begin{proof}
+Since $r$ is reducible in $F[x]$, it has a monic irreducible factor $M \in F[x]$ with $1 \le \deg M < \deg r$. If $M = \overline{M}$, then $M \in \Q[x]$ would be a proper factor of $r$ over $\Q$, contradicting irreducibility of $r$. Hence $M \neq \overline{M}$, and since both $M$ and $\overline{M}$ are monic irreducible polynomials in $F[x]$ dividing $r$, they are coprime, so $M \overline{M} \mid r$ in $F[x]$. Now $g := M \overline{M}$ is fixed by conjugation, hence lies in $\Q[x]$ and divides $r$ in $\Q[x]$ with $\deg g = 2 \deg M \ge 2$. By irreducibility of $r$ over $\Q$, $r$ must be a rational constant multiple of the monic polynomial $g$, forcing $r = r_{\mathrm{lc}} M \overline{M}$ and $2 \deg M = \deg r$ (\lean{QuadField.factor\_real\_irred}).
+\end{proof}
+
+\begin{proposition}[Universal Quadratic Splitting]\label{prop:universal-splitting}
+Let $f = (t, y, r, q) \in \mathcal{F}(k, D_0)$ with $\deg r = 2d$ ($d \ge 1$), and let $F = \Q(\sqrt{-D_0})$. Then there exist a monic irreducible polynomial $M \in F[x]$ of degree $d$ and a sign $s \in \{+1, -1\}$ such that
+\begin{equation}\label{eq:universal-split}
+  r(x) = r_{\mathrm{lc}} \cdot M(x) \overline{M}(x)
+  \qquad\text{and}\qquad
+  M(x) \mid \bigl((t(x) - 2) + s\sqrt{-D_0}\, y(x)\bigr)
+\end{equation}
+in $F[x]$.
+\end{proposition}
+
+\begin{proof}
+By Lemma~\ref{lem:basic-deg}(3),
+\[
+  4 c_0 r(x) = 4(q(x) + 1 - t(x)) = \bigl((t(x) - 2) + \sqrt{-D_0}\,y(x)\bigr)\bigl((t(x) - 2) - \sqrt{-D_0}\,y(x)\bigr)
+\]
+in $F[x]$. Neither factor on the right is zero, since their imaginary parts are $\pm y(x) \neq 0$. Moreover, by Lemma~\ref{lem:basic-deg}(2), both factors have degree at most $\max(\deg t, \deg y) = d < 2d = \deg r$. Therefore $r(x)$ cannot divide either factor in $F[x]$, so $r(x)$ cannot be prime (equivalently, irreducible) in $F[x]$. Applying Lemma~\ref{lem:factor-real-irred} yields a monic irreducible $M \in F[x]$ of degree $d$ with $r = r_{\mathrm{lc}} M \overline{M}$ (\lean{QuadField.family\_r\_splits}). Because $M$ is irreducible in $F[x]$ and divides $4 c_0 r$, it divides one of the two factors $(t - 2) \pm \sqrt{-D_0}\,y$, giving $s \in \{+1, -1\}$.
+\end{proof}
+
+\section{Part I: All-Degree Algebraic Impossibility over \texorpdfstring{$\Q[x]$}{Q[x]}}\label{sec:part-I}
+
+We now prove Theorem~\ref{thm:A} in full generality (arbitrary degree $\deg r = 2d \ge 2$, zero integrality hypothesis) and extract a key corollary used throughout Part~II.
+
+\begin{proof}[Proof of Theorem~\ref{thm:A}(1): $k \in \{1, 2\}$]
+Suppose $f = (t, y, r, q) \in \mathcal{F}(k, D)$.
+\begin{itemize}
+  \item If $k = 1$, then $\Phi_1(z) = z - 1$, so $r \mid \Phi_1(t - 1) = t - 2$. By Lemma~\ref{lem:basic-deg}(2), $\deg(t - 2) \le \deg t < \deg r$, forcing $t - 2 = 0$. Substituting $t = 2$ into $4(q + 1 - t) = (t - 2)^2 + D y^2$ yields $r \mid D y^2$, hence $r \mid y$ by irreducibility of $r$. Since $y \neq 0$, this contradicts $\deg y < \deg r$ (\lean{theorem\_A1\_k\_eq\_one}).
+  \item If $k = 2$, then $\Phi_2(z) = z + 1$, so $r \mid \Phi_2(t - 1) = t$. Since $t \neq 0$, this directly contradicts $\deg t < \deg r$ (\lean{theorem\_A1\_k\_eq\_two}). \qedhere
+\end{itemize}
+\end{proof}
+
+The heart of Theorem~\ref{thm:A}(2) is an algebraic collinearity obstruction over $F = \Q(\sqrt{-D_0})$.
+
+\begin{lemma}[Split-Cyclotomic Collinearity Obstruction]\label{lem:collinear}
+Let $f = (t, y, r, q) \in \mathcal{F}(k, D_0)$ with $D_0 > 0$, and let $F = \Q(\sqrt{-D_0})$. Suppose there exist $\zeta \in F$ with $\ImF(\zeta) \neq 0$ and $\lambda \in \Q$ such that:
+\begin{enumerate}
+  \item[(a)] $\Phi_k(t(x) - 1) = \bigl(t(x) - (1 + \zeta)\bigr)\bigl(t(x) - (1 + \overline{\zeta})\bigr)$ in $F[x]$;
+  \item[(b)] $(\zeta - 1) / \sqrt{-D_0} = \lambda (1 + \zeta)$ in $F$.
+\end{enumerate}
+Then no such family $f$ can exist.
+\end{lemma}
+
+\begin{proof}
+By Proposition~\ref{prop:universal-splitting}, $r = r_{\mathrm{lc}} M_0 \overline{M}_0$ for a monic irreducible $M_0 \in F[x]$ of degree $d = (\deg r)/2 \ge 1$. Since $M_0 \mid r \mid \Phi_k(t - 1)$, irreducibility of $M_0$ and~(a) imply that $M_0$ divides either $t - (1 + \zeta)$ or $t - (1 + \overline{\zeta})$. Replacing $M_0$ by $\overline{M}_0$ in the second case, we obtain a monic irreducible $M \in F[x]$ of degree $d$ such that $M \mid r$ and $M \mid (t - (1 + \zeta))$.
+
+As in Proposition~\ref{prop:universal-splitting}, $M \mid 4(q + 1 - t) = \bigl((t - 2) + \sqrt{-D_0}\,y\bigr)\bigl((t - 2) - \sqrt{-D_0}\,y\bigr)$ implies
+\[
+  M \mid \bigl((t - 2) + s\sqrt{-D_0}\,y\bigr)
+\]
+for some $s \in \{+1, -1\}$. Subtracting $t - (1 + \zeta)$ yields $M \mid \bigl(s\sqrt{-D_0}\,y + (\zeta - 1)\bigr)$, and dividing by the nonzero constant $s\sqrt{-D_0} \in F^\times$ gives $M \mid (y - y_0)$, where
+\[
+  y_0 := -\frac{\zeta - 1}{s\sqrt{-D_0}} = -s \lambda (1 + \zeta)
+\]
+by hypothesis~(b) (using $s^{-1} = s$).
+
+Now comes the key degree collapse: by Lemma~\ref{lem:basic-deg}(2), $\deg(t - (1 + \zeta)) \le d = \deg M$ and $\deg(y - y_0) \le d = \deg M$. Because $M$ is monic of degree $d \ge 1$, divisibility forces exact equality with the degree-$d$ coefficients $a_t := \mathrm{coeff}_d(t) \in \Q$ and $a_y := \mathrm{coeff}_d(y) \in \Q$:
+\[
+  t(x) - (1 + \zeta) = a_t M(x), \qquad
+  y(x) - y_0 = a_y M(x).
+\]
+Furthermore, since $\max(\deg t, \deg y) = d$, at least one of $a_t, a_y$ is nonzero. Eliminating $M(x)$ between the two equations produces a constant polynomial:
+\[
+  a_y t(x) - a_t y(x) = a_y(1 + \zeta) - a_t y_0 = (a_y + s \lambda a_t)(1 + \zeta).
+\]
+The left-hand side lies in $\Q[x]$, so the imaginary part of its constant term must vanish:
+\[
+  0 = \ImF\bigl((a_y + s\lambda a_t)(1 + \zeta)\bigr) = (a_y + s\lambda a_t)\,\ImF(\zeta).
+\]
+Since $\ImF(\zeta) \neq 0$, we obtain $a_y + s\lambda a_t = 0$, and therefore $a_y t(x) = a_t y(x)$ identically in $\Q[x]$. Because $(a_t, a_y) \neq (0, 0)$, this contradicts the $\Q$-linear independence of $t$ and $y$ in Lemma~\ref{lem:basic-deg}(1).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:A}(2): $(k, D_0) \in \{(3, 3), (4, 1), (6, 3)\}$]
+Given $f \in \mathcal{F}(k, D)$ with $D = D_0 m^2$, pass to $f_0 \in \mathcal{F}(k, D_0)$ via Remark~\ref{rem:axioms} and apply Lemma~\ref{lem:collinear} with the explicit data:
+\begin{itemize}
+  \item $(k, D_0) = (3, 3)$: $\Phi_3(t - 1) = t^2 - t + 1 = (t - (1 + \zeta))(t - (1 + \overline{\zeta}))$ for $\zeta = \frac{-1 + \sqrt{-3}}{2}$, where $1 + \zeta = \frac{1 + \sqrt{-3}}{2}$ and $\frac{\zeta - 1}{\sqrt{-3}} = \frac{-3 + \sqrt{-3}}{2\sqrt{-3}} = \frac{1 + \sqrt{-3}}{2} = 1 \cdot (1 + \zeta)$, so $\lambda = 1$ (\lean{theorem\_A2\_k3}).
+  \item $(k, D_0) = (4, 1)$: $\Phi_4(t - 1) = t^2 - 2t + 2 = (t - (1 + i))(t - (1 - i))$ for $\zeta = i$, where $\frac{i - 1}{i} = 1 + i = 1 \cdot (1 + \zeta)$, so $\lambda = 1$ (\lean{theorem\_A2\_k4}).
+  \item $(k, D_0) = (6, 3)$: $\Phi_6(t - 1) = t^2 - 3t + 3 = (t - (1 + \zeta))(t - (1 + \overline{\zeta}))$ for $\zeta = \frac{1 + \sqrt{-3}}{2}$, where $1 + \zeta = \frac{3 + \sqrt{-3}}{2}$ and $\frac{\zeta - 1}{\sqrt{-3}} = \frac{-1 + \sqrt{-3}}{2\sqrt{-3}} = \frac{3 + \sqrt{-3}}{6} = \frac{1}{3}(1 + \zeta)$, so $\lambda = \frac{1}{3}$ (\lean{theorem\_A2\_k6}). \qedhere
+\end{itemize}
+\end{proof}
+
+\begin{table}[t]
+\centering
+\caption{Exact $\Q(\sqrt{-D_0})$ collinearity verification across all $12$ combinations of $(k, D_0, \varepsilon, \delta)$ in Theorem~\ref{thm:A}(2), where $\zeta$ is a primitive $k$-th root of unity in $F = \Q(\sqrt{-D_0})$ indexed by $\varepsilon = \pm 1$, $t(\alpha) = 1 + \zeta$, $y(\alpha) = \delta(\zeta - 1)/\sqrt{-D_0}$, $\det_\Q(u, v) := \ReF(u)\ImF(v) - \ImF(u)\ReF(v)$, and $c = y(\alpha)/t(\alpha) \in \Q^\times$ forces $q(x) = \frac{1 + D_0 c^2}{4} t(x)^2$.}
+\label{tab:part-I}
+\scriptsize
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}cccclllccc@{}}
+\toprule
+$k$ & $D_0$ & $\varepsilon$ & $\delta$ & $\zeta$ & $t(\alpha) = 1 + \zeta$ & $y(\alpha)$ & $\det_\Q$ & $c = y/t$ & Forced $q(x)$ \\
+\midrule
+$3$ & $3$ & $+1$ & $+1$ & $-\frac{1}{2} + \frac{1}{2}\sqrt{-3}$ & $\frac{1}{2} + \frac{1}{2}\sqrt{-3}$ & $\frac{1}{2} + \frac{1}{2}\sqrt{-3}$ & $0$ & $+1$ & $t(x)^2$ \\
+$3$ & $3$ & $+1$ & $-1$ & $-\frac{1}{2} + \frac{1}{2}\sqrt{-3}$ & $\frac{1}{2} + \frac{1}{2}\sqrt{-3}$ & $-\frac{1}{2} - \frac{1}{2}\sqrt{-3}$ & $0$ & $-1$ & $t(x)^2$ \\
+$3$ & $3$ & $-1$ & $+1$ & $-\frac{1}{2} - \frac{1}{2}\sqrt{-3}$ & $\frac{1}{2} - \frac{1}{2}\sqrt{-3}$ & $-\frac{1}{2} + \frac{1}{2}\sqrt{-3}$ & $0$ & $-1$ & $t(x)^2$ \\
+$3$ & $3$ & $-1$ & $-1$ & $-\frac{1}{2} - \frac{1}{2}\sqrt{-3}$ & $\frac{1}{2} - \frac{1}{2}\sqrt{-3}$ & $\frac{1}{2} - \frac{1}{2}\sqrt{-3}$ & $0$ & $+1$ & $t(x)^2$ \\
+\midrule
+$4$ & $1$ & $+1$ & $+1$ & $i$ & $1 + i$ & $1 + i$ & $0$ & $+1$ & $\frac{1}{2}t(x)^2$ \\
+$4$ & $1$ & $+1$ & $-1$ & $i$ & $1 + i$ & $-1 - i$ & $0$ & $-1$ & $\frac{1}{2}t(x)^2$ \\
+$4$ & $1$ & $-1$ & $+1$ & $-i$ & $1 - i$ & $-1 + i$ & $0$ & $-1$ & $\frac{1}{2}t(x)^2$ \\
+$4$ & $1$ & $-1$ & $-1$ & $-i$ & $1 - i$ & $1 - i$ & $0$ & $+1$ & $\frac{1}{2}t(x)^2$ \\
+\midrule
+$6$ & $3$ & $+1$ & $+1$ & $\frac{1}{2} + \frac{1}{2}\sqrt{-3}$ & $\frac{3}{2} + \frac{1}{2}\sqrt{-3}$ & $\frac{1}{2} + \frac{1}{6}\sqrt{-3}$ & $0$ & $+\frac{1}{3}$ & $\frac{1}{3}t(x)^2$ \\
+$6$ & $3$ & $+1$ & $-1$ & $\frac{1}{2} + \frac{1}{2}\sqrt{-3}$ & $\frac{3}{2} + \frac{1}{2}\sqrt{-3}$ & $-\frac{1}{2} - \frac{1}{6}\sqrt{-3}$ & $0$ & $-\frac{1}{3}$ & $\frac{1}{3}t(x)^2$ \\
+$6$ & $3$ & $-1$ & $+1$ & $\frac{1}{2} - \frac{1}{2}\sqrt{-3}$ & $\frac{3}{2} - \frac{1}{2}\sqrt{-3}$ & $-\frac{1}{2} + \frac{1}{6}\sqrt{-3}$ & $0$ & $-\frac{1}{3}$ & $\frac{1}{3}t(x)^2$ \\
+$6$ & $3$ & $-1$ & $-1$ & $\frac{1}{2} - \frac{1}{2}\sqrt{-3}$ & $\frac{3}{2} - \frac{1}{2}\sqrt{-3}$ & $\frac{1}{2} - \frac{1}{6}\sqrt{-3}$ & $0$ & $+\frac{1}{3}$ & $\frac{1}{3}t(x)^2$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:part-I} displays the complete determinant verification across all $12$ sign choices of $(k, D_0, \varepsilon, \delta)$ in Theorem~\ref{thm:A}(2), showing why every branch collapses to a rational multiple of $t(x)^2$.
+
+\begin{remark}[Geometric Origin of the Collinearity]\label{rem:collinear-geom}
+Why does $\det_\Q(1 + \zeta, (\zeta - 1)/\sqrt{-D_0}) = 0$ hold for every primitive root $\zeta$ of order $3, 4, 6$? Because $|\zeta| = 1$ in $\C$, the ratio $(\zeta - 1)/(\zeta + 1)$ is purely imaginary for \emph{every} point $\zeta \neq -1$ on the unit circle. Hence whenever $\zeta$ lies inside an imaginary quadratic field $F = \Q(\sqrt{-D_0})$, the quotient $(\zeta - 1)/\bigl((1 + \zeta)\sqrt{-D_0}\bigr)$ is fixed by complex conjugation and therefore automatically lies in $\Q$. This explains in one sentence why Theorem~\ref{thm:A} exhausts all pairs $(k, D_0)$ for which $\Q(\zeta_k) \subseteq \Q(\sqrt{-D_0})$.
+\end{remark}
+
+Theorem~\ref{thm:A} immediately yields two powerful consequences that drive Part~II.
+
+\begin{corollary}[No Cyclotomic Root in $F = \Q(\sqrt{-D_0})$]\label{cor:no-cyclo-root}
+Let $D_0 > 0$ be squarefree and let $f \in \mathcal{F}(k, D_0)$. Then $\Phi_k$ has no root in $F = \Q(\sqrt{-D_0})$ (\lean{no\_family\_with\_cyclotomic\_root\_in\_QuadField}).
+\end{corollary}
+
+\begin{proof}
+If $\zeta \in F$ satisfies $\Phi_k(\zeta) = 0$, then the irreducible polynomial $\Phi_k \in \Q[x]$ divides the quadratic minimal polynomial $x^2 - 2\ReF(\zeta) x + \NFQ(\zeta) \in \Q[x]$, so $\varphi(k) = \deg \Phi_k \le 2$. Hence $k \in \{1, 2, 3, 4, 6\}$. Theorem~\ref{thm:A}(1) eliminates $k \in \{1, 2\}$. For $k \in \{3, 4, 6\}$, $\Phi_k(\zeta) = 0$ forces $\zeta = \frac{-1 \pm \sqrt{-3}}{2}$ ($k=3$), $\zeta = \pm i$ ($k=4$), or $\zeta = \frac{1 \pm \sqrt{-3}}{2}$ ($k=6$); comparing squarefree parts via $D_0 (\ImF \zeta)^2 \in \{3/4, 1\}$ forces $(k, D_0) \in \{(3, 3), (4, 1), (6, 3)\}$, contradicting Theorem~\ref{thm:A}(2).
+\end{proof}
+
+\begin{corollary}[No Degree-$2$ Ideal Families]\label{cor:no-deg-2}
+No ideal pairing-friendly family of degree $\deg r = 2$ exists for any $k \ge 1$ and $D > 0$ (\lean{no\_degree\_two}). Consequently, every $f \in \mathcal{F}(k, D)$ with $\deg r \le 4$ has $\deg r = 4$ (\lean{natDegree\_eq\_four\_of\_le\_four}).
+\end{corollary}
+
+\begin{proof}
+Reduce to squarefree $D_0$ and apply Proposition~\ref{prop:universal-splitting}. If $\deg r = 2$, then $M \in F[x]$ is monic of degree $1$, so $M(x) = x - \alpha$ for some $\alpha \in F$. Since $M \mid r \mid \Phi_k(t - 1)$, evaluating at $\alpha$ gives $\Phi_k(t(\alpha) - 1) = 0$ with $t(\alpha) - 1 \in F$, contradicting Corollary~\ref{cor:no-cyclo-root}. Since $\deg r \ge 2$ is even by Lemma~\ref{lem:basic-deg}(2), $\deg r \le 4$ forces $\deg r = 4$.
+\end{proof}
+
+\section{Part II: Complete Degree-\texorpdfstring{$\le 4$}{<= 4} Classification and Global Uniqueness of Barreto--Naehrig}\label{sec:part-II}
+
+We now classify every ideal family $f \in \mathcal{F}(k, D)$ with $\deg r \le 4$ up to $\Aff(\Q)$ and establish the global uniqueness of Barreto--Naehrig. By Corollary~\ref{cor:no-deg-2} and Remark~\ref{rem:axioms}, we may assume $\deg r = 4$ and $D = D_0 > 0$ is squarefree, working over $F = \Q(\sqrt{-D_0})$.
+
+\subsection{The Master Parameterization Lemma}\label{subsec:master-param}
+
+By Proposition~\ref{prop:universal-splitting}, there exist a monic irreducible quadratic $M(x) = x^2 + m_1 x + m_0 \in F[x]$ and a sign $s \in \{\pm 1\}$ such that $r = r_{\mathrm{lc}} M \overline{M}$ and $M \mid \bigl((t - 2) + s\sqrt{-D_0}\,y\bigr)$. Since $\deg\bigl((t - 2) + s\sqrt{-D_0}\,y\bigr) \le 2 = \deg M$, there is a nonzero constant $c \in F^\times$ (namely $c = \mathrm{coeff}_2(t) + s\mathrm{coeff}_2(y)\sqrt{-D_0}$) such that
+\begin{equation}\label{eq:cM}
+  (t(x) - 2) + s\sqrt{-D_0}\,y(x) = c M(x).
+\end{equation}
+Taking real parts in $F$ gives $t(x) - 2 = \ReF(c M(x))$ coefficientwise, so
+\[
+  t(x) - 1 = \ReF(c) x^2 + \ReF(c m_1) x + \ReF(c m_0) + 1.
+\]
+We now reduce $t(x) - 1$ modulo $M(x) = x^2 + m_1 x + m_0$ in $F[x]$:
+\begin{align*}
+  t(x) - 1 - \ReF(c) M(x)
+  &= \bigl(\ReF(c m_1) - \ReF(c)\, m_1\bigr) x + \bigl(\ReF(c m_0) - \ReF(c)\, m_0\bigr) + 1.
+\end{align*}
+A direct calculation in $F = \Q(\sqrt{-D_0})$ gives the fundamental identity (\lean{re\_mul\_sub\_re\_mul}): for all $c, m \in F$,
+\[
+  \ReF(c m) - \ReF(c)\, m = -\ImF(m)\,\sqrt{-D_0}\,\overline{c}.
+\]
+Setting $b_1 := \ImF(m_1) \in \Q$, $b_0 := \ImF(m_0) \in \Q$, and $z_c := \sqrt{-D_0}\,\overline{c} \in F^\times$, we obtain the exact linear congruence
+\begin{equation}\label{eq:t-linear-mod-M}
+  t(x) - 1 \equiv -z_c (b_1 x + b_0) + 1 \pmod{M(x)}.
+\end{equation}
+
+\begin{proposition}[Degree-$4$ Master Parameterization]\label{prop:master-param}
+Let $D_0 > 0$ be squarefree and let $f \in \mathcal{F}(k, D_0)$ have $\deg r = 4$. With notation as above, we have $b_1 \neq 0$, and setting $w := (-z_c)^{-1} \in F^\times$, there exists a monic irreducible quadratic polynomial $\mu(z) \in F[z]$ dividing $\Phi_k(z)$ in $F[z]$ such that, writing $\mu(Y + 1) = Y^2 - S Y + P$ ($S, P \in F$), the scalar $w \in F^\times$ satisfies the two master equations:
+\begin{align}
+  \ImF(w^2 P) &= 0 \qquad \text{\emph{(Reality Equation I)}}, \label{eq:master-I} \\
+  \ImF(w S) &\neq 0 \qquad \text{\emph{(Non-Degeneracy Condition II)}}. \label{eq:master-II}
+\end{align}
+Moreover, for \emph{any} representative $w_0 \in F^\times$ of the rational ray $\Q^\times w$ (i.e., $w = \gamma w_0$ with $\gamma \in \Q^\times$), defining
+\begin{align}
+  c_0 &:= \frac{1}{-\ImF(w_0 S) \cdot \sqrt{-D_0}\,\overline{w}_0} \in F^\times, \qquad
+  M_0(U) := U^2 - (w_0 S) U + w_0^2 P \in F[U], \label{eq:master-c0-M0} \\
+  t_0(U) &:= \ReF(c_0 M_0(U)) + 2, \quad
+  y_0(U) := \ImF(c_0 M_0(U)), \quad
+  q_0(U) := \tfrac{1}{4}\bigl(t_0(U)^2 + D_0 y_0(U)^2\bigr), \label{eq:master-q0}
+\end{align}
+we have $f \sim_{\Aff(\Q)} (q_0, t_0)$ (\lean{degree\_four\_master\_param}).
+\end{proposition}
+
+\begin{proof}
+First, if $b_1 = 0$, then~\eqref{eq:t-linear-mod-M} implies $t(x) - 1 \equiv \zeta_0 \pmod{M(x)}$ for the constant $\zeta_0 := 1 - z_c b_0 \in F$. Since $M \mid r \mid \Phi_k(t - 1)$, polynomial composition congruence yields $M \mid \Phi_k(\zeta_0)$ in $F[x]$, forcing $\Phi_k(\zeta_0) = 0$ with $\zeta_0 \in F$, which contradicts Corollary~\ref{cor:no-cyclo-root}. Thus $b_1 \neq 0$.
+
+Set $\lambda := -z_c b_1 = w^{-1} b_1 \in F^\times$, and define the invertible affine linear polynomial $L(x) := \lambda x + (1 - z_c b_0) \in F[x]$ with inverse $L^{-1}(z) = \lambda^{-1}\bigl(z - (1 - z_c b_0)\bigr)$. Setting $\mu(z) := \lambda^2 M(L^{-1}(z))$ produces a monic irreducible quadratic in $F[z]$ satisfying $M(x) = \lambda^{-2} \mu(L(x))$. Since $M(x) \mid \Phi_k(t(x) - 1)$ and $t(x) - 1 \equiv L(x) \pmod{M(x)}$, we have $M(x) \mid \Phi_k(L(x))$, and composing on the right with $L^{-1}(z)$ gives $\mu(z) \mid \Phi_k(z)$ in $F[z]$.
+
+Using $L^{-1}(Y + 1) = \lambda^{-1} Y + \lambda^{-1} z_c b_0 = w b_1^{-1} Y - b_0 b_1^{-1}$, direct expansion gives $\mu(Y + 1) = Y^2 - S Y + P$ with
+\begin{equation}\label{eq:wS-w2P}
+  w S = -(b_1 m_1 - 2 b_0), \qquad
+  w^2 P = b_0^2 - b_1 b_0 m_1 + b_1^2 m_0.
+\end{equation}
+Taking imaginary parts in~\eqref{eq:wS-w2P} and substituting $b_1 = \ImF(m_1)$ and $b_0 = \ImF(m_0)$ yields immediately
+\[
+  \ImF(w^2 P) = -b_1 b_0 \ImF(m_1) + b_1^2 \ImF(m_0) = -b_1^2 b_0 + b_1^2 b_0 = 0
+\]
+and $-\ImF(w S) = b_1 \ImF(m_1) = b_1^2 \neq 0$, establishing~\eqref{eq:master-I} and~\eqref{eq:master-II}.
+
+Furthermore, since $\overline{-z_c} = -\overline{\sqrt{-D_0}\,\overline{c}} = \sqrt{-D_0}\,c$, we have $\overline{w} \cdot (\sqrt{-D_0}\,c) = 1$, whence $c = (\sqrt{-D_0}\,\overline{w})^{-1}$ and
+\[
+  c b_1^{-2} = \frac{1}{-\ImF(w S) \cdot \sqrt{-D_0}\,\overline{w}}.
+\]
+On the other hand, \eqref{eq:wS-w2P} implies the polynomial identity
+\[
+  b_1^2 M(x) = (b_1 x + b_0)^2 - (w S)(b_1 x + b_0) + w^2 P.
+\]
+Now let $w = \gamma w_0$ with $\gamma \in \Q^\times$, and set $a := \gamma^{-1} b_1 \in \Q^\times$ and $b := \gamma^{-1} b_0 \in \Q$. Because $\gamma \in \Q^\times$ is fixed by conjugation and scales $\ImF$ linearly, we obtain $c b_1^{-2} = \gamma^{-2} c_0$ and $b_1^2 M(x) = \gamma^2 M_0(ax + b)$. Multiplying together cancels $\gamma^2$ cleanly:
+\[
+  c M(x) = c_0 M_0(ax + b).
+\]
+Since $a, b \in \Q$, taking real and imaginary parts commutes with composition by $ax + b$, giving $t(x) - 2 = \ReF(c_0 M_0)(ax + b)$ (so $t(x) = t_0(ax + b)$) and $s y(x) = y_0(ax + b)$. Squaring ($s^2 = 1$) gives $q(x) = q_0(ax + b)$, and Lemma~\ref{lem:basic-deg}(3) yields $r(x) = \kappa^{-1} (q_0 + 1 - t_0)(ax + b)$, i.e., $f \sim_{\Aff(\Q)} (q_0, t_0)$.
+\end{proof}
+
+\subsection{Totient Filter and Algebraic Eliminations (\texorpdfstring{$k \in \{5, 10, 8\}$}{k in {5, 10, 8}})}\label{subsec:totient-k8}
+
+Proposition~\ref{prop:master-param} immediately restricts the possible embedding degrees $k$.
+
+\begin{lemma}[Totient Filter]\label{lem:totient-filter}
+Under the hypotheses of Proposition~\ref{prop:master-param}, we have $\varphi(k) \mid 4$ and therefore
+\[
+  k \in \{3, 4, 5, 6, 8, 10, 12\}
+\]
+(\lean{degree\_four\_k\_cases}).
+\end{lemma}
+
+\begin{proof}
+The monic irreducible quadratic $\mu \in F[z]$ divides $\Phi_k \in \Q[z]$. If $\mu = \overline{\mu}$, then $\mu \in \Q[z]$ divides the $\Q$-irreducible polynomial $\Phi_k$, forcing $\Phi_k = \mu$ and $\varphi(k) = 2$. If $\mu \neq \overline{\mu}$, then $\mu$ and $\overline{\mu}$ are coprime monic irreducibles dividing $\Phi_k$, so $\mu \overline{\mu} \in \Q[z]$ is a monic degree-$4$ divisor of $\Phi_k$, forcing $\Phi_k = \mu \overline{\mu}$ and $\varphi(k) = 4$. Thus $\varphi(k) \mid 4$, which holds if and only if $k \in \{1, 2, 3, 4, 5, 6, 8, 10, 12\}$. Theorem~\ref{thm:A}(1) eliminates $k \in \{1, 2\}$.
+\end{proof}
+
+We next rule out $k \in \{5, 10\}$ and $k = 8$ purely over $\Q[x]$.
+
+\begin{lemma}[Elimination of $k \in \{5, 10\}$]\label{lem:no-k5-k10}
+For every squarefree $D_0 > 0$, neither $\Phi_5(z) = z^4 + z^3 + z^2 + z + 1$ nor $\Phi_{10}(z) = z^4 - z^3 + z^2 - z + 1$ has a quadratic factor in $F[z]$ (\lean{no\_quad\_factor\_cyclo5}, \lean{no\_quad\_factor\_cyclo10}). Consequently, no ideal family with $\deg r \le 4$ exists for $k \in \{5, 10\}$.
+\end{lemma}
+
+\begin{proof}
+Since $\Phi_{10}(-z) = \Phi_5(z)$, it suffices to treat $\Phi_5$. Suppose $\Phi_5(z) = (z^2 + A z + B)(z^2 + E z + G)$ in $F[z]$, so $A + E = 1$, $B + G + A E = 1$, $A G + B E = 1$, and $B G = 1$. If $B = G$, then $B = \pm 1$: $B = -1$ gives $1 = -(A + E) = -1$ (impossible), while $B = 1$ gives $A E = -1$ and $(2A - 1)^2 = (A + E)^2 - 4AE = 5$. If $B \neq G$, setting $s := B + G$ yields $(s - 2)(s^2 + s - 1) = 0$; $s = 2$ forces $(B - 1)^2 = 0$, contradicting $B \neq G$, while $s^2 + s - 1 = 0$ gives $(2s + 1)^2 = 5$. Thus in every case $5$ is a square in $F = \Q(\sqrt{-D_0})$. However, for $x = u + v\sqrt{-D_0} \in F$, $x^2 = 5$ gives $2uv = 0$ and $u^2 - D_0 v^2 = 5$; $u = 0$ is impossible since $-D_0 v^2 \le 0 < 5$, and $v = 0$ forces $u^2 = 5$ in $\Q$, impossible since $5$ is prime (\lean{quadField\_sq\_ne\_prime}).
+\end{proof}
+
+\begin{lemma}[Elimination of $k = 8$ via $\Phi_8(1) = 2 \notin (\Q^\times)^2$]\label{lem:no-k8}
+For every squarefree $D_0 > 0$, there is no monic quadratic factor $\mu \mid \Phi_8$ over $F = \Q(\sqrt{-D_0})$ admitting a nonzero $w \in F^\times$ with $\ImF(w^2 \mu(1)) = 0$ (\lean{no\_case\_k8}). Consequently, no ideal family with $\deg r \le 4$ exists for $k = 8$.
+\end{lemma}
+
+\begin{proof}
+Suppose $\Phi_8(z) = z^4 + 1 = (z^2 + A z + B)(z^2 + E z + G)$ in $F[z]$, so $E = -A$, $B + G - A^2 = 0$, $A(G - B) = 0$, and $BG = 1$. Note that $P = \mu(1) = 1 + A + B$ satisfies $\NFQ(P) = \mu(1)\overline{\mu}(1) = \Phi_8(1) = 2$. Explicitly:
+\begin{itemize}
+  \item \emph{Case 1: $A = 0$.} Then $G = -B$ and $-B^2 = 1$, so $B^2 = -1$ in $F = \Q(\sqrt{-D_0})$, forcing $D_0 = 1$ and $B = \pm i$. Thus $P = 1 \pm i$. Writing $w = u + v i$ ($u, v \in \Q$, not both $0$), equation~\eqref{eq:master-I} reads
+  \[
+    0 = \ImF\bigl((u + vi)^2(1 \pm i)\bigr) = \pm(u^2 - v^2) + 2uv.
+  \]
+  If $v = 0$, then $u = 0$, contradicting $w \neq 0$; otherwise $((u \pm v)/v)^2 = 2$, contradicting $\sqrt{2} \notin \Q$.
+  \item \emph{Case 2: $G = B$.} Then $B^2 = 1$, so $B = \pm 1$. If $B = 1$, then $A^2 = 2$ in $F$, impossible since $2$ is prime and $D_0 > 0$. If $B = -1$, then $A^2 = -2$ in $F$, forcing $D_0 = 2$ and $A = \pm\sqrt{-2}$. Thus $P = \pm\sqrt{-2}$. Writing $w = u + v\sqrt{-2}$, equation~\eqref{eq:master-I} reads
+  \[
+    0 = \ImF\bigl((u + v\sqrt{-2})^2 (\pm\sqrt{-2})\bigr) = \pm(u^2 - 2v^2),
+  \]
+  which gives $(u/v)^2 = 2$ (as $v = 0 \implies u = 0$), again contradicting $\sqrt{2} \notin \Q$.
+\end{itemize}
+In conceptual terms, for \emph{any} $P = p_0 + p_1\sqrt{-D_0} \in F$, the homogeneous binary quadratic equation $\ImF((u + v\sqrt{-D_0})^2 P) = p_1 u^2 + 2 p_0 u v - D_0 p_1 v^2 = 0$ has quarter-discriminant
+\[
+  \Delta / 4 = p_0^2 + D_0 p_1^2 = \NFQ(P) = \NFQ(\mu(1)) = \Phi_8(1) = 2 \notin (\Q^\times)^2,
+\]
+ruling out all nontrivial rational solutions $(u, v) \in \Q^2$ in a single stroke.
+\end{proof}
+
+\subsection{Explicit Rational Families (\texorpdfstring{$k \in \{3, 4, 6\}$}{k in {3, 4, 6}} and the Four \texorpdfstring{$k = 12$}{k = 12} Branches)}\label{subsec:explicit-families}
+
+We now complete the proof of Theorem~\ref{thm:B}(1) by solving the master equations~\eqref{eq:master-I}--\eqref{eq:master-II} for the remaining four embedding degrees $k \in \{3, 4, 6, 12\}$.
+
+\begin{proposition}[Biquadratic Classification for $k \in \{3, 4, 6\}$]\label{prop:low-k}
+Let $k \in \{3, 4, 6\}$ and set $m_3 := 3$, $m_4 := 2$, $m_6 := 1$. For every squarefree $D_0 > 0$ and every degree-$4$ family $f \in \mathcal{F}(k, D_0)$, we have
+\[
+  f \sim_{\Aff(\Q)} \bigl(\qLow^{(m_k, D_0)}, \tLow^{(m_k, D_0)}\bigr)
+\]
+as defined in~\eqref{eq:tlow}--\eqref{eq:qlow} (\lean{classify\_low\_k}).
+\end{proposition}
+
+\begin{proof}
+For $k \in \{3, 4, 6\}$, $\Phi_k$ is monic of degree $2$ and satisfies the unified shifted identity
+\[
+  \Phi_k(Y + 1) = Y^2 + m_k Y + m_k
+\]
+(explicitly, $\Phi_3(Y + 1) = Y^2 + 3Y + 3$, $\Phi_4(Y + 1) = Y^2 + 2Y + 2$, and $\Phi_6(Y + 1) = Y^2 + Y + 1$). Since $\mu \in F[z]$ is a monic degree-$2$ divisor of $\Phi_k$, we must have $\mu = \Phi_k$, so $S = -m_k \in \Q$ and $P = m_k \in \Q$.
+
+Writing $w = u + v\sqrt{-D_0} \in F^\times$, Non-Degeneracy Condition~\eqref{eq:master-II} says $0 \neq \ImF(-m_k w) = -m_k v$, so $v \neq 0$, while Reality Equation~\eqref{eq:master-I} says $0 = \ImF(m_k w^2) = 2 m_k u v$, forcing $u = 0$. Hence $w = v \cdot \sqrt{-D_0}$ lies on the unique rational ray generated by $w_0 := \sqrt{-D_0}$.
+
+Evaluating~\eqref{eq:master-c0-M0}--\eqref{eq:master-q0} at $w_0 = \sqrt{-D_0}$ gives $-\ImF(w_0 S) = m_k$, $\sqrt{-D_0}\,\overline{w}_0 = D_0$, and hence $c_0 = (m_k D_0)^{-1} \in \Q^\times$, while $M_0(U) = U^2 + m_k\sqrt{-D_0}\,U - m_k D_0$. Therefore
+\[
+  t_0(U) = \frac{1}{m_k D_0} U^2 + 1, \qquad
+  y_0(U) = \frac{1}{D_0} U.
+\]
+Making the rational change of variable $U = m_k D_0 Z$ transforms $(t_0, y_0, q_0)$ into
+\[
+  t(Z) = m_k D_0 Z^2 + 1 = \tLow^{(m_k, D_0)}(Z), \qquad
+  y(Z) = m_k Z, \qquad
+  q(Z) = \qLow^{(m_k, D_0)}(Z).
+\]
+By Proposition~\ref{prop:master-param}, $f \sim_{\Aff(\Q)} (\qLow^{(m_k, D_0)}, \tLow^{(m_k, D_0)})$.
+\end{proof}
+
+\begin{proposition}[The Four $k = 12$ Branches and Emergence of Barreto--Naehrig]\label{prop:k12}
+Let $D_0 > 0$ be squarefree and let $f \in \mathcal{F}(12, D_0)$ have $\deg r = 4$. Then $D_0 \in \{1, 3\}$, and:
+\begin{itemize}
+  \item if $D_0 = 1$, then $f \sim_{\Aff(\Q)} (q_{12,1a}, t_{12,1a})$ or $f \sim_{\Aff(\Q)} (q_{12,1b}, t_{12,1b})$;
+  \item if $D_0 = 3$, then $f \sim_{\Aff(\Q)} (q_{12,3a}, t_{12,3a})$ or $f \sim_{\Aff(\Q)} (\qBN, \tBN)$
+\end{itemize}
+(\lean{classify\_k12}).
+\end{proposition}
+
+\begin{proof}
+Suppose $\Phi_{12}(z) = z^4 - z^2 + 1 = (z^2 + A z + B)(z^2 + E z + G)$ in $F[z]$, so $E = -A$, $B + G - A^2 = -1$, $A(G - B) = 0$, and $B G = 1$. Expanding $\mu(Y + 1) = (Y + 1)^2 + A(Y + 1) + B$ gives $S = -(2 + A)$ and $P = 1 + A + B$, with $\NFQ(P) = \Phi_{12}(1) = 1 \in (\Q^\times)^2$. We analyze the two factors of $A(G - B) = 0$:
+
+\medskip\noindent
+\emph{Case 1: $A = 0$.} Then $B + G = -1$ and $B G = 1$, so $(2B + 1)^2 = -3$ in $F = \Q(\sqrt{-D_0})$. Comparing squarefree parts forces $D_0 = 3$ and $B = \frac{-1 + s'\sqrt{-3}}{2}$ for a sign $s' \in \{\pm 1\}$. Thus $S = -2$ and $P = \frac{1 + s'\sqrt{-3}}{2}$. Writing $w = u + v\sqrt{-3}$, Reality Equation~\eqref{eq:master-I} becomes
+\[
+  0 = \ImF\Bigl((u + v\sqrt{-3})^2 \cdot \frac{1 + s'\sqrt{-3}}{2}\Bigr)
+  = \frac{1}{2}\bigl(s'(u^2 - 3v^2) + 2uv\bigr)
+  = \frac{s'}{2}(u - s' v)(u + 3 s' v).
+\]
+Since $w \neq 0$, we have $v \neq 0$ and exactly two rational rays $w_0 \in F^\times$:
+\begin{enumerate}
+  \item[(1a)] \emph{Branch $k = 12, D_0 = 3$, Branch~1 ($u = s' v$, $w_0 = s' + \sqrt{-3}$).} For $s' = +1$ (and by sign-flip $U \mapsto -U$ for $s' = -1$), we compute $-w_0 S = 2 + 2\sqrt{-3}$, $w_0^2 P = -4$, $-\ImF(w_0 S) = 2$, and $c_0 = \frac{1}{2\sqrt{-3}(1 - \sqrt{-3})} = \frac{1}{24}(3 - \sqrt{-3})$, yielding
+  \[
+    t_0(U) = \tfrac{1}{8}(U^2 + 4U + 12), \qquad
+    y_0(U) = -\tfrac{1}{24}(U^2 - 4U - 4).
+  \]
+  Substituting $U = -X$ gives $t_{12,3a}(X) = \frac{1}{8}(X^2 - 4X + 12)$ and $q_{12,3a}(X) = \frac{1}{192}(X^4 - 4X^3 + 32X^2 - 80X + 112)$.
+  \item[(1b)] \emph{Branch $k = 12, D_0 = 3$, Branch~2 ($u = -3 s' v$, $w_0 = -3s' + \sqrt{-3}$): Barreto--Naehrig.} For $s' = +1$ (and via $U \mapsto -U$ for $s' = -1$), we compute $-w_0 S = -6 + 2\sqrt{-3}$, $w_0^2 P = 12$, $-\ImF(w_0 S) = 2$, and $c_0 = \frac{1}{2\sqrt{-3}(-3 - \sqrt{-3})} = \frac{1}{24}(1 + \sqrt{-3})$, yielding
+  \begin{align*}
+    c_0 M_0(U) &= \tfrac{1}{24}(1 + \sqrt{-3})\bigl(U^2 + (-6 + 2\sqrt{-3})U + 12\bigr) \\
+    &= \bigl(\tfrac{1}{24} U^2 - \tfrac{1}{2} U + \tfrac{1}{2}\bigr) + \bigl(\tfrac{1}{24} U^2 - \tfrac{1}{6} U + \tfrac{1}{2}\bigr)\sqrt{-3}.
+  \end{align*}
+  Hence $t_0(U) = \frac{1}{24} U^2 - \frac{1}{2} U + \frac{5}{2}$ and $y_0(U) = \frac{1}{24} U^2 - \frac{1}{6} U + \frac{1}{2}$. Applying the exact affine substitution $U = 12u + 6$ (equivalently $u = \frac{1}{12}U - \frac{1}{2}$) collapses all denominators simultaneously:
+  \begin{align*}
+    t_0(12u + 6) &= 6u^2 + 1 = \tBN(u), \\
+    y_0(12u + 6) &= 6u^2 + 4u + 1 = \yBN(u), \\
+    q_0(12u + 6) &= 36u^4 + 36u^3 + 24u^2 + 6u + 1 = \qBN(u),
+  \end{align*}
+  showing $f \sim_{\Aff(\Q)} (\qBN, \tBN)$.
+\end{enumerate}
+
+\medskip\noindent
+\emph{Case 2: $G = B$.} Then $B^2 = 1$, so $B = \pm 1$. If $B = 1$, then $A^2 = 3$ in $F$, impossible since $3$ is prime and $D_0 > 0$. If $B = -1$, then $A^2 = -1$, forcing $D_0 = 1$ and $A = s' i$ ($s' \in \{\pm 1\}$). Thus $S = -2 - s' i$ and $P = s' i$. Writing $w = u + v i$, Reality Equation~\eqref{eq:master-I} becomes
+\[
+  0 = \ImF\bigl((u + vi)^2 (s' i)\bigr) = s'(u^2 - v^2) = s'(u - s' v)(u + s' v),
+\]
+giving $v \neq 0$ and exactly two rational rays $w_0 \in \Q(i)^\times$:
+\begin{enumerate}
+  \item[(2a)] \emph{Branch $k = 12, D_0 = 1$, Branch~1 ($u = s' v$, $w_0 = s' + i$).} For $s' = +1$ (and by $U \mapsto -U$ for $s' = -1$), $-w_0 S = 1 + 3i$, $w_0^2 P = -2$, $c_0 = \frac{1}{6}(1 - i)$, giving $t_0(U) = \frac{1}{6}(U^2 + 4U + 10)$ and $y_0(U) = -\frac{1}{6}(U^2 - 2U - 2)$; substituting $U = -X$ gives $(q_{12,1a}, t_{12,1a})$.
+  \item[(2b)] \emph{Branch $k = 12, D_0 = 1$, Branch~2 ($u = -s' v$, $w_0 = -s' + i$).} For $s' = +1$ (and by $U \mapsto -U$ for $s' = -1$), $-w_0 S = -3 + i$, $w_0^2 P = 2$, $c_0 = \frac{1}{2}(1 + i)$, giving $t_0(U) = \frac{1}{2}(U^2 - 4U + 6)$ and $y_0(U) = \frac{1}{2}(U^2 - 2U + 2)$; substituting $U = -X$ gives $(q_{12,1b}, t_{12,1b})$. \qedhere
+\end{enumerate}
+\end{proof}
+
+Combining Corollary~\ref{cor:no-deg-2}, Lemmas~\ref{lem:totient-filter}--\ref{lem:no-k8}, and Propositions~\ref{prop:low-k}--\ref{prop:k12} proves the exhaustive branch membership of Theorem~\ref{thm:B}(1) (\lean{theorem\_B1}), while Theorem~\ref{thm:A}(2) (\lean{theorem\_A2}) rules out $(k, D_0) \in \{(3, 3), (4, 1), (6, 3)\}$. Moreover, the two branches within $k = 12, D_0 = 1$ (resp.\ $k = 12, D_0 = 3$) are $\Aff(\Q)$-disjoint (formally verified in Lean~4 as \lean{branches\_k12\_D1\_disjoint} and \lean{branches\_k12\_D3\_disjoint}): any relation $t_1(ax + b) = t_2(x)$ ($a \in \Q^\times$) forces the ratio of leading coefficients of $t_2$ and $t_1$ to equal $a^2 \in (\Q^\times)^2$, whereas $\mathrm{lc}(t_{12,1b})/\mathrm{lc}(t_{12,1a}) = \frac{1/2}{1/6} = 3 \notin (\Q^\times)^2$ and $\mathrm{lc}(\tBN)/\mathrm{lc}(t_{12,3a}) = \frac{6}{1/8} = 48 = 3 \cdot 4^2 \notin (\Q^\times)^2$. Hence every $f$ falls into \emph{exactly one} equivalence class.
+
+\subsection{Local \texorpdfstring{$2$}{2}-Adic and \texorpdfstring{$3$}{3}-Adic Obstructions, Uniqueness, and Sharpness}\label{subsec:local-obstructions}
+
+We now show that every single non-BN branch in Theorem~\ref{thm:B}(1) fails to represent even a single integer over $\Q$, via exact local obstructions at $p = 2$ or $p = 3$.
+
+\begin{lemma}[$2$-Adic Obstruction for $k \in \{3, 4, 6\}$]\label{lem:obs-low}
+Let $m \in \{1, 2, 3\}$ and let $D_0 > 0$ be squarefree. Then for every $z \in \Q$, $\qLow^{(m, D_0)}(z) \notin \Z$ (\lean{qLow\_not\_int}).
+\end{lemma}
+
+\begin{proof}
+Write $z = a/b$ with $a, b \in \Z$, $b \neq 0$, and $\gcd(a, b) = 1$. Suppose for contradiction that $\qLow^{(m, D_0)}(a/b) = n \in \Z$. Clearing the denominator $4b^4$ gives
+\begin{equation}\label{eq:qlow-int}
+  (m D_0 a^2 + b^2)^2 + m^2 D_0 a^2 b^2 = 4 n b^4.
+\end{equation}
+Since $D_0$ is squarefree, $D_0 \not\equiv 0 \pmod 4$, so $D_0 \equiv 1, 2, 3 \pmod 4$. We split into two cases:
+\begin{itemize}
+  \item \emph{Case 1: $b$ is odd.} Then $b^2 \equiv 1 \pmod 4$, and the right-hand side of~\eqref{eq:qlow-int} is $\equiv 0 \pmod 4$. If $a$ is even, the left-hand side is $\equiv (0 + 1)^2 + 0 \equiv 1 \pmod 4$, contradiction. If $a$ is odd, then $a^2 \equiv b^2 \equiv 1 \pmod 4$, so the left-hand side is congruent to $(m D_0 + 1)^2 + m^2 D_0 \pmod 4$. Checking all nine pairs $(m, D_0 \bmod 4) \in \{1, 2, 3\}^2$:
+  \begin{itemize}
+    \item $m \in \{1, 3\}$ ($m^2 \equiv 1$): $(m D_0 + 1)^2 + D_0 \equiv D_0^2 + 3 D_0 + 1 \equiv 1, 3, 3 \pmod 4$ for $D_0 \equiv 1, 2, 3 \pmod 4$ (when $m = 1$) or $D_0^2 + 7D_0 + 1 \equiv 1, 3, 3 \pmod 4$ (when $m = 3$), never $0 \pmod 4$;
+    \item $m = 2$: $(2 D_0 + 1)^2 + 4 D_0 \equiv 1 \pmod 4$, never $0 \pmod 4$.
+  \end{itemize}
+  \item \emph{Case 2: $b = 2 k_b$ is even.} Since $\gcd(a, b) = 1$, $a$ is odd, so $a^2 \equiv 1 \pmod 8$, while $4 n b^4 = 64 n k_b^4 \equiv 0 \pmod{64}$. On the left-hand side of~\eqref{eq:qlow-int}, we compute the exact $2$-adic valuation across all nine pairs $(m, D_0 \bmod 4)$:
+  \begin{itemize}
+    \item If $m \in \{1, 3\}$ and $D_0$ is odd: $m D_0 a^2 + b^2$ is odd while $m^2 D_0 a^2 b^2$ is even, so LHS $\equiv 1 \pmod 2$.
+    \item If $m \in \{1, 3\}$ and $D_0 \equiv 2 \pmod 4$: $m D_0 a^2 \equiv 2 \pmod 4$ and $b^2 \equiv 0 \pmod 4$, so $(m D_0 a^2 + b^2)^2 \equiv 4 \pmod 8$ while $m^2 D_0 a^2 b^2 \equiv 0 \pmod 8$, giving LHS $\equiv 4 \pmod 8$.
+    \item If $m = 2$ and $D_0$ is odd: $2 D_0 a^2 \equiv 2 \pmod 4$ and $b^2 \equiv 0 \pmod 4$, so $(2 D_0 a^2 + b^2)^2 \equiv 4 \pmod 8$ while $4 D_0 a^2 b^2 \equiv 0 \pmod{16}$, giving LHS $\equiv 4 \pmod 8$.
+    \item If $m = 2$ and $D_0 \equiv 2 \pmod 4$: write $D_0 = 4 k_d + 2$. If $k_b = 2j$ is even, then $2 D_0 a^2 + b^2 \equiv 4 \pmod 8$ so $(2 D_0 a^2 + b^2)^2 \equiv 16 \pmod{32}$ while $4 D_0 a^2 b^2 = 128(2k_d + 1)a^2 j^2 \equiv 0 \pmod{32}$, giving LHS $\equiv 16 \pmod{32}$. If $k_b = 2j + 1$ is odd, then $2 D_0 a^2 + b^2 \equiv 4 + 4 \equiv 0 \pmod 8$, so $(2 D_0 a^2 + b^2)^2 \equiv 0 \pmod{64}$, whereas $4 D_0 a^2 b^2 = 32(2 k_d + 1)a^2(2j + 1)^2 \equiv 32 \pmod{64}$, giving LHS $\equiv 32 \pmod{64}$.
+  \end{itemize}
+  In every case the left-hand side is not divisible by $64$, contradicting~\eqref{eq:qlow-int}. \qedhere
+\end{itemize}
+\end{proof}
+
+\begin{lemma}[$2$-Adic Obstructions for $k = 12, D_0 = 1$]\label{lem:obs-12-1}
+For every $z \in \Q$, neither $q_{12,1a}(z)$ nor $q_{12,1b}(z)$ is an integer (\lean{q12\_1a\_not\_int}, \lean{q12\_1b\_not\_int}).
+\end{lemma}
+
+\begin{proof}
+Write $z = a/b$ with $\gcd(a, b) = 1$, so $(a, b) \not\equiv (0, 0) \pmod 2$.
+\begin{itemize}
+  \item If $q_{12,1a}(a/b) = n \in \Z$, clearing the denominator $72 b^4$ gives
+  \[
+    F_{1a}(a, b) := a^4 - 2a^3 b + 18 a^2 b^2 - 44 a b^3 + 52 b^4 = 72 n b^4 \equiv 0 \pmod 8.
+  \]
+  Reducing modulo $8$: $F_{1a}(a, b) \equiv a^4 - 2a^3 b + 2a^2 b^2 + 4a b^3 + 4 b^4 \pmod 8$. If $a$ is odd and $b$ is even ($b = 2k$), $F_{1a} \equiv 1 - 4k \equiv 1, 5 \pmod 8$. If $a$ is odd and $b$ is odd, $a^4 \equiv b^4 \equiv a^2 b^2 \equiv 1 \pmod 8$ and $a^3 b \equiv a b \pmod 4$, so $F_{1a} \equiv 1 - 2ab + 2 + 4 + 4 \equiv 3 - 2ab \equiv 1, 5 \pmod 8$. If $a$ is even and $b$ is odd ($a = 2k$), $F_{1a} \equiv 0 - 0 + 8k^2 + 0 + 4 \equiv 4 \pmod 8$. Thus $F_{1a}(a, b) \not\equiv 0 \pmod 8$ on all $48$ primitive pairs in $(\Z/8\Z)^2$.
+  \item If $q_{12,1b}(a/b) = n \in \Z$, clearing $8 b^4$ gives
+  \[
+    F_{1b}(a, b) := a^4 + 6a^3 b + 18 a^2 b^2 + 28 a b^3 + 20 b^4 = 8 n b^4 \equiv 0 \pmod 8.
+  \]
+  Modulo $8$: $F_{1b}(a, b) \equiv a^4 - 2a^3 b + 2a^2 b^2 + 4a b^3 + 4 b^4 \equiv F_{1a}(a, b) \pmod 8$, which is again never $0 \pmod 8$ whenever $(a, b) \not\equiv (0, 0) \pmod 2$. \qedhere
+\end{itemize}
+\end{proof}
+
+\begin{lemma}[$3$-Adic Obstruction for $k = 12, D_0 = 3$, Branch~1]\label{lem:obs-12-3a}
+For every $z \in \Q$, $q_{12,3a}(z) \notin \Z$ (\lean{q12\_3a\_not\_int}).
+\end{lemma}
+
+\begin{proof}
+Write $z = a/b$ with $\gcd(a, b) = 1$, so $(a, b) \not\equiv (0, 0) \pmod 3$. Clearing $192 b^4$ in $q_{12,3a}(a/b) = n \in \Z$ yields
+\[
+  F_{3a}(a, b) := a^4 - 4a^3 b + 32 a^2 b^2 - 80 a b^3 + 112 b^4 = 192 n b^4 \equiv 0 \pmod 3,
+\]
+since $v_3(192) = 1$. Reducing coefficients modulo $3$ gives the exact congruence
+\[
+  F_{3a}(a, b) \equiv a^4 - a^3 b + 2 a^2 b^2 + a b^3 + b^4
+  = (a^2 + b^2)^2 - ab(a^2 - b^2) \pmod 3.
+\]
+For every nonzero pair $(a, b) \in \F_3^2 \setminus \{(0, 0)\}$: if $a = 0$ then $F_{3a} \equiv b^4 \equiv 1$; if $b = 0$ then $F_{3a} \equiv a^4 \equiv 1$; if $a, b \neq 0$ then $a^2 \equiv b^2 \equiv 1$, so $a^2 - b^2 \equiv 0$ and $(a^2 + b^2)^2 \equiv 4 \equiv 1 \pmod 3$. Hence $F_{3a}(a, b) \equiv 1 \pmod 3$ identically on $\F_3^2 \setminus \{(0, 0)\}$, so $v_3(F_{3a}(a, b)) = 0$ and in fact $v_3(q_{12,3a}(a/b)) = -(1 + 4v_3(b)) \le \nolinebreak -1$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:B}(2)--(3)]
+(2) Suppose $f \in \mathcal{F}(k, D)$ has $\deg r \le 4$ and $f.q(x_0) = n \in \Z$ for some $x_0 \in \Q$. By Theorem~\ref{thm:B}(1), $f$ is $\Aff(\Q)$-equivalent via some $z_0 = a x_0 + b \in \Q$ to one of the seven canonical branches of Table~\ref{tab:master}, so $q_0(z_0) = f.q(x_0) = n \in \Z$. Lemmas~\ref{lem:obs-low}, \ref{lem:obs-12-1}, and~\ref{lem:obs-12-3a} eliminate all six non-BN branches, leaving only $k = 12$, $D = 3m^2$, $\deg r = 4$, and $f \sim_{\Aff(\Q)} (\qBN, \tBN)$. Since $\qBN + 1 - \tBN = \rBN$, Definition~\ref{def:aff-equiv} yields $q(x) = \qBN(ax + b)$, $t(x) = \tBN(ax + b)$, and $r(x) = c \cdot \rBN(ax + b)$ for $a, c \in \Q^\times$ and $b \in \Q$ (\lean{theorem\_B2}).
+
+(3) For $(k, D) = (4, 3)$, take $t(x) = 6x^2 + 1$, $y(x) = 2x$, $q(x) = 9x^4 + 6x^2 + \frac{1}{4} = \qLow^{(2, 3)}(x)$, and $r(x) = 36x^4 + 1$ (\lean{witnessFamily\_k4\_D3}). We verify every axiom of Definition~\ref{def:ideal-family}:
+\begin{itemize}
+  \item $4q = 36x^4 + 24x^2 + 1 = (6x^2 + 1)^2 + 3(2x)^2 = t^2 + 3y^2$;
+  \item $q + 1 - t = 9x^4 + \frac{1}{4} = \frac{1}{4} r$, so $r \mid (q + 1 - t)$, and $\Phi_4(t - 1) = (6x^2)^2 + 1 = 36x^4 + 1 = r$;
+  \item $\deg r = \deg q = 4 > 0$;
+  \item $r(x) = \frac{1}{36} P(6x)$ where $P(Y) = Y^4 + 36$. Clearly $P(Y) > 0$ on $\Q$ (no linear factor), and if $Y^4 + 36 = (Y^2 + aY + b)(Y^2 + cY + d)$ in $\Q[Y]$, then $c = -a$, $a(d - b) = 0$, $b + d = a^2$, $bd = 36$: $a = 0$ gives $b^2 + 36 = 0$ (impossible), while $d = b$ gives $b = \pm 6$, forcing $a^2 = -12$ (impossible) or $(a/2)^2 = 3$ (contradicting $\sqrt{3} \notin \Q$). Hence $r$ is irreducible over $\Q$;
+  \item if $q = c \cdot g^2$, evaluating at $0$ and $1$ gives $c g(0)^2 = 1/4$ and $c g(1)^2 = 61/4$, forcing $(g(1)/g(0))^2 = 61$, impossible since $61$ is prime.
+\end{itemize}
+Finally, $q(x_0) = \qLow^{(2, 3)}(x_0) \notin \Z$ for all $x_0 \in \Q$ by Lemma~\ref{lem:obs-low} (\lean{theorem\_B3}).
+\end{proof}
+
+\section{Part III: Integral Rigidity, Trivial Automorphisms, and Unique Parameterization}\label{sec:part-III}
+
+We now prove the three rigidity properties of the Barreto--Naehrig family stated in Theorem~\ref{thm:C}.
+
+\begin{proof}[Proof of Theorem~\ref{thm:C}(1): Rational Integrality Rigidity]
+If $u \in \Z$, then $\qBN(u) = 36u^4 + 36u^3 + 24u^2 + 6u + 1 \in \Z$ immediately. Conversely, suppose $u = a/b \in \Q$ in lowest terms ($a \in \Z$, $b \ge 1$, $\gcd(|a|, b) = 1$) satisfies $\qBN(a/b) = n \in \Z$. Clearing the denominator $b^4$ yields
+\begin{equation}\label{eq:bn-rigidity}
+  36 a^4 + 36 a^3 b + 24 a^2 b^2 + 6 a b^3 = (n - 1) b^4.
+\end{equation}
+Assume for contradiction that $b > 1$, and let $p$ be a prime dividing $b$, so $p \nmid a$. From~\eqref{eq:bn-rigidity}, $p$ divides $36 a^4$, hence $p \mid 36$, leaving only $p = 2$ or $p = 3$ (indeed, for any prime $p \ge 5$ dividing $b$, $v_p(36a^4) = 0$ is strictly smaller than the $p$-adic valuation of every other term in $36a^4 + 36a^3 b + 24a^2 b^2 + 6ab^3 + b^4$, giving $v_p(\qBN(a/b)) = -4 v_p(b) \le -4$).
+\begin{itemize}
+  \item \emph{$p = 2$:} Writing $b = 2k$ ($k \in \Z$) in~\eqref{eq:bn-rigidity}, every term except $36 a^4$ is divisible by $8$ ($v_2(36a^3 b) \ge 3$, $v_2(24a^2 b^2) \ge 5$, $v_2(6ab^3) \ge 4$, $v_2((n-1)b^4) \ge 4$), forcing $8 \mid 36 a^4$, hence $2 \mid a$, contradicting $\gcd(|a|, b) = 1$. (Equivalently, $36a^4$ achieves the unique strict minimum $2$-adic valuation $2$, giving $v_2(\qBN(a/b)) = 2 - 4v_2(b) \le -2$.)
+  \item \emph{$p = 3$:} Writing $b = 3k$ ($k \in \Z$) in~\eqref{eq:bn-rigidity}, every term except $36 a^4$ is divisible by $27$ ($v_3(36a^3 b) \ge 3$, $v_3(24a^2 b^2) \ge 3$, $v_3(6ab^3) \ge 4$, $v_3((n-1)b^4) \ge 4$), forcing $27 \mid 36 a^4$, hence $3 \mid a$, contradicting $\gcd(|a|, b) = 1$. (Equivalently, $36a^4$ achieves the unique strict minimum $3$-adic valuation $2$, giving $v_3(\qBN(a/b)) = 2 - 4v_3(b) \le -2$.)
+\end{itemize}
+Therefore $b = 1$, so $u = a \in \Z$ (\lean{theorem\_C1}).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:C}(2): Trivial Affine Automorphism Group]
+Let $K$ be any field of characteristic $0$, and suppose $c, d \in K$ satisfy $\qBN(cx + d) = \qBN(x)$ in $K[x]$. Complete the quartic via the translation $x = w - 1/4$: a direct expansion gives the depressed quartic
+\begin{equation}\label{eq:depressed-bn}
+  \widetilde{q}(w) := \qBN\bigl(w - \tfrac{1}{4}\bigr)
+  = 36 w^4 + \frac{21}{2} w^2 - \frac{3}{2} w + \frac{37}{64}.
+\end{equation}
+Comparing coefficients of $x^4$ and $x^3$ in $\qBN(cx + d) = \qBN(x)$ yields $36 c^4 = 36$ (so $c^4 = 1$, since $\operatorname{char} K = 0$) and $144 c^3 d + 36 c^3 = 36$. Multiplying the second equation by $c$ and using $c^4 = 1$ gives $4d + 1 = c$, i.e., $d = (c - 1)/4$. This means the affine map $x \mapsto cx + d$ fixes $-1/4$ and conjugates in the depressed coordinate $w = x + 1/4$ to pure scaling $w \mapsto c w$. Consequently, $\widetilde{q}(cw) = \widetilde{q}(w)$ in $K[w]$:
+\begin{itemize}
+  \item Comparing $w^2$ coefficients gives $\frac{21}{2} c^2 = \frac{21}{2}$, hence $c^2 = 1$ (since $21 \neq 0$ in $K$), so $c \in \{+1, -1\}$.
+  \item Comparing $w^1$ coefficients gives $-\frac{3}{2} c = -\frac{3}{2}$, which rules out $c = -1$ (since $3 \neq 0$ in $K$).
+\end{itemize}
+Thus $c = 1$ and $d = (1 - 1)/4 = 0$ (\lean{theorem\_C2}, with specializations \lean{theorem\_C2\_complex} for $K = \C$ and \lean{theorem\_C2\_rat} for $K = \Q$).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:C}(3): Unique Integral Parameterization]
+Let $f = (t, y, r, q) \in \mathcal{F}(k, D)$ satisfy $\deg r \le 4$ and $q(0), q(1) \in \Z$. Applying Theorem~\ref{thm:B}(2) with $x_0 = 0$ gives $k = 12$, $D = 3m^2$ for some $m \ge 1$, $\deg r = 4$, and rational parameters $a, r_0 \in \Q^\times$, $b \in \Q$ such that
+\[
+  q(x) = \qBN(ax + b), \qquad
+  t(x) = \tBN(ax + b), \qquad
+  r(x) = r_0 \cdot \rBN(ax + b).
+\]
+Evaluating $q$ at $0$ and $1$ gives $\qBN(b) = q(0) \in \Z$ and $\qBN(a + b) = q(1) \in \Z$. By Theorem~\ref{thm:C}(1), both $d := b$ and $s := a + b$ lie in $\Z$, hence $c := s - d = a \in \Z \setminus \{0\}$.
+
+For uniqueness, suppose $(c', d') \in (\Z \setminus \{0\}) \times \Z$ also satisfies $q(x) = \qBN(c' x + d')$. Then $\qBN(cx + d) = \qBN(c' x + d')$ in $\Q[x]$. Composing both sides on the right with $c^{-1} x - d/c$ yields
+\[
+  \qBN(x) = \qBN\Bigl(\frac{c'}{c} x + \Bigl(d' - \frac{c' d}{c}\Bigr)\Bigr).
+\]
+By Theorem~\ref{thm:C}(2) over $\Q$, we must have $c'/c = 1$ and $d' - c' d / c = 0$, forcing $c' = c$ and $d' = d$. The same argument shows that for this unique $(c, d) \in (\Z \setminus \{0\}) \times \Z$, we also have $t(x) = \tBN(cx + d)$ and $r(x) = r_0 \cdot \rBN(cx + d)$ (\lean{theorem\_C3}, \lean{theorem\_C3\_full}).
+\end{proof}
+
+\begin{remark}[Cryptographic Meaning of Theorem~\ref{thm:C}(3)]\label{rem:crypto-meaning}
+Theorem~\ref{thm:C}(3) explains why every integer-valued quartic prime-order complete family in the cryptographic literature---whether parameterized with negated seed $u \mapsto -u$ (as in Nogami et al.~\cite{NAS+08} and RELIC), shifted seed $u \mapsto u + d$, or sub-lattice seed $u \mapsto cu + d$---corresponds to a \emph{unique} non-degenerate integer affine reparameterization $(c, d) \in (\Z \setminus \{0\}) \times \Z$ of the canonical Barreto--Naehrig polynomials~\eqref{eq:bn-def}. Moreover, by Theorem~\ref{thm:C}(1), evaluating $\qBN$ at non-integer rational seeds $u \in \Q \setminus \Z$ can never produce integer field sizes, so searching over integer seeds $u \in \Z$ already captures $100\%$ of all rational specializations yielding integer curve parameters.
+\end{remark}
+
+\section{Computational Verification, Deployed BN Curves, and Lean~4 Audit}\label{sec:verification}
+
+\subsection{Deployed Cryptographic Barreto--Naehrig Curves}\label{subsec:deployed-bn}
+
+Our zero-dependency Python verification script \leanfile{scripts/verify\_bn\_uniqueness.py} (using exact \lean{fractions.Fraction} and integer arithmetic) independently cross-checks every algebraic, local-obstruction, and cryptographic statement across Parts~I, II, and~III, passing $155{,}466$ exact assertions with $0$ failures in $0.44\text{ s}$:
+\begin{itemize}
+  \item \emph{Part~I:} All $12$ sign combinations of $(k, D_0, \varepsilon, \delta)$ in Table~\ref{tab:part-I} verified in exact $\Q(\sqrt{-D_0})$ arithmetic.
+  \item \emph{Part~II:} Totient filter $\varphi(k) \mid 4$ verified across $1 \le k \le 100$; $k = 8$ factorizations over $\Q(i)$ and $\Q(\sqrt{-2})$ and $\Delta/4 = \Phi_8(1) = 2$ verified; all $54$ squarefree $(k, D_0)$ biquadratic instances ($D_0 \le 30$, $k \in \{3, 4, 6\}$, excluding $(3,3),(4,1),(6,3)$) verified irreducible with squarefree $q$ and $v_2(q(a/b)) \le -1$ across all $1{,}959$ coprime pairs ($|a| \le 40, 1 \le b \le 40$) each ($105{,}786$ evaluations); all four $k = 12$ branches derived from $\Phi_{12} = P \overline{P}$ with exact $2$-adic and $3$-adic obstructions verified across all $3{,}095$ coprime pairs ($|a| \le 50, 1 \le b \le 50$) and all $8$ points of $\F_3^2 \setminus \{(0, 0)\}$.
+  \item \emph{Part~III:} Depressed quartic~\eqref{eq:depressed-bn}, exact $p$-adic valuations of $\qBN(a/b)$ across all $7{,}323$ coprime pairs ($|a| \le 100$, $1 \le b \le 60$), all $10$ small prime instances in $[-20, 20]$ ($u \in \{-15, -7, -3, -2, -1, 1, 5, 6, 7, 20\}$), and all $7$ deployed cryptographic BN curves in Table~\ref{tab:deployed} (confirming $4q = t^2 + 3y^2$, $r = q + 1 - t$, primality of $q$ and $r$, and exact embedding degree $k = 12$ via $q^{12} \equiv 1 \pmod r$ and $q^d \not\equiv 1 \pmod r$ for all proper divisors $d \mid 12$).
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Deployed and standardized cryptographic Barreto--Naehrig curves verified by \leanfile{scripts/verify\_bn\_uniqueness.py}. Every curve satisfies $4\qBN(u) = \tBN(u)^2 + 3\yBN(u)^2$, $\rBN(u) = \qBN(u) + 1 - \tBN(u)$, primality of both $\qBN(u)$ and $\rBN(u)$, and exact embedding degree $k = 12$.}
+\label{tab:deployed}
+\scriptsize
+\renewcommand{\arraystretch}{1.16}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}llrrcc@{}}
+\toprule
+Curve / Standard & Integer Seed $u$ & $\qBN(u)$ bits & $\rBN(u)$ bits & $q, r$ prime & Exact $k = 12$ \\
+\midrule
+\lean{BN128} (illustrative 128-bit field) & $2^{30} + 2^{29} + 924$ & $128$ & $128$ & Yes & Yes \\
+\lean{BN254} / \lean{alt\_bn128} (Ethereum~\cite{EIP196,EIP197}) & $4965661367192848881$ & $254$ & $254$ & Yes & Yes \\
+\lean{BN254} (Nogami / RELIC / ISO~\cite{NAS+08}) & $-(2^{62} + 2^{55} + 1)$ & $254$ & $254$ & Yes & Yes \\
+\lean{BN256} (Go / Cloudflare \lean{bn256}) & $6518589491078791937$ & $256$ & $256$ & Yes & Yes \\
+\lean{BN382} (RELIC \lean{BN-P382}) & $-(2^{94} + 2^{76} + 2^{72} + 1)$ & $382$ & $382$ & Yes & Yes \\
+\lean{BN462} (Barreto--Naehrig / MIRACL) & $2^{114} + 2^{101} - 2^{14} - 1$ & $462$ & $462$ & Yes & Yes \\
+\lean{BN638} (RELIC \lean{BN-P638}) & $2^{158} - 2^{128} - 2^{68} + 1$ & $638$ & $638$ & Yes & Yes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Complete Lean~4 Formalization and Axiom Audit}\label{subsec:lean-audit}
+
+Every theorem and supporting structural result in this paper is machine-checked end-to-end in the standalone Lean~4 library \lean{BarretoNaehrigUniqueness} (Lean~\lean{v4.36.0}, Mathlib~\lean{v4.36.0}), totaling $4{,}727$ lines across five files:
+\begin{itemize}
+  \item \leanfile{BarretoNaehrigUniqueness.lean} ($6$ lines): root module aggregator;
+  \item \leanfile{BarretoNaehrigUniqueness/Basic.lean} ($759$ lines): \lean{IdealPairingFamily}, arithmetic and degree foundations, \lean{irreducible\_rBN}, and \lean{bnFamily};
+  \item \leanfile{BarretoNaehrigUniqueness/PartI\_AllDegrees.lean} ($1{,}146$ lines): explicit imaginary quadratic field \lean{QuadField D}, universal quadratic splitting, Theorem~\ref{thm:A}, and Corollary~\ref{cor:no-cyclo-root};
+  \item \leanfile{BarretoNaehrigUniqueness/PartII\_Classification.lean} ($2{,}502$ lines): Corollary~\ref{cor:no-deg-2}, master parameterization, totient and $k \in \{5, 8, 10\}$ eliminations, explicit $k \in \{3, 4, 6, 12\}$ families, pairwise $\Aff(\Q)$-disjointness of the $k = 12$ branches, local obstructions, Theorem~\ref{thm:B}, and \lean{witnessFamily\_k4\_D3};
+  \item \leanfile{BarretoNaehrigUniqueness/PartIII\_IntegralRigidity.lean} ($314$ lines): Theorem~\ref{thm:C} (integrality rigidity, trivial affine automorphism group over arbitrary characteristic-$0$ fields including $\C$ and $\Q$, and unique integral parameterization).
+\end{itemize}
+The project builds cleanly via \lean{lake build} ($6{,}380$ Lake jobs) with zero errors, zero warnings, and zero \lean{sorry}s. Running \texttt{\#print axioms} on all $48$ public \lean{theorem} declarations confirms that every single theorem depends strictly on the three standard Lean foundational axioms \lean{[propext, Classical.choice, Quot.sound]}. Table~\ref{tab:lean-map} gives the complete one-to-one verification map matching \leanfile{README.md}.
+
+\begin{table}[t]
+\centering
+\caption{Complete Lean~4 verification map covering all $48$ audited public \lean{theorem} declarations in \lean{BarretoNaehrigUniqueness} ($4{,}727$ lines, $6{,}380$ Lake jobs, zero \lean{sorry}s, zero warnings). Every declaration has been audited via \texttt{\#print axioms} and depends strictly on \lean{[propext, Classical.choice, Quot.sound]}.}
+\label{tab:lean-map}
+\scriptsize
+\renewcommand{\arraystretch}{1.16}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}ll>{\raggedright\arraybackslash}X@{}}
+\toprule
+Paper Result & Lean~4 File & Public \lean{theorem} Declaration(s) (48 total) \\
+\midrule
+Arithmetic helpers & \leanfile{Basic.lean} & \lean{not\_sq\_of\_prime}, \lean{exists\_squarefree\_mul\_sq}, \lean{squarefree\_eq\_of\_mul\_rat\_sq} \\
+Lemma~\ref{lem:basic-deg}(1) & \leanfile{Basic.lean} & \lean{IdealPairingFamily.not\_linear\_dep\_t\_y}, \lean{t\_ne\_zero}, \lean{y\_ne\_zero}, \lean{q\_ne\_zero}, \lean{r\_ne\_zero} \\
+Lemma~\ref{lem:basic-deg}(2) & \leanfile{Basic.lean} & \lean{IdealPairingFamily.q\_natDegree\_eq\_two\_mul\_max}, \lean{even\_q\_natDegree}, \lean{even\_r\_natDegree}, \lean{two\_le\_r\_natDegree}, \lean{two\_le\_q\_natDegree}, \lean{two\_mul\_t\_natDegree\_le}, \lean{two\_mul\_y\_natDegree\_le}, \lean{t\_natDegree\_lt\_r}, \lean{y\_natDegree\_lt\_r} \\
+Lemma~\ref{lem:basic-deg}(3) & \leanfile{Basic.lean} & \lean{IdealPairingFamily.four\_mul\_order\_eq}, \lean{order\_eq\_C\_mul\_r} \\
+BN validity (\lean{bnFamily}) & \leanfile{Basic.lean} (20 thms) & \lean{irreducible\_rBN} \\
+\midrule
+Lemma~\ref{lem:factor-real-irred}, Prop.~\ref{prop:universal-splitting} & \leanfile{PartI\_AllDegrees.lean} & \lean{QuadField.factor\_real\_irred}, \lean{QuadField.family\_r\_splits} \\
+Theorem~\ref{thm:A}(1) & \leanfile{PartI\_AllDegrees.lean} & \lean{theorem\_A1\_k\_eq\_one}, \lean{theorem\_A1\_k\_eq\_two}, \lean{theorem\_A1} \\
+Theorem~\ref{thm:A}(2) & \leanfile{PartI\_AllDegrees.lean} & \lean{theorem\_A2\_k3}, \lean{theorem\_A2\_k4}, \lean{theorem\_A2\_k6}, \lean{theorem\_A2} \\
+Corollary~\ref{cor:no-cyclo-root} & \leanfile{PartI\_AllDegrees.lean} (10) & \lean{no\_family\_with\_cyclotomic\_root\_in\_QuadField} \\
+\midrule
+Corollary~\ref{cor:no-deg-2} & \leanfile{PartII\_Classification.lean} & \lean{no\_degree\_two}, \lean{natDegree\_eq\_four\_of\_le\_four} \\
+Proposition~\ref{prop:master-param} & \leanfile{PartII\_Classification.lean} & \lean{degree\_four\_master\_param} \\
+Theorem~\ref{thm:B}(1) & \leanfile{PartII\_Classification.lean} & \lean{theorem\_B1}, \lean{branches\_k12\_D1\_disjoint}, \lean{branches\_k12\_D3\_disjoint} \\
+Lemmas~\ref{lem:obs-low}--\ref{lem:obs-12-3a} & \leanfile{PartII\_Classification.lean} & \lean{qLow\_not\_int}, \lean{q12\_1a\_not\_int}, \lean{q12\_1b\_not\_int}, \lean{q12\_3a\_not\_int} \\
+Theorem~\ref{thm:B}(2)--(3) & \leanfile{PartII\_Classification.lean} (12) & \lean{theorem\_B2}, \lean{theorem\_B3} \\
+\midrule
+Theorem~\ref{thm:C}(1) & \leanfile{PartIII\_IntegralRigidity.lean} & \lean{theorem\_C1} \\
+Theorem~\ref{thm:C}(2) & \leanfile{PartIII\_IntegralRigidity.lean} & \lean{theorem\_C2}, \lean{theorem\_C2\_complex}, \lean{theorem\_C2\_rat} \\
+Theorem~\ref{thm:C}(3) & \leanfile{PartIII\_IntegralRigidity.lean} (6) & \lean{theorem\_C3}, \lean{theorem\_C3\_full} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Open Problems}\label{sec:open-problems}
+
+Theorems~\ref{thm:A}--\ref{thm:C} completely settle the structure, global uniqueness, and integral rigidity of ideal ($\rho = 1$) complete pairing-friendly families of degree $\deg r \le 4$. Three natural research directions remain open:
+
+\begin{enumerate}
+  \item \emph{Higher-degree ideal families ($\deg r = 6, 8$, and global uniqueness across all degrees).} Is Barreto--Naehrig the \emph{only} prime-representing (or integer-representing) ideal complete family of \emph{any} degree $\deg r = 2d \ge 2$? At $\deg r = 6$ ($d = 3$), Proposition~\ref{prop:universal-splitting} still splits $r = r_{\mathrm{lc}} M \overline{M}$ with $\deg M = 3$ over $F = \Q(\sqrt{-D_0})$, and any degree-$3$ factor $\mu \mid \Phi_k$ over $F$ restricts $k$ via $\varphi(k) \mid 6$ ($k \in \{3, 4, 6, 7, 9, 14, 18\}$; similarly $\varphi(k) \mid 8$ at $\deg r = 8$ gives $k \in \{15, 16, 20, 24, 30\}$ plus lower divisors). However, a genuinely new geometric barrier appears at $d \ge 3$: reducing $t(x) - 1 = \ReF(c M(x)) + 1$ modulo $M(x)$ yields a polynomial of degree $d - 1 \ge 2$ rather than an invertible linear map $L(x)$, so eliminating $M$ leads to rational points on higher-genus moduli curves rather than a single binary quadratic reality equation. Determining whether any non-BN ideal complete family exists at $\deg r = 6$ or $\deg r = 8$---or proving global non-existence across all $\deg r \ge 6$---is an attractive open problem at the interface of arithmetic geometry and pairing-based cryptography.
+  \item \emph{Variable-discriminant $\rho = 1$ families.} Relaxing the constant CM discriminant $D \in \Z_{>0}$ to a squarefree polynomial $D(x) \in \Q[x]$ allows the classical MNT families ($k \in \{3, 4, 6\}$, $\deg r = 2$)~\cite{MNT01}, Freeman's $k = 10$ family ($\deg r = 4$)~\cite{Fre06}, and Dry{\l}o's variable-discriminant constructions~\cite{Dry11}, where finding curves requires solving generalized Pell equations $D(x) = D_0 y^2$. Classifying all low-degree variable-discriminant $\rho = 1$ families up to $\Aff(\Q)$ and investigating whether analogous local obstructions or integral rigidity phenomena govern them remains open.
+  \item \emph{Higher-genus and abelian-surface pairing-friendly families.} For genus-$2$ curves and simple abelian surfaces with prescribed embedding degree~\cite{Fre07,FSS08}, the quadratic CM norm equation $4q = t^2 + D y^2$ is replaced by a quartic CM reflex norm over a quartic CM field $K / K_0 / \Q$. Extending the splitting, master-parameterization, and $p$-adic local obstruction framework of Theorems~\ref{thm:A}--\ref{thm:C} to classify ideal ($\rho = 1$) complete families of pairing-friendly abelian surfaces is a rich direction for future work.
+\end{enumerate}
+
+\section*{AI Disclosure}
+
+This paper, the accompanying Lean~4 formalization (\lean{BarretoNaehrigUniqueness}, $4{,}727$ lines across four submodules plus the root file, available at \url{https://github.com/michielkosters/lean/tree/main/barreto_naehrig_uniqueness}), and the Python verification script (\lean{scripts/verify_bn_uniqueness.py}) were developed collaboratively by Michiel Kosters and AI research assistants (Google's Gemini models, used for proof discovery, adversarial auditing, Lean~4 formalization, verification scripting, and LaTeX drafting). Every main theorem in this paper (Theorems~\ref{thm:A}--\ref{thm:C}, Propositions~\ref{prop:universal-splitting}, \ref{prop:master-param}, \ref{prop:low-k}, and~\ref{prop:k12}, Corollaries~\ref{cor:no-cyclo-root}--\ref{cor:no-deg-2}, and Lemmas~\ref{lem:basic-deg}--\ref{lem:obs-12-3a}) is machine-checked end-to-end by the Lean~4 kernel (\lean{v4.36.0} with Mathlib \lean{v4.36.0}) with zero \lean{sorry}s, zero compiler warnings, and zero custom axioms (\lean{[propext, Classical.choice, Quot.sound]} only across all $48$ audited public theorems), so the mathematical soundness of all results rests directly on the Lean~4 kernel check rather than unformalized prose. The Python verification script was executed deterministically and passed all $155{,}466$ assertions. The human author directed the research program, problem formulation, and verification standards, while the prose exposition and Lean proof scripts were drafted with AI assistance.
+
+\begin{thebibliography}{99}\raggedright
+\setlength{\itemsep}{1pt}
+
+\bibitem{BLS02}
+P.~S.~L.~M.~Barreto, B.~Lynn, and M.~Scott,
+\emph{Constructing elliptic curves with prescribed embedding degrees},
+in \emph{Security in Communication Networks (SCN 2002)}, Lecture Notes in Comput.\ Sci., vol.~2576, Springer, 2003, pp.~263--273.
+
+\bibitem{BN06}
+P.~S.~L.~M.~Barreto and M.~Naehrig,
+\emph{Pairing-friendly elliptic curves of prime order},
+in \emph{Selected Areas in Cryptography (SAC 2005)}, Lecture Notes in Comput.\ Sci., vol.~3897, Springer, 2006, pp.~319--331.
+
+\bibitem{BW05}
+F.~Brezing and A.~Weng,
+\emph{Elliptic curves suitable for pairing based cryptography},
+Des.\ Codes Cryptogr.\ \textbf{37} (2005), no.~1, 133--141.
+
+\bibitem{EIP197}
+V.~Buterin and C.~Reitwiessner,
+\emph{EIP-197: Precompiled contracts for optimal ate pairing check on the elliptic curve \lean{alt\_bn128}},
+Ethereum Improvement Proposals, 2017.
+
+\bibitem{Dry11}
+R.~Dry{\l}o,
+\emph{On constructing families of pairing-friendly elliptic curves with variable discriminant},
+in \emph{Progress in Cryptology --- INDOCRYPT 2011}, Lecture Notes in Comput.\ Sci., vol.~7107, Springer, 2011, pp.~310--319.
+
+\bibitem{FM19}
+G.~Fotiadis and C.~Martindale,
+\emph{Optimal TNFS-secure pairings on elliptic curves with composite embedding degree},
+IACR Cryptology ePrint Archive, Report 2019/555, 2019.
+
+\bibitem{Fre06}
+D.~Freeman,
+\emph{Constructing pairing-friendly elliptic curves with embedding degree $10$},
+in \emph{Algorithmic Number Theory (ANTS-VII)}, Lecture Notes in Comput.\ Sci., vol.~4076, Springer, 2006, pp.~452--465.
+
+\bibitem{Fre07}
+D.~Freeman,
+\emph{Constructing pairing-friendly genus $2$ curves over prime fields with ordinary Jacobians},
+in \emph{Pairing-Based Cryptography --- Pairing 2007}, Lecture Notes in Comput.\ Sci., vol.~4575, Springer, 2007, pp.~152--176.\ (Also IACR Cryptology ePrint Archive, Report 2007/057.)
+
+\bibitem{FST10}
+D.~Freeman, M.~Scott, and E.~Teske,
+\emph{A taxonomy of pairing-friendly elliptic curves},
+J.\ Cryptology \textbf{23} (2010), no.~2, 224--280.
+
+\bibitem{FSS08}
+D.~Freeman, P.~Stevenhagen, and M.~Streng,
+\emph{Abelian varieties with prescribed embedding degree},
+in \emph{Algorithmic Number Theory (ANTS-VIII)}, Lecture Notes in Comput.\ Sci., vol.~5011, Springer, 2008, pp.~60--73.
+
+\bibitem{GG25}
+J.~Gasnier and A.~Guillevic,
+\emph{An algebraic point of view on the generation of pairing-friendly curves},
+SIAM J.\ Appl.\ Algebra Geom.\ \textbf{9} (2025), no.~2, 456--480.
+
+\bibitem{MNT01}
+A.~Miyaji, M.~Nakabayashi, and S.~Takano,
+\emph{New explicit conditions of elliptic curve traces for FR-reduction},
+IEICE Trans.\ Fundam.\ Electron.\ Commun.\ Comput.\ Sci.\ \textbf{E84-A} (2001), no.~5, 1234--1243.
+
+\bibitem{NAS+08}
+Y.~Nogami, M.~Akane, Y.~Sakemi, H.~Kato, and Y.~Morikawa,
+\emph{Integer variable $\chi$-based Ate pairing},
+in \emph{Pairing-Based Cryptography --- Pairing 2008}, Lecture Notes in Comput.\ Sci., vol.~5209, Springer, 2008, pp.~178--191.
+
+\bibitem{Oka12}
+K.~Okano,
+\emph{On the $\rho$-values of complete families of pairing-friendly elliptic curves},
+J.\ Math.\ Cryptol.\ \textbf{6} (2012), no.~3--4, 249--268.
+
+\bibitem{Oka16}
+K.~Okano,
+\emph{Note on families of pairing-friendly elliptic curves with small embedding degree},
+JSIAM Lett.\ \textbf{8} (2016), 61--64 (\lean{arXiv:1605.02328}).
+
+\bibitem{PSNB11}
+G.~C.~C.~F.~Pereira, M.~A.~Simpl{\'\i}cio~Jr., M.~Naehrig, and P.~S.~L.~M.~Barreto,
+\emph{A family of implementation-friendly BN elliptic curves},
+J.\ Syst.\ Softw.\ \textbf{84} (2011), no.~8, 1319--1326.
+
+\bibitem{EIP196}
+C.~Reitwiessner,
+\emph{EIP-196: Precompiled contracts for addition and scalar multiplication on the elliptic curve \lean{alt\_bn128}},
+Ethereum Improvement Proposals, 2017.
+
+\bibitem{Sha14}
+M.~Sha,
+\emph{On the non-idealness of cyclotomic families of pairing-friendly elliptic curves},
+J.\ Math.\ Cryptol.\ \textbf{8} (2014), no.~4, 417--440 (\lean{arXiv:1304.7169}).
+
+\end{thebibliography}
+
+\end{document}

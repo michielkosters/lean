@@ -1,0 +1,1063 @@
+\documentclass[11pt]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[letterpaper,margin=1.05in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,tabularx}
+\usepackage[obeyspaces]{url}
+\usepackage[hidelinks]{hyperref}
+
+\renewcommand{\UrlFont}{\normalfont\ttfamily\small}
+\def\UrlBreaks{\do\/\do\.\do\_\do\-}
+\newcommand{\lean}[1]{\nolinkurl{#1}}
+\newcommand{\leanfile}[1]{\mbox{\UrlFont #1}}
+
+\emergencystretch=1.5em
+
+\theoremstyle{plain}
+\newtheorem{maintheorem}{Theorem}
+\renewcommand{\themaintheorem}{\Alph{maintheorem}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Proj}{\mathbb{P}}
+\newcommand{\Ubad}{U_{\mathrm{bad}}}
+\newcommand{\Wclean}{W_{\mathrm{clean}}}
+\newcommand{\Sspace}{\mathcal{S}}
+\newcommand{\Hom}{\mathrm{Hom}}
+\newcommand{\im}{\operatorname{im}}
+\newcommand{\rk}{\operatorname{rank}}
+\newcommand{\Span}{\operatorname{span}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\ent}{H}
+\newcommand{\mutI}{I}
+\newcommand{\cO}{\mathcal{O}}
+\newcommand{\cQ}{\mathcal{Q}}
+
+\title[The Arithmetic Half-Gates Barrier]{The Arithmetic Half-Gates Barrier:\\ Uniqueness of $\F_2$ in Sliced Linear Garbling and\\ Unconditional Shannon Lower Bounds Over All $\F_q$}
+\author{Michiel Kosters}
+\date{December 25, 2026}
+
+\begin{document}
+
+\begin{abstract}\renewcommand{\UrlFont}{\normalfont\ttfamily\footnotesize}
+In Boolean garbled circuits over $\F_2$ with Free-XOR, Zahur, Rosulek, and Evans (EUROCRYPT 2015) established a $2\lambda$-bit Half-Gates upper bound and proved its optimality for standard linear garbling. Rosulek and Roy (CRYPTO 2021) dramatically bypassed this barrier with their $1.5\lambda$-bit \emph{Three-Halves} scheme via wire-label \emph{slicing and dicing}, which Januzelli, Rosulek, and Roy (CRYPTO 2025) proved optimal via Shannon-type inequalities. Over larger finite fields $\F_q$ ($q \ge 3$), the arithmetic Half-Gates scheme of Ball, Malkin, and Rosulek (CCS 2016) garbles multiplication gates using $2(q-1)\lambda$ bits. Whether slicing and dicing can break the $2(q-1)\lambda$ barrier over any $\F_q$ with $q \ge 3$---even over binary extension fields $\F_{2^k}$ ($k \ge 2$)---has remained open.
+
+We resolve this question across all finite fields $\F_q$ of arbitrary characteristic, proving that $\F_2$ is \emph{uniquely} able to escape the Half-Gates barrier in $\F_q$-linear sliced garbling, while establishing an unconditional Shannon lower bound valid for every non-adaptive random-oracle garbling scheme over $\F_q$.
+First, we prove the \emph{Arithmetic Half-Gates Barrier} (Theorem~\ref{thm:A}): for every finite field $\F_q$ with $q \ge 3$ (both odd characteristic and characteristic~$2$), every slice count $r \ge 1$, every fixed projective subspace configuration $(V_u)_{u \in \Proj^1(\F_q)}$ with total slice count $K := \sum_u \dim_{\F_q}(V_u) < 2r$ (corresponding to communication strictly below $2(q-1)\lambda$ bits), and every two-input gate polynomial $F(X,Y) \in \F_q[X,Y]$ of total degree at most $q-1$ whose partial derivatives are linearly independent modulo constants (in particular, multiplication $F(X,Y) = XY$), there exist a nonzero dual functional $(w_A, w_B)$ in a distinguished \emph{clean} annihilator subspace $\Wclean$ and an output slice $j \in \{0,\dots,r-1\}$ such that every valid sliced linear decomposition for secret masks $(p_A, p_B) \in \F_q^2$ satisfies the exact zero-constant differential identity
+\[
+  w_A^{\mathsf{T}} a(\hat{x},\hat{y}) + w_B^{\mathsf{T}} b(\hat{x},\hat{y})
+  = w_{A,j}\,\partial_X F(\hat{x}-p_A,\hat{y}-p_B) + w_{B,j}\,\partial_Y F(\hat{x}-p_A,\hat{y}-p_B)
+\]
+on all masked inputs $(\hat{x},\hat{y}) \in \F_q^2$, deterministically leaking a nontrivial function of the unmasked inputs $(x,y)$ on a single evaluation. The separation from $\F_2$ is purely algebraic: $|\F_q^\times| = q - 1 \ge 2$ yields an explicit four-direction syzygy embedding $\iota \colon \Ubad \hookrightarrow \ker\Psi$ enforcing $\dim(\Wclean) \ge 2r - K \ge 1$, whereas over $\F_2$ we have $|\F_2^\times| = 1 < 2$, so $\dim(\Wclean) = 0$ and the homogeneous solution space contains the constant shift $(1,1,1,1)$ that Three-Halves uses to cancel $(p_A,p_B)$ identically. Complementing Theorem~\ref{thm:A}, an exhaustive computational search over all $330$ $\F_2$-linear (subfield-linear) slice configurations over $\F_4$ at $r=1$, $K_2 = 3$ (rate $4.5\lambda < 6\lambda$) finds $156$ solvable configurations and $0$ private schemes.
+
+Second, we prove an \emph{unconditional $(q-1)\lambda$ Shannon lower bound} (Theorem~\ref{thm:B}) in the unrestricted non-adaptive random-oracle model (without any linearity assumption on gate construction or evaluation, allowing both projective-linear and arbitrary joint non-linear oracle queries): for every finite field $\F_q$ ($q \ge 2$), every arity $n \ge 1$, and every non-affine gate $f \colon \F_q^n \to \F_q$, any correct Free-ADD garbling scheme whose global offset $\Delta$ retains conditional entropy at least $\lambda - \varepsilon$ per input requires garbled-table entropy $\ent(G) \ge (q-1)(\lambda - 3\varepsilon)$ for $q \ge 3$ and $\ent(G) \ge (q-1)(\lambda - 4\varepsilon)$ for $q = 2$ (hence $\ent(G) \ge (q-1)\lambda$ under exact secrecy $\varepsilon = 0$). We also exhibit a $\Z/4\Z$ counterexample demonstrating why $\F_q$ must be a field. Third, we prove \emph{exact tightness} (Theorem~\ref{thm:C}) via two matching $(q-1)\lambda$ constructions over every $\F_q$ (BMR16 unary projection gates with full one-time-pad privacy, and privacy-free arithmetic Half-Gates for multiplication $xy$) together with the formalized $\F_2$ Three-Halves mask-cancellation contrast.
+
+Every theorem in this paper is machine-checked end-to-end in the standalone Lean~4 library \lean{ArithmeticHalfGatesBarrier} ($4{,}248$ lines across five files, $5{,}318$ Lake jobs, zero \lean{sorry}s, zero compiler warnings, and strictly \lean{[propext, Classical.choice, Quot.sound]} across all $32$ audited public theorems). Closing the factor-of-$2$ gap between $(q-1)\lambda$ and $2(q-1)\lambda$ for full-privacy multiplication in the unrestricted non-adaptive random-oracle model remains an open problem.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+Garbled circuits, introduced by Yao~\cite{Yao86} and formalized by Bellare, Hoang, and Rogaway~\cite{BHR12}, are a cornerstone of constant-round secure two-party computation, zero-knowledge proofs, and verifiable computation. A central efficiency metric is the garbled-table size (communication cost) per non-linear gate as a function of the security parameter $\lambda$ (the wire-label entropy in bits).
+
+In the Boolean setting over $\F_2$, the Free-XOR technique of Kolesnikov and Schneider~\cite{KS08} encodes wire values $x \in \F_2$ as $W(x) = W_0 + x\Delta$ using a global secret offset $\Delta \in \{0,1\}^\lambda$, rendering XOR gates completely free. Zahur, Rosulek, and Evans~\cite{ZRE15} introduced \emph{Half-Gates}, reducing the cost of an AND gate to $2\lambda$ bits (two ciphertexts), and proved a matching $2\lambda$ lower bound for \emph{linear garbling} schemes in which wire labels are treated as indivisible $\lambda$-bit atoms. Six years later, Rosulek and Roy~\cite{RR21} shattered the $2\lambda$ barrier with their \emph{Three-Halves} construction, garbling any Boolean AND gate in $1.5\lambda$ bits by \emph{slicing} each $\lambda$-bit wire label into $r = 2$ half-labels of $\lambda/2$ bits and \emph{dicing} the random-oracle outputs across $K = 3$ linear directions in $\Proj^1(\F_2)$. Recently, Januzelli, Rosulek, and Roy~\cite{JRR25} established a computer-assisted $1.5\lambda$-bit lower bound for Boolean Free-XOR garbling using Shannon-type information inequalities in the non-adaptive random-oracle model, confirming the optimality of Three-Halves for two-input Boolean gates, while Liu and Wei~\cite{LW26} extended slicing-and-dicing to higher fan-in ($n \ge 3$) Boolean gates.
+
+In the arithmetic setting over a finite field $\F_q$ ($q \ge 3$), the natural generalization of Free-XOR is \emph{Free-ADD}, where wire value $x \in \F_q$ is encoded as $W(x) = W_0 + x\Delta$ inside an $\F_q$-vector space $L$ of bit-length $\lambda$, making all $\F_q$-affine gates free. Ball, Malkin, and Rosulek~\cite{BMR16} generalized Half-Gates to arithmetic circuits over $\F_q$ (and rings $\Z/m\Z$), garbling any multiplication gate $f(x,y) = xy$ in $2(q-1)\lambda$ bits and any unary projection gate $f \colon \F_q \to \F_q$ in $(q-1)\lambda$ bits. (In a separate line of work outside the symmetric-key random-oracle model, Applebaum, Ishai, and Kushilevitz~\cite{AIK14} and Couteau, Hazay, Hegde, and Kumar~\cite{CHHK25} construct constant-rate or $O(\log\lambda/\lambda)$-rate arithmetic garbling from public-key assumptions such as LWE, power-DDH, or Paillier KDM security.)
+
+This history poses two sharp, fundamental questions for symmetric-key Free-ADD arithmetic garbling over $\F_q$:
+\begin{enumerate}
+  \item \emph{Does slicing-and-dicing generalize beyond $\F_2$?} Can one slice $\F_q$-wire labels into $r$ sub-labels and use $K < 2r$ projective directions over $\F_q$ ($q \ge 3$) to garble arithmetic multiplication $xy$ in strictly fewer than $2(q-1)\lambda$ bits---for instance, achieving $1.5(q-1)\lambda$ bits over $\F_3$, $\F_4$, or $\F_5$?
+  \item \emph{What is the unconditional information-theoretic cost over $\F_q$?} Without assuming linearity of the garbler or evaluator, what lower bound on garbled-table entropy $\ent(G)$ holds for every non-affine gate $f \colon \F_q^n \to \F_q$ in the non-adaptive random-oracle model?
+\end{enumerate}
+
+We answer both questions decisively across all finite fields $\F_q$ of arbitrary characteristic.
+
+\subsection{Main Results}\label{subsec:main-results}
+
+\begin{maintheorem}[Arithmetic Half-Gates Barrier and Uniqueness of $\F_2$]\label{thm:A}
+Let $\F_q$ be a finite field of cardinality $q \ge 3$ (of arbitrary prime or prime-power order, including binary extension fields $\F_{2^k}$ with $k \ge 2$). Let $r \ge 1$ be any slice count, and let $V \colon \Proj^1(\F_q) \to \mathrm{Sub}_{\F_q}(\F_q^r)$ assign an $\F_q$-subspace $V_u \subseteq \F_q^r$ to each projective direction $u \in \Proj^1(\F_q)$ with total slice count
+\[
+  K := \sum_{u \in \Proj^1(\F_q)} \dim_{\F_q}(V_u) < 2r
+\]
+(corresponding to garbled-table communication $\frac{K}{r}(q-1)\lambda < 2(q-1)\lambda$ bits). Let $F(X,Y) \in \F_q[X,Y]$ be any two-input gate polynomial of total degree at most $q-1$ whose formal partial derivatives $\partial_X F$ and $\partial_Y F$ are linearly independent modulo constants as functions $\F_q^2 \to \F_q$. Then:
+\begin{enumerate}
+  \item The \emph{clean dual subspace} $\Wclean(V) \subseteq \F_q^r \times \F_q^r$ (Definition~\ref{def:subspaces}) satisfies
+  \[
+    \dim_{\F_q}(\Wclean(V)) \ge 2r - K \ge 1,
+  \]
+  so there exist a nonzero vector $w = (w_A, w_B) \in \Wclean(V)$ and a coordinate index $j \in \{0,\dots,r-1\}$ with $w_{A,j} \neq 0$ or $w_{B,j} \neq 0$.
+  \item For \emph{every} secret mask pair $(p_A, p_B) \in \F_q^2$ and \emph{every} valid $\F_q$-linear sliced decomposition $(a, b, c_A, c_B, c_\Delta, p, q, s)$ (Definition~\ref{def:sliced-decomp}) of the shifted gate $(\hat{x},\hat{y}) \mapsto F(\hat{x}-p_A,\hat{y}-p_B)$ along output slice $e_j$ (allowing arbitrary constant shifts $c_A, c_B, c_\Delta \in \F_q^r$), the evaluator's projection satisfies the exact zero-constant differential identity
+  \begin{equation}\label{eq:thmA-id}
+    w_A^{\mathsf{T}} a(\hat{x},\hat{y}) + w_B^{\mathsf{T}} b(\hat{x},\hat{y})
+    = w_{A,j}\,\partial_X F(\hat{x}-p_A,\hat{y}-p_B)
+    + w_{B,j}\,\partial_Y F(\hat{x}-p_A,\hat{y}-p_B)
+  \end{equation}
+  for all $(\hat{x},\hat{y}) \in \F_q^2$, which is non-constant in $(\hat{x},\hat{y})$ and depends deterministically on the unmasked inputs $(x,y) = (\hat{x}-p_A, \hat{y}-p_B)$.
+  \item In particular, for arithmetic multiplication $F(X,Y) = XY$ (total degree $2 \le q-1$ for every $q \ge 3$),
+  \[
+    w_A^{\mathsf{T}} a(\hat{x},\hat{y}) + w_B^{\mathsf{T}} b(\hat{x},\hat{y})
+    = w_{A,j}(\hat{y}-p_B) + w_{B,j}(\hat{x}-p_A),
+  \]
+  so from the public masked inputs $(\hat{x},\hat{y})$ and the evaluator's active control vectors $(a(\hat{x},\hat{y}), b(\hat{x},\hat{y}))$, the evaluator deterministically recovers the nontrivial secret linear combination $w_{A,j} p_B + w_{B,j} p_A$ on a single gate evaluation. Consequently, every private $\F_q$-linear sliced garbling scheme for multiplication over $\F_q$ ($q \ge 3$) requires $K \ge 2r$, i.e., at least $2(q-1)\lambda$ bits.
+\end{enumerate}
+\end{maintheorem}
+
+Theorem~\ref{thm:A} reveals a striking dichotomy between $\F_2$ and every larger finite field $\F_q$ ($q \ge 3$). The proof of $\dim(\Wclean) \ge 2r - K$ (Lemma~\ref{lem:dim-Wclean}) uses an explicit four-direction syzygy embedding $\iota \colon \Ubad(V) \hookrightarrow \ker\Psi$ built from two distinct nonzero scalars $c_1, c_2 \in \F_q^\times$. Such a pair exists if and only if $|\F_q^\times| = q - 1 \ge 2$, i.e., $q \ge 3$. Over $\F_2$, $|\F_2^\times| = 1 < 2$ breaks Lemma~\ref{lem:dim-Wclean}: for Rosulek--Roy's Three-Halves configuration ($r = 2$, $K = 3$), we have $\dim W = 1$, $\dim \Ubad = 1$, and $\dim \Wclean = 0$. The homogeneous solution space therefore admits the nonzero constant shift $(1,1,1,1)$, which Three-Halves exploits to absorb $p_A$ and $p_B$ into the constant discrepancy and force the evaluator's dual projection to equal $(\hat{x},\hat{y})$ identically across all four mask pairs $(p_A, p_B) \in \F_2^2$. Over every $\F_q$ with $q \ge 3$---including $\F_4, \F_8, \dots$ of characteristic~$2$---the obstruction $\Wclean$ cannot be killed, and the constant discrepancy vanishes identically on $\Wclean$.
+
+Our second main result removes \emph{all} linearity assumptions on garbling and evaluation, proving an unconditional Shannon lower bound in the non-adaptive random-oracle (RO) model of Januzelli, Rosulek, and Roy~\cite{JRR25}, generalized to all finite fields $\F_q$ and arbitrary fan-in $n \ge 1$.
+
+\begin{maintheorem}[Unconditional $(q-1)\lambda$ Shannon Lower Bound Over All $\F_q$]\label{thm:B}
+Let $\F_q$ be any finite field ($q \ge 2$), let $n \ge 1$, and let $f \colon \F_q^n \to \F_q$ be any non-affine function. Let $L$ be a finite $\F_q$-vector space of wire labels, and consider any finite probability distribution governing a Free-ADD garbled gate $(G, \cO_{\mathrm{pub}}, \cO, W_0, \Delta, C_0)$ satisfying:
+\begin{enumerate}
+  \item \emph{Label entropy:} $\ent(W_{0,i}) \le \lambda$ for each $i \in \{1,\dots,n\}$ and $\ent(\Delta) \le \lambda$.
+  \item \emph{Non-adaptive RO independence and multiplicity:} The atomic non-constant random-oracle outputs $\cO = (\cO_\alpha)_{\alpha \in \mathcal{I}}$ are mutually independent given $(\cO_{\mathrm{pub}}, W_0, \Delta)$, and every atomic entry $\alpha \in \mathcal{I}$ is queried on at most $q^{n-1}$ inputs $x \in \F_q^n$ (which holds automatically for every finite schedule mixing arbitrary non-constant projective-linear queries $u \cdot W(x)$ and arbitrary non-empty joint non-linear tuple queries $(W_i(x_i))_{i \in S}$).
+  \item \emph{Correctness:} For every $x \in \F_q^n$, $\ent(C_0 \mid \cO|_{A(x)}, G, \cO_{\mathrm{pub}}, W_0, \Delta) = 0$, where $A(x)$ is the evaluator's query set on input $x$.
+  \item \emph{Approximate $\Delta$-secrecy:} For some $\varepsilon \ge 0$ and every $x \in \F_q^n$,
+  \[
+    \ent\bigl(\Delta \mid G, \cO_{\mathrm{pub}}, (W_{0,i} + x_i\Delta)_{i=1}^n, C_0 + f(x)\Delta\bigr) \ge \lambda - \varepsilon.
+  \]
+\end{enumerate}
+Then the garbled-table entropy obeys
+\[
+  \ent(G) \ge
+  \begin{cases}
+    (q - 1)(\lambda - 3\varepsilon) & \text{if } q \ge 3, \\
+    (q - 1)(\lambda - 4\varepsilon) & \text{if } q = 2,
+  \end{cases}
+\]
+and in particular $\ent(G) \ge (q - 1)(\lambda - 4\varepsilon)$ uniformly for all $q \ge 2$, and $\ent(G) \ge (q - 1)\lambda$ under exact secrecy ($\varepsilon = 0$).
+\end{maintheorem}
+
+Moreover, the field hypothesis in Theorem~\ref{thm:B} is essential: over the composite ring $\Z/4\Z$ ($n=1$), the non-constant linear query $u = 2$ sends $A_x = A_0 + x\Delta$ to $2 A_0 + (2x)\Delta$, which takes only two distinct values across $x \in \Z/4\Z$, giving multiplicity $2 > 1 = 4^0$ and violating the Shearer multiplicity hypothesis (Section~\ref{subsec:z4-counterexample}).
+
+Our third main result establishes exact sharpness of both Theorem~\ref{thm:A} (via the $\F_2$ boundary) and Theorem~\ref{thm:B} (via matching $(q-1)\lambda$ constructions over every $\F_q$).
+
+\begin{maintheorem}[Exact Tightness Constructions and Positive $\F_2$ Contrast]\label{thm:C}
+Let $\F_q$ be any finite field ($q \ge 2$) and $L$ any $\F_q$-vector space of wire labels.
+\begin{enumerate}
+  \item \emph{Full-privacy unary projection gates (BMR16):} Every unary function $f \colon \F_q \to \F_q$ admits a Free-ADD garbling scheme with exactly $q - 1$ wire-label ciphertexts ($(q-1)\lambda$ bits), exact correctness $C_0 + f(x)\Delta$, and exact one-time-pad simulation privacy for every $\Delta \neq 0$.
+  \item \emph{Privacy-free arithmetic Half-Gates:} Multiplication $f(x,y) = xy$ over $\F_q$ admits a privacy-free Free-ADD garbling scheme with exactly $q - 1$ wire-label ciphertexts ($(q-1)\lambda$ bits), exact correctness $C_0 + (xy)\Delta$, and exact secrecy of $\Delta$ (the evaluator's view is identically distributed for all $\Delta \neq 0$).
+  \item \emph{Positive $\F_2$ Three-Halves contrast:} Over $\F_2$, the configuration $r = 2$, $K = 3 < 2r$ with $V_{(1,0)} = \langle e_0 \rangle$, $V_{(0,1)} = \langle e_1 \rangle$, $V_{(1,1)} = \langle e_0 + e_1 \rangle$ satisfies $\dim W = 1$, $\dim \Ubad = 1$, $\dim \Wclean = 0$, admits a homogeneous solution with constant projection $1$ on $\F_2^2$, and admits explicit shifted-AND decompositions for every mask pair $(p_A, p_B) \in \F_2^2$ and both output slices $j \in \{0,1\}$ whose dual projections equal $\hat{x}$ and $\hat{y}$ identically, leaking zero information about $(p_A, p_B)$.
+\end{enumerate}
+\end{maintheorem}
+
+Table~\ref{tab:rates} summarizes the resulting rate landscape separating Boolean ($\F_2$) and arithmetic ($\F_q$, $q \ge 3$) Free-ADD garbling.
+
+\begin{table}[htbp]
+\centering
+\caption{Master garbling rate comparison: Boolean ($\F_2$) vs.\ arithmetic ($\F_q$, $q \ge 3$) Free-ADD garbling in the non-adaptive random-oracle model. Communication costs are measured in bits for wire-label entropy $\lambda$.}
+\label{tab:rates}
+\scriptsize
+\renewcommand{\arraystretch}{1.18}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccl@{}}
+\toprule
+Scheme / Result & $\F_2$ (Boolean) & $\F_q$ ($q \ge 3$) & Status \\
+\midrule
+BMR16 Mult Gate (upper bound)~\cite{BMR16} & $2\lambda$ & $2(q-1)\lambda$ & Achieved \\
+Privacy-Free Half-Gate ($xy$) (Thm.~\ref{thm:C}) & $1\lambda$ & $(q-1)\lambda$ & Tight (matches Thm.~\ref{thm:B}) \\
+BMR16 Unary Projection Gate (Thm.~\ref{thm:C}) & $1\lambda$ & $(q-1)\lambda$ & Tight ($q \ge 3$; unary $\F_2$ affine) \\
+Theorem~\ref{thm:B} Unconditional Shannon LB & $\ge 1\lambda$ & $\ge (q-1)\lambda$ & Proved (all non-affine $f$) \\
+Rosulek--Roy Three-Halves~\cite{RR21} (Thm.~\ref{thm:C}) & $1.5\lambda$ & Impossible ($\F_q$-lin.\ sliced) & Unique to $\F_2$ (Thm.~\ref{thm:A}) \\
+Theorem~\ref{thm:A} $\F_q$-Linear Sliced Barrier & Escaped ($|\F_2^\times|=1$) & $< 2(q-1)\lambda$ impossible & Proved (all $q \ge 3, r \ge 1$) \\
+Subfield $\F_2$-Linear over $\F_4$ ($r=1, K_2=3$) & N/A & $4.5\lambda < 6\lambda$ impossible & $0/330$ private (Sec.~\ref{subsec:f4-subfield}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Model Scope and Positioning}\label{subsec:scope}
+
+To prevent any ambiguity about what is ruled out and what remains open, we state the exact boundaries of Theorems~\ref{thm:A} and~\ref{thm:B} upfront:
+\begin{itemize}
+  \item \emph{Exact scope of Theorem~\ref{thm:A}.} Theorem~\ref{thm:A} applies to every $\F_q$-linear sliced garbling scheme over any finite field $\F_q$ ($q \ge 3$) in which: (i) wire labels are partitioned into $r \ge 1$ slices over $\F_q$; (ii) each gate uses a fixed per-direction subspace assignment $V_u \subseteq \F_q^r$ across $u \in \Proj^1(\F_q)$ with projective linear random-oracle queries $H_u(u_1 A + u_2 B)$; (iii) the evaluator combines the active input labels and oracle outputs using $\F_q$-linear control functions $a(\hat{x},\hat{y}), b(\hat{x},\hat{y}) \in \F_q^r$ depending on the public masked wire values $(\hat{x},\hat{y}) = (x+p_A, y+p_B)$, allowing arbitrary constant shifts $(c_A, c_B, c_\Delta) \in (\F_q^r)^3$ and arbitrary secret masks $(p_A, p_B) \in \F_q^2$; and (iv) the gate is represented by a polynomial $F \in \F_q[X,Y]$ of total degree at most $q-1$ with partial derivatives linearly independent modulo constants (in particular, multiplication $F(X,Y) = XY$ for all $q \ge 3$).
+  \item \emph{Beyond $\F_q$-linear slicing: subfield-linear slicing over $\F_{p^k}$.} When $q = p^k$ ($k \ge 2$), one could ask whether weakening $\F_q$-linearity to $\F_p$-linearity (treating each $\F_{p^k}$-slice as $k$ independent $\F_p$-slices with arbitrary $\F_p$-linear control matrices $L_A(\hat{x},\hat{y}), L_B(\hat{x},\hat{y}) \in \F_p^{k\times k}$) bypasses Theorem~\ref{thm:A}. Although Theorem~\ref{thm:A} does not directly cover subfield-linear control matrices, in Section~\ref{subsec:f4-subfield} we carry out a complete exhaustive bitmask-RREF search over $\F_4 \cong \F_2^2$ at $r = 1$ ($2$ $\F_2$-slices, $K_2 = 3 < 4$, rate $4.5\lambda < 6\lambda$): across all $330$ subspace configurations, $156$ are algebraically solvable, yet $0$ satisfy even pointwise privacy (and $0$ satisfy global privacy). Proving an analytical barrier for arbitrary $r \ge 1$ in the subfield-linear model is left as an open problem (Section~\ref{sec:open}).
+  \item \emph{Unrestricted non-adaptive RO model (Theorem~\ref{thm:B}).} Theorem~\ref{thm:B} imposes \emph{zero} linearity restriction on the garbler, evaluator, or table representation, allows arbitrary projective-linear and joint non-linear RO queries (such as $H(A_x, B_y)$), and holds for every non-affine gate of arbitrary arity $n \ge 1$ over every $\F_q$ ($q \ge 2$). Because Theorem~\ref{thm:B} requires only $\Delta$-secrecy (not full input-mask privacy), its $(q-1)\lambda$ bound is tight for both unary projection gates and privacy-free multiplication gates (Theorem~\ref{thm:C}). Closing the factor-of-$2$ gap between $(q-1)\lambda$ and $2(q-1)\lambda$ for \emph{full-privacy} multiplication in the completely unrestricted non-adaptive RO model (analogous to JRR25's $1.5\lambda$ Boolean bound~\cite{JRR25}) remains an exciting open problem.
+  \item \emph{Outside the non-adaptive RO / Free-ADD model.} Public-key arithmetic garbling schemes~\cite{AIK14,CHHK25} and non-Free-ADD schemes fall outside the Free-ADD random-oracle framework studied here.
+\end{itemize}
+
+\subsection{Proof Overview}\label{subsec:overview}
+
+The proofs of Theorems~\ref{thm:A} and~\ref{thm:B} are remarkably compact and conceptual:
+\begin{enumerate}
+  \item \emph{Theorem~\ref{thm:A}: Syzygy embedding + degree-$q$ homogeneity + formal differentiation.} Given subspaces $(V_u)_{u \in \Proj^1(\F_q)}$ of total dimension $K = \sum_u \dim V_u$, define the direction-assembly map $\Psi \colon \bigoplus_u V_u \to \F_q^r \times \F_q^r$, its annihilator $W = \im(\Psi)^\perp$, the exceptional obstruction subspace
+  \[
+    \Ubad(V) := \bigl\{(u,v) \in V_{(0,1)} \times V_{(1,0)} : \forall c \in \F_q^\times,\; c u - v \in V_{(1,c)}\bigr\},
+  \]
+  and $\Wclean(V) := \{(w_A, w_B) \in W : \forall (u,v) \in \Ubad(V),\; w_B^{\mathsf{T}} v = 0\}$. Whenever $q \ge 3$, picking any two distinct nonzero scalars $c_1, c_2 \in \F_q^\times$ yields an explicit injective linear map $\iota \colon \Ubad(V) \hookrightarrow \ker\Psi$ supported on just four directions $\{(1,0), (0,1), (1,c_1), (1,c_2)\}$. Rank-nullity then gives $\dim(\Wclean) \ge \dim W - \dim \Ubad \ge (2r - K + \dim\ker\Psi) - \dim\ker\Psi = 2r - K$ (Lemma~\ref{lem:dim-Wclean}). Next, interpolating the univariate slice functions into polynomials $A, B, R_{\mathrm{dir}} \in \F_q[X,Y]^r$ of total degree at most $q-1$, the garbling residual $M_k = X A_k + Y B_k - F \cdot e_k - R_{\mathrm{dir},k}$ has total degree at most $q$ and vanishes identically on $\F_q^2$, so $M_k = c_{X,k}(X^q - X) + c_{Y,k}(Y^q - Y)$ (Lemma~\ref{lem:vanishing}). Extracting degree-$q$ homogeneous parts and evaluating at $(1,0)$, $(0,1)$, and $(c,-1)$ ($c \in \F_q^\times$) proves $(\alpha_\infty, \beta_0) \in \Ubad(V)$ and forces the constant discrepancy $w_A^{\mathsf{T}} c_X + w_B^{\mathsf{T}} c_Y = -(w_B^{\mathsf{T}} \beta_0)$ to vanish identically for every $w \in \Wclean(V)$ (Lemma~\ref{lem:vanish-const}). Finally, applying the formal differential operator $D_w(G) = \sum_{k=0}^{r-1} (w_{A,k}\partial_X G_k + w_{B,k}\partial_Y G_k)$ annihilates $A, B, R_{\mathrm{dir}}$ (since $w \in W$) and kills $X^q, Y^q$ (since $q = 0$ in $\F_q$), yielding~\eqref{eq:thmA-id} with exact zero constant error in every characteristic.
+  \item \emph{Theorem~\ref{thm:B}: Non-affine witness + entropy chain rule + Shearer reduction.} In Step~1, any non-affine $f \colon \F_q^n \to \F_q$ admits either a three-point non-collinear affine line (when $q \ge 3$) or a four-point non-affine $2$-dimensional plane (when $q = 2$). Applying $\Delta$-secrecy along those $3$ (resp.\ $4$) points and subtracting the wire-label entropy upper bound $2\lambda$ (resp.\ $3\lambda$) via the conditional entropy chain rule forces $\ent(C_0 \mid G, \cO_{\mathrm{pub}}, W_0, \Delta) \ge \lambda - 3\varepsilon$ (resp.\ $\lambda - 4\varepsilon$). In Step~2, every non-constant symbolic RO query (projective-linear or joint non-linear) hits any key on at most $k = q^{n-1}$ of the $q^n$ inputs; padding occurrence sets to exact size $k$ and applying Shearer's inequality~\cite{CGFS86} conditioned on $(C_0, G, \cO_{\mathrm{pub}}, W_0, \Delta)$ gives $(q^n - q^{n-1})\,\ent(C_0 \mid G, \cO_{\mathrm{pub}}, W_0, \Delta) \le q^{n-1}\ent(G)$, and cancelling $q^{n-1}$ yields $\ent(G) \ge (q-1)(\lambda - 3\varepsilon)$ (resp.\ $(q-1)(\lambda - 4\varepsilon)$).
+\end{enumerate}
+
+\section{Preliminaries and Formal Garbling Models}\label{sec:prelim}
+
+Throughout this paper, $\F_q$ denotes a finite field of order $q = |\F_q| \ge 2$ (of arbitrary characteristic $p \mid q$). We write $\F_q^\times := \F_q \setminus \{0\}$ for its multiplicative group of order $q - 1$, and we denote the projective line over $\F_q$ by
+\[
+  \Proj^1(\F_q) := \{\infty\} \cup \F_q,
+\]
+identifying $\infty$ with the direction vector $(u_1, u_2) = (0, 1)$ and each $c \in \F_q$ with the direction vector $(u_1, u_2) = (1, c)$ (so $|\Proj^1(\F_q)| = q + 1$). For $d \in \Proj^1(\F_q)$ with direction vector $u_d = (u_{d,1}, u_{d,2})$ and $(x, y) \in \F_q^2$, we define the directional linear form
+\[
+  \ell_d(x, y) := u_{d,1} x + u_{d,2} y,
+\]
+so $\ell_\infty(x, y) = y$ and $\ell_c(x, y) = x + c y$ for $c \in \F_q$. For vectors $u, v \in \F_q^r$, we write $u^{\mathsf{T}} v := \sum_{k=0}^{r-1} u_k v_k$ for the standard bilinear dot product, and $e_j \in \F_q^r$ ($j \in \{0, \dots, r-1\}$) for the $j$-th standard basis vector.
+
+\subsection{Free-ADD Wire Encoding and Sliced Linear Garbling}\label{subsec:sliced-model}
+
+In Free-ADD garbling over $\F_q$, each wire $i$ carries a base label $W_{i,0} \in L$ (an $\F_q$-vector space of bit-length $\lambda$), and wire value $x_i \in \F_q$ is represented by the active label $W_i(x_i) = W_{i,0} + x_i \Delta$, where $\Delta \in L \setminus \{0\}$ is a global secret offset. For a two-input gate $f \colon \F_q^2 \to \F_q$ with input labels $A(x) = A_0 + x\Delta$ and $B(y) = B_0 + y\Delta$, the evaluator receives masked point-and-permute values
+\[
+  \hat{x} := x + p_A, \qquad \hat{y} := y + p_B,
+\]
+where $(p_A, p_B) \in \F_q^2$ are secret random wire masks chosen by the garbler. Rewriting $A(x) = \hat{A}_0 + \hat{x}\Delta$ and $B(y) = \hat{B}_0 + \hat{y}\Delta$ with $\hat{A}_0 := A_0 - p_A \Delta$ and $\hat{B}_0 := B_0 - p_B \Delta$, the target gate expressed in terms of the evaluator's known masked inputs $(\hat{x}, \hat{y})$ is the shifted function
+\[
+  f_{p_A, p_B}(\hat{x}, \hat{y}) := f(\hat{x} - p_A, \hat{y} - p_B).
+\]
+
+In an $r$-sliced $\F_q$-linear garbling scheme (generalizing Zahur--Rosulek--Evans~\cite{ZRE15} at $r = 1$ and Rosulek--Roy~\cite{RR21} at $r = 2$ over $\F_2$ to arbitrary $\F_q$ and $r \ge 1$), the wire-label space decomposes as $L = L_0^r$ where each slice carries $\lambda / r$ bits (so $\Delta = (\Delta_0, \dots, \Delta_{r-1}) \in L_0^r$). The garbler chooses a fixed family of $\F_q$-subspaces $V = (V_d)_{d \in \Proj^1(\F_q)}$ with $V_d \subseteq \F_q^r$ and total slice count
+\[
+  K(V) := \sum_{d \in \Proj^1(\F_q)} \dim_{\F_q}(V_d).
+\]
+Along each direction $d \in \Proj^1(\F_q)$, the evaluator queries a random oracle $H_d$ on the projective linear combination $u_{d,1} A(x) + u_{d,2} B(y) = (u_{d,1}\hat{A}_0 + u_{d,2}\hat{B}_0) + \ell_d(\hat{x},\hat{y})\Delta$, and uses the garbled table to extract a slice vector in $V_d \otimes L_0$ (costing $\dim_{\F_q}(V_d) \cdot (q-1) \cdot (\lambda / r)$ bits via row reduction at $\ell_d = 0$, for a total table size of $\frac{K(V)}{r}(q-1)\lambda$ bits). Specifically, on masked inputs $(\hat{x},\hat{y})$ the evaluator forms the $r$-slice output vector
+\[
+  C(\hat{x},\hat{y}) = M_A(\hat{x},\hat{y}) A(x) + M_B(\hat{x},\hat{y}) B(y) - \sum_{d \in \Proj^1(\F_q)} R_d\bigl(\ell_d(\hat{x},\hat{y})\bigr) \in L_0^r,
+\]
+where $M_A(\hat{x},\hat{y}), M_B(\hat{x},\hat{y}) \in \F_q^{r\times r}$ are the evaluator's $\F_q$-linear control matrices and each direction-$d$ oracle contribution has the linear form $R_d(t) = P_d(t)\hat{A}_0 + Q_d(t)\hat{B}_0 + S_d(t)\Delta$ with columns in $V_d$ (or, extracting output slice $j \in \{0,\dots,r-1\}$ via row vectors $a(\hat{x},\hat{y}) := M_A(\hat{x},\hat{y})^{\mathsf{T}} e_j \in \F_q^r$ and $b(\hat{x},\hat{y}) := M_B(\hat{x},\hat{y})^{\mathsf{T}} e_j \in \F_q^r$, the $j$-th entry of $R_d(t)$ is $p_d(t)^{\mathsf{T}}\hat{A}_0 + q_d(t)^{\mathsf{T}}\hat{B}_0 + s_d(t)^{\mathsf{T}}\Delta$ with $p_d(t), q_d(t), s_d(t) \in V_d$). Expanding $A(x) = \hat{A}_0 + \hat{x}\Delta$ and $B(y) = \hat{B}_0 + \hat{y}\Delta$ and matching the independent coefficients of $\hat{A}_0$, $\hat{B}_0$, and $\Delta$ against $C_{0,j} + f_{p_A,p_B}(\hat{x},\hat{y}) e_j^{\mathsf{T}}\Delta$ (where $C_{0,j} = c_A^{\mathsf{T}}\hat{A}_0 + c_B^{\mathsf{T}}\hat{B}_0 + c_\Delta^{\mathsf{T}}\Delta$ allows arbitrary constant shifts $c_A, c_B, c_\Delta \in \F_q^r$) yields the exact algebraic characterization formalized in \lean{SlicedDecomp}.
+
+\begin{definition}[Sliced Linear Decomposition]\label{def:sliced-decomp}
+Let $V \colon \Proj^1(\F_q) \to \mathrm{Sub}_{\F_q}(\F_q^r)$ be a subspace configuration, $f \colon \F_q^2 \to \F_q$ a two-input function, and $e \in \F_q^r$ a target slice vector (e.g.\ $e = e_j$). A \emph{valid sliced linear decomposition} of $f$ along $e$ with respect to $V$ consists of control functions $a, b \colon \F_q^2 \to \F_q^r$, arbitrary constant shifts $c_A, c_B, c_\Delta \in \F_q^r$, and univariate slice functions $p_d, q_d, s_d \colon \F_q \to V_d$ ($d \in \Proj^1(\F_q)$) such that for every $(x, y) \in \F_q^2$:
+\begin{align}
+  a(x, y) &= c_A + \sum_{d \in \Proj^1(\F_q)} p_d(\ell_d(x, y)), \label{eq:sd-a}\\
+  b(x, y) &= c_B + \sum_{d \in \Proj^1(\F_q)} q_d(\ell_d(x, y)), \label{eq:sd-b}\\
+  x\, a(x, y) + y\, b(x, y) - f(x, y)\, e &= c_\Delta + \sum_{d \in \Proj^1(\F_q)} s_d(\ell_d(x, y)). \label{eq:sd-Delta}
+\end{align}
+\end{definition}
+
+Note how generous Definition~\ref{def:sliced-decomp} is: the slice functions $p_d, q_d, s_d$ can be completely arbitrary functions $\F_q \to V_d$ (no linearity in $\ell_d$ is assumed), and the constant vectors $c_A, c_B, c_\Delta \in \F_q^r$ are completely unconstrained. In particular, privacy requires that for a fixed public masked input $(\hat{x}, \hat{y})$, the evaluator's observable control vectors $(a(\hat{x},\hat{y}), b(\hat{x},\hat{y}))$ do not deterministically reveal a non-constant function of the secret masks $(p_A, p_B)$.
+
+\begin{remark}[Communication Cost Calibration]\label{rem:comm-cost}
+Along a direction $d \in \Proj^1(\F_q)$, the linear form $\ell_d(\hat{x}, \hat{y})$ ranges over all $q$ elements of $\F_q$. By row reduction (absorbing the $\ell_d = 0$ value into the base output label $C_0$), encoding a $\dim(V_d)$-dimensional slice vector over the remaining $q - 1$ nonzero values of $\ell_d$ requires $\dim(V_d) \cdot (q - 1) \cdot (\lambda / r)$ bits of garbled table. Summing over all $d \in \Proj^1(\F_q)$ yields a total communication cost of $\frac{K(V)}{r}(q - 1)\lambda$ bits. Thus beating the $2(q-1)\lambda$ BMR16 Half-Gates bound corresponds exactly to $K(V) < 2r$.
+\end{remark}
+
+\subsection{Information-Theoretic Garbling Model and Shearer's Inequality}\label{subsec:shannon-model}
+
+For Theorem~\ref{thm:B}, we work over an arbitrary finite probability space $(\Omega, \mu)$ ($\mu(\omega) \ge 0$, $\sum_{\omega \in \Omega} \mu(\omega) = 1$). All entropies are base-$2$ Shannon entropies:
+\[
+  \ent(X) := -\sum_{x} \Pr[X = x] \log_2 \Pr[X = x], \qquad
+  \ent(X \mid Y) := \ent(X, Y) - \ent(Y),
+\]
+with $0 \log_2 0 := 0$, and conditional mutual information $\mutI(X; Y \mid Z) := \ent(X \mid Z) - \ent(X \mid Y, Z) \ge 0$. We record the standard conditional form of Shearer's inequality~\cite{CGFS86}, which we formalize from scratch in \leanfile{ShannonLowerBound.lean}.
+
+\begin{lemma}[Conditional Shearer's Inequality, \lean{FinDist.shearer_inequality}]\label{lem:shearer}
+Let $\cO = (\cO_\alpha)_{\alpha \in \mathcal{I}}$ be a finite family of random variables, let $S$ be a finite index set with subsets $A_s \subseteq \mathcal{I}$ ($s \in S$), let $Z$ be any conditioning random variable, and let $k \in \N$ be such that every $\alpha \in \mathcal{I}$ belongs to at least $k$ sets $A_s$ ($s \in S$). Then
+\[
+  k \cdot \ent(\cO \mid Z) \le \sum_{s \in S} \ent(\cO|_{A_s} \mid Z).
+\]
+\end{lemma}
+
+\begin{proof}
+Order $\mathcal{I} = \{1, \dots, m\}$. By the chain rule for conditional entropy,
+\[
+  \ent(\cO|_{A_s} \mid Z)
+  = \sum_{j \in A_s} \ent(\cO_j \mid \cO|_{A_s \cap \{1,\dots,j-1\}}, Z)
+  \ge \sum_{j \in A_s} \ent(\cO_j \mid \cO|_{\{1,\dots,j-1\}}, Z),
+\]
+because conditioning reduces entropy. Summing over $s \in S$, exchanging the order of summation, and using $|\{s \in S : j \in A_s\}| \ge k$ together with $\ent(\cO_j \mid \cO|_{\{1,\dots,j-1\}}, Z) \ge 0$ yields
+\[
+  \sum_{s \in S} \ent(\cO|_{A_s} \mid Z)
+  \ge \sum_{j=1}^m k \cdot \ent(\cO_j \mid \cO|_{\{1,\dots,j-1\}}, Z)
+  = k \cdot \ent(\cO \mid Z). \qedhere
+\]
+\end{proof}
+
+In the non-adaptive random-oracle model for an $n$-input Free-ADD gate $f \colon \F_q^n \to \F_q$ (generalizing~\cite{JRR25}), an evaluator holding active wire labels $W(x) = (W_{0,i} + x_i\Delta)_{i=1}^n$ evaluates a fixed finite schedule $Q_1, \dots, Q_m$ of symbolic non-constant queries against independent random oracles:
+\begin{enumerate}
+  \item \emph{Projective-linear query:} $Q(x) = \sum_{i=1}^n u_i W_i(x_i)$ for a nonzero vector $u \in \F_q^n \setminus \{0\}$; its symbolic key is the scalar $u \cdot x = \sum_{i=1}^n u_i x_i \in \F_q$.
+  \item \emph{Joint non-linear tuple query:} $Q(x) = (W_i(x_i))_{i \in S}$ for a non-empty subset $S \subseteq \{1,\dots,n\}$; its symbolic key is the tuple $(x_i)_{i \in S} \in \F_q^S$.
+\end{enumerate}
+Notice that constant queries (such as $u = 0$ or $S = \emptyset$) do not depend on $x$ and are absorbed into the public oracle transcript $\cO_{\mathrm{pub}}$, which is freely given to the evaluator on every input $x \in \F_q^n$.
+
+\section{The Arithmetic Half-Gates Barrier Over \texorpdfstring{$\F_q$ ($q \ge 3$)}{Fq (q >= 3)}}\label{sec:thmA}
+
+In this section we prove Theorem~\ref{thm:A} in full detail. Fix a finite field $\F_q$ ($q \ge 2$ initially; we explicitly pinpoint the exact step where $q \ge 3$ is required), an integer $r \ge 1$, and a subspace configuration $V \colon \Proj^1(\F_q) \to \mathrm{Sub}_{\F_q}(\F_q^r)$ of total slice count $K := \sum_{d \in \Proj^1(\F_q)} \dim_{\F_q}(V_d)$.
+
+\subsection{The Clean Dual Subspace and the Four-Direction Syzygy Embedding}\label{subsec:Wclean}
+
+\begin{definition}[Direction-Assembly Map, Annihilator, Obstruction, and Clean Dual Subspace]\label{def:subspaces}
+Define the $\F_q$-linear direction-assembly map
+\[
+  \Psi \colon \bigoplus_{d \in \Proj^1(\F_q)} V_d \longrightarrow \F_q^r \times \F_q^r,
+  \qquad
+  \Psi\bigl((v_d)_{d \in \Proj^1(\F_q)}\bigr)
+  := \biggl(\sum_{d \in \Proj^1(\F_q)} u_{d,1} v_d,\; \sum_{d \in \Proj^1(\F_q)} u_{d,2} v_d\biggr),
+\]
+and the following three subspaces of $\F_q^r \times \F_q^r$:
+\begin{align*}
+  W(V) &:= \bigl\{(w_A, w_B) \in \F_q^r \times \F_q^r : \forall d \in \Proj^1(\F_q),\; \forall v \in V_d,\; (u_{d,1} w_A + u_{d,2} w_B)^{\mathsf{T}} v = 0\bigr\}, \\
+  \Ubad(V) &:= \bigl\{(u, v) \in V_\infty \times V_0 : \forall c \in \F_q^\times,\; c u - v \in V_c\bigr\}, \\
+  \Wclean(V) &:= \bigl\{(w_A, w_B) \in W(V) : \forall (u, v) \in \Ubad(V),\; w_B^{\mathsf{T}} v = 0\bigr\}.
+\end{align*}
+\end{definition}
+
+Note that $W(V)$ is precisely the orthogonal complement $\im(\Psi)^\perp$ under the non-degenerate pairing $\langle (w_A, w_B), (y_A, y_B) \rangle := w_A^{\mathsf{T}} y_A + w_B^{\mathsf{T}} y_B$. Indeed, for any $(w_A, w_B) \in W(V)$ and $(u, v) \in \Ubad(V)$, we have $w_B^{\mathsf{T}} u = 0$ (since $u \in V_\infty$), $w_A^{\mathsf{T}} v = 0$ (since $v \in V_0$), and for any $c \in \F_q^\times$, $(w_A + c w_B)^{\mathsf{T}}(c u - v) = 0$ simplifies to $c (w_A^{\mathsf{T}} u - w_B^{\mathsf{T}} v) = 0$, so $w_A^{\mathsf{T}} u = w_B^{\mathsf{T}} v$. Thus the condition $w_B^{\mathsf{T}} v = 0$ in $\Wclean(V)$ is symmetric in $A$ and $B$.
+
+\begin{lemma}[Syzygy Embedding and Clean Dimension Bound, \lean{dim_W_clean_ge}]\label{lem:dim-Wclean}
+If $q = |\F_q| \ge 3$, then for every $r \ge 1$ and every subspace configuration $V \colon \Proj^1(\F_q) \to \mathrm{Sub}_{\F_q}(\F_q^r)$ with total slice count $K = \sum_d \dim_{\F_q}(V_d)$,
+\[
+  \dim_{\F_q}(\Wclean(V)) \ge 2r - K.
+\]
+In particular, whenever $K < 2r$, there exists a nonzero dual vector $w = (w_A, w_B) \in \Wclean(V)$.
+\end{lemma}
+
+\begin{proof}
+First, consider the linear pairing $\Phi \colon \F_q^r \times \F_q^r \to (\im \Psi)^*$ sending $w = (w_A, w_B)$ to $(y_A, y_B) \mapsto w_A^{\mathsf{T}} y_A + w_B^{\mathsf{T}} y_B$. Its kernel is $\ker\Phi = W(V)$, so rank-nullity on $\Phi$ and $\Psi$ gives
+\[
+  \dim W(V) = 2r - \dim(\im \Phi) \ge 2r - \dim(\im \Psi) = 2r - K + \dim(\ker\Psi).
+\]
+Second, restricting $w \in W(V)$ to the linear functional $(u, v) \mapsto w_B^{\mathsf{T}} v$ in $\Ubad(V)^*$ has kernel precisely $\Wclean(V)$, so
+\[
+  \dim \Wclean(V) \ge \dim W(V) - \dim \Ubad(V) \ge 2r - K + \dim(\ker\Psi) - \dim\Ubad(V).
+\]
+It therefore suffices to construct an injective $\F_q$-linear map $\iota \colon \Ubad(V) \hookrightarrow \ker\Psi$.
+
+Because $q \ge 3$, $|\F_q^\times| = q - 1 \ge 2$, so we may pick two distinct nonzero scalars $c_1, c_2 \in \F_q^\times$ with $c_1 \neq c_2$. Define $\iota \colon \Ubad(V) \to \bigoplus_{d \in \Proj^1(\F_q)} V_d$ by setting, for $(u, v) \in \Ubad(V)$:
+\begin{align*}
+  \iota(u, v)_0 &:= (c_2 - c_1) v \in V_0, \\
+  \iota(u, v)_\infty &:= c_1 c_2 (c_2 - c_1) u \in V_\infty, \\
+  \iota(u, v)_{c_1} &:= c_2 (c_1 u - v) \in V_{c_1}, \\
+  \iota(u, v)_{c_2} &:= -c_1 (c_2 u - v) \in V_{c_2},
+\end{align*}
+and $\iota(u, v)_d := 0$ for all $d \notin \{0, \infty, c_1, c_2\}$. By definition of $\Ubad(V)$, every coordinate lies in $V_d$, and $\iota$ is $\F_q$-linear. Checking $\Psi(\iota(u,v)) = (0,0)$ is an immediate cancellation:
+\begin{align*}
+  \Psi(\iota(u,v))_1 &= 1 \cdot (c_2 - c_1) v + 0 \cdot c_1 c_2 (c_2 - c_1) u + 1 \cdot c_2(c_1 u - v) + 1 \cdot (-c_1)(c_2 u - v) = 0, \\
+  \Psi(\iota(u,v))_2 &= 0 \cdot (c_2 - c_1) v + 1 \cdot c_1 c_2 (c_2 - c_1) u + c_1 \cdot c_2(c_1 u - v) + c_2 \cdot (-c_1)(c_2 u - v) = 0.
+\end{align*}
+Finally, $\iota$ is injective: if $\iota(u,v) = 0$, then $(c_2 - c_1) v = 0$ and $c_1 c_2 (c_2 - c_1) u = 0$, and since $c_1, c_2, c_2 - c_1 \in \F_q^\times$, we conclude $u = 0$ and $v = 0$. Hence $\dim \Ubad(V) \le \dim(\ker\Psi)$, completing the proof.
+\end{proof}
+
+\begin{remark}[Necessity of $\Wclean$ vs.\ $W$]\label{rem:Ubad-essential}
+One might hope that the constant discrepancy already vanishes on all of $W(V)$ for $q \ge 3$, avoiding $\Ubad(V)$ altogether. This is \emph{false}: whenever $K = 2r - 1 \ge q + 2$ (for example, $r = 3, K = 5$ over $\F_3$, or $r = 4, K = 7$ over $\F_4$ and $\F_5$), one can place $u_{d,1} e_0 + u_{d,2} e_1 \in V_d$ for all $q + 1$ directions $d \in \Proj^1(\F_q)$, producing $\dim \Ubad(V) = 1$. As confirmed experimentally in Section~\ref{subsec:exp-thmA} (Table~\ref{tab:thmA-exp}), on $W(V) \setminus \Wclean(V)$ the homogeneous space achieves \emph{all} $q$ constant shifts in $\F_q$, just like $\F_2$ Three-Halves. Lemma~\ref{lem:dim-Wclean} is the exact algebraic mechanism guaranteeing that even when $\Ubad(V) \neq \{0\}$, the extra syzygy dimension in $\ker\Psi$ still forces $\dim \Wclean(V) \ge 2r - K \ge 1$.
+\end{remark}
+
+\subsection{Degree-\texorpdfstring{$q$}{q} Polynomial Vanishing and Exact Zero Constant Discrepancy}\label{subsec:vanishing}
+
+We next characterize low-degree bivariate polynomials vanishing on all of $\F_q^2$ (formalized as \lean{mvPoly_vanishing_of_totalDegree_le_card}), and prove that the resulting constant discrepancy disappears identically on $\Wclean(V)$.
+
+\begin{lemma}[Vanishing Polynomials of Total Degree $\le q$]\label{lem:vanishing}
+Let $M(X, Y) \in \F_q[X, Y]$ be a bivariate polynomial of total degree at most $q$ such that $M(x, y) = 0$ for all $(x, y) \in \F_q^2$. Then there exist scalars $c_X, c_Y \in \F_q$ such that
+\[
+  M(X, Y) = c_X (X^q - X) + c_Y (Y^q - Y)
+\]
+as an identity in $\F_q[X, Y]$.
+\end{lemma}
+
+\begin{proof}
+Let $c_X := [X^q]\, M$ and $c_Y := [Y^q]\, M$ be the coefficients of $X^q$ and $Y^q$ in $M$, and set
+\[
+  N(X, Y) := M(X, Y) - c_X (X^q - X) - c_Y (Y^q - Y).
+\]
+Then $\deg_{\mathrm{tot}}(N) \le q$, $N$ has zero coefficients on $X^q$ and $Y^q$, and $N(x, y) = 0$ for all $(x, y) \in \F_q^2$ because $x^q = x$ and $y^q = y$ on $\F_q$. Writing $N(X, Y) = \sum_{i=0}^{q-1} X^i P_i(Y)$, each $P_i(Y)$ has degree at most $q - i$: for $i = 0$, $[Y^q] N = 0$ forces $\deg(P_0) \le q - 1$, and for every $i \ge 1$, $\deg(P_i) \le q - i \le q - 1$. Thus $\deg_X(N) \le q - 1$ and $\deg_Y(N) \le q - 1$. For each fixed $x \in \F_q$, the univariate polynomial $Y \mapsto N(x, Y)$ has degree at most $q - 1$ and vanishes at all $q$ points of $\F_q$, hence is identically zero; consequently each coefficient $X \mapsto [Y^j] N(X, Y)$ has degree at most $q - 1$ and vanishes on all of $\F_q$, hence is identically zero. Therefore $N = 0$.
+\end{proof}
+
+\begin{lemma}[Degree-$q$ Homogeneity and Vanishing Constant Discrepancy on $\Wclean$]\label{lem:vanish-const}
+Let $\F_q$ be any finite field ($q \ge 2$), let $V \colon \Proj^1(\F_q) \to \mathrm{Sub}_{\F_q}(\F_q^r)$, let $F \in \F_q[X, Y]$ have total degree at most $q - 1$, and let $(a, b, c_A, c_B, c_\Delta, p, q, s)$ be a valid sliced linear decomposition (Definition~\ref{def:sliced-decomp}) of $(x, y) \mapsto F(x, y)$ along $e \in \F_q^r$. Let $P_d, Q_d, S_d \in \F_q[T]^r$ be the unique Lagrange interpolation polynomials of degree at most $q - 1$ matching $p_d, q_d, s_d \colon \F_q \to V_d$, and define the bivariate polynomials of total degree at most $q - 1$
+\begin{align*}
+  A(X, Y) &:= c_A + \sum_{d \in \Proj^1(\F_q)} P_d(\ell_d(X, Y)), \qquad
+  B(X, Y) := c_B + \sum_{d \in \Proj^1(\F_q)} Q_d(\ell_d(X, Y)), \\
+  R_{\mathrm{dir}}(X, Y) &:= c_\Delta + \sum_{d \in \Proj^1(\F_q)} S_d(\ell_d(X, Y)),
+\end{align*}
+together with the residual vector $M(X, Y) := X A(X, Y) + Y B(X, Y) - F(X, Y) e - R_{\mathrm{dir}}(X, Y) \in \F_q[X, Y]^r$. Then:
+\begin{enumerate}
+  \item There exist $c_X, c_Y \in \F_q^r$ such that $M(X, Y) = c_X (X^q - X) + c_Y (Y^q - Y)$.
+  \item Letting $\alpha_d := [T^{q-1}] P_d \in V_d$ and $\beta_d := [T^{q-1}] Q_d \in V_d$, the leading pair satisfies $(\alpha_\infty, \beta_0) \in \Ubad(V)$.
+  \item For every $w = (w_A, w_B) \in \Wclean(V)$, we have the exact identity
+  \[
+    w_A^{\mathsf{T}} c_X + w_B^{\mathsf{T}} c_Y = 0.
+  \]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Because $p_d(t) \in V_d$ for all $t \in \F_q$ and $V_d$ is an $\F_q$-subspace, every coefficient of the Lagrange interpolant $P_d(T) = \sum_{t \in \F_q} p_d(t) \prod_{u \neq t} \frac{T - u}{t - u}$ lies in $V_d$ (and similarly for $Q_d, S_d$). Each entry $M_k$ ($k \in \{0,\dots,r-1\}$) has total degree at most $q$ (since $\deg_{\mathrm{tot}}(A_k), \deg_{\mathrm{tot}}(B_k), \deg_{\mathrm{tot}}(F), \deg_{\mathrm{tot}}(R_{\mathrm{dir},k}) \le q - 1$) and vanishes at every $(x, y) \in \F_q^2$ by~\eqref{eq:sd-a}--\eqref{eq:sd-Delta}. Lemma~\ref{lem:vanishing} immediately yields $c_X, c_Y \in \F_q^r$ with $M = c_X (X^q - X) + c_Y (Y^q - Y)$, proving~(1).
+
+For~(2), take the homogeneous degree-$q$ component of $M(X, Y) = c_X(X^q - X) + c_Y(Y^q - Y)$. Since $F(X,Y)e$, $R_{\mathrm{dir}}(X,Y)$, $c_X X$, $c_Y Y$, and the constant terms $c_A, c_B$ have total degree at most $q - 1$, their homogeneous degree-$q$ parts vanish, leaving the exact vector polynomial identity
+\begin{equation}\label{eq:hom-deg-q}
+  X \sum_{d \in \Proj^1(\F_q)} \alpha_d\, \ell_d(X, Y)^{q-1}
+  + Y \sum_{d \in \Proj^1(\F_q)} \beta_d\, \ell_d(X, Y)^{q-1}
+  = c_X X^q + c_Y Y^q.
+\end{equation}
+Recall that $z^{q-1} = 1$ for $z \in \F_q^\times$ and $0^{q-1} = 0$ (since $q - 1 \ge 1$). We evaluate~\eqref{eq:hom-deg-q} at three families of points in $\F_q^2$:
+\begin{itemize}
+  \item At $(X, Y) = (1, 0)$: $\ell_\infty(1,0) = 0$ and $\ell_c(1,0) = 1$ for all $c \in \F_q$, so
+  \begin{equation}\label{eq:cX}
+    c_X = \sum_{c \in \F_q} \alpha_c.
+  \end{equation}
+  \item At $(X, Y) = (0, 1)$: $\ell_\infty(0,1) = 1$, $\ell_0(0,1) = 0$, and $\ell_c(0,1) = c \neq 0$ for $c \in \F_q^\times$, so
+  \begin{equation}\label{eq:cY}
+    c_Y = \beta_\infty + \sum_{c \in \F_q^\times} \beta_c.
+  \end{equation}
+  \item At $(X, Y) = (c, -1)$ for any $c \in \F_q^\times$: $\ell_\infty(c,-1) = -1 \neq 0$, $\ell_c(c,-1) = c - c = 0$, and $\ell_{c'}(c,-1) = c - c' \neq 0$ for all $c' \in \F_q \setminus \{c\}$. Also $c^q = c$ and $(-1)^q = -1$ in $\F_q$. Substituting into~\eqref{eq:hom-deg-q} gives
+  \[
+    c\bigl(\alpha_\infty + c_X - \alpha_c\bigr) - \bigl(\beta_\infty + \sum_{c' \in \F_q} \beta_{c'} - \beta_c\bigr) = c\, c_X - c_Y.
+  \]
+  Cancelling $c\, c_X$ and using $\beta_\infty + \sum_{c' \in \F_q} \beta_{c'} = c_Y + \beta_0$ from~\eqref{eq:cY} yields, for every $c \in \F_q^\times$,
+  \begin{equation}\label{eq:alpha-beta-rel}
+    c \alpha_\infty - \beta_0 = c \alpha_c - \beta_c.
+  \end{equation}
+\end{itemize}
+Since $\alpha_\infty \in V_\infty$, $\beta_0 \in V_0$, and $c \alpha_c - \beta_c \in V_c$ for every $c \in \F_q^\times$, identity~\eqref{eq:alpha-beta-rel} shows $(\alpha_\infty, \beta_0) \in \Ubad(V)$, proving~(2).
+
+For~(3), take any $w = (w_A, w_B) \in \Wclean(V)$. Because $w \in W(V)$, we have $w_B^{\mathsf{T}} \alpha_\infty = 0$ (as $\alpha_\infty \in V_\infty$), $w_B^{\mathsf{T}} \beta_\infty = 0$, $w_A^{\mathsf{T}} \alpha_0 = 0$ (as $\alpha_0 \in V_0$), and $(w_A + c w_B)^{\mathsf{T}} \alpha_c = 0$ for all $c \in \F_q^\times$. Taking the dot product of~\eqref{eq:alpha-beta-rel} with $w_B$ gives
+\[
+  -w_B^{\mathsf{T}} \beta_0 = c (w_B^{\mathsf{T}} \alpha_c) - w_B^{\mathsf{T}} \beta_c = -w_A^{\mathsf{T}} \alpha_c - w_B^{\mathsf{T}} \beta_c,
+\]
+so $w_A^{\mathsf{T}} \alpha_c + w_B^{\mathsf{T}} \beta_c = w_B^{\mathsf{T}} \beta_0$ for every $c \in \F_q^\times$. Summing over the $q - 1$ elements $c \in \F_q^\times$, using~\eqref{eq:cX}--\eqref{eq:cY} together with $w_A^{\mathsf{T}} \alpha_0 = 0$ and $w_B^{\mathsf{T}} \beta_\infty = 0$, and noting that $(q - 1) \equiv -1$ in $\F_q$ (since $q = 0$ in $\F_q$), we obtain
+\[
+  w_A^{\mathsf{T}} c_X + w_B^{\mathsf{T}} c_Y
+  = \sum_{c \in \F_q^\times} \bigl(w_A^{\mathsf{T}} \alpha_c + w_B^{\mathsf{T}} \beta_c\bigr)
+  = (q - 1)\, w_B^{\mathsf{T}} \beta_0
+  = - w_B^{\mathsf{T}} \beta_0.
+\]
+Finally, since $(\alpha_\infty, \beta_0) \in \Ubad(V)$ and $w \in \Wclean(V)$, we have $w_B^{\mathsf{T}} \beta_0 = 0$, so $w_A^{\mathsf{T}} c_X + w_B^{\mathsf{T}} c_Y = 0$.
+\end{proof}
+
+\begin{remark}[Boundary of the $\deg_{\mathrm{tot}}(F) \le q - 1$ hypothesis]\label{rem:deg-boundary}
+The hypothesis $\deg_{\mathrm{tot}}(F) \le q - 1$ in Lemma~\ref{lem:vanish-const} and Theorem~\ref{thm:A} is genuinely needed for higher-degree gates over small fields: when $\deg_{\mathrm{tot}}(F) = q$ (e.g., $F(X, Y) = X^2 Y$ over $\F_3$, with $\deg_{\mathrm{tot}} = 3 > q - 1$), the degree-$q$ homogeneous part of $F$ enters~\eqref{eq:hom-deg-q} and breaks $(\alpha_\infty, \beta_0) \in \Ubad(V)$, while when $\deg_{\mathrm{tot}}(F) > q$ (e.g., $F(X, Y) = X^2 Y^2$ over $\F_3$), the residual $M$ can have total degree $4 > q$ and is no longer forced into the constant-coefficient span $\F_q(X^q - X) + \F_q(Y^q - Y)$ of Lemma~\ref{lem:vanishing}.
+\end{remark}
+
+\subsection{The Formal Differential Identity and Proof of \texorpdfstring{Theorem~\ref{thm:A}}{Theorem A}}\label{subsec:thmA-proof}
+
+We now combine Lemma~\ref{lem:vanish-const} with the formal differential operator $D_w(G) := \sum_{k=0}^{r-1} (w_{A,k} \partial_X G_k + w_{B,k} \partial_Y G_k)$ on $\F_q[X, Y]^r$. Crucially, formal differentiation works uniformly in \emph{every} characteristic $p$, including $p = 2$, and kills $X^q$ and $Y^q$ because $q = 0$ in $\F_q$. The resulting identity is formalized in Lean~4 as \lean{sliced_differential_identity_clean}.
+
+\begin{theorem}[Exact Zero-Constant Sliced Differential Identity]\label{thm:diff-id}
+Under the hypotheses of Lemma~\ref{lem:vanish-const}, for every $w = (w_A, w_B) \in \Wclean(V)$ and every $(x, y) \in \F_q^2$,
+\[
+  w_A^{\mathsf{T}} a(x, y) + w_B^{\mathsf{T}} b(x, y)
+  = (w_A^{\mathsf{T}} e)\, \partial_X F(x, y) + (w_B^{\mathsf{T}} e)\, \partial_Y F(x, y).
+\]
+\end{theorem}
+
+\begin{proof}
+Define the $\F_q$-linear differential operator $D_w \colon \F_q[X, Y]^r \to \F_q[X, Y]$ by
+\[
+  D_w(G) := \sum_{k=0}^{r-1} \bigl(w_{A,k}\, \partial_X G_k + w_{B,k}\, \partial_Y G_k\bigr).
+\]
+We first verify that $D_w$ annihilates every vector polynomial of the form $G(X,Y) = c_0 + \sum_{d \in \Proj^1(\F_q)} H_d(\ell_d(X,Y))$ with $H_d \in V_d[T]$. By the chain rule, $\partial_X (H_d(\ell_d)) = u_{d,1} H_d'(\ell_d)$ and $\partial_Y (H_d(\ell_d)) = u_{d,2} H_d'(\ell_d)$, so
+\[
+  D_w(G) = \sum_{d \in \Proj^1(\F_q)} (u_{d,1} w_A + u_{d,2} w_B)^{\mathsf{T}} H_d'(\ell_d(X, Y)) = 0,
+\]
+because every coefficient of $H_d'$ lies in $V_d$ and $w \in W(V)$ satisfies $(u_{d,1} w_A + u_{d,2} w_B)^{\mathsf{T}} V_d = 0$. In particular, $D_w(A) = D_w(B) = D_w(R_{\mathrm{dir}}) = 0$.
+
+Now apply $D_w$ to both sides of the polynomial identity
+\[
+  X A + Y B - F e - R_{\mathrm{dir}} = M = c_X (X^q - X) + c_Y (Y^q - Y).
+\]
+On the left-hand side, by the product rule, $\partial_X(X A_k + Y B_k) = A_k + X \partial_X A_k + Y \partial_X B_k$ and $\partial_Y(X A_k + Y B_k) = X \partial_Y A_k + B_k + Y \partial_Y B_k$, hence
+\begin{align*}
+  D_w(M)
+  &= w_A^{\mathsf{T}} A + w_B^{\mathsf{T}} B + X\, D_w(A) + Y\, D_w(B) - (w_A^{\mathsf{T}} e)\,\partial_X F - (w_B^{\mathsf{T}} e)\,\partial_Y F - D_w(R_{\mathrm{dir}}) \\
+  &= w_A^{\mathsf{T}} A + w_B^{\mathsf{T}} B - (w_A^{\mathsf{T}} e)\,\partial_X F - (w_B^{\mathsf{T}} e)\,\partial_Y F.
+\end{align*}
+On the right-hand side, since $q = 0$ in $\F_q$, we have $\partial_X(X^q - X) = q X^{q-1} - 1 = -1$ and $\partial_Y(Y^q - Y) = q Y^{q-1} - 1 = -1$, whence
+\[
+  D_w(M) = -(w_A^{\mathsf{T}} c_X + w_B^{\mathsf{T}} c_Y) = 0
+\]
+by Lemma~\ref{lem:vanish-const}(3). Equating both expressions yields the polynomial identity
+\[
+  w_A^{\mathsf{T}} A(X, Y) + w_B^{\mathsf{T}} B(X, Y) = (w_A^{\mathsf{T}} e)\,\partial_X F(X, Y) + (w_B^{\mathsf{T}} e)\,\partial_Y F(X, Y).
+\]
+Evaluating at any $(x, y) \in \F_q^2$ (where $A(x,y) = a(x,y)$ and $B(x,y) = b(x,y)$) completes the proof.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:A}]
+By Lemma~\ref{lem:dim-Wclean}, since $q \ge 3$ and $K < 2r$, we have $\dim_{\F_q}(\Wclean(V)) \ge 2r - K \ge 1$, so there exists a nonzero vector $w = (w_A, w_B) \in \Wclean(V)$. Because $w \neq 0$, there is a slice index $j \in \{0, \dots, r-1\}$ such that $w_{A,j} \neq 0$ or $w_{B,j} \neq 0$, proving~(1).
+
+For~(2), fix any secret masks $(p_A, p_B) \in \F_q^2$ and consider the shifted gate polynomial $F_{\mathrm{sh}}(X, Y) := F(X - p_A, Y - p_B) \in \F_q[X, Y]$. Affine translation preserves total degree ($\deg_{\mathrm{tot}}(F_{\mathrm{sh}}) \le \deg_{\mathrm{tot}}(F) \le q - 1$) and commutes with partial differentiation:
+\[
+  \partial_X F_{\mathrm{sh}}(X, Y) = (\partial_X F)(X - p_A, Y - p_B), \qquad
+  \partial_Y F_{\mathrm{sh}}(X, Y) = (\partial_Y F)(X - p_A, Y - p_B).
+\]
+Applying Theorem~\ref{thm:diff-id} to $F_{\mathrm{sh}}$ with target $e = e_j$ (so $w_A^{\mathsf{T}} e_j = w_{A,j}$ and $w_B^{\mathsf{T}} e_j = w_{B,j}$) immediately yields~\eqref{eq:thmA-id} for all $(\hat{x}, \hat{y}) \in \F_q^2$. If the right-hand side were equal to a constant $c \in \F_q$ for all $(\hat{x}, \hat{y}) \in \F_q^2$, substituting $(\hat{x}, \hat{y}) = (x + p_A, y + p_B)$ would yield $w_{A,j}\,\partial_X F(x,y) + w_{B,j}\,\partial_Y F(x,y) = c$ for all $(x,y) \in \F_q^2$, contradicting linear independence of $(\partial_X F, \partial_Y F)$ modulo constants since $(w_{A,j}, w_{B,j}) \neq (0,0)$.
+
+For~(3), take $F(X, Y) = XY$. Because $q \ge 3$, $\deg_{\mathrm{tot}}(XY) = 2 \le q - 1$. Its partial derivatives are $\partial_X F = Y$ and $\partial_Y F = X$, which are linearly independent modulo constants (if $\alpha y + \beta x = c$ for all $x, y \in \F_q$, evaluating at $(0,0)$, $(0,1)$, $(1,0)$ forces $\alpha = \beta = 0$). Identity~\eqref{eq:thmA-id} becomes
+\[
+  w_A^{\mathsf{T}} a(\hat{x},\hat{y}) + w_B^{\mathsf{T}} b(\hat{x},\hat{y})
+  = w_{A,j}(\hat{y} - p_B) + w_{B,j}(\hat{x} - p_A),
+\]
+and rearranging gives
+\[
+  w_{A,j}\hat{y} + w_{B,j}\hat{x} - \bigl(w_A^{\mathsf{T}} a(\hat{x},\hat{y}) + w_B^{\mathsf{T}} b(\hat{x},\hat{y})\bigr)
+  = w_{A,j} p_B + w_{B,j} p_A.
+\]
+Every quantity on the left-hand side is known to the evaluator on a single gate evaluation, while the right-hand side is a fixed nonzero linear combination of the secret input masks $(p_A, p_B)$. Hence no private $\F_q$-linear sliced scheme for multiplication can have $K < 2r$.
+\end{proof}
+
+\section{Exact Positive Contrast Over \texorpdfstring{$\F_2$}{F2} and Subfield-Linear \texorpdfstring{$\F_4$}{F4} Investigation}\label{sec:contrast}
+
+Theorem~\ref{thm:A} hinges on a single cardinality inequality: $|\F_q^\times| \ge 2$ (equivalently $q \ge 3$). We now show with algebraic precision why $\F_2$ escapes the barrier via Rosulek--Roy's Three-Halves construction, and then test whether subfield-linear ($\F_2$-linear) slicing over $\F_4$ can emulate this escape.
+
+\subsection{Why \texorpdfstring{$\F_2$}{F2} Escapes: Rosulek--Roy Three-Halves}\label{subsec:f2-three-halves}
+
+Over $\F_2$, the projective line has three directions $\Proj^1(\F_2) = \{0, \infty, 1\}$ representing $(1,0)$, $(0,1)$, and $(1,1)$. Rosulek and Roy's Three-Halves configuration~\cite{RR21} uses $r = 2$ slices and total slice count $K = 3 < 4 = 2r$ (achieving rate $\frac{3}{2}\lambda = 1.5\lambda$ bits) by setting
+\[
+  V_0 = \Span_{\F_2}\{e_0\}, \qquad
+  V_\infty = \Span_{\F_2}\{e_1\}, \qquad
+  V_1 = \Span_{\F_2}\{e_0 + e_1\},
+\]
+where $e_0 = (1,0)$ and $e_1 = (0,1)$. Direct computation (formalized in \leanfile{F2ThreeHalves.lean}) shows:
+\begin{itemize}
+  \item $W(V_{\mathrm{3H}}) = \Span_{\F_2}\{w_{\mathrm{3H}}\}$ where $w_{\mathrm{3H}} = (e_1, e_0) = ((0,1), (1,0))$, so $\dim_{\F_2} W(V_{\mathrm{3H}}) = 1$.
+  \item $\Ubad(V_{\mathrm{3H}}) = \Span_{\F_2}\{w_{\mathrm{3H}}\}$, because $e_1 \in V_\infty$, $e_0 \in V_0$, and the \emph{unique} nonzero scalar $c = 1 \in \F_2^\times$ satisfies $1 \cdot e_1 - e_0 = e_0 + e_1 \in V_1$. Thus $\dim_{\F_2} \Ubad(V_{\mathrm{3H}}) = 1$.
+  \item Since $w_{\mathrm{3H},B}^{\mathsf{T}} e_0 = e_0^{\mathsf{T}} e_0 = 1 \neq 0$, we get $\Wclean(V_{\mathrm{3H}}) = \{0\}$, i.e., $\dim_{\F_2} \Wclean(V_{\mathrm{3H}}) = 0 < 2r - K = 1$.
+\end{itemize}
+Lemma~\ref{lem:dim-Wclean} fails here for one reason only: $|\F_2^\times| = 1 < 2$ leaves no second nonzero scalar $c_2 \neq c_1$ to build the syzygy embedding $\iota \colon \Ubad \hookrightarrow \ker\Psi$ (indeed $\ker\Psi = \{0\}$ for $V_{\mathrm{3H}}$).
+
+Because $\Wclean(V_{\mathrm{3H}}) = \{0\}$, the constant discrepancy $w_B^{\mathsf{T}} \beta_0$ in Lemma~\ref{lem:vanish-const}(3) is \emph{unconstrained}. Concretely, there is an explicit homogeneous ($f = 0$) decomposition (\lean{threeHalvesHomDecomp})
+\[
+  a_{\mathrm{hom}}(x,y) = (x+y,\, x+1), \qquad b_{\mathrm{hom}}(x,y) = (x,\, 0)
+\]
+whose dual projection satisfies
+\[
+  w_{\mathrm{3H},A}^{\mathsf{T}} a_{\mathrm{hom}}(x,y) + w_{\mathrm{3H},B}^{\mathsf{T}} b_{\mathrm{hom}}(x,y)
+  = (x + 1) + x = 1 \qquad \forall (x, y) \in \F_2^2.
+\]
+Using this free constant shift of $1$, Three-Halves cancels the secret masks $(p_A, p_B) \in \F_2^2$ identically for both output slices $j = 0$ and $j = 1$ of the shifted AND gate $f_{p_A, p_B}(\hat{x},\hat{y}) = (\hat{x}-p_A)(\hat{y}-p_B)$:
+\begin{align*}
+  \text{Slice } j = 0:\quad & a_0(\hat{x},\hat{y}) = \bigl(\hat{y} + p_A(\hat{x}+\hat{y}),\; \hat{x}+\hat{y}+p_A\hat{x}\bigr),\quad
+  b_0(\hat{x},\hat{y}) = \bigl(\hat{y}+p_A\hat{x},\; \hat{x}\bigr), \\
+  & w_{\mathrm{3H},A}^{\mathsf{T}} a_0(\hat{x},\hat{y}) + w_{\mathrm{3H},B}^{\mathsf{T}} b_0(\hat{x},\hat{y}) = \hat{x} \quad \forall (p_A, p_B, \hat{x}, \hat{y}) \in \F_2^4; \\[4pt]
+  \text{Slice } j = 1:\quad & a_1(\hat{x},\hat{y}) = \bigl(\hat{y},\; \hat{x} + p_B\hat{y}\bigr),\quad
+  b_1(\hat{x},\hat{y}) = \bigl(\hat{x}+\hat{y}+p_B\hat{y},\; \hat{x}+p_B(\hat{x}+\hat{y})\bigr), \\
+  & w_{\mathrm{3H},A}^{\mathsf{T}} a_1(\hat{x},\hat{y}) + w_{\mathrm{3H},B}^{\mathsf{T}} b_1(\hat{x},\hat{y}) = \hat{y} \quad \forall (p_A, p_B, \hat{x}, \hat{y}) \in \F_2^4.
+\end{align*}
+Both decompositions satisfy~\eqref{eq:sd-a}--\eqref{eq:sd-Delta} with $V = V_{\mathrm{3H}}$ (verified in Lean via \lean{threeHalves_shifted_and_mask_cancel_j0} and \lean{threeHalves_shifted_and_mask_cancel_j1}), and the evaluator's projection depends \emph{only} on the public masked bits $(\hat{x}, \hat{y})$, leaking zero information about $(p_A, p_B)$.
+
+\subsection{Exhaustive \texorpdfstring{$\F_2$}{F2}-Linear (Subfield-Linear) Slicing Attack Over \texorpdfstring{$\F_4$}{F4}}\label{subsec:f4-subfield}
+
+Since $\F_4 = \F_2[t]/(t^2 + t + 1)$ is a $2$-dimensional vector space over $\F_2$, a natural attempt to circumvent Theorem~\ref{thm:A} is to keep the Free-ADD encoding over $\F_4$ ($A(x) = \hat{A}_0 + \hat{x}\Delta$, $B(y) = \hat{B}_0 + \hat{y}\Delta$ with $x, y \in \F_4$), split a single $\F_4$-wire label ($r = 1$) into $2$ $\F_2$-slices, and allow arbitrary $\F_2$-linear control matrices $L_A(\hat{x},\hat{y}), L_B(\hat{x},\hat{y}) \in \F_2^{2\times 2}$ rather than $\F_4$-scalar multiplications $M_a \in \F_2^{2\times 2}$. Here each scalar $s \in \F_4$ acts on $\F_2^2$ via its multiplication matrix $M_s \in \F_2^{2\times 2}$, and the five projective directions $u \in \Proj^1(\F_4)$ are assigned $\F_2$-subspaces $V_u \subseteq \F_2^2$ of total $\F_2$-dimension
+\[
+  K_2 := \sum_{u \in \Proj^1(\F_4)} \dim_{\F_2}(V_u) = 3 < 4.
+\]
+Because each $\F_2$-slice contributes $3 \cdot (\lambda/2) = 1.5\lambda$ bits via row reduction over $\F_4 \setminus \{0\}$, $K_2 = 3$ corresponds to a Three-Halves-style arithmetic rate of $4.5\lambda < 6\lambda = 2(4-1)\lambda$ bits.
+
+We enumerate \emph{all} $\F_2$-subspace configurations $(V_u)_{u \in \Proj^1(\F_4)}$ with $\sum_u \dim_{\F_2}(V_u) = 3$:
+\begin{itemize}
+  \item Profile $(1, 1, 1, 0, 0)$: $\binom{5}{3} \cdot 3^3 = 10 \cdot 27 = 270$ configurations (choosing $3$ of $5$ directions and $1$ of the $3$ lines in $\F_2^2$ for each).
+  \item Profile $(2, 1, 0, 0, 0)$: $5 \cdot 4 \cdot 3 = 60$ configurations (choosing one full $2$-dimensional direction and one $1$-dimensional direction with $3$ choices of line).
+\end{itemize}
+This gives exactly $330$ configurations in total. For a given configuration $(V_u)_{u \in \Proj^1(\F_4)}$, let $\Sspace_2$ denote the $\F_2$-subspace of functions $\F_4^2 \to \F_2^2$ of the form $(\hat{x},\hat{y}) \mapsto c + \sum_{u \in \Proj^1(\F_4)} h_u(\ell_u(\hat{x},\hat{y}))$ with $c \in \F_2^2$ and $h_u \colon \F_4 \to V_u$, and let $\Sspace_2^{2\times 2}$ denote the space of matrix-valued functions $\F_4^2 \to \F_2^{2\times 2}$ whose two rows (equivalently, each output $\F_2$-slice's row vector, matching~\eqref{eq:sd-a}--\eqref{eq:sd-Delta}) lie in $\Sspace_2$. For each configuration, we form the exact $64$-equation $\F_2$-linear system encoding $L_A, L_B \in \Sspace_2^{2\times 2}$ and
+\[
+  L_A(\hat{x},\hat{y}) M_{\hat{x}} + L_B(\hat{x},\hat{y}) M_{\hat{y}} - M_{(\hat{x}+p_A)(\hat{y}+p_B)} \in \Sspace_2^{2\times 2}
+\]
+simultaneously across all $16$ mask pairs $(p_A, p_B) \in \F_4^2$, solve it by exact bitmask RREF over $\F_2$, and test both \emph{pointwise privacy} (whether the affine solution coset of $(L_A(\hat{x},\hat{y}), L_B(\hat{x},\hat{y}))$ coincides across all $16$ mask pairs at every evaluation point $(\hat{x},\hat{y}) \in \F_4^2$) and \emph{global privacy} (whether the global function coset coincides across all $16$ mask pairs). The exhaustive result (reproduced in $0.26\text{s}$ by \leanfile{scripts/verify\_half\_gates\_barrier.py}, Table~\ref{tab:thmA-exp}) is striking:
+\begin{itemize}
+  \item Profile $(1,1,1,0,0)$: $270$ tested, $132$ solvable, $0$ pointwise-private, $0$ globally-private.
+  \item Profile $(2,1,0,0,0)$: $60$ tested, $24$ solvable, $0$ pointwise-private, $0$ globally-private.
+  \item Total: $330$ tested, $156$ solvable, $0$ pointwise-private, $0$ globally-private.
+\end{itemize}
+Thus even relaxing $\F_4$-linearity to unrestricted $\F_2$-linear control matrices fails to produce a single private $4.5\lambda$-bit multiplication gate over $\F_4$.
+
+\section{Unconditional \texorpdfstring{$(q-1)\lambda$}{(q-1) lambda} Shannon Lower Bound Over All \texorpdfstring{$\F_q$}{Fq}}\label{sec:thmB}
+
+We now prove Theorem~\ref{thm:B}, dropping all linearity assumptions on the garbler and evaluator. The proof has two self-contained steps: (1) deriving $\ent(C_0 \mid G, \cO_{\mathrm{pub}}, W_0, \Delta) \ge \lambda - c_q\varepsilon$ ($c_q = 3$ for $q \ge 3$, $c_2 = 4$ for $q = 2$) solely from non-affinity of $f$ and $\Delta$-secrecy, and (2) combining this with Shearer's inequality across all $q^n$ inputs using the $q^{n-1}$ query-multiplicity bound.
+
+\subsection{Unified Non-Affine Witness Lemmas}\label{subsec:nonaffine}
+
+A function $f \colon \F_q^n \to \F_q$ is \emph{affine} if there exist $c_0 \in \F_q$ and $L \in \F_q^n$ such that $f(x) = c_0 + \sum_{i=1}^n L_i x_i$ for all $x \in \F_q^n$.
+
+\begin{lemma}[Non-Affine Line Witness for $q \ge 3$, \lean{exists_nonaffine_line_ge_three}]\label{lem:nonaffine-line}
+If $q = |\F_q| \ge 3$ and $f \colon \F_q^n \to \F_q$ is not affine, then there exist $a, d \in \F_q^n$ with $d \neq 0$ and $t_0, t_1, t_2 \in \F_q$ with $t_0 \neq t_1$ such that
+\[
+  (t_1 - t_0)\bigl(f(a + t_2 d) - f(a + t_0 d)\bigr)
+  - (t_2 - t_0)\bigl(f(a + t_1 d) - f(a + t_0 d)\bigr) \neq 0.
+\]
+\end{lemma}
+
+\begin{proof}
+Suppose for contradiction that the determinant vanishes for all $a, d \in \F_q^n$ ($d \neq 0$) and $t_0 \neq t_1$. Taking $t_0 = 0, t_1 = 1, t_2 = t$ gives $f(a + t d) = f(a) + t(f(a + d) - f(a))$ for every $a, d \in \F_q^n$ and $t \in \F_q$. Setting $g(x) := f(x) - f(0)$ yields $g(0) = 0$ and $g(t d) = t g(d)$ for all $t \in \F_q$, $d \in \F_q^n$. Because $q \ge 3$, there exists $c \in \F_q \setminus \{0, 1\}$. For any $u, v \in \F_q^n$, define $\tilde{a} := c^{-1} u$, $\tilde{b} := (1 - c)^{-1} v$, and $\tilde{d} := \tilde{b} - \tilde{a}$. Then $\tilde{a} + (1 - c)\tilde{d} = c\tilde{a} + (1 - c)\tilde{b} = u + v$, so
+\[
+  g(u + v) = g(\tilde{a}) + (1 - c)\bigl(g(\tilde{b}) - g(\tilde{a})\bigr)
+  = c\, g(\tilde{a}) + (1 - c)\, g(\tilde{b}) = g(u) + g(v).
+\]
+Hence $g$ is $\F_q$-linear, so $f(x) = f(0) + \sum_{i=1}^n g(e_i) x_i$ is affine, a contradiction.
+\end{proof}
+
+\begin{lemma}[Non-Affine Plane Witness for $q = 2$, \lean{exists_nonaffine_plane_eq_two}]\label{lem:nonaffine-plane}
+If $q = |\F_q| = 2$ and $f \colon \F_2^n \to \F_2$ is not affine, then there exist $a \in \F_2^n$ and distinct coordinates $i_1 \neq i_2 \in \{1, \dots, n\}$ such that
+\[
+  f(a) - f(a + e_{i_1}) - f(a + e_{i_2}) + f(a + e_{i_1} + e_{i_2}) \neq 0.
+\]
+\end{lemma}
+
+\begin{proof}
+Define the candidate affine function $g(x) := f(0) + \sum_{i=1}^n (f(e_i) - f(0)) x_i$. Since $f$ is not affine, the discrepancy set $\{x \in \F_2^n : f(x) \neq g(x)\}$ is non-empty; choose a member $x$ of minimum Hamming weight $\mathrm{wt}(x)$. Since $f$ and $g$ agree on all vectors of Hamming weight at most $1$, we have $\mathrm{wt}(x) \ge 2$, so there exist distinct coordinates $i_1 \neq i_2$ with $x_{i_1} = x_{i_2} = 1$. Let $a := x - e_{i_1} - e_{i_2}$. The three points $a$, $a + e_{i_1}$, and $a + e_{i_2}$ each have Hamming weight strictly smaller than $\mathrm{wt}(x)$, so $f$ agrees with $g$ at all three, whereas $f(a + e_{i_1} + e_{i_2}) = f(x) \neq g(x)$. Because $g(a) - g(a + e_{i_1}) - g(a + e_{i_2}) + g(a + e_{i_1} + e_{i_2}) = 0$, the alternating sum of $f$ is nonzero.
+\end{proof}
+
+\subsection{Step 1: Unconditional Lower Bound on \texorpdfstring{$\ent(C_0 \mid \widetilde{G}, W_0, \Delta)$}{H(C0 | Gtilde, W0, Delta)}}\label{subsec:step1}
+
+\begin{proposition}[Base Output Label Entropy Lower Bound, \lean{cond_entropy_C0_ge_lambda_approx}]\label{prop:step1}
+Let $\F_q$ be a finite field ($q \ge 2$), $n \ge 1$, and $f \colon \F_q^n \to \F_q$ non-affine. Let $(\widetilde{G}, W_0, \Delta, C_0)$ be random variables with $W_{0,i}, \Delta, C_0 \in L$ such that $\ent(W_{0,i}) \le \lambda$ for all $i$, $\ent(\Delta) \le \lambda$, and for some $\varepsilon \ge 0$ and all $x \in \F_q^n$,
+\begin{equation}\label{eq:delta-sec}
+  \ent\bigl(\Delta \mid \widetilde{G},\, (W_{0,i} + x_i\Delta)_{i=1}^n,\, C_0 + f(x)\Delta\bigr) \ge \lambda - \varepsilon.
+\end{equation}
+Then
+\[
+  \ent(C_0 \mid \widetilde{G}, W_0, \Delta) \ge
+  \begin{cases}
+    \lambda - 3\varepsilon & \text{if } q \ge 3, \\
+    \lambda - 4\varepsilon & \text{if } q = 2.
+  \end{cases}
+\]
+In particular, $\ent(C_0 \mid \widetilde{G}, W_0, \Delta) \ge \lambda - 4\varepsilon$ for all $q \ge 2$, and $\ent(C_0 \mid \widetilde{G}, W_0, \Delta) \ge \lambda$ when $\varepsilon = 0$.
+\end{proposition}
+
+\begin{proof}
+We split into the two field regimes corresponding to Lemmas~\ref{lem:nonaffine-line} and~\ref{lem:nonaffine-plane}.
+
+\emph{Case 1: $q \ge 3$.} By Lemma~\ref{lem:nonaffine-line}, pick $a, d \in \F_q^n$ ($d \neq 0$) and $t_0, t_1, t_2 \in \F_q$ ($t_0 \neq t_1$) such that $\delta := (y_2 - y_0) - \alpha(t_2 - t_0) \neq 0$, where $y_k := f(a + t_k d)$, $\alpha := (y_1 - y_0)/(t_1 - t_0)$, and $\beta := y_0 - \alpha t_0$. Choose a coordinate $i_0$ with $d_{i_0} \neq 0$, and define
+\begin{align*}
+  A_0 &:= d_{i_0}^{-1}(W_{0, i_0} + a_{i_0}\Delta), \qquad
+  S_\perp := \bigl((W_{0,i} + a_i\Delta) - d_i A_0\bigr)_{i \neq i_0}, \qquad
+  E := (\widetilde{G}, S_\perp), \\
+  U_t &:= A_0 + t\Delta, \qquad
+  V_t := C_0 + f(a + t d)\Delta, \qquad
+  C_0' := C_0 - \alpha A_0 + \beta \Delta.
+\end{align*}
+For every $t \in \F_q$, the tuple $(\widetilde{G}, (W_{0,i} + (a_i + t d_i)\Delta)_{i=1}^n, C_0 + f(a + td)\Delta)$ is bijectively equivalent to $(E, U_t, V_t)$. By construction of $\alpha, \beta, \delta$, we have the exact identities
+\[
+  V_{t_0} = C_0' + \alpha U_{t_0}, \qquad
+  V_{t_1} = C_0' + \alpha U_{t_1}, \qquad
+  V_{t_2} - \alpha U_{t_2} - C_0' = \delta \Delta.
+\]
+We extract three conditional entropy lower bounds from~\eqref{eq:delta-sec}:
+\begin{enumerate}
+  \item At $t = t_2$: since $\Delta = \delta^{-1}(V_{t_2} - \alpha U_{t_2} - C_0')$ is determined by $(C_0', E, U_{t_2}, V_{t_2})$,
+  \[
+    \ent(C_0' \mid E) \ge \ent(C_0' \mid E, U_{t_2}, V_{t_2}) \ge \ent(\Delta \mid E, U_{t_2}, V_{t_2}) \ge \lambda - \varepsilon.
+  \]
+  \item At $t = t_1$: $(E, U_{t_1}, V_{t_1})$ is bijectively equivalent to $(U_{t_1}, E, C_0')$, and $\Delta = (t_1 - t_0)^{-1}(U_{t_1} - U_{t_0})$ is determined by $(U_{t_0}, U_{t_1})$, so
+  \[
+    \ent(U_{t_0} \mid E, C_0') \ge \ent(U_{t_0} \mid U_{t_1}, E, C_0') \ge \ent(\Delta \mid U_{t_1}, E, C_0') \ge \lambda - \varepsilon.
+  \]
+  \item At $t = t_0$: $(E, U_{t_0}, V_{t_0})$ is bijectively equivalent to $(U_{t_0}, E, C_0')$, so
+  \[
+    \ent(\Delta \mid E, C_0', U_{t_0}) = \ent(\Delta \mid E, U_{t_0}, V_{t_0}) \ge \lambda - \varepsilon.
+  \]
+\end{enumerate}
+Summing these three bounds via the chain rule gives
+\[
+  3(\lambda - \varepsilon) \le \ent(C_0', U_{t_0}, \Delta \mid E) = \ent(A_0, \Delta, C_0 \mid E) = \ent(A_0, \Delta \mid E) + \ent(C_0 \mid A_0, \Delta, E),
+\]
+where the first equality uses the bijection $(C_0', U_{t_0}, \Delta) \leftrightarrow (A_0, \Delta, C_0)$. Now $(A_0, \Delta, E)$ is bijectively equivalent to $(\widetilde{G}, W_0, \Delta)$, while $(A_0, \Delta)$ is bijectively equivalent to $(W_{0,i_0}, \Delta)$, so
+\[
+  \ent(A_0, \Delta \mid E) \le \ent(A_0, \Delta) = \ent(W_{0,i_0}, \Delta) \le \ent(W_{0,i_0}) + \ent(\Delta) \le 2\lambda.
+\]
+Subtracting $2\lambda$ yields $\ent(C_0 \mid \widetilde{G}, W_0, \Delta) \ge \lambda - 3\varepsilon$.
+
+\emph{Case 2: $q = 2$.} By Lemma~\ref{lem:nonaffine-plane}, pick $a \in \F_2^n$ and $i_1 \neq i_2$ such that $\gamma := y_{11} - y_{10} - y_{01} + y_{00} \neq 0$, where $y_{st} := f(a + s e_{i_1} + t e_{i_2})$. Set $\alpha := y_{10} - y_{00}$, $\beta := y_{01} - y_{00}$,
+\begin{align*}
+  A_0 &:= W_{0,i_1} + a_{i_1}\Delta, \qquad B_0 := W_{0,i_2} + a_{i_2}\Delta, \qquad
+  E := \bigl(\widetilde{G},\, (W_{0,i} + a_i\Delta)_{i \notin \{i_1, i_2\}}\bigr), \\
+  U_s &:= A_0 + s\Delta, \qquad V_t := B_0 + t\Delta, \qquad
+  Z_{st} := C_0 + y_{st}\Delta, \qquad C_0' := C_0 + y_{00}\Delta - \alpha A_0 - \beta B_0.
+\end{align*}
+Then $Z_{st} = C_0' + \alpha U_s + \beta V_t$ for $(s, t) \in \{(0,0), (1,0), (0,1)\}$, while $Z_{11} - \alpha U_1 - \beta V_1 - C_0' = \gamma\Delta$. Applying~\eqref{eq:delta-sec} at the four corners in order $(1,1)$, $(0,1)$, $(1,0)$, $(0,0)$ yields:
+\begin{align*}
+  \ent(C_0' \mid E) &\ge \ent(\Delta \mid E, U_1, V_1, Z_{11}) \ge \lambda - \varepsilon, \\
+  \ent(B_0 \mid E, C_0') &\ge \ent(B_0 \mid A_0, V_1, E, C_0') \ge \ent(\Delta \mid E, U_0, V_1, Z_{01}) \ge \lambda - \varepsilon, \\
+  \ent(A_0 \mid B_0, E, C_0') &\ge \ent(A_0 \mid U_1, B_0, E, C_0') \ge \ent(\Delta \mid E, U_1, V_0, Z_{10}) \ge \lambda - \varepsilon, \\
+  \ent(\Delta \mid A_0, B_0, E, C_0') &= \ent(\Delta \mid E, U_0, V_0, Z_{00}) \ge \lambda - \varepsilon.
+\end{align*}
+By the chain rule and the bijection $(C_0', B_0, A_0, \Delta) \leftrightarrow (A_0, B_0, \Delta, C_0)$,
+\[
+  4(\lambda - \varepsilon) \le \ent(A_0, B_0, \Delta \mid E) + \ent(C_0 \mid A_0, B_0, \Delta, E).
+\]
+Since $(A_0, B_0, \Delta, E) \leftrightarrow (\widetilde{G}, W_0, \Delta)$ and $\ent(A_0, B_0, \Delta \mid E) \le \ent(W_{0,i_1}, W_{0,i_2}, \Delta) \le 3\lambda$, we conclude $\ent(C_0 \mid \widetilde{G}, W_0, \Delta) \ge \lambda - 4\varepsilon$.
+\end{proof}
+
+\subsection{Step 2: Query Multiplicity, Shearer Reduction, and Proof of \texorpdfstring{Theorem~\ref{thm:B}}{Theorem B}}\label{subsec:step2}
+
+\begin{lemma}[Symbolic RO Query Multiplicity Bound, \lean{query_multiplicity_le}]\label{lem:multiplicity}
+Let $\F_q$ be a finite field, $n \ge 1$, and $Q$ a non-constant symbolic RO query (either a projective-linear query $x \mapsto u \cdot x$ with $u \in \F_q^n \setminus \{0\}$, or a joint non-linear tuple query $x \mapsto (x_i)_{i \in S}$ with $S \neq \emptyset$). Then for every possible key value $\kappa$,
+\[
+  \bigl|\{x \in \F_q^n : Q(x) = \kappa\}\bigr| \le q^{n-1}.
+\]
+\end{lemma}
+
+\begin{proof}
+In the projective-linear case, pick $i_0$ with $u_{i_0} \neq 0$; because $\F_q$ is a field, for each choice of the $n - 1$ coordinates $(x_i)_{i \neq i_0} \in \F_q^{n-1}$, the equation $u_{i_0} x_{i_0} = \kappa - \sum_{i \neq i_0} u_i x_i$ has a unique solution $x_{i_0} \in \F_q$, so the projection $x \mapsto (x_i)_{i \neq i_0}$ is injective on the fiber and the fiber size is at most $q^{n-1}$. In the joint tuple case, pick any $i_0 \in S$; fixing $\kappa$ determines $x_{i_0}$ uniquely, so again $x \mapsto (x_i)_{i \neq i_0}$ is injective on the fiber and the fiber size is at most $q^{n-1}$.
+\end{proof}
+
+\begin{proposition}[General Shearer Garbling Reduction, \lean{shearer_garbling_reduction}]\label{prop:shearer-red}
+Let $G, U, C_0$ be random variables, let $\cO = (\cO_\alpha)_{\alpha \in \mathcal{I}}$ be mutually independent given $U$ (i.e.\ $\ent(\cO|_B \mid U) = \sum_{\alpha \in B} \ent(\cO_\alpha \mid U)$ for all $B \subseteq \mathcal{I}$), and let $A \colon \F_q^n \to 2^{\mathcal{I}}$ satisfy:
+\begin{enumerate}
+  \item Every $\alpha \in \mathcal{I}$ lies in at most $k \le q^n$ sets $A(x)$ ($x \in \F_q^n$).
+  \item Correctness: $\ent(C_0 \mid \cO|_{A(x)}, G, U) = 0$ for every $x \in \F_q^n$.
+\end{enumerate}
+Then
+\[
+  (q^n - k)\,\ent(C_0 \mid G, U) \le k\,\ent(G).
+\]
+\end{proposition}
+
+\begin{proof}
+For each $\alpha \in \mathcal{I}$, the occurrence set $S_\alpha^{\circ} := \{x \in \F_q^n : \alpha \in A(x)\}$ has size at most $k \le q^n$, so we may pad it to a superset $S_\alpha \subseteq \F_q^n$ of exact cardinality $|S_\alpha| = k$. Define padded query sets $B(x) := \{\alpha \in \mathcal{I} : x \in S_\alpha\} \supseteq A(x)$. Then every $\alpha \in \mathcal{I}$ belongs to \emph{exactly} $k$ sets $B(x)$, and correctness still holds on the larger sets: $\ent(C_0 \mid \cO|_{B(x)}, G, U) = 0$ for all $x \in \F_q^n$.
+
+For each $x \in \F_q^n$, applying the chain rule to $(C_0, \cO|_{B(x)})$ given $(G, U)$ together with $\ent(C_0 \mid \cO|_{B(x)}, G, U) = 0$ gives
+\begin{align*}
+  \ent(\cO|_{B(x)} \mid C_0, G, U)
+  &= \ent(\cO|_{B(x)}, C_0 \mid G, U) - \ent(C_0 \mid G, U) \\
+  &= \ent(\cO|_{B(x)} \mid G, U) - \ent(C_0 \mid G, U) \\
+  &\le \ent(\cO|_{B(x)} \mid U) - \ent(C_0 \mid G, U).
+\end{align*}
+Summing over all $x \in \F_q^n$, applying Lemma~\ref{lem:shearer} on the left (with $Z = (C_0, G, U)$ and covering multiplicity $k$), and using mutual independence of $\cO$ given $U$ on the right gives
+\begin{align*}
+  k\,\ent(\cO \mid C_0, G, U)
+  &\le \sum_{x \in \F_q^n} \ent(\cO|_{B(x)} \mid C_0, G, U) \\
+  &\le \sum_{x \in \F_q^n} \sum_{\alpha \in B(x)} \ent(\cO_\alpha \mid U) - q^n \ent(C_0 \mid G, U) \\
+  &= k\,\ent(\cO \mid U) - q^n \ent(C_0 \mid G, U).
+\end{align*}
+On the other hand, $\ent(\cO \mid G, U) \le \ent(C_0, \cO \mid G, U) = \ent(C_0 \mid G, U) + \ent(\cO \mid C_0, G, U)$, so multiplying by $k$ and adding yields
+\[
+  (q^n - k)\,\ent(C_0 \mid G, U) \le k\bigl(\ent(\cO \mid U) - \ent(\cO \mid G, U)\bigr) = k\,\mutI(\cO; G \mid U) \le k\,\ent(G). \qedhere
+\]
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:B}]
+Set $U := (\cO_{\mathrm{pub}}, W_0, \Delta)$ and $\widetilde{G} := (G, \cO_{\mathrm{pub}})$. By Proposition~\ref{prop:step1}, we have $\ent(C_0 \mid G, U) = \ent(C_0 \mid \widetilde{G}, W_0, \Delta) \ge \lambda - c_q\varepsilon$, where $c_q := 3$ for $q \ge 3$ and $c_2 := 4$ for $q = 2$. Next, apply Proposition~\ref{prop:shearer-red} with $k := q^{n-1}$, which holds for every finite schedule of projective-linear and joint non-linear RO queries by Lemma~\ref{lem:multiplicity}. Since $q^n - q^{n-1} = (q - 1) q^{n-1}$ and $q^{n-1} > 0$, dividing both sides by $q^{n-1}$ yields
+\[
+  \ent(G) \ge (q - 1)\,\ent(C_0 \mid G, U) \ge (q - 1)(\lambda - c_q\varepsilon). \qedhere
+\]
+\end{proof}
+
+\subsection{Why \texorpdfstring{$\F_q$}{Fq} Must Be a Field: The \texorpdfstring{$\Z/4\Z$}{Z/4Z} Counterexample}\label{subsec:z4-counterexample}
+
+Notice precisely where Lemma~\ref{lem:multiplicity} uses that $\F_q$ is a field: solving $u_{i_0} x_{i_0} = \kappa - \sum_{i \neq i_0} u_i x_i$ requires $u_{i_0}$ to be a unit (non-zero-divisor). Over the composite ring $R = \Z/4\Z$ with $n = 1$, consider the non-constant linear query $u = 2 \in \Z/4\Z \setminus \{0\}$. As $x$ varies over $\{0, 1, 2, 3\}$, the key $2 x \bmod 4$ takes only the two values $\{0, 2\}$ (each twice), so the fiber multiplicity is $2 > 1 = 4^{1-1}$ (formalized as \lean{zmod4\_linear\_query\_multiplicity\_exceeds}). Indeed, over $\Z/4\Z$ (with any offset $\Delta \in L$ satisfying $2\Delta \neq 0$), the genuinely non-affine parity gate $f(x) = x \bmod 2$ (\lean{zmod4Parity\_not\_affine}) admits a full-privacy Free-ADD garbling scheme using a single query $H(2 A_x)$ and only $1\lambda < 3\lambda$ bits of garbled table (formalized with exact correctness and exact one-time-pad oracle-programming privacy as \lean{zmod4\_parity\_gate\_correct\_and\_private}). Thus the $(q-1)\lambda$ lower bound over all non-affine gates requires $\F_q$ to be a field (or requires ruling out zero-divisor queries over composite rings $\Z/m\Z$).
+
+\section{Exact Tightness Constructions Over All \texorpdfstring{$\F_q$}{Fq}}\label{sec:thmC}
+
+We now prove parts~(1) and~(2) of Theorem~\ref{thm:C} (part~(3) was established in Section~\ref{subsec:f2-three-halves}), confirming that Theorem~\ref{thm:B}'s $(q-1)\lambda$ bound is sharp for every finite field $\F_q$ ($q \ge 2$) both for \emph{full-privacy unary gates} and for \emph{privacy-free multiplication gates}. Both constructions are formalized in \leanfile{Tightness.lean}.
+
+\subsection{Construction 1: BMR16 Unary Projection Gate (Full Privacy, \texorpdfstring{$(q-1)\lambda$}{(q-1) lambda} Bits)}\label{subsec:bmr16-unary}
+
+Let $f \colon \F_q \to \F_q$ be any unary function (in particular any non-affine function when $q \ge 3$, such as $f(x) = x^2$), let $p_A \in \F_q$ be the secret input mask, let $A_0, \Delta \in L$ with $\Delta \neq 0$, and let $H \colon L \to L$ be a random oracle. Following Ball, Malkin, and Rosulek~\cite{BMR16}, set the row-reduced base output label at $\hat{x} = 0$ (i.e.\ $x = -p_A$) to
+\[
+  C_0 := H(A_0 - p_A \Delta) - f(-p_A)\Delta,
+\]
+and publish the $q - 1$ wire-label ciphertexts indexed by $t \in \F_q^\times$:
+\[
+  G(t) := C_0 + f(t - p_A)\Delta - H\bigl(A_0 + (t - p_A)\Delta\bigr).
+\]
+Given $(\hat{x}, A_{\mathrm{in}}) = (x + p_A, A_0 + x\Delta)$, the evaluator computes
+\[
+  \mathrm{Eval}_{\mathrm{unary}}(H, G, \hat{x}, A_{\mathrm{in}}) :=
+  \begin{cases}
+    H(A_{\mathrm{in}}) & \text{if } \hat{x} = 0, \\
+    H(A_{\mathrm{in}}) + G(\hat{x}) & \text{if } \hat{x} \neq 0.
+  \end{cases}
+\]
+
+\begin{proposition}[BMR16 Unary Projection Tightness]\label{prop:bmr16-unary}
+For every finite field $\F_q$ ($q \ge 2$) and every $f \colon \F_q \to \F_q$ (formalized as \lean{bmr16_unary_size}, \lean{bmr16_unary_correct}, and \lean{bmr16_unary_table_otp_privacy}):
+\begin{enumerate}
+  \item \emph{Exact size:} $G$ consists of $|\F_q^\times| = q - 1$ wire labels, i.e., $(q-1)\lambda$ bits.
+  \item \emph{Exact correctness:} For all $p_A, x \in \F_q$, $A_0, \Delta \in L$, and $H \colon L \to L$, $\mathrm{Eval}_{\mathrm{unary}}(H, G, x + p_A, A_0 + x\Delta) = C_0 + f(x)\Delta$.
+  \item \emph{Exact one-time-pad simulation privacy:} Fix any $p_A, x \in \F_q$, $A_0 \in L$, $\Delta \in L \setminus \{0\}$, active oracle value $H_0(A_0 + x\Delta)$, and \emph{any} target table $G_{\mathrm{target}} \colon \F_q^\times \to L$. There exists an oracle $H \colon L \to L$ agreeing with $H_0$ at $A_0 + x\Delta$ whose generated table equals $G_{\mathrm{target}}$ identically.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Size is immediate from $|\F_q^\times| = q - 1$. Correctness follows directly by checking $\hat{x} = 0$ (where $x = -p_A$, so $H(A_0 + x\Delta) = C_0 + f(x)\Delta$) and $\hat{x} \neq 0$ (where $\hat{x} - p_A = x$, so $H(A_0 + x\Delta) + G(\hat{x}) = C_0 + f(x)\Delta$). For privacy, because $\F_q$ is a field and $\Delta \neq 0$, the map $s \mapsto A_0 + s\Delta$ is injective on $\F_q$, so the $q$ oracle inputs $\{A_0 + (t - p_A)\Delta : t \in \F_q\}$ are pairwise distinct. If $x + p_A = 0$, $C_0$ is fixed by $H_0(A_0 - p_A\Delta)$, and setting $H(A_0 + (t - p_A)\Delta) := C_0 + f(t - p_A)\Delta - G_{\mathrm{target}}(t)$ for each $t \in \F_q^\times$ leaves $H(A_0 + x\Delta)$ untouched while realizing $G_{\mathrm{target}}$. If $t_0 := x + p_A \neq 0$, define $C_0 := H_0(A_0 + x\Delta) + G_{\mathrm{target}}(t_0) - f(x)\Delta$, set $H(A_0 - p_A\Delta) := C_0 + f(-p_A)\Delta$, and set $H(A_0 + (t - p_A)\Delta) := C_0 + f(t - p_A)\Delta - G_{\mathrm{target}}(t)$ for all $t \in \F_q^\times \setminus \{t_0\}$; again $H(A_0 + x\Delta) = H_0(A_0 + x\Delta)$ and the resulting table equals $G_{\mathrm{target}}$ identically. Because in both cases the $q - 1$ inactive oracle values determine $G$ bijectively for every fixed active value $H_0(A_0 + x\Delta)$, a uniform random oracle $H$ induces the uniform distribution on $G$ independent of $(x, p_A, \Delta)$.
+\end{proof}
+
+\subsection{Construction 2: Privacy-Free Arithmetic Half-Gates (\texorpdfstring{$(q-1)\lambda$}{(q-1) lambda} Bits)}\label{subsec:pf-half-gates}
+
+Generalizing Boolean privacy-free garbling~\cite{FNO15,ZRE15} to multiplication $f(x, y) = xy$ over an arbitrary finite field $\F_q$, the evaluator knows the cleartext input $x \in \F_q$ (no mask $p_A$ is needed), while $\Delta$ must remain completely secret. Set the base output label to $C_0 := H(A_0)$ and publish the $q - 1$ ciphertexts indexed by $x \in \F_q^\times$:
+\[
+  G(x) := H(A_0) - H(A_0 + x\Delta) - x B_0.
+\]
+Given $(x, A_x, B_y) = (x, A_0 + x\Delta, B_0 + y\Delta)$, the evaluator computes
+\[
+  \mathrm{Eval}_{\mathrm{PF}}(H, G, x, A_x, B_y) :=
+  \begin{cases}
+    H(A_x) & \text{if } x = 0, \\
+    H(A_x) + G(x) + x B_y & \text{if } x \neq 0.
+  \end{cases}
+\]
+
+\begin{proposition}[Privacy-Free Arithmetic Half-Gates Tightness]\label{prop:pf-hg}
+For every finite field $\F_q$ ($q \ge 2$) (formalized as \lean{privacy_free_arith_half_gates_size}, \lean{privacy_free_arith_half_gates_correct}, and \lean{privacy_free_arith_half_gates_delta_secrecy}):
+\begin{enumerate}
+  \item \emph{Exact size:} $G$ consists of $|\F_q^\times| = q - 1$ wire labels, i.e., $(q-1)\lambda$ bits.
+  \item \emph{Exact correctness:} For all $x, y \in \F_q$, $A_0, B_0, \Delta \in L$, and $H \colon L \to L$, $\mathrm{Eval}_{\mathrm{PF}}(H, G, x, A_0 + x\Delta, B_0 + y\Delta) = C_0 + (xy)\Delta$.
+  \item \emph{Exact $\Delta$-secrecy:} Fix any $x, y \in \F_q$, active labels $A_x, B_y \in L$, active oracle output $h_{\mathrm{act}} \in L$, any $\Delta \in L \setminus \{0\}$, and any target table $G_{\mathrm{target}} \colon \F_q^\times \to L$. With $A_0 := A_x - x\Delta$ and $B_0 := B_y - y\Delta$, there exists an oracle $H \colon L \to L$ satisfying $H(A_x) = h_{\mathrm{act}}$ whose generated table equals $G_{\mathrm{target}}$ identically.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For $x = 0$, $\mathrm{Eval}_{\mathrm{PF}}$ outputs $H(A_0) = C_0 + 0\cdot\Delta$. For $x \neq 0$,
+\[
+  H(A_0 + x\Delta) + \bigl(H(A_0) - H(A_0 + x\Delta) - x B_0\bigr) + x(B_0 + y\Delta)
+  = H(A_0) + (xy)\Delta.
+\]
+For $\Delta$-secrecy, injectivity of $s \mapsto A_0 + s\Delta$ (since $\Delta \neq 0$) again ensures that $\{A_0 + t\Delta : t \in \F_q\}$ are pairwise distinct. If $x = 0$, $A_x = A_0$ so $C_0 = h_{\mathrm{act}}$, and setting $H(A_0 + t\Delta) := h_{\mathrm{act}} - t B_0 - G_{\mathrm{target}}(t)$ for $t \in \F_q^\times$ preserves $H(A_x) = h_{\mathrm{act}}$ and realizes $G_{\mathrm{target}}$. If $x \neq 0$, setting $c_0 := h_{\mathrm{act}} + G_{\mathrm{target}}(x) + x B_0$, $H(A_0) := c_0$, and $H(A_0 + t\Delta) := c_0 - t B_0 - G_{\mathrm{target}}(t)$ for $t \in \F_q^\times \setminus \{x\}$ preserves $H(A_x) = h_{\mathrm{act}}$ and produces $G_{\mathrm{target}}$ identically. Again, this defines a bijection between the $q - 1$ inactive oracle values and $G \colon \F_q^\times \to L$ for every fixed $(x, y, A_x, B_y, h_{\mathrm{act}}, \Delta)$, so under a uniform random oracle $H$ the garbled table $G$ is uniformly distributed and completely independent of $\Delta \in L \setminus \{0\}$.
+\end{proof}
+
+\section{Lean 4 Formalization and Computational Verification}\label{sec:verification}
+
+\subsection{End-to-End Lean 4 Machine Verification}\label{subsec:lean}
+
+Every theorem in this paper is formalized end-to-end in the standalone Lean~4 library \lean{ArithmeticHalfGatesBarrier} using Lean~4 (\lean{v4.36.0}) and Mathlib (\lean{v4.36.0}). The library comprises $4{,}248$ lines of Lean code across four submodules plus the root import file ($5{,}318$ Lake build jobs):
+\begin{itemize}
+  \item \leanfile{SlicedBarrier.lean} ($1{,}687$ lines): projective directions, subspaces $W, \Ubad, \Wclean$, the four-direction syzygy embedding $\iota \colon \Ubad \hookrightarrow \ker\Psi$ and Lemma~\ref{lem:dim-Wclean}, Lagrange interpolation and Lemma~\ref{lem:vanishing}, formal multivariate differentiation, Theorem~\ref{thm:diff-id}, and Theorem~\ref{thm:A} (both general gate polynomials and multiplication $xy$).
+  \item \leanfile{F2ThreeHalves.lean} ($393$ lines): the Rosulek--Roy Three-Halves configuration over $\F_2$, proofs of $K = 3$, $\dim W = 1$, $\dim \Ubad = 1$, $\Wclean = \bot$, the homogeneous constant-$1$ shift, and explicit mask-cancelling shifted-AND decompositions for slices $j \in \{0, 1\}$.
+  \item \leanfile{ShannonLowerBound.lean} ($1{,}827$ lines): finite-space Shannon entropy library built from scratch (chain rule, conditioning monotonicity, bijection invariance, mutual information), Shearer's inequality (Lemma~\ref{lem:shearer}), both non-affine witness lemmas (Lemmas~\ref{lem:nonaffine-line} and~\ref{lem:nonaffine-plane}), symbolic RO query multiplicity (Lemma~\ref{lem:multiplicity}), Propositions~\ref{prop:step1} and~\ref{prop:shearer-red}, and Theorem~\ref{thm:B}.
+  \item \leanfile{Tightness.lean} ($332$ lines): BMR16 unary projection gates (Proposition~\ref{prop:bmr16-unary}) and privacy-free arithmetic Half-Gates (Proposition~\ref{prop:pf-hg}), with exact correctness, exact $q - 1$ size, and exact oracle-programming privacy/secrecy.
+  \item \leanfile{ArithmeticHalfGatesBarrier.lean} ($9$ lines): root module importing all four submodules.
+\end{itemize}
+The entire library compiles with zero \lean{sorry}s, zero compiler warnings, and zero custom axioms: running \lean{\#print axioms} on all $32$ public \lean{theorem} declarations confirms that every single theorem depends strictly on Lean's standard logical foundation \lean{[propext, Classical.choice, Quot.sound]} (with two correctness theorems requiring only \lean{[propext, Quot.sound]}). Table~\ref{tab:lean-map} gives the complete one-to-one mapping of all $32$ audited public theorems.
+
+\begin{table}[t]
+\centering
+\caption{Complete Lean~4 verification map for \lean{ArithmeticHalfGatesBarrier} ($4{,}248$ lines, $5{,}318$ Lake jobs, Lean~\lean{v4.36.0}, Mathlib~\lean{v4.36.0}). Every single one of the $32$ public \lean{theorem} declarations across all four submodules is audited via \lean{\#print axioms} and depends strictly on \lean{[propext, Classical.choice, Quot.sound]} (zero \lean{sorry}s, zero custom axioms).}
+\label{tab:lean-map}
+\scriptsize
+\renewcommand{\UrlFont}{\normalfont\ttfamily\scriptsize}
+\renewcommand{\arraystretch}{1.12}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Paper Reference & Lean~4 Public Theorem (\lean{ArithmeticHalfGatesBarrier.*}) & File \\
+\midrule
+Lemma~\ref{lem:dim-Wclean} & \lean{dim_W_clean_ge} & \leanfile{SlicedBarrier.lean} \\
+Lemma~\ref{lem:dim-Wclean} (cor.) & \lean{exists_nonzero_W_clean} & \leanfile{SlicedBarrier.lean} \\
+Theorem~\ref{thm:diff-id} & \lean{sliced_differential_identity_clean} & \leanfile{SlicedBarrier.lean} \\
+Theorem~\ref{thm:A}(1)--(2) & \lean{arithmetic_half_gates_barrier} & \leanfile{SlicedBarrier.lean} \\
+Theorem~\ref{thm:A}(3) & \lean{multiplication_half_gates_barrier} & \leanfile{SlicedBarrier.lean} \\
+\midrule
+Theorem~\ref{thm:C}(3) & \lean{threeHalves_totalSlices} & \leanfile{F2ThreeHalves.lean} \\
+Theorem~\ref{thm:C}(3) & \lean{threeHalves_finrank_W} & \leanfile{F2ThreeHalves.lean} \\
+Theorem~\ref{thm:C}(3) & \lean{threeHalves_finrank_UBad} & \leanfile{F2ThreeHalves.lean} \\
+Theorem~\ref{thm:C}(3) & \lean{threeHalves_WClean_eq_bot} & \leanfile{F2ThreeHalves.lean} \\
+Theorem~\ref{thm:C}(3) & \lean{threeHalves_finrank_WClean} & \leanfile{F2ThreeHalves.lean} \\
+Theorem~\ref{thm:C}(3) & \lean{threeHalves_hom_const_shift} & \leanfile{F2ThreeHalves.lean} \\
+Theorem~\ref{thm:C}(3) & \lean{threeHalves_shifted_and_mask_cancel_j0} & \leanfile{F2ThreeHalves.lean} \\
+Theorem~\ref{thm:C}(3) & \lean{threeHalves_shifted_and_mask_cancel_j1} & \leanfile{F2ThreeHalves.lean} \\
+\midrule
+Lemma~\ref{lem:shearer} & \lean{FinDist.shearer_inequality} & \leanfile{ShannonLowerBound.lean} \\
+Lemma~\ref{lem:nonaffine-line} & \lean{exists_nonaffine_line_ge_three} & \leanfile{ShannonLowerBound.lean} \\
+Lemma~\ref{lem:nonaffine-plane} & \lean{exists_nonaffine_plane_eq_two} & \leanfile{ShannonLowerBound.lean} \\
+Lemma~\ref{lem:multiplicity} & \lean{query_multiplicity_le} & \leanfile{ShannonLowerBound.lean} \\
+Proposition~\ref{prop:step1} & \lean{cond_entropy_C0_ge_lambda_approx} & \leanfile{ShannonLowerBound.lean} \\
+Proposition~\ref{prop:step1} ($\varepsilon=0$) & \lean{cond_entropy_C0_ge_lambda} & \leanfile{ShannonLowerBound.lean} \\
+Proposition~\ref{prop:shearer-red} & \lean{shearer_garbling_reduction} & \leanfile{ShannonLowerBound.lean} \\
+Theorem~\ref{thm:B} (approx.) & \lean{shannon_lower_bound_fq_approx} & \leanfile{ShannonLowerBound.lean} \\
+Theorem~\ref{thm:B} ($\varepsilon=0$) & \lean{shannon_lower_bound_fq} & \leanfile{ShannonLowerBound.lean} \\
+Theorem~\ref{thm:B} (symbolic RO, $\varepsilon=0$) & \lean{shannon_lower_bound_symbolic_ro} & \leanfile{ShannonLowerBound.lean} \\
+Section~\ref{subsec:z4-counterexample} ($\Z/4\Z$ non-affine) & \lean{zmod4Parity_not_affine} & \leanfile{ShannonLowerBound.lean} \\
+Section~\ref{subsec:z4-counterexample} ($\Z/4\Z$ mult.) & \lean{zmod4_linear_query_multiplicity_exceeds} & \leanfile{ShannonLowerBound.lean} \\
+Section~\ref{subsec:z4-counterexample} ($\Z/4\Z$ $1\lambda$ gate) & \lean{zmod4_parity_gate_correct_and_private} & \leanfile{ShannonLowerBound.lean} \\
+\midrule
+Proposition~\ref{prop:bmr16-unary} & \lean{bmr16_unary_correct} & \leanfile{Tightness.lean} \\
+Proposition~\ref{prop:bmr16-unary} & \lean{bmr16_unary_size} & \leanfile{Tightness.lean} \\
+Proposition~\ref{prop:bmr16-unary} & \lean{bmr16_unary_table_otp_privacy} & \leanfile{Tightness.lean} \\
+Proposition~\ref{prop:pf-hg} & \lean{privacy_free_arith_half_gates_correct} & \leanfile{Tightness.lean} \\
+Proposition~\ref{prop:pf-hg} & \lean{privacy_free_arith_half_gates_size} & \leanfile{Tightness.lean} \\
+Proposition~\ref{prop:pf-hg} & \lean{privacy_free_arith_half_gates_delta_secrecy} & \leanfile{Tightness.lean} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Experimental Verification of \texorpdfstring{Theorem~\ref{thm:A}}{Theorem A} and Subfield-Linear \texorpdfstring{$\F_4$}{F4}}\label{subsec:exp-thmA}
+
+To complement the formal proofs with concrete finite-field stress tests, our deterministic pure-Python script \leanfile{scripts/verify\_half\_gates\_barrier.py} (running in $0.26\text{s}$ with zero failures) executes four independent verification suites for Theorem~\ref{thm:A}:
+\begin{enumerate}
+  \item \emph{$\F_2$ Three-Halves positive contrast:} confirms $\dim W = 1$, $\dim \Ubad = 1$, $\dim \Wclean = 0$, the homogeneous constant shift $(1,1,1,1)$, and zero leakage across all $4$ mask pairs $(p_A, p_B) \in \F_2^2$ and both slices $j \in \{0,1\}$, plus full pointwise privacy of the affine solution coset.
+  \item \emph{Random configurations over $\F_3, \F_4, \F_5, \F_7, \F_8$:} across $r \in \{2, 3\}$ and $K = 2r - 1$ ($84$ total random and solvable-guaranteed configurations, $70$ solvable across random constant shifts $(c_A, c_B, c_\Delta)$ and mask pairs $(p_A, p_B)$), confirms $\dim(\Wclean) \ge 1$ and exact zero discrepancy $\{0\}$ on every $w \in \Wclean$ for both homogeneous and particular solutions.
+  \item \emph{Adversarial $\Ubad \neq \{0\}$ configurations across $\F_3, \F_4, \F_5, \F_7, \F_8$:} constructs explicit configurations with $K = 2r - 1 \ge q + 2$ and $\dim \Ubad = 1$ (specifically $(r, K) = (3,5)$ over $\F_3$, $(4,7)$ over $\F_4$ and $\F_5$, $(5,9)$ over $\F_7$, and $(6,11)$ over $\F_8$). In every field, vectors $w \in W \setminus \Wclean$ achieve \emph{all} $q$ elements of $\F_q$ as constant shifts, whereas every $w \in \Wclean$ forces exact discrepancy $\{0\}$, demonstrating empirically that $\Wclean$ and Lemma~\ref{lem:dim-Wclean} are indispensable.
+  \item \emph{Exhaustive $\F_2$-linear (subfield-linear) slicing over $\F_4$:} exhausts all $330$ subspace configurations at $r = 1$, $K_2 = 3$ ($4.5\lambda < 6\lambda$), finding $156$ solvable and $0$ private (both pointwise and globally).
+\end{enumerate}
+All results are recorded verbatim in Table~\ref{tab:thmA-exp}.
+
+\begin{table}[t]
+\centering
+\caption{Experimental verification of Theorem~\ref{thm:A}, adversarial $\Ubad \neq \{0\}$ configurations, $\F_2$ Three-Halves contrast, and exhaustive $\F_2$-linear (subfield-linear) slicing over $\F_4$ (\leanfile{scripts/verify\_half\_gates\_barrier.py}, deterministic, $0.26\text{s}$, $0$ failures).}
+\label{tab:thmA-exp}
+\scriptsize
+\renewcommand{\arraystretch}{1.14}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\multicolumn{8}{@{}l}{\textbf{(a) Random Configurations Over $\F_q$ ($q \ge 3$) with $K = 2r - 1$}} \\
+\midrule
+Field & $r$ & $K$ & Trials & Solvable & $\min \dim(\Wclean)$ & Hom on $\Wclean$ & Part.\ diffs on $\Wclean$ \\
+\midrule
+$\F_3$ & $2$ / $3$ & $3$ / $5$ & $10$ / $10$ & $8$ / $7$ & $1$ / $1$ & $\{0\}$ / $\{0\}$ & $\{0\}$ / $\{0\}$ \\
+$\F_4$ & $2$ / $3$ & $3$ / $5$ & $10$ / $10$ & $9$ / $8$ & $1$ / $1$ & $\{0\}$ / $\{0\}$ & $\{0\}$ / $\{0\}$ \\
+$\F_5$ & $2$ / $3$ & $3$ / $5$ & $10$ / $10$ & $7$ / $8$ & $1$ / $1$ & $\{0\}$ / $\{0\}$ & $\{0\}$ / $\{0\}$ \\
+$\F_7$ & $2$ / $3$ & $3$ / $5$ & $6$ / $6$ & $6$ / $5$ & $1$ / $1$ & $\{0\}$ / $\{0\}$ & $\{0\}$ / $\{0\}$ \\
+$\F_8$ & $2$ / $3$ & $3$ / $5$ & $6$ / $6$ & $6$ / $6$ & $1$ / $1$ & $\{0\}$ / $\{0\}$ & $\{0\}$ / $\{0\}$ \\
+\midrule
+\multicolumn{8}{@{}l}{\textbf{(b) Adversarial $\Ubad \neq \{0\}$ Configurations Over $\F_q$ ($q \ge 3$) vs.\ $\F_2$ Three-Halves}} \\
+\midrule
+Field & $r$ & $K$ & $\dim W$ & $\dim \Ubad$ & $\dim \Wclean$ & $W \setminus \Wclean$ shifts & $\Wclean$ diffs \\
+\midrule
+$\F_2$ (3H) & $2$ & $3$ & $1$ & $1$ & $0$ & all of $\F_2$ (zero leak) & (vacuous) \\
+$\F_3$ & $3$ & $5$ & $2$ & $1$ & $1$ & all of $\F_3$ & $\{0\}$ \\
+$\F_4$ & $4$ & $7$ & $3$ & $1$ & $2$ & all of $\F_4$ & $\{0\}$ \\
+$\F_5$ & $4$ & $7$ & $4$ & $1$ & $3$ & all of $\F_5$ & $\{0\}$ \\
+$\F_7$ & $5$ & $9$ & $6$ & $1$ & $5$ & all of $\F_7$ & $\{0\}$ \\
+$\F_8$ & $6$ & $11$ & $7$ & $1$ & $6$ & all of $\F_8$ & $\{0\}$ \\
+\midrule
+\multicolumn{8}{@{}l}{\textbf{(c) Exhaustive $\F_2$-Linear (Subfield-Linear) Slicing Over $\F_4$ ($r=1$, $K_2=3$, $4.5\lambda < 6\lambda$)}} \\
+\midrule
+\multicolumn{3}{@{}l}{Dim Profile ($5$ dirs in $\Proj^1(\F_4)$)} & Tested & Solvable & Pointwise Priv & Global Priv & Status \\
+\midrule
+\multicolumn{3}{@{}l}{$(1, 1, 1, 0, 0)$} & $270$ & $132$ & $0$ & $0$ & Blocked \\
+\multicolumn{3}{@{}l}{$(2, 1, 0, 0, 0)$} & $60$ & $24$ & $0$ & $0$ & Blocked \\
+\multicolumn{3}{@{}l}{\textbf{Total}} & $\mathbf{330}$ & $\mathbf{156}$ & $\mathbf{0}$ & $\mathbf{0}$ & \textbf{0/330 private} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Exact Rational RREF and Shearer Multiplicity Verification (\texorpdfstring{Theorem~\ref{thm:B}}{Theorem B})}\label{subsec:exp-thmB}
+
+As a concrete finite-field empirical sanity check complementing Proposition~\ref{prop:step1}---which is already proved in full generality for all finite fields $\F_q$, all arities $n \ge 1$, and all non-affine gates in Lean~4 (\lean{cond_entropy_C0_ge_lambda_approx}, \lean{cond_entropy_C0_ge_lambda})---Table~\ref{tab:thmB-exp}(a) reports an exact rational (\lean{fractions.Fraction}) RREF verification of the linear probability system encoding exact $\Delta$-independence of $(W(x), C_0 + f(x)\Delta)$ for all $x \in \F_q^n$:
+\[
+  P(c + f(x)d \mid a + x d) = P(c + f(0)d \mid a), \qquad \sum_c P(c \mid a) = 1.
+\]
+For every non-affine gate tested ($f(x) = x^2$ over $\F_3, \F_5$, $f = (0,1,2,3,0)$ over $\F_5$, Frobenius $f(x) = x^2$ over $\F_4$, and multiplication $f(x,y) = xy$ over $\F_2, \F_3, \F_4$), the rational linear system has full rank (nullity $0$) with the unique solution $P(c \mid a) \equiv 1/q$ (uniform independent $C_0$), whereas every affine gate has nullity $q - 1 > 0$. Table~\ref{tab:thmB-exp}(b) verifies the exact $q^{n-1}$ Shearer multiplicity bound across all projective-linear and joint non-linear queries over $\F_2, \F_3, \F_4, \F_5$, contrasted with the $\Z/4\Z$ field-necessity failure ($u = 2$ gives multiplicity $2 > 1 = 4^0$). Finally, \leanfile{scripts/verify\_half\_gates\_barrier.py} verifies both $(q-1)\lambda$ tightness constructions (BMR16 unary projection and privacy-free Half-Gates) across all $q \in \{2, 3, 4, 5, 7, 8\}$ on all $q^2$ inputs with $100\%$ correctness and exact oracle-programming privacy/secrecy.
+
+\begin{table}[t]
+\centering
+\caption{Exact rational RREF verification of $C_0$ uniformity and exact Shearer multiplicity verification for Theorem~\ref{thm:B} (\leanfile{scripts/verify\_half\_gates\_barrier.py}).}
+\label{tab:thmB-exp}
+\scriptsize
+\renewcommand{\arraystretch}{1.14}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\multicolumn{8}{@{}l}{\textbf{(a) Exact Rational ($\Q$) RREF Uniqueness of Uniform Independent $C_0$}} \\
+\midrule
+Gate $f$ & Field & $n$ & Type & Vars & Rank & Nullity & Unique Uniform $C_0$ \\
+\midrule
+$f(x) = x^2$ & $\F_3$ & $1$ & Non-affine & $9$ & $9$ & $0$ & Yes (exact $1/3$) \\
+$f(x) = x^2$ & $\F_5$ & $1$ & Non-affine & $25$ & $25$ & $0$ & Yes (exact $1/5$) \\
+$f = (0,1,2,3,0)$ & $\F_5$ & $1$ & Non-affine & $25$ & $25$ & $0$ & Yes (exact $1/5$) \\
+Frobenius $f(x) = x^2$ & $\F_4$ & $1$ & Non-affine & $16$ & $16$ & $0$ & Yes (exact $1/4$) \\
+$f(x,y) = xy$ & $\F_2$ & $2$ & Non-affine & $8$ & $8$ & $0$ & Yes (exact $1/2$) \\
+$f(x,y) = xy$ & $\F_3$ & $2$ & Non-affine & $27$ & $27$ & $0$ & Yes (exact $1/3$) \\
+$f(x,y) = xy$ & $\F_4$ & $2$ & Non-affine & $64$ & $64$ & $0$ & Yes (exact $1/4$) \\
+\midrule
+$f(x) = 2x + 1$ & $\F_3$ & $1$ & Affine & $9$ & $7$ & $2$ & No (nullity $2$) \\
+$f(x) = 3x + 2$ & $\F_5$ & $1$ & Affine & $25$ & $21$ & $4$ & No (nullity $4$) \\
+$f(x) = t x + t + 1$ & $\F_4$ & $1$ & Affine & $16$ & $13$ & $3$ & No (nullity $3$) \\
+$f(x,y) = x + y$ & $\F_2$ & $2$ & Affine & $8$ & $7$ & $1$ & No (nullity $1$) \\
+$f(x,y) = x + 2y + 1$ & $\F_3$ & $2$ & Affine & $27$ & $25$ & $2$ & No (nullity $2$) \\
+$f(x,y) = x + t y$ & $\F_4$ & $2$ & Affine & $64$ & $61$ & $3$ & No (nullity $3$) \\
+\midrule
+\multicolumn{8}{@{}l}{\textbf{(b) Exact Shearer Multiplicity Bound ($\le q^{n-1}$) vs.\ Composite Ring $\Z/4\Z$}} \\
+\midrule
+Ring / Field & $q$ & $n$ & $q^{n-1}$ & \#Proj Lin & Max Lin Mult & \#Joint $S$ / Max Mult & Bound \\
+\midrule
+$\F_2$ & $2$ & $2$ & $2$ & $3$ & $2$ & $3$ / $2$ & Pass \\
+$\F_2$ & $2$ & $3$ & $4$ & $7$ & $4$ & $7$ / $4$ & Pass \\
+$\F_3$ & $3$ & $2$ & $3$ & $4$ & $3$ & $3$ / $3$ & Pass \\
+$\F_4$ & $4$ & $2$ & $4$ & $5$ & $4$ & $3$ / $4$ & Pass \\
+$\F_5$ & $5$ & $2$ & $5$ & $6$ & $5$ & $3$ / $5$ & Pass \\
+$\Z/4\Z$ (non-field) & $4$ & $1$ & $1$ & $u = 2$ & $2$ & --- & Fail ($2 > 1$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Open Problems}\label{sec:open}
+
+Our results settle $\F_q$-linear sliced garbling for two-input gates over all $\F_q$ ($q \ge 3$) and establish the exact $(q-1)\lambda$ unconditional Shannon lower bound for all non-affine gates over all $\F_q$, leaving four crisp open problems:
+\begin{enumerate}
+  \item \emph{Closing the factor-of-$2$ gap for full-privacy multiplication in the unrestricted non-adaptive RO model.} Theorem~\ref{thm:B} proves $\ent(G) \ge (q-1)\lambda$ using only $\Delta$-secrecy (which is tight for unary projection gates and privacy-free multiplication), while BMR16 achieves $2(q-1)\lambda$ for full-privacy multiplication. Over $\F_2$, Januzelli, Rosulek, and Roy~\cite{JRR25} bridged the gap from $1\lambda$ to $1.5\lambda$ by incorporating full input-mask privacy into a computer-assisted Shannon LP. Does full-privacy multiplication over $\F_q$ ($q \ge 3$) obey an unconditional $2(q-1)\lambda$ (or strictly super-$(q-1)\lambda$) Shannon-type lower bound in the unrestricted non-adaptive RO model, or does a non-linear RO trick beat $2(q-1)\lambda$?
+  \item \emph{Analytical barrier for arbitrary-$r$ subfield-linear slicing over $\F_{p^k}$.} Section~\ref{subsec:f4-subfield} exhaustively rules out $\F_2$-linear slicing over $\F_4$ at $r = 1, K_2 = 3$ ($0/330$ private). Extending Theorem~\ref{thm:A}'s differential-syzygy proof to arbitrary $r \ge 1$ and arbitrary $\F_p$-linear control matrices $L_A, L_B \in \F_p^{rk \times rk}$ over extension fields $\F_{p^k}$ ($k \ge 2$) remains open.
+  \item \emph{Multi-input ($n \ge 3$) sliced linear garbling over $\F_q$ ($q \ge 3$).} Liu and Wei~\cite{LW26} recently analyzed slicing-and-dicing for higher fan-in Boolean gates ($n \ge 3$) over $\F_2$. Extending our syzygy subspace $\Wclean$ and formal differential obstruction to $n$-input projective spaces $\Proj^{n-1}(\F_q)$ for $q \ge 3$ is a natural next step.
+  \item \emph{Composite rings $\Z/2^k\Z$ ($k \ge 2$).} As illustrated by our $\Z/4\Z$ counterexample in Section~\ref{subsec:z4-counterexample}, zero-divisors invalidate both the $q^{n-1}$ query-multiplicity bound and field polynomial interpolation. Characterizing the exact optimal garbling rate for multiplication over $\Z/2^k\Z$ in the Free-ADD RO model (where BMR16's ring garbling and Chinese Remainder Theorem decompositions operate) remains open.
+\end{enumerate}
+
+\section*{AI Disclosure}
+
+This paper, the accompanying standalone Lean~4 formalization (\lean{ArithmeticHalfGatesBarrier}, $4{,}248$ lines across four submodules plus the root file, available at \url{https://github.com/michielkosters/lean/tree/main/arithmetic_half_gates_barrier}), and the Python verification and experiment script (\leanfile{scripts/verify\_half\_gates\_barrier.py}) were developed collaboratively by Michiel Kosters and AI research assistants (Google's Gemini models, used for proof discovery, adversarial auditing, Lean~4 formalization, experiment scripting, and LaTeX drafting). Every main theorem in this paper (Theorems~\ref{thm:A}--\ref{thm:C}, Theorem~\ref{thm:diff-id}, Propositions~\ref{prop:step1}, \ref{prop:shearer-red}, \ref{prop:bmr16-unary}, and~\ref{prop:pf-hg}, and Lemmas~\ref{lem:shearer}, \ref{lem:dim-Wclean}, \ref{lem:nonaffine-line}, \ref{lem:nonaffine-plane}, and~\ref{lem:multiplicity}) is machine-checked end-to-end by the Lean~4 kernel (\lean{v4.36.0} with Mathlib \lean{v4.36.0}) with zero \lean{sorry}s, zero compiler warnings, and zero custom axioms (\lean{[propext, Classical.choice, Quot.sound]} only across all $32$ audited public theorems), so the mathematical soundness of all results rests directly on the Lean~4 kernel check rather than unformalized prose. The Python verification script was executed deterministically and passed all assertions. The human author directed the research program, problem formulation, and verification standards, while the prose exposition and Lean proof scripts were drafted with AI assistance.
+
+\begin{thebibliography}{99}\raggedright
+\setlength{\itemsep}{1pt}
+
+\bibitem{AIK14}
+B.~Applebaum, Y.~Ishai, and E.~Kushilevitz,
+\emph{How to garble arithmetic circuits},
+SIAM J.\ Comput.\ \textbf{43} (2014), no.~2, 905--929.\ (Preliminary version in \emph{Proceedings of the 52nd Annual IEEE Symposium on Foundations of Computer Science (FOCS 2011)}, pp.~120--129.)
+
+\bibitem{BMR16}
+M.~Ball, T.~Malkin, and M.~Rosulek,
+\emph{Garbling gadgets for Boolean and arithmetic circuits},
+in \emph{Proceedings of the 23rd ACM SIGSAC Conference on Computer and Communications Security (ACM CCS 2016)}, ACM, 2016, pp.~565--577.
+
+\bibitem{BHR12}
+M.~Bellare, V.~T.~Hoang, and P.~Rogaway,
+\emph{Foundations of garbled circuits},
+in \emph{Proceedings of the 19th ACM Conference on Computer and Communications Security (ACM CCS 2012)}, ACM, 2012, pp.~784--796.
+
+\bibitem{CGFS86}
+F.~R.~K.~Chung, R.~L.~Graham, P.~Frankl, and J.~B.~Shearer,
+\emph{Some intersection theorems for ordered sets and graphs},
+J.\ Combin.\ Theory Ser.\ A \textbf{43} (1986), no.~1, 23--37.
+
+\bibitem{CHHK25}
+G.~Couteau, C.~Hazay, A.~Hegde, and N.~Kumar,
+\emph{Breaking the $1/\lambda$-rate barrier for arithmetic garbling},
+in \emph{Advances in Cryptology --- EUROCRYPT 2025}, Lecture Notes in Comput.\ Sci., vol.~15606, Springer, 2025, pp.~182--213.
+
+\bibitem{FNO15}
+T.~K.~Frederiksen, J.~B.~Nielsen, and C.~Orlandi,
+\emph{Privacy-free garbled circuits with applications to efficient zero-knowledge},
+in \emph{Advances in Cryptology --- EUROCRYPT 2015}, Lecture Notes in Comput.\ Sci., vol.~9057, Springer, 2015, pp.~191--219.
+
+\bibitem{JRR25}
+J.~Januzelli, M.~Rosulek, and L.~Roy,
+\emph{Lower bounds for garbled circuits from Shannon-type information inequalities},
+in \emph{Advances in Cryptology --- CRYPTO 2025}, Lecture Notes in Comput.\ Sci., vol.~16003, Springer, 2025, pp.~589--618.\ (\lean{ePrint 2025/876}.)
+
+\bibitem{KS08}
+V.~Kolesnikov and T.~Schneider,
+\emph{Improved garbled circuit: Free XOR gates and applications},
+in \emph{Automata, Languages and Programming (ICALP 2008)}, Lecture Notes in Comput.\ Sci., vol.~5126, Springer, 2008, pp.~486--498.
+
+\bibitem{LW26}
+T.~Liu and L.~Wei,
+\emph{On the power of slicing and dicing: Linear garbling beyond two-input gates},
+IACR Cryptology ePrint Archive, Report 2026/2200, September~2026.
+
+\bibitem{RR21}
+M.~Rosulek and L.~Roy,
+\emph{Three halves make a whole? Beating the half-gates lower bound for garbled circuits},
+in \emph{Advances in Cryptology --- CRYPTO 2021}, Lecture Notes in Comput.\ Sci., vol.~12825, Springer, 2021, pp.~94--124.
+
+\bibitem{Yao86}
+A.~C.~Yao,
+\emph{How to generate and exchange secrets},
+in \emph{Proceedings of the 27th Annual IEEE Symposium on Foundations of Computer Science (FOCS 1986)}, IEEE, 1986, pp.~162--167.
+
+\bibitem{ZRE15}
+S.~Zahur, M.~Rosulek, and D.~Evans,
+\emph{Two halves make a whole: Reducing data transfer in garbled circuits using half gates},
+in \emph{Advances in Cryptology --- EUROCRYPT 2015}, Lecture Notes in Comput.\ Sci., vol.~9057, Springer, 2015, pp.~220--250.
+
+\end{thebibliography}
+
+\end{document}

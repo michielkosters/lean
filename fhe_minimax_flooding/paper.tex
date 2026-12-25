@@ -1,0 +1,1410 @@
+\documentclass[11pt]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[letterpaper,margin=1.05in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,tabularx}
+\usepackage[obeyspaces]{url}
+\usepackage[hidelinks]{hyperref}
+
+\renewcommand{\UrlFont}{\normalfont\ttfamily\small}
+\def\UrlBreaks{\do\/\do\.\do\_\do\-}
+\newcommand{\lean}[1]{\nolinkurl{#1}}
+\newcommand{\leanfile}[1]{\mbox{\UrlFont #1}}
+
+\emergencystretch=1.5em
+
+\theoremstyle{plain}
+\newtheorem{maintheorem}{Theorem}
+\renewcommand{\themaintheorem}{\Alph{maintheorem}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Prb}{\operatorname{Pr}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\TV}{\mathrm{TV}}
+\newcommand{\DRC}{\mathrm{DRC}}
+\newcommand{\IH}{\mathrm{IH}}
+\newcommand{\RCL}{\mathrm{RCL}}
+\newcommand{\Unif}{\mathrm{Unif}}
+\newcommand{\BoxMN}{\mathcal{B}_{M,N}}
+\newcommand{\Lmax}{L_{\max}}
+\newcommand{\discIH}{\mathrm{discIH}_3}
+
+\title[Exact Minimax Optimal Noise Flooding for FHE]{Exact Minimax Optimal Noise Flooding for FHE,\\ Threshold FHE, IND-CPA-D, and Circuit Privacy}
+\author{Michiel Kosters}
+\date{December 25, 2026}
+
+\begin{document}
+
+\begin{abstract}\renewcommand{\UrlFont}{\normalfont\ttfamily\footnotesize}
+Noise flooding hides secret-dependent ciphertext noise in threshold FHE, IND-CPA-D security for CKKS, circuit privacy, and R\'enyi-divergence proofs. While classical robust statistics---Huber (1964, 1981), Bickel (1981), and Collins--Wiens (1985)---showed that the continuous raised-cosine density minimizes Fisher information ($\pi^2/M^2$) on $[-M, M]$, FHE deployments operate on discrete lattices $\Z^N$, face adaptive $Q$-query oracles, require constant-time samplers, and in R\'enyi proofs must control $D_\alpha$ where compact support diverges.
+
+We establish an exact finite-sample discrete theory across all five regimes. First, per-residue-class Dirichlet path eigenfunctions on $[-M, M]^N$ give the exact minimax Hellinger lower bound $1 - \cos^N(\pi/(\Lmax(M, B) + 1))$ ($\Lmax := \lfloor 2M/B \rfloor + 1$) with zero asymptotic error (Theorem~\ref{thm:A}). Second, the product discrete raised-cosine PMF $\DRC_M^{\otimes N}$ achieves $0\%$ failure and $H^2 \le \frac{\pi^2 \|e\|_2^2}{8(M+1)^2}$ for all $M, N, e$ with zero remainder, matching Theorem~\ref{thm:A} at $B = 1$ (Theorem~\ref{thm:B}). Third, among constant-time $d$-fold uniform sums, $d = 3$ (Irwin--Hall $u_1 + u_2 + u_3$) is uniquely optimal: its Fisher constant $I(\IH_3) = \frac{9\sqrt{3}}{2}\ln(2+\sqrt{3}) \approx 10.2647$ sits within $4.00\%$ ($+0.0283$ bits) of $\pi^2$, beats $d \neq 3$ via compact-support Cram\'er--Rao ($I \ge 3d \ge 12$), and obeys $H^2 \le \frac{I(\IH_3) e^2}{8(M+1)^2}$ for all odd, even, and power-of-two bit-masked widths (Theorem~\ref{thm:C}). Fourth, adaptive $Q$-query Hellinger chain rules, Le Cam TV, and Micciancio--Walter bit-security preservation give $\TV \le \frac{\pi\sqrt{QN}B}{2(M+1)}$ (Theorem~\ref{thm:D}). Fifth, for tail-constrained ($\delta$) R\'enyi $D_\alpha$ flooding, we prove the quantum finite-square-well Fisher lower bound, non-asymptotic $L$-log-Lipschitz $D_\alpha$ upper bounds for Raised-Cosine-Laplace ($\RCL$) distributions (with mandatory $e^{Le}$ factor), and an exact discrete lower bound for all $\alpha > 1$ (Theorem~\ref{thm:E}).
+
+Five FHE benchmarks show $1.87$--$2.28$ bits savings over optimal tight Gaussian ($0\%$ failure), $6.01$--$6.08$ bits over OpenFHE LMSS22, $11.35$--$21.35$ bits over Uniform, and $16.68\times$ discrete $\RCL$-$r$ $D_{128}$ reduction at $M/B = 10^5$ (crossover near $3{,}000$). Bit-masked $u_1 + u_2 + u_3$ runs at $2.66$\,ns/sample ($16.70\times$ faster than CDT Gaussian). Core theorems are machine-checked in Lean~4 (\lean{FHEMinimaxFlooding}, $6{,}122$ lines, zero \lean{sorry}s, $53$ theorems; see Section~\ref{subsec:lean}).
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+Noise flooding---adding a fresh masking random variable $X$ to a secret-dependent error vector $e$ so that $X + e$ is statistically close to $X$---is one of the most pervasive primitives in lattice-based cryptography. It serves as the core security mechanism in at least four major families of homomorphic encryption protocols:
+\begin{enumerate}
+  \item \emph{Threshold FHE partial decryption}~\cite{AJLTVW12,MTBH21}: in multiparty BFV, BGV, CKKS, and TFHE decryption, each party adds smudging noise to its partial decryption share so that the transcript reveals nothing about individual secret key shares beyond the decrypted plaintext.
+  \item \emph{IND-CPA-D security for approximate FHE (CKKS)}~\cite{LM21,LMSS22,ABB22}: following the passive key-recovery attacks of Li and Micciancio~\cite{LM21} against standard CKKS decryption, Li, Micciancio, Schultz-Wu, and Sorrell~\cite{LMSS22} (deployed in OpenFHE~\cite{ABB22}) secure approximate decryption against $Q$ adaptive queries by flooding the decryption output with Gaussian noise calibrated via differential privacy and Micciancio--Walter bit-security~\cite{MW18}.
+  \item \emph{Circuit privacy in FHE}~\cite{Gen09,DS16,BDM16}: hiding the homomorphically evaluated circuit requires flooding the final ciphertext noise so that its distribution is independent of the evaluation path.
+  \item \emph{R\'enyi-divergence security proofs}~\cite{BLL18,MW18}: replacing statistical distance (total variation) with R\'enyi divergence $D_\alpha$ ($\alpha > 1$) cuts the required flooding width by roughly a square root in search-style and bit-security reductions, provided the flooding distribution has full support.
+\end{enumerate}
+
+In every one of these applications, the designer faces the same concrete optimization problem over the integer lattice $\Z^N$: given a worst-case bound $B \ge 1$ on the secret-dependent shift $e \in [-B, B]^N$ (or an $\ell_2$ budget across $Q$ adaptive queries) and a ciphertext-modulus noise budget $M \ge 1$, choose a discrete probability distribution $P$ on $\Z^N$ that minimizes the worst-case distinguishability between $P$ and its shift $P + e$, subject to either \emph{strict compact support} $\supp(P) \subseteq [-M, M]^N$ (guaranteeing $0\%$ decryption failure) or a prescribed tail-failure budget $\Prb[|X| > M] \le \delta$. Every saved bit of $\log_2(M/B)$ directly reduces the ciphertext modulus $q$, lowers the required ring dimension $N$ at fixed lattice security, and shrinks memory bandwidth, NTT costs, and bootstrapping overhead.
+
+Despite its ubiquity, deployed FHE libraries have historically relied on two suboptimal extremes:
+\begin{itemize}
+  \item \emph{Uniform flooding} on $[-M, M]$ achieves $0\%$ decryption failure and trivial constant-time sampling, but its sharp boundary discontinuity yields linear statistical distance $\TV(U, U + e) = \min(1, |e| / (2M + 1))$ and linear squared Hellinger distance $H^2(U, U + e) = \min(1, |e| / (2M + 1))$ (rather than quadratic $O(e^2/M^2)$), wasting $11$--$21$ bits of ciphertext modulus in multi-query deployments.
+  \item \emph{Discrete or continuous Gaussian flooding}~\cite{LMSS22,ABB22} achieves quadratic divergence scaling $H^2 = \Theta(e^2 / \sigma^2)$, but because its tails are unbounded, enforcing a negligible decryption failure probability $\Prb[\max_{i \le QN} |X_i| > M] \le 2^{-128}$ requires truncating or sizing the modulus at $M = z \sigma$ with $z \in [13.1, 15.3]$. Even under an optimal tight Hellinger/TV analysis, this Gaussian tail multiplier wastes roughly $1.9$--$2.3$ bits of ciphertext modulus over the compact-support optimum, and in deployed OpenFHE LMSS22~\cite{LMSS22} an additional $3.79$ bits of proof slack widens the total gap to $6.01$--$6.08$ bits. Moreover, constant-time discrete Gaussian sampling at large standard deviations $\sigma \gg 2^{30}$ is notoriously delicate to implement without timing side channels.
+\end{itemize}
+
+\subsection{Literature Context and Precise Scope of New Contributions}\label{subsec:credit}
+
+To position our results transparently for both cryptographers and mathematical statisticians, we explicitly separate classical continuous Fisher-information theory from the new discrete, finite-sample, algorithmic, adaptive, and R\'enyi-divergence results proved here.
+
+In classical robust statistics and minimax estimation, Huber~\cite{Hub64,Hub81}, Bickel~\cite{Bic81}, and Collins and Wiens~\cite{CW85} established the continuous variational theorem on a compact interval $[-M, M] \subset \R$: among all sufficiently smooth probability densities supported on $[-M, M]$, the \emph{continuous raised-cosine density}
+\[
+  p^*(x) = \frac{1}{M} \cos^2\!\left(\frac{\pi x}{2M}\right) \mathbf{1}_{[-M, M]}(x)
+\]
+uniquely minimizes the Fisher information $I(p) = \int_{-M}^M (p'(x))^2 / p(x)\,dx$, attaining the exact minimum $I(p^*) = \pi^2 / M^2$. Since squared Hellinger distance behaves asymptotically as $H^2(p, p + e) = \frac{1}{8} I(p) e^2 + o(e^2)$ as $e/M \to 0$, this classical continuous theorem predicts an asymptotic optimum of $\frac{\pi^2 e^2}{8 M^2}$ in one dimension.
+
+However, translating this asymptotic continuous insight into provably secure, deployed FHE cryptography leaves five fundamental gaps that the classical literature does not resolve:
+\begin{enumerate}
+  \item \emph{Exact finite-sample discrete minimax impossibility on $\Z^N$.} Continuous Fisher information relies on $e/M \to 0$ limits and continuous differentiability; it does not rule out discrete lattice distributions on $\{-M, \dots, M\}^N$ beating $\frac{\pi^2 B^2}{8M^2}$ at finite $(M, B, N)$ (including large shifts $B \sim M$ or non-product $N$-dimensional joint distributions). Theorem~\ref{thm:A} closes this completely via an exact finite-sample discrete spectral proof using per-residue-class Dirichlet path eigenfunctions on $[-M, M]^N$.
+  \item \emph{Zero-error non-asymptotic discrete raised-cosine achievability.} Discretizing a continuous density onto $\Z$ normally introduces Euler--Maclaurin or Riemann-sum discretization errors $O(1/M)$ and higher-order Taylor remainders $O((e/M)^4)$. Theorem~\ref{thm:B} constructs the exact discrete raised-cosine PMF $\DRC_M$ on $[-M, M]$ and proves $H^2(\DRC_M^{\otimes N}, \DRC_M^{\otimes N} + e) \le \frac{\pi^2 \|e\|_2^2}{8(M+1)^2}$ for \emph{every} $M, N \in \N$ and \emph{every} $e \in \Z^N$ with \emph{zero} discretization slack and \emph{zero} higher-order error term, via a three-line Dirichlet-kernel monotonicity lemma.
+  \item \emph{Transcendental-free, constant-time sampling via unique optimality of $d = 3$ Irwin--Hall.} Sampling $\DRC_M$ directly requires transcendental functions or lookup tables. Theorem~\ref{thm:C} proves that among all $d$-fold sums of independent uniform integers $u_1 + \dots + u_d$ (three uniform PRG draws and two integer additions, strictly constant-time, zero rejection sampling), $d = 3$ is \emph{uniquely optimal}: it achieves exact Fisher constant $I(\IH_3) = \frac{9\sqrt{3}}{2}\ln(2 + \sqrt{3}) \approx 10.2647$ (within $4.00\%$, or $+0.0283$ bits of flooding radius, of the global optimum $\pi^2$), strictly beats $d = 1, 2$ and every $d \ge 4$ via compact-support Cram\'er--Rao, and satisfies the exact non-asymptotic discrete bound $H^2(P, P + e) \le \frac{I(\IH_3)}{8(M + 1)^2} e^2$ for \emph{every} odd width $n = 2m + 1$ ($M = 3m$), \emph{every} even width $n = 2m$ ($M = \frac{3}{2}(2m - 1)$), and in particular \emph{every} bit-masked power-of-two width $n = 2^k$ ($k \ge 1$) and all $e \in \Z$.
+  \item \emph{Adaptive $Q$-query IND-CPA-D and threshold decryption composition.} Real FHE decryption oracles are adaptive: the adversary chooses each query's ciphertext (and hence secret-dependent shift $e_t$) as a function of all previous flooded outputs. Theorem~\ref{thm:D} formalizes interactive adaptive shift trees and proves exact $Q$-round Hellinger affinity multiplicativity, $\ell_2$-budget subadditivity, Le Cam total variation bounds, and Micciancio--Walter bit-security preservation $\Prb_P[E] \le 2\Prb_Q[E] + 4 H^2(P, Q)$.
+  \item \emph{Tail-constrained R\'enyi $D_\alpha$ flooding via the quantum finite square well.} Any compactly supported distribution (including $\DRC_M$ and $u_1 + u_2 + u_3$) has $D_\alpha(P + e \parallel P) = +\infty$ for $\alpha > 1$ because shifted supports fail to overlap at the boundary. Theorem~\ref{thm:E} resolves R\'enyi flooding under a tail budget $\Prb[|X| > M] \le \delta$ by proving (i)~the exact quantum finite-square-well Fisher lower bound $4\int(\psi')^2 \ge 4(k^2(1-\delta) - \kappa^2\delta)$, (ii)~exact non-asymptotic $L$-log-Lipschitz R\'enyi $D_\alpha$ upper bounds for both discrete and continuous Raised-Cosine-Laplace ($\RCL$) distributions---explicitly preserving the mandatory $e^{Le}$ density-ratio factor and characterizing the discrete crossover near $M/B \approx 3{,}000$---and (iii)~an exact finite-sample discrete lower bound $D_\alpha(p + B \parallel p) \ge -2\ln(\cos(\pi/(\Lmax(M, B) + 1)) + 2\sqrt{\delta}) \ge 2(1 - \cos(\pi/(\Lmax(M, B) + 1)) - 2\sqrt{\delta})$ for every $\alpha > 1$ and every tail-constrained PMF $p$ on $\Z$.
+\end{enumerate}
+
+Table~\ref{tab:overview} summarizes the theoretical and engineering properties of each flooding family.
+
+\begin{table}[t]
+\centering
+\caption{Comparison of noise flooding distributions on $\Z^N$ for shift bound $B$ and noise budget $M$ (with $K = QN$ adaptive scalar coordinates). Here $z_{\delta}$ is the Gaussian quantile $\Prb[|\mathcal{N}(0,1)| > z_{\delta}] = \delta$, $I(\IH_3) = \frac{9\sqrt{3}}{2}\ln(2+\sqrt{3}) \approx 10.2647$, and $\RCL$-$r$ matches a cosine core at $|u|=r$ to exponential tails (discrete $D_{128}$ gain $16.68\times$ reported at $M/B = 10^5$; see Table~\ref{tab:rcl-disc} for the crossover near $M/B \approx 3{,}000$).}
+\label{tab:overview}
+\scriptsize
+\renewcommand{\arraystretch}{1.28}
+\setlength{\tabcolsep}{1.6pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Distribution & Failure & 1D $H^2(P, P{+}e)$ & Adaptive $Q$-Query $\TV$ & Const.-Time / Sampling & R\'enyi $D_\alpha$ \\
+\midrule
+Uniform $[-M, M]$ & $0$ & $\min(1, |e|/(2M{+}1))$ & $O(KB/M)$ & Yes ($1$ RNG) & $\infty$ \\
+Opt.\ Tight Gauss. & $\delta$ ($2^{-128}$) & $\approx z_\delta^2 e^2/(8M^2)$ & $\le \frac{z_\delta \sqrt{K} B}{\sqrt{2\pi} M}$ & Hard (CDT / rej.) & $\frac{\alpha z_\delta^2 e^2}{2M^2}$ \\
+OpenFHE~\cite{LMSS22} & $\delta$ & $+3.79$b slack & MW via DP & Hard & Gaussian \\
+\textbf{$\DRC_M$ (Thm.~\ref{thm:B})} & \textbf{$0$ (strict)} & \textbf{$\le \frac{\pi^2 e^2}{8(M+1)^2}$} & \textbf{$\le \frac{\pi \sqrt{K} B}{2(M+1)}$} & Inv.-CDF / table & $\infty$ \\
+\textbf{$u_1{+}u_2{+}u_3$ (Thm.~\ref{thm:C})} & \textbf{$0$ (strict)} & \textbf{$\le \frac{I(\IH_3) e^2}{8(M+1)^2}$} & \textbf{$\le \frac{\sqrt{I(\IH_3) K} B}{2(M+1)}$} & \textbf{Yes ($3$ RNG, $2.7$\,ns)} & $\infty$ \\
+\textbf{$\RCL$-$r$ (Thm.~\ref{thm:E})} & $\delta$ (exact) & $\approx \frac{I(\RCL\text{-}r) e^2}{8M^2}$ & $\approx \frac{\sqrt{I(\RCL\text{-}r) K} B}{2M}$ & Core + exp.\ tail & \textbf{$16.68\times$ less} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Main Results}\label{subsec:main-results}
+
+Throughout, for discrete distributions $P, Q : \Omega \to \R_{\ge 0}$ on a countable set $\Omega$, we write
+\[
+  A(P, Q) := \sum_{x \in \Omega} \sqrt{P(x) Q(x)},
+  \qquad
+  H^2(P, Q) := 1 - A(P, Q),
+  \qquad
+  \TV(P, Q) := \frac{1}{2} \sum_{x \in \Omega} |P(x) - Q(x)|
+\]
+for the Hellinger affinity, squared Hellinger distance, and total variation distance, respectively. For a shift $e$ in an additive group $\Omega$ (such as $\Z$, $\Z^N$, or $\R$), we write $(P + e)(x) := P(x - e)$ for the shifted distribution (denoted \lean{shift P e} in Lean). Let $\BoxMN := [-M, M]^N \subset \Z^N$ denote the discrete hypercube of half-width $M \in \N$ and dimension $N \in \N$.
+
+\begin{maintheorem}[Exact Finite-Sample Discrete Minimax Impossibility]\label{thm:A}
+Let $M, B, N \in \N$ with $B \ge 1$, and define the maximal residue-class path length
+\[
+  \Lmax(M, B) := \left\lfloor \frac{2M}{B} \right\rfloor + 1 = \left\lceil \frac{2M + 1}{B} \right\rceil.
+\]
+For \emph{every} discrete probability distribution $P : \Z^N \to \R_{\ge 0}$ supported on $\BoxMN = [-M, M]^N$ ($\sum_{x \in \BoxMN} P(x) = 1$), the average squared Hellinger distance over all $2^N$ signed corner shifts $B\sigma$ ($\sigma \in \{\pm 1\}^N$) satisfies the exact finite-sample lower bound
+\[
+  1 - \cos^N\!\left(\frac{\pi}{\Lmax(M, B) + 1}\right)
+  \;\le\; \frac{1}{2^N} \sum_{\sigma \in \{\pm 1\}^N} H^2(P,\, P + B\sigma).
+\]
+In particular, there exists a corner $\sigma \in \{\pm 1\}^N$ such that
+\[
+  H^2(P,\, P + B\sigma) \;\ge\; 1 - \cos^N\!\left(\frac{\pi}{\Lmax(M, B) + 1}\right).
+\]
+\end{maintheorem}
+
+Notice that Theorem~\ref{thm:A} requires zero smoothness, zero product structure on $P$, and zero asymptotic assumptions: it holds for every $M \ge 0$, every $B \ge 1$, and every $N \ge 0$. At $B = 1$, we have $\Lmax(M, 1) = 2M + 1$, so the lower bound reads $1 - \cos^N(\frac{\pi}{2(M+1)})$, which is achieved with \emph{exact equality} by Theorem~\ref{thm:B}.
+
+\begin{maintheorem}[Exact Product Discrete Raised-Cosine Achievability]\label{thm:B}
+For every $M \in \N$, set $\theta_M := \frac{\pi}{2(M + 1)}$ and define the $1$D discrete raised-cosine PMF $\DRC_M : \Z \to \R_{\ge 0}$ supported strictly on $[-M, M]$ by
+\[
+  \DRC_M(x) :=
+  \begin{cases}
+    \dfrac{1}{M + 1} \cos^2(x \theta_M) & \text{if } -M \le x \le M, \\
+    0 & \text{otherwise},
+  \end{cases}
+\]
+and its $N$-dimensional product $\DRC_M^{\otimes N}(x) := \prod_{j=1}^N \DRC_M(x_j)$ supported strictly on $\BoxMN$. Then:
+\begin{enumerate}
+  \item \emph{Exact normalization and affinity.} $\sum_{x=-M}^M \DRC_M(x) = 1$, and for every integer shift $0 \le e \le 2M$,
+  \[
+    A(\DRC_M,\, \DRC_M + e)
+    = \frac{1}{2(M + 1)}\!\left((2M + 1 - e)\cos(e\theta_M) + \frac{\sin((e + 1)\theta_M)}{\sin\theta_M}\right).
+  \]
+  In particular, for $M \ge 1$, $A(\DRC_M, \DRC_M + 1) = \cos(\theta_M)$, matching Theorem~\ref{thm:A} with equality at $B = 1$.
+  \item \emph{Dirichlet-kernel cosine bound.} For every $0 \le e \le 2M$, $A(\DRC_M, \DRC_M + e) \ge \cos(e\theta_M)$.
+  \item \emph{Universal zero-remainder $N$-dimensional $\ell_2$ bound.} For \emph{all} $M \in \N$ and $e_1 \in \Z$ (in $1$D), and for \emph{all} $M, N \in \N$ and $e \in \Z^N$ (in $N$D, with no restriction on $\|e\|_\infty$),
+  \[
+    H^2(\DRC_M,\, \DRC_M + e_1) \;\le\; \frac{\pi^2 e_1^2}{8(M + 1)^2},
+    \qquad
+    H^2(\DRC_M^{\otimes N},\, \DRC_M^{\otimes N} + e) \;\le\; \frac{\pi^2 \|e\|_2^2}{8(M + 1)^2}.
+  \]
+\end{enumerate}
+\end{maintheorem}
+
+Next, we turn to transcendental-free, constant-time sampling via $d$-fold sums of independent uniform random variables.
+
+\begin{maintheorem}[Unique Optimality of $d = 3$ Irwin--Hall Sampling]\label{thm:C}
+Define the exact Irwin--Hall $d = 3$ Fisher constant
+\[
+  I(\IH_3) := \frac{9\sqrt{3}}{2}\ln(2 + \sqrt{3}) \approx 10.264670950063.
+\]
+\begin{enumerate}
+  \item \emph{Exact continuous Fisher information.} The continuous $3$-fold uniform sum $U_1 + U_2 + U_3$ with $U_i \stackrel{\mathrm{i.i.d.}}{\sim} \Unif[-1/3, 1/3]$ has density $p_3(x) = \frac{9}{8}(1 - 3x^2)$ on $|x| \le 1/3$ and $p_3(x) = \frac{27}{16}(1 - |x|)^2$ on $1/3 < |x| \le 1$, satisfying $\int_{-1}^1 p_3(x)\,dx = 1$ and
+  \[
+    \int_{-1}^1 \frac{(p_3'(x))^2}{p_3(x)}\,dx = I(\IH_3) < 10.27 < 12.
+  \]
+  \item \emph{Unique optimality among all $d \ge 1$.} For $d = 1$ (Uniform) and $d = 2$ (Triangular), the Fisher information on $[-1, 1]$ is $+\infty$. For every $d \ge 4$, any $C^1$ probability density $p$ on $[-1, 1]$ vanishing at $\pm 1$ with $p'(x) = 0$ whenever $p(x) = 0$, integrable score $(p')^2/p \in L^1[-1, 1]$, and variance $\Var(p) = \frac{1}{3d}$ (in particular $\IH_d$) satisfies the compact-support Cram\'er--Rao bound
+  \[
+    \int_{-1}^1 \frac{(p'(x))^2}{p(x)}\,dx \;\ge\; \frac{1}{\Var(p)} = 3d \;\ge\; 12 \;>\; I(\IH_3).
+  \]
+  Thus $d = 3$ is uniquely optimal across all $d \in \N_{\ge 1}$, lying within $4.00\%$ ($+0.0283$ bits of flooding radius) of the raised-cosine global optimum $\pi^2$.
+  \item \emph{Exact non-asymptotic discrete $u_1 + u_2 + u_3$ bounds (all odd, even, and power-of-two widths).}
+  \begin{itemize}
+    \item \emph{Odd widths $n = 2m + 1$:} For every $m \ge 1$, let $\discIH(m)$ be the exact PMF of $u_1 + u_2 + u_3$ where $u_1, u_2, u_3 \stackrel{\mathrm{i.i.d.}}{\sim} \Unif\{-m, \dots, m\}$ (supported on $[-3m, 3m]$, half-width $M = 3m$). Then for \emph{all} $m \ge 1$ and $e \in \Z$,
+    \[
+      H^2(\discIH(m),\, \discIH(m) + e) \;\le\; \frac{I(\IH_3)}{8(3m + 1)^2}\, e^2.
+    \]
+    \item \emph{Even widths $n = 2m$ and power-of-two widths $n = 2^k$:} For every $m \ge 1$, let $\discIH^{\mathrm{even}}(m)$ be the exact PMF of $u_1 + u_2 + u_3$ where $u_1, u_2, u_3 \stackrel{\mathrm{i.i.d.}}{\sim} \Unif\{0, \dots, 2m - 1\}$ (supported on $\{0, \dots, 6m - 3\}$, exact half-width $M = 3m - \frac{3}{2}$ so $8(M + 1)^2 = 2(6m - 1)^2$). Then for \emph{all} $m \ge 1$ and $e \in \Z$,
+    \[
+      H^2(\discIH^{\mathrm{even}}(m),\, \discIH^{\mathrm{even}}(m) + e) \;\le\; \frac{I(\IH_3)}{2(6m - 1)^2}\, e^2.
+    \]
+    In particular, for \emph{every} bit-width $k \ge 1$ ($u_i \sim \Unif\{0, \dots, 2^k - 1\}$, $M = \frac{3}{2}(2^k - 1)$, zero rejection sampling), taking $m = 2^{k-1}$ gives
+    \[
+      H^2\bigl(\discIH^{\mathrm{even}}(2^{k-1}),\, \discIH^{\mathrm{even}}(2^{k-1}) + e\bigr)
+      \;\le\; \frac{I(\IH_3)}{8\bigl(\frac{3}{2}(2^k - 1) + 1\bigr)^2}\, e^2.
+    \]
+  \end{itemize}
+\end{enumerate}
+\end{maintheorem}
+
+Our fourth main theorem lifts single-shot bounds to fully adaptive $Q$-round interactive decryption oracles and bridges squared Hellinger distance to both total variation distance and Micciancio--Walter bit-security.
+
+\begin{maintheorem}[Adaptive $Q$-Query Composition, Le Cam TV, and Bit-Security]\label{thm:D}
+Let $\mathcal{M}_1, \mathcal{M}_2$ be valid $Q$-round adaptive interactive mechanisms inducing transcript distributions $P_{\mathcal{M}_1}, P_{\mathcal{M}_2}$ on $\Omega^Q$.
+\begin{enumerate}
+  \item \emph{Adaptive Hellinger chain rule and budget subadditivity.} If every adaptive step satisfies $A(k_1, k_2) \ge A_{\min} \ge 0$, then $A(P_{\mathcal{M}_1}, P_{\mathcal{M}_2}) \ge A_{\min}^Q$. If along every transcript path the sum of per-round squared Hellinger distances is bounded by $\beta \ge 0$, then $H^2(P_{\mathcal{M}_1}, P_{\mathcal{M}_2}) \le \beta$.
+  \item \emph{Le Cam TV and Micciancio--Walter bit-security.} For any finitely supported distributions $P, Q$ and any event $E$,
+  \[
+    \TV(P, Q) \;\le\; \sqrt{1 - A(P, Q)^2} \;\le\; \sqrt{2 H^2(P, Q)},
+    \qquad
+    \Prb_P[E] \;\le\; 2\Prb_Q[E] + 4 H^2(P, Q).
+  \]
+  \item \emph{Adaptive $Q$-query $\DRC_M^{\otimes N}$ security.} Let $T$ be any adaptive $Q$-round adversary choosing shifts $e_t \in \Z^N$ as arbitrary functions of the transcript history, and let $P_{\mathrm{real}}, P_{\mathrm{ideal}}$ denote the joint transcript distributions under shifted vs.\ unshifted $\DRC_M^{\otimes N}$ flooding.
+  \begin{itemize}
+    \item If $\sum_{t=1}^Q \|e_t\|_2^2 \le E_2^2$ along every transcript path ($E_2 \ge 0$), then
+    \[
+      H^2(P_{\mathrm{real}}, P_{\mathrm{ideal}}) \;\le\; \frac{\pi^2 E_2^2}{8(M + 1)^2},
+      \qquad
+      \TV(P_{\mathrm{real}}, P_{\mathrm{ideal}}) \;\le\; \frac{\pi E_2}{2(M + 1)}.
+    \]
+    \item If $\|e_t\|_\infty \le B$ at every round, then
+    \[
+      A(P_{\mathrm{real}}, P_{\mathrm{ideal}}) \;\ge\; A(\DRC_M, \DRC_M + B)^{QN},
+      \qquad
+      \TV(P_{\mathrm{real}}, P_{\mathrm{ideal}}) \;\le\; \frac{\pi \sqrt{QN}\, B}{2(M + 1)}.
+    \]
+  \end{itemize}
+\end{enumerate}
+\end{maintheorem}
+
+Finally, we resolve the R\'enyi-divergence flooding problem where compact support fails ($D_\alpha = +\infty$).
+
+\begin{maintheorem}[Quantum Finite-Square-Well and Log-Lipschitz R\'enyi Bounds]\label{thm:E}
+\leavevmode
+\begin{enumerate}
+  \item \emph{Quantum finite-square-well tail-constrained Fisher lower bound.} Let $M > 0$, $\delta \in \R$, and let $(k, \kappa)$ satisfy $k > 0$, $kM < \pi/2$, and $\kappa = k\tan(kM)$. For every $C^1$ wave function $\psi : \R \to \R$ with $\psi^2, (\psi')^2 \in L^1(\R)$, $\int_{\R} \psi^2 = 1$, $\lim_{x \to \pm\infty} \psi(x)^2 = 0$, and tail mass $\int_{|x| > M} \psi(x)^2\,dx \le \delta$,
+  \[
+    4 \int_{\R} (\psi'(x))^2\,dx \;\ge\; 4\bigl(k^2 (1 - \delta) - \kappa^2 \delta\bigr).
+  \]
+  \item \emph{Monotonicity of the R\'enyi remainder kernel.} For every $\alpha > 1$, define $h_\alpha : \R \to \R$ by $h_\alpha(0) := \frac{\alpha(\alpha - 1)}{2}$ and $h_\alpha(u) := (e^{\alpha u} - 1 - \alpha(e^u - 1))/u^2$ for $u \neq 0$. Then for all $u \in \R$,
+  \[
+    h_\alpha(u) = \alpha \int_0^1 s \left(\int_1^\alpha e^{rsu}\,dr\right) ds,
+  \]
+  and hence $u \mapsto h_\alpha(u)$ is non-negative and globally monotone non-decreasing on $\R$.
+  \item \emph{Non-asymptotic discrete $L$-log-Lipschitz R\'enyi bound.} For every $\alpha > 1$, $L \ge 0$, $e \in \Z$ with $e \ge 0$, and strictly positive PMF $p : \Z \to \R_{> 0}$ ($\sum_{x \in \Z} p(x) = 1$) satisfying $|\ln(p(x - e)/p(x))| \le Le$ for all $x \in \Z$,
+  \[
+    D_\alpha(p + e \parallel p) \;\le\; \frac{h_\alpha(Le)}{\alpha - 1} \sum_{x \in \Z} p(x) \left(\ln \frac{p(x - e)}{p(x)}\right)^2.
+  \]
+  \item \emph{Non-asymptotic continuous $L$-log-Lipschitz R\'enyi bound.} For every $\alpha > 1$, $L \ge 0$, $e > 0$, and strictly positive $C^1$ probability density $p : \R \to \R_{> 0}$ ($\int_{\R} p = 1$, $I(p) = \int_{\R} (p')^2/p < \infty$) satisfying $|p'(x)/p(x)| \le L$ for all $x \in \R$,
+  \[
+    D_\alpha(p + e \parallel p) \;\le\; \frac{h_\alpha(Le)}{\alpha - 1}\, e^{Le}\, e^2\, I(p),
+  \]
+  where the density-ratio factor $e^{Le}$ arises directly from the exact integral bridge
+  \[
+    \int_{\R} p(x) \left(\ln\frac{p(x - e)}{p(x)}\right)^2 dx \;\le\; e^{Le}\, e^2\, I(p).
+  \]
+  \item \emph{Finite-sample discrete R\'enyi--Hellinger monotonicity and tail-constrained lower bound.} For every $\alpha > 1$ and any PMFs $P, Q : \Z \to \R_{\ge 0}$ with $\sum_x P(x) = 1$, $\supp(P) \subseteq \supp(Q)$, and summable $Q(x)(P(x)/Q(x))^\alpha$,
+  \[
+    D_\alpha(P \parallel Q) \;\ge\; -2\ln A(P, Q) \;\ge\; 2 H^2(P, Q).
+  \]
+  Consequently, for every $M \in \N$, $B \ge 1$, and any PMF $p : \Z \to \R_{\ge 0}$ ($\sum_x p(x) = 1$) with tail mass $1 - \sum_{x = -M}^M p(x) \le \delta$, we have $A(p + B, p) \le \cos(\frac{\pi}{\Lmax(M, B) + 1}) + 2\sqrt{\delta}$, and whenever $\supp(p + B) \subseteq \supp(p)$ with summable R\'enyi moment,
+  \begin{align*}
+    D_\alpha(p + B \parallel p)
+    &\;\ge\; -2\ln\!\left(\cos\!\left(\frac{\pi}{\Lmax(M, B) + 1}\right) + 2\sqrt{\delta}\right) \\
+    &\;\ge\; 2\!\left(1 - \cos\!\left(\frac{\pi}{\Lmax(M, B) + 1}\right) - 2\sqrt{\delta}\right).
+  \end{align*}
+\end{enumerate}
+\end{maintheorem}
+
+\subsection{Paper Organization}\label{subsec:org}
+
+Section~\ref{sec:prelim} sets up notation, divergence identities, and universal shift subquadraticity. Sections~\ref{sec:lower-bound}--\ref{sec:renyi} present complete, self-contained proofs of Theorems~\ref{thm:A}--\ref{thm:E}, respectively. Section~\ref{sec:verification} documents the complete Lean~4 verification map (all $53$ audited theorems across $6{,}122$ lines), the deterministic Python verification and benchmark suite (including the transparent FHE deployment decomposition and discrete $\RCL$-$r$ crossover analysis), and a constant-time C99 sampling microbenchmark. Section~\ref{sec:open} concludes with remaining open problems.
+
+% =============================================================================
+\section{Preliminaries and Divergence Identities}\label{sec:prelim}
+% =============================================================================
+
+We establish basic definitions and elementary identities for Hellinger affinity, total variation, and R\'enyi divergence used throughout the paper.
+
+\begin{definition}[Shifts and Divergences]\label{def:div}
+Let $\Omega$ be a countable set (or $\R$ in the continuous setting).
+\begin{enumerate}
+  \item If $\Omega$ is an additive group and $P : \Omega \to \R$, $e \in \Omega$, the \emph{shifted function} $P + e$ (written \lean{shift P e}) is defined by $(P + e)(x) := P(x - e)$.
+  \item For discrete PMFs $P, Q : \Omega \to \R_{\ge 0}$, the \emph{Hellinger affinity}, \emph{squared Hellinger distance}, and \emph{total variation distance} are
+  \[
+    A(P, Q) := \sum_{x \in \Omega} \sqrt{P(x) Q(x)},
+    \qquad
+    H^2(P, Q) := 1 - A(P, Q),
+    \qquad
+    \TV(P, Q) := \frac{1}{2} \sum_{x \in \Omega} |P(x) - Q(x)|.
+  \]
+  \item For $\alpha > 1$ and strictly positive PMFs $P, Q : \Z \to \R_{> 0}$ (resp.\ densities $p, q : \R \to \R_{> 0}$), the \emph{R\'enyi divergence of order $\alpha$} is
+  \[
+    D_\alpha(P \parallel Q) := \frac{1}{\alpha - 1} \ln \!\left(\sum_{x \in \Z} Q(x) \left(\frac{P(x)}{Q(x)}\right)^\alpha\right),
+    \qquad
+    D_\alpha(p \parallel q) := \frac{1}{\alpha - 1} \ln \!\left(\int_{\R} q(x) \left(\frac{p(x)}{q(x)}\right)^\alpha dx\right).
+  \]
+\end{enumerate}
+\end{definition}
+
+For any finitely supported PMFs $P, Q$ on $\Omega$ with supports contained in a finite set $S$, expanding $(\sqrt{P(x)} - \sqrt{Q(x)})^2 = P(x) + Q(x) - 2\sqrt{P(x)Q(x)}$ and summing over $S$ immediately yields the fundamental $L^2$ representation
+\begin{equation}\label{eq:hellinger-l2}
+  2 H^2(P, Q) = \sum_{x \in S} \bigl(\sqrt{P(x)} - \sqrt{Q(x)}\bigr)^2.
+\end{equation}
+From~\eqref{eq:hellinger-l2} and AM--GM, we have $0 \le A(P, Q) \le 1$ and $0 \le H^2(P, Q) \le 1$. Moreover, reindexing $y = x + e$ shows shift symmetry $A(P, P - e) = A(P, P + e)$ and $H^2(P, P - e) = H^2(P, P + e)$, as well as translation invariance $H^2(P + a, P + b) = H^2(P, P + (b - a))$.
+
+Because $H(P, Q) := \sqrt{H^2(P, Q)} = \frac{1}{\sqrt{2}} \|\sqrt{P} - \sqrt{Q}\|_2$ is a metric, squared Hellinger distance satisfies a universal subquadraticity law under arbitrary integer shifts. We include its short proof here, as it underpins Theorem~\ref{thm:C}(3).
+
+\begin{lemma}[Universal Shift Subquadraticity]\label{lem:subquad}
+Let $P : \Z \to \R_{\ge 0}$ be any finitely supported probability distribution ($\sum_{x \in S} P(x) = 1$). Then for every integer shift $e \in \Z$,
+\[
+  H^2(P,\, P + e) \;\le\; e^2\, H^2(P,\, P + 1).
+\]
+\end{lemma}
+
+\begin{proof}
+By shift symmetry $H^2(P, P - e) = H^2(P, P + e)$, it suffices to prove the claim for $e = n \in \N$. We prove by induction on $n$ that $\sqrt{H^2(P, P + n)} \le n \sqrt{H^2(P, P + 1)}$, which squares to the desired bound. The base case $n = 0$ is trivial since $H^2(P, P) = 0$. For the inductive step $n \to n + 1$, let $S'$ be a finite set containing the supports of $P$, $P + n$, and $P + (n + 1)$. Writing $a_x := \sqrt{P(x)} - \sqrt{P(x - n)}$ and $b_x := \sqrt{P(x - n)} - \sqrt{P(x - n - 1)}$, Minkowski's inequality (triangle inequality in $\ell_2(S')$) yields
+\[
+  \sqrt{\sum_{x \in S'} (a_x + b_x)^2}
+  \;\le\; \sqrt{\sum_{x \in S'} a_x^2} + \sqrt{\sum_{x \in S'} b_x^2}.
+\]
+By~\eqref{eq:hellinger-l2} and translation invariance $H^2(P + n, P + n + 1) = H^2(P, P + 1)$, dividing by $\sqrt{2}$ gives
+\[
+  \sqrt{H^2(P, P + n + 1)}
+  \;\le\; \sqrt{H^2(P, P + n)} + \sqrt{H^2(P, P + 1)}
+  \;\le\; (n + 1) \sqrt{H^2(P, P + 1)}. \qedhere
+\]
+\end{proof}
+
+We also record the elementary union-style product inequality used in Theorem~\ref{thm:B}: for any finite family $a_1, \dots, a_N \in [0, 1]$,
+\begin{equation}\label{eq:one-sub-prod}
+  1 - \prod_{j=1}^N a_j \;\le\; \sum_{j=1}^N (1 - a_j),
+\end{equation}
+proved immediately by induction since $1 - a_j \Pi = (1 - a_j) + a_j (1 - \Pi) \le (1 - a_j) + (1 - \Pi)$ for $a_j, \Pi \in [0, 1]$.
+
+% =============================================================================
+\section{Exact Finite-Sample Discrete Minimax Impossibility (\texorpdfstring{Theorem~\ref{thm:A}}{Theorem A})}\label{sec:lower-bound}
+% =============================================================================
+
+We now prove Theorem~\ref{thm:A}. The key idea is to replace continuous integration by parts (which fails on $\Z^N$ and requires asymptotic limits) with a discrete Perron--Frobenius / Dirichlet eigenfunction certificate tailored simultaneously to every residue class modulo $B$ inside $[-M, M]$.
+
+\subsection{Per-Residue-Class Dirichlet Path Eigenfunctions}\label{subsec:path-eig}
+
+Fix $M \in \N$ and $B \in \N_{\ge 1}$. Shifting coordinates by $M$, each integer $x \in [-M, M]$ corresponds to $k = x + M \in \{0, 1, \dots, 2M\}$. Write Euclidean division by $B$ as
+\[
+  k = q B + r, \qquad q := \left\lfloor \frac{x + M}{B} \right\rfloor, \qquad r := (x + M) \bmod B \in \{0, \dots, B - 1\}.
+\]
+The shift $x \mapsto x \pm B$ partitions $[-M, M]$ into $B$ disjoint path graphs indexed by the residue class $r \in \{0, \dots, B - 1\}$. The number of vertices in the $r$-th path is
+\[
+  L_r := \mathrm{pathLen}(M, B, r) := \left\lfloor \frac{2M - r}{B} \right\rfloor + 1,
+\]
+and the maximum path length across all residue classes is attained at $r = 0$:
+\[
+  \Lmax := \Lmax(M, B) := \left\lfloor \frac{2M}{B} \right\rfloor + 1 = \left\lceil \frac{2M + 1}{B} \right\rceil \ge L_r \ge 1.
+\]
+For each $x \in [-M, M]$ with quotient $q$ and residue $r$, we define the $1$D Dirichlet path eigenfunction (\lean{pathEig1D}) by
+\begin{equation}\label{eq:path-eig-1d}
+  V_B(x) := \sin\!\left(\frac{\pi (q + 1)}{L_r + 1}\right),
+\end{equation}
+and the $N$-dimensional product eigenfunction (\lean{pathEigND}) on $\Z^N$ by
+\begin{equation}\label{eq:path-eig-nd}
+  V(x) :=
+  \begin{cases}
+    \prod_{j=1}^N V_B(x_j) & \text{if } x \in \BoxMN, \\
+    0 & \text{otherwise.}
+  \end{cases}
+\end{equation}
+Since $0 \le q \le \lfloor (2M - r)/B \rfloor = L_r - 1$, we have $1 \le q + 1 \le L_r$, so $0 < \frac{\pi(q+1)}{L_r + 1} < \pi$ and hence $V_B(x) > 0$ for all $x \in [-M, M]$ and $V(x) > 0$ for all $x \in \BoxMN$.
+
+\begin{lemma}[1D Path Eigenvalue Identity and Bound]\label{lem:path-1d}
+For every $M \in \N$, $B \ge 1$, and $x \in [-M, M]$ with residue $r = (x + M) \bmod B$,
+\begin{align*}
+  \mathbf{1}_{x + B \le M}\, V_B(x + B) + \mathbf{1}_{x - B \ge -M}\, V_B(x - B)
+  &= 2 \cos\!\left(\frac{\pi}{L_r + 1}\right) V_B(x) \\
+  &\le 2 \cos\!\left(\frac{\pi}{\Lmax + 1}\right) V_B(x).
+\end{align*}
+\end{lemma}
+
+\begin{proof}
+Let $k = x + M = qB + r$. If $x + B \le M$, then $(x + B + M) = k + B = (q + 1)B + r$, so $V_B(x + B) = \sin(\frac{\pi(q + 2)}{L_r + 1})$. If instead $x + B > M$, then $k + B > 2M$ while $k \le 2M$, forcing $q = \lfloor (2M - r)/B \rfloor = L_r - 1$; hence $\frac{\pi(q + 2)}{L_r + 1} = \pi$ and $\sin(\frac{\pi(q + 2)}{L_r + 1}) = \sin\pi = 0$. In both cases,
+\[
+  \mathbf{1}_{x + B \le M}\, V_B(x + B) = \sin\!\left(\frac{\pi (q + 2)}{L_r + 1}\right).
+\]
+Symmetrically, if $x - B \ge -M$, then $k \ge B$ so $q \ge 1$ and $k - B = (q - 1)B + r$, giving $V_B(x - B) = \sin(\frac{\pi q}{L_r + 1})$; if $x - B < -M$, then $k < B$ so $q = 0$ and $\sin(\frac{\pi q}{L_r + 1}) = \sin 0 = 0$. Thus in both cases,
+\[
+  \mathbf{1}_{x - B \ge -M}\, V_B(x - B) = \sin\!\left(\frac{\pi q}{L_r + 1}\right).
+\]
+Setting $a := \frac{\pi(q + 1)}{L_r + 1}$ and $b := \frac{\pi}{L_r + 1}$, the sum-to-product identity $\sin(a + b) + \sin(a - b) = 2\cos(b)\sin(a)$ yields the exact equality. Finally, since $1 \le L_r \le \Lmax$, we have $0 < \frac{\pi}{\Lmax + 1} \le \frac{\pi}{L_r + 1} \le \frac{\pi}{2} < \pi$, and because $\cos$ is decreasing on $[0, \pi]$ and $V_B(x) > 0$, the inequality follows.
+\end{proof}
+
+\begin{lemma}[$N$-Dimensional Corner-Sum Inequality]\label{lem:path-nd}
+For every $M, N \in \N$, $B \ge 1$, and $x \in \BoxMN$,
+\[
+  \sum_{\sigma \in \{\pm 1\}^N} V(x + B\sigma)
+  \;\le\; \left(2 \cos\!\left(\frac{\pi}{\Lmax(M, B) + 1}\right)\right)^N V(x).
+\]
+\end{lemma}
+
+\begin{proof}
+For each coordinate $j \in \{1, \dots, N\}$ and sign $s \in \{+1, -1\}$, define the truncated neighbor weight $f_j(s) := \mathbf{1}_{-M \le x_j + s B \le M}\, V_B(x_j + s B) \ge 0$. Since $x_j \in [-M, M]$ and $B \ge 1$, we have $x_j + B \ge -M$ and $x_j - B \le M$ automatically, so $f_j(+1) = \mathbf{1}_{x_j + B \le M} V_B(x_j + B)$ and $f_j(-1) = \mathbf{1}_{x_j - B \ge -M} V_B(x_j - B)$. Consequently, for every $\sigma \in \{\pm 1\}^N$, $V(x + B\sigma) = \prod_{j=1}^N f_j(\sigma_j)$ (if $x + B\sigma \notin \BoxMN$, at least one factor vanishes; if $x + B\sigma \in \BoxMN$, all indicators equal $1$). Distributing the product over the sum and applying Lemma~\ref{lem:path-1d} coordinatewise gives
+\begin{align*}
+  \sum_{\sigma \in \{\pm 1\}^N} V(x + B\sigma)
+  &= \prod_{j=1}^N \bigl(f_j(+1) + f_j(-1)\bigr) \\
+  &\le \prod_{j=1}^N \left(2 \cos\!\left(\frac{\pi}{\Lmax + 1}\right) V_B(x_j)\right)
+  = \left(2 \cos\!\left(\frac{\pi}{\Lmax + 1}\right)\right)^N V(x). \qedhere
+\end{align*}
+\end{proof}
+
+\subsection{Proof of \texorpdfstring{Theorem~\ref{thm:A}}{Theorem A}}\label{subsec:proof-thm-A}
+
+\begin{proof}[Proof of Theorem~\ref{thm:A}]
+Set $c := \cos(\frac{\pi}{\Lmax(M, B) + 1})$. We will prove that the sum of Hellinger affinities over all $2^N$ corners satisfies
+\begin{equation}\label{eq:aff-corner-ub}
+  \sum_{\sigma \in \{\pm 1\}^N} A(P,\, P + B\sigma) \;\le\; 2^N c^N.
+\end{equation}
+Fix any $\sigma \in \{\pm 1\}^N$ and write $e := B\sigma$. For any $p, q \ge 0$ and $u, v > 0$, expanding $(\sqrt{(v/u)p} - \sqrt{(u/v)q})^2 \ge 0$ gives the weighted AM--GM inequality
+\[
+  2\sqrt{pq} \;\le\; \frac{v}{u}\, p + \frac{u}{v}\, q.
+\]
+For each $x \in \BoxMN$:
+\begin{itemize}
+  \item If $x - e \in \BoxMN$, both $V(x) > 0$ and $V(x - e) > 0$, so weighted AM--GM yields
+  \[
+    2\sqrt{P(x) P(x - e)} \;\le\; \frac{V(x - e)}{V(x)} P(x) + \frac{V(x)}{V(x - e)} P(x - e).
+  \]
+  \item If $x - e \notin \BoxMN$, then $P(x - e) = 0$ and $V(x - e) = 0$, so $2\sqrt{P(x)P(x-e)} = 0 = \frac{V(x - e)}{V(x)} P(x)$.
+\end{itemize}
+Summing over all $x \in \BoxMN$ and reindexing the second term via the bijection $y = x - e$ between $\{x \in \BoxMN : x - e \in \BoxMN\}$ and $\{y \in \BoxMN : y + e \in \BoxMN\}$ (noting $V(y + e) = 0$ when $y + e \notin \BoxMN$), we obtain
+\begin{align*}
+  2 A(P, P + e)
+  &= \sum_{x \in \BoxMN} 2\sqrt{P(x) P(x - e)} \\
+  &\le \sum_{x \in \BoxMN} \frac{V(x - e)}{V(x)} P(x) + \sum_{y \in \BoxMN} \frac{V(y + e)}{V(y)} P(y) \\
+  &= \sum_{x \in \BoxMN} \frac{P(x)}{V(x)} \bigl(V(x - e) + V(x + e)\bigr).
+\end{align*}
+Now sum this bound over all $\sigma \in \{\pm 1\}^N$ and exchange the finite sums. Under the involution $\sigma \mapsto -\sigma$, we have $\sum_{\sigma} V(x - B\sigma) = \sum_{\sigma} V(x + B\sigma)$. Applying Lemma~\ref{lem:path-nd} and using $\sum_{x \in \BoxMN} P(x) = 1$,
+\begin{align*}
+  2 \sum_{\sigma \in \{\pm 1\}^N} A(P, P + B\sigma)
+  &\le \sum_{x \in \BoxMN} \frac{P(x)}{V(x)} \cdot 2 \sum_{\sigma \in \{\pm 1\}^N} V(x + B\sigma) \\
+  &\le \sum_{x \in \BoxMN} \frac{P(x)}{V(x)} \cdot 2 (2c)^N V(x)
+  = 2 \cdot 2^N c^N \sum_{x \in \BoxMN} P(x) = 2 \cdot 2^N c^N.
+\end{align*}
+Dividing by $2$ establishes~\eqref{eq:aff-corner-ub}. Substituting $H^2(P, P + B\sigma) = 1 - A(P, P + B\sigma)$ gives
+\[
+  \frac{1}{2^N} \sum_{\sigma \in \{\pm 1\}^N} H^2(P, P + B\sigma)
+  = 1 - \frac{1}{2^N} \sum_{\sigma \in \{\pm 1\}^N} A(P, P + B\sigma)
+  \;\ge\; 1 - c^N.
+\]
+Finally, since the maximum over the nonempty finite set $\{\pm 1\}^N$ is at least the uniform average, there exists $\sigma \in \{\pm 1\}^N$ with $H^2(P, P + B\sigma) \ge 1 - c^N$.
+\end{proof}
+
+\begin{remark}[Asymptotic Match to Huber--Bickel--Collins--Wiens]\label{rem:hbcw-match}
+As $M/B \to \infty$, $\Lmax(M, B) + 1 = \frac{2M}{B} + O(1)$, so
+\[
+  1 - \cos^N\!\left(\frac{\pi}{\Lmax(M, B) + 1}\right)
+  = \frac{N \pi^2 B^2}{8 M^2} + O\!\left(\frac{N B^3}{M^3}\right),
+\]
+recovering the classical continuous Fisher lower bound $\frac{1}{8} \cdot \frac{\pi^2}{M^2} \|B\sigma\|_2^2$~\cite{Hub81,Bic81,CW85} while holding strictly and non-asymptotically for all finite $M, B, N$. For $B = 1$, $\Lmax(M, 1) + 1 = 2(M + 1)$, giving $1 - \cos^N(\frac{\pi}{2(M+1)})$, which is exact down to $M = 1$.
+\end{remark}
+
+% =============================================================================
+\section{Exact Discrete Raised-Cosine Achievability (\texorpdfstring{Theorem~\ref{thm:B}}{Theorem B})}\label{sec:drc}
+% =============================================================================
+
+We now prove Theorem~\ref{thm:B}, showing that the discrete raised-cosine product distribution $\DRC_M^{\otimes N}$ matches Theorem~\ref{thm:A} identically at $B = 1$ and achieves the clean zero-remainder upper bound $\frac{\pi^2 \|e\|_2^2}{8(M+1)^2}$ for all $M, N \in \N$ and all $e \in \Z^N$.
+
+\subsection{Exact Normalization, Shifted Affinity, and Dirichlet-Kernel Monotonicity}\label{subsec:drc-lemmas}
+
+Fix $M \in \N$ and set $\theta_M := \frac{\pi}{2(M+1)} \in (0, \pi/2]$. Notice that $(2M + 2)\theta_M = \pi$ and $\sin\theta_M > 0$.
+
+\begin{lemma}[Exact Shifted Cosine Sum and DRC Normalization]\label{lem:drc-closed-form}
+For every $M \in \N$ and every integer $e \le 2M$,
+\begin{equation}\label{eq:shifted-cos-sum}
+  \sum_{x = -M + e}^{M} \cos\bigl((2x - e)\theta_M\bigr)
+  = \frac{\sin\bigl((e + 1)\theta_M\bigr)}{\sin\theta_M}.
+\end{equation}
+Consequently:
+\begin{enumerate}
+  \item $\sum_{x = -M}^M \DRC_M(x) = 1$.
+  \item For every $0 \le e \le 2M$,
+  \[
+    A(\DRC_M,\, \DRC_M + e)
+    = \frac{1}{2(M + 1)} \left((2M + 1 - e)\cos(e\theta_M) + \frac{\sin\bigl((e + 1)\theta_M\bigr)}{\sin\theta_M}\right).
+  \]
+  \item For every $M \ge 1$, $A(\DRC_M, \DRC_M + 1) = \cos(\theta_M)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Using the product-to-sum identity $2\sin(\theta_M)\cos(\alpha) = \sin(\alpha + \theta_M) - \sin(\alpha - \theta_M)$, each summand of~\eqref{eq:shifted-cos-sum} multiplied by $2\sin\theta_M$ telescopes:
+\[
+  2\sin(\theta_M) \cos\bigl((2x - e)\theta_M\bigr)
+  = \sin\bigl((2(x + 1) - e - 1)\theta_M\bigr) - \sin\bigl((2x - e - 1)\theta_M\bigr).
+\]
+Summing $x$ from $-M + e$ to $M$ gives
+\[
+  \sin\bigl((2M + 1 - e)\theta_M\bigr) - \sin\bigl((-2M + e - 1)\theta_M\bigr).
+\]
+Since $(2M + 2)\theta_M = \pi$, we have $(2M + 1 - e)\theta_M = \pi - (e + 1)\theta_M$ and $(-2M + e - 1)\theta_M = -(\pi - (e + 1)\theta_M)$. Thus the telescoped difference equals $2\sin(\pi - (e+1)\theta_M) = 2\sin((e+1)\theta_M)$. Dividing by $2\sin\theta_M > 0$ proves~\eqref{eq:shifted-cos-sum}.
+
+For (1), using $\cos^2(x\theta_M) = \frac{1}{2}(1 + \cos(2x\theta_M))$ and setting $e = 0$ in~\eqref{eq:shifted-cos-sum} (which evaluates to $\sin(\theta_M)/\sin(\theta_M) = 1$), we obtain
+\[
+  \sum_{x = -M}^M \DRC_M(x)
+  = \frac{1}{2(M + 1)} \left((2M + 1) + \sum_{x=-M}^M \cos(2x\theta_M)\right)
+  = \frac{(2M + 1) + 1}{2(M + 1)} = 1.
+\]
+For (2), fix $0 \le e \le 2M$. Both $x$ and $x - e$ lie in $[-M, M]$ if and only if $x \in [-M + e, M]$. On this interval, both $x\theta_M$ and $(x - e)\theta_M$ lie in $(-\pi/2, \pi/2)$, so both cosines are strictly positive. Therefore,
+\begin{align*}
+  \sqrt{\DRC_M(x)\, \DRC_M(x - e)}
+  &= \frac{1}{M + 1} \cos(x\theta_M)\cos\bigl((x - e)\theta_M\bigr) \\
+  &= \frac{1}{2(M + 1)} \Bigl(\cos(e\theta_M) + \cos\bigl((2x - e)\theta_M\bigr)\Bigr).
+\end{align*}
+Summing over the $2M + 1 - e$ integers $x \in [-M + e, M]$ and invoking~\eqref{eq:shifted-cos-sum} gives (2). Finally, setting $e = 1$ (valid for $M \ge 1$) and using $\sin(2\theta_M)/\sin(\theta_M) = 2\cos(\theta_M)$ gives
+\[
+  A(\DRC_M, \DRC_M + 1) = \frac{2M \cos\theta_M + 2\cos\theta_M}{2(M + 1)} = \cos\theta_M. \qedhere
+\]
+\end{proof}
+
+The heart of Theorem~\ref{thm:B} is the following three-line Dirichlet-kernel monotonicity lemma, which eliminates all higher-order remainder terms in $A(\DRC_M, \DRC_M + e)$.
+
+\begin{lemma}[Dirichlet-Kernel Monotonicity]\label{lem:dirichlet}
+For every $e \in \N$ and every $\theta > 0$ satisfying $e\theta \le \pi$ and $\sin\theta \neq 0$,
+\[
+  \frac{\sin\bigl((e + 1)\theta\bigr)}{\sin\theta}
+  = \sum_{k=0}^e \cos\bigl((e - 2k)\theta\bigr)
+  \;\ge\; (e + 1)\cos(e\theta).
+\]
+\end{lemma}
+
+\begin{proof}
+Multiplying each term $\cos((e - 2k)\theta)$ by $2\sin\theta$ produces the telescoping difference $\sin((e + 1 - 2k)\theta) - \sin((e + 1 - 2(k + 1))\theta)$, whose sum over $k = 0, \dots, e$ equals $\sin((e + 1)\theta) - \sin(-(e + 1)\theta) = 2\sin((e + 1)\theta)$; dividing by $2\sin\theta$ proves the identity. For each $k \in \{0, \dots, e\}$, we have $|e - 2k| \le e$, hence $0 \le |(e - 2k)\theta| \le e\theta \le \pi$. Since $\cos$ is even and decreasing on $[0, \pi]$, every summand satisfies $\cos((e - 2k)\theta) = \cos(|(e - 2k)\theta|) \ge \cos(e\theta)$. Summing over the $e + 1$ values of $k$ yields the inequality.
+\end{proof}
+
+\subsection{Proof of \texorpdfstring{Theorem~\ref{thm:B}}{Theorem B} and Shift Monotonicity}\label{subsec:proof-thm-B}
+
+\begin{proof}[Proof of Theorem~\ref{thm:B}]
+Part~(1) is Lemma~\ref{lem:drc-closed-form}. For Part~(2), fix $0 \le e \le 2M$. Since $e \theta_M = \frac{e\pi}{2(M+1)} < \pi$, Lemma~\ref{lem:dirichlet} applies with $\theta = \theta_M$ and gives $\sin((e+1)\theta_M)/\sin\theta_M \ge (e + 1)\cos(e\theta_M)$. Substituting into Lemma~\ref{lem:drc-closed-form}(2) yields
+\[
+  A(\DRC_M, \DRC_M + e)
+  \;\ge\; \frac{(2M + 1 - e)\cos(e\theta_M) + (e + 1)\cos(e\theta_M)}{2(M + 1)}
+  = \cos(e\theta_M).
+\]
+For Part~(3), consider first $N = 1$ and an arbitrary $e \in \Z$. By shift symmetry $H^2(\DRC_M, \DRC_M - e) = H^2(\DRC_M, \DRC_M + e)$, assume $e \ge 0$.
+\begin{itemize}
+  \item If $0 \le e \le 2M$, Part~(2) and the elementary inequality $1 - \cos u = 2\sin^2(u/2) \le u^2/2$ give
+  \[
+    H^2(\DRC_M, \DRC_M + e)
+    = 1 - A(\DRC_M, \DRC_M + e)
+    \;\le\; 1 - \cos(e\theta_M)
+    \;\le\; \frac{(e\theta_M)^2}{2}
+    = \frac{\pi^2 e^2}{8(M + 1)^2}.
+  \]
+  \item If $e > 2M$, then $e \ge M + 1$ (indeed $e \ge 2M + 1 \ge M + 1$), and since $\pi > 3$ implies $\pi^2 > 9 > 8$, we have directly
+  \[
+    H^2(\DRC_M, \DRC_M + e) \;\le\; 1 \;<\; \frac{\pi^2}{8} \;\le\; \frac{\pi^2 e^2}{8(M + 1)^2}.
+  \]
+\end{itemize}
+For arbitrary $N \in \N$ and $e \in \Z^N$, the product structure of $\DRC_M^{\otimes N}$ immediately factorizes the $N$-dimensional Hellinger affinity:
+\[
+  A(\DRC_M^{\otimes N},\, \DRC_M^{\otimes N} + e)
+  = \prod_{j=1}^N A(\DRC_M,\, \DRC_M + e_j)
+\]
+(\lean{prodDRC\_hellingerAff\_eq}). Since each factor lies in $[0, 1]$, applying~\eqref{eq:one-sub-prod} and the $1$D bound yields
+\begin{align*}
+  H^2(\DRC_M^{\otimes N},\, \DRC_M^{\otimes N} + e)
+  &= 1 - \prod_{j=1}^N A(\DRC_M,\, \DRC_M + e_j) \\
+  &\le \sum_{j=1}^N H^2(\DRC_M,\, \DRC_M + e_j)
+  \;\le\; \frac{\pi^2 \|e\|_2^2}{8(M + 1)^2}. \qedhere
+\end{align*}
+\end{proof}
+
+For adaptive $\ell_\infty$-bounded adversaries in Section~\ref{sec:adaptive}, we also need monotonicity of $e \mapsto A(\DRC_M, \DRC_M + e)$ in $|e|$.
+
+\begin{proposition}[Monotonicity of DRC Hellinger Affinity]\label{prop:drc-mono}
+For every $M, B \in \N$ and every $e \in \Z$ with $|e| \le B$,
+\[
+  A(\DRC_M,\, \DRC_M + B) \;\le\; A(\DRC_M,\, \DRC_M + e).
+\]
+\end{proposition}
+
+\begin{proof}
+By shift symmetry it suffices to show $A(\DRC_M, \DRC_M + e + 1) \le A(\DRC_M, \DRC_M + e)$ for all $e \ge 0$. If $e \ge 2M$, then $A(\DRC_M, \DRC_M + e + 1) = 0 \le A(\DRC_M, \DRC_M + e)$ since the supports are disjoint. For $0 \le e < 2M$, Lemma~\ref{lem:drc-closed-form}(2) reduces the claim to
+\[
+  (2M - e)\cos((e+1)\theta_M) + \frac{\sin((e+2)\theta_M)}{\sin\theta_M}
+  \;\le\; (2M + 1 - e)\cos(e\theta_M) + \frac{\sin((e+1)\theta_M)}{\sin\theta_M}.
+\]
+Expanding $\sin((e + 2)\theta_M) = \sin((e + 1)\theta_M)\cos\theta_M + \cos((e + 1)\theta_M)\sin\theta_M$ and using $\cos\theta_M \le 1$ and $\sin((e+1)\theta_M) \ge 0$ (since $0 \le (e+1)\theta_M \le \pi$), we get
+\[
+  \frac{\sin((e+2)\theta_M) - \sin((e+1)\theta_M)}{\sin\theta_M} \;\le\; \cos\bigl((e+1)\theta_M\bigr).
+\]
+Adding $(2M - e)\cos((e+1)\theta_M)$ gives $(2M + 1 - e)\cos((e+1)\theta_M) \le (2M + 1 - e)\cos(e\theta_M)$ because $2M + 1 - e > 0$ and $\cos$ is decreasing on $[0, \pi]$.
+\end{proof}
+
+% =============================================================================
+\section{Unique Optimality of Constant-Time \texorpdfstring{$d = 3$}{d = 3} Irwin--Hall Sampling (\texorpdfstring{Theorem~\ref{thm:C}}{Theorem C})}\label{sec:irwin-hall}
+% =============================================================================
+
+While $\DRC_M$ is minimax optimal, sampling from $\DRC_M$ in software or hardware requires evaluating transcendental functions, storing a cumulative distribution table (CDT), or running rejection sampling---all potential sources of implementation complexity or timing side channels. By contrast, summing $d$ independent discrete uniform integers $u_1 + \dots + u_d$ requires only $d$ uniform PRG draws and $d - 1$ integer additions: zero transcendentals, zero branches, zero rejection sampling, and strict compact support ($0\%$ decryption failure).
+
+Theorem~\ref{thm:C} reveals a remarkable phase transition: among all $d \ge 1$, the choice $d = 3$ is \emph{uniquely optimal} and sits within $+0.0283$ bits of the raised-cosine global optimum.
+
+\subsection{Continuous Fisher Information and Compact-Support Cram\'er--Rao}\label{subsec:ih-cont}
+
+For $d \ge 1$, let $\IH_d$ denote the continuous distribution of $X = U_1 + \dots + U_d$ where $U_1, \dots, U_d \stackrel{\mathrm{i.i.d.}}{\sim} \Unif[-1/d, 1/d]$, scaled to have exact support $[-1, 1]$. Each summand has variance $\frac{1}{3d^2}$, so $\Var(\IH_d) = \frac{1}{3d}$.
+\begin{itemize}
+  \item For $d = 1$ ($\Unif[-1, 1]$), the density $p_1(x) = \frac{1}{2}\mathbf{1}_{[-1,1]}(x)$ has jump discontinuities at $\pm 1$, giving $I(\IH_1) = +\infty$ and linear $H^2 = \Theta(e/M)$.
+  \item For $d = 2$ (Triangular), $p_2(x) = 1 - |x|$ on $[-1, 1]$, so $(p_2'(x))^2 / p_2(x) = \frac{1}{1 - |x|}$, whose integral over $[-1, 1]$ diverges logarithmically to $+\infty$.
+  \item For $d = 3$, three-fold convolution gives the $C^1$ piecewise-quadratic spline on $[-1, 1]$:
+  \begin{equation}\label{eq:ih3-density}
+    p_3(x) =
+    \begin{cases}
+      \frac{9}{8}(1 - 3x^2) & \text{if } |x| \le \frac{1}{3}, \\
+      \frac{27}{16}(1 - |x|)^2 & \text{if } \frac{1}{3} < |x| \le 1, \\
+      0 & \text{otherwise.}
+    \end{cases}
+  \end{equation}
+\end{itemize}
+
+\begin{proposition}[Exact Continuous Fisher Information of $\IH_3$]\label{prop:ih3-fisher}
+The density $p_3$ satisfies $\int_{-1}^1 p_3(x)\,dx = 1$ and
+\[
+  \int_{-1}^1 \frac{(p_3'(x))^2}{p_3(x)}\,dx
+  = \frac{9\sqrt{3}}{2}\ln(2 + \sqrt{3})
+  = I(\IH_3) < 10.27 < 12.
+\]
+\end{proposition}
+
+\begin{proof}
+Splitting $[-1, 1]$ at $\pm 1/3$ and using even symmetry:
+\[
+  \int_{-1}^1 p_3(x)\,dx
+  = 2 \int_0^{1/3} \frac{9}{8}(1 - 3x^2)\,dx + 2 \int_{1/3}^1 \frac{27}{16}(1 - x)^2\,dx
+  = \frac{2}{3} + \frac{1}{3} = 1.
+\]
+For the Fisher integral, on the outer intervals $\frac{1}{3} < |x| < 1$ we have $p_3'(x) = -\frac{27}{8}(1 - |x|)\,\mathrm{sgn}(x)$, so $(p_3'(x))^2 / p_3(x) = \frac{27}{4}$ is \emph{constant} (the $(1 - |x|)^2$ factor cancels identically), contributing
+\[
+  2 \int_{1/3}^1 \frac{27}{4}\,dx = 9.
+\]
+On the inner interval $[-1/3, 1/3]$, we have $p_3'(x) = -\frac{27}{4}x$, so setting $c := 1/\sqrt{3}$,
+\[
+  \frac{(p_3'(x))^2}{p_3(x)}
+  = \frac{\frac{729}{16} x^2}{\frac{9}{8}(1 - 3x^2)}
+  = \frac{27}{2}\,\frac{x^2}{c^2 - x^2}
+  = \frac{27}{2}\left(-1 + \frac{c}{2}\left(\frac{1}{c - x} + \frac{1}{c + x}\right)\right).
+\]
+Integrating from $-1/3$ to $1/3$ via the antiderivative $F(t) = -t + \frac{c}{2}\ln\frac{c + t}{c - t}$ yields
+\[
+  \int_{-1/3}^{1/3} \frac{(p_3'(x))^2}{p_3(x)}\,dx
+  = \frac{27}{2}\left(-\frac{2}{3} + \frac{1}{\sqrt{3}}\ln\frac{\sqrt{3} + 1}{\sqrt{3} - 1}\right)
+  = -9 + \frac{9\sqrt{3}}{2}\ln(2 + \sqrt{3}),
+\]
+using $(\sqrt{3} + 1)/(\sqrt{3} - 1) = (\sqrt{3} + 1)^2 / 2 = 2 + \sqrt{3}$. Adding the outer contribution $+9$ cancels the $-9$ identically, leaving $I(\IH_3) = \frac{9\sqrt{3}}{2}\ln(2 + \sqrt{3})$. Rational bounds $\sqrt{3} < 1.7321$ and $\ln(2 + \sqrt{3}) < 1.317$ (verified in Lean from the Taylor series of $e^{1.317} > 3.7321$) give $I(\IH_3) < \frac{9}{2}(1.7321)(1.317) < 10.27 < 12$.
+\end{proof}
+
+\begin{proposition}[Compact-Support Cram\'er--Rao and Unique Optimality of $d = 3$]\label{prop:cramer-rao}
+Let $p$ be a $C^1$ probability density on $[a, b]$ with $p(a) = p(b) = 0$, $p \ge 0$, $p'(x) = 0$ whenever $p(x) = 0$, $\int_a^b p = 1$, positive variance $V = \int_a^b (x - \mu)^2 p(x)\,dx > 0$, and integrable Fisher score $(p')^2/p$. Then
+\[
+  \int_a^b \frac{(p'(x))^2}{p(x)}\,dx \;\ge\; \frac{1}{V}.
+\]
+In particular, for every $d \ge 4$, since the $d$-fold uniform convolution $\IH_d$ is $C^{d-2}$ on $\R$ (hence $C^1$ on $[-1, 1]$ with $p(\pm 1) = p'(\pm 1) = 0$) and has $\Var(\IH_d) = \frac{1}{3d}$, any $C^1$ density $p$ on $[-1, 1]$ vanishing at $\pm 1$ with $\Var(p) = \frac{1}{3d}$ satisfies
+\[
+  I(p) \;\ge\; 3d \;\ge\; 12 \;>\; I(\IH_3).
+\]
+\end{proposition}
+
+\begin{proof}
+Integrating $((x - \mu) p(x))' = p(x) + (x - \mu)p'(x)$ over $[a, b]$ and using $p(a) = p(b) = 0$ gives $\int_a^b (x - \mu)p'(x)\,dx = -1$. Setting $t := 1/V$, observe that pointwise on $[a, b]$ (handling $p(x) = 0$ via $p'(x) = 0$),
+\[
+  0 \;\le\; \left(t(x - \mu)\sqrt{p(x)} + \frac{p'(x)}{\sqrt{p(x)}}\right)^2
+  = t^2 (x - \mu)^2 p(x) + 2t (x - \mu)p'(x) + \frac{(p'(x))^2}{p(x)}.
+\]
+Integrating over $[a, b]$ yields $0 \le t^2 V + 2t(-1) + I(p) = -\frac{1}{V} + I(p)$, so $I(p) \ge 1/V$. Applying this with $[a, b] = [-1, 1]$, $\mu = 0$, and $V = \frac{1}{3d}$ for $d \ge 4$ gives $I(p) \ge 3d \ge 12 > I(\IH_3)$ by Proposition~\ref{prop:ih3-fisher}.
+\end{proof}
+
+\subsection{Exact Non-Asymptotic Discrete \texorpdfstring{$u_1 + u_2 + u_3$}{u1 + u2 + u3} Bound}\label{subsec:ih-disc}
+
+To deploy $u_1 + u_2 + u_3$ directly in discrete FHE protocols without any asymptotic or continuous-approximation caveats, we now prove Theorem~\ref{thm:C}(3). Fix $m \ge 1$ and let $u_1, u_2, u_3 \stackrel{\mathrm{i.i.d.}}{\sim} \Unif\{-m, \dots, m\}$, so $S = u_1 + u_2 + u_3$ is supported strictly on $[-3m, 3m]$ (half-width $M = 3m$). Let $c_m(x) := \#\{(a, b, c) \in [-m, m]^3 : a + b + c = x\}$, so that $\discIH(m)(x) = c_m(x) / (2m + 1)^3$.
+
+\begin{lemma}[Exact $3$-Fold Discrete Uniform Convolution]\label{lem:disc-ih3-conv}
+For every $m \in \N$ and every $x \in \Z$ with $k := |x|$,
+\[
+  c_m(x) =
+  \begin{cases}
+    3m^2 + 3m + 1 - k^2 & \text{if } k \le m, \\
+    \dfrac{(3m + 1 - k)(3m + 2 - k)}{2} & \text{if } m < k \le 3m, \\
+    0 & \text{if } k > 3m,
+  \end{cases}
+\]
+and $\sum_{x = -3m}^{3m} c_m(x) = (2m + 1)^3$.
+\end{lemma}
+
+\begin{proof}
+For the $2$-fold convolution, the number of pairs $(a, b) \in [-m, m]^2$ with $a + b = y$ is $\max(0, 2m + 1 - |y|)$. Hence $c_m(x) = \sum_{c = -m}^m \max(0, 2m + 1 - |x - c|)$. Evaluating this finite sum of linear progressions by cases on $k = |x| \le m$, $m < k \le 3m$, and $k > 3m$ yields the piecewise-quadratic formula directly, and summing over $x \in [-3m, 3m]$ confirms $\sum_{x=-3m}^{3m} c_m(x) = (2m+1)^3$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:C}(3)]
+By Lemma~\ref{lem:subquad}, it suffices to prove the unit-shift bound
+\begin{equation}\label{eq:disc-ih3-unit}
+  H^2\bigl(\discIH(m),\, \discIH(m) + 1\bigr) \;\le\; \frac{I(\IH_3)}{8(3m + 1)^2}
+\end{equation}
+for all $m \ge 1$. Write $N := 2m + 1$. By~\eqref{eq:hellinger-l2} and even symmetry $c_m(-x) = c_m(x)$ (splitting $[-3m, 3m + 1]$ into $x \in \{1, \dots, 3m + 1\}$ and $1 - k$ for $k \in \{1, \dots, 3m + 1\}$, where $c_m(3m + 1) = 0$),
+\begin{equation}\label{eq:ih3-split}
+  H^2\bigl(\discIH(m),\, \discIH(m) + 1\bigr)
+  = \frac{1}{N^3} \sum_{k=1}^{3m + 1} \bigl(\sqrt{c_m(k - 1)} - \sqrt{c_m(k)}\bigr)^2.
+\end{equation}
+We bound the inner ($1 \le k \le m$) and outer ($m + 1 \le k \le 3m + 1$) sums separately.
+
+\smallskip\noindent\emph{Step 1: Inner sum ($1 \le k \le m$; \lean{discIH3\_inner\_step\_le}).}
+Let $A := 3m^2 + 3m + 1$ and $B := \frac{3}{4} N^2 = 3m^2 + 3m + \frac{3}{4} < A$. For $1 \le k \le m$, Lemma~\ref{lem:disc-ih3-conv} gives $c_m(k - 1) = A - (k - 1)^2$ and $c_m(k) = A - k^2$. By the Fundamental Theorem of Calculus on $[k - 1, k]$ applied to $-\sqrt{A - t^2}$ followed by Cauchy--Schwarz on an interval of length $1$,
+\[
+  \bigl(\sqrt{A - (k-1)^2} - \sqrt{A - k^2}\bigr)^2
+  = \left(\int_{k-1}^k \frac{t}{\sqrt{A - t^2}}\,dt\right)^2
+  \le \int_{k-1}^k \frac{t^2}{A - t^2}\,dt
+  \le \int_{k-1}^k \frac{t^2}{B - t^2}\,dt.
+\]
+Summing $k = 1, \dots, m$ and substituting $t = \frac{N}{2} s$ (so $B - t^2 = \frac{N^2}{4}(3 - s^2)$ and the upper limit becomes $u := \frac{2m}{2m + 1} = 1 - \frac{1}{N} \in [0, 1]$) gives
+\begin{equation}\label{eq:ih3-inner-ub}
+  \sum_{k=1}^m \bigl(\sqrt{c_m(k - 1)} - \sqrt{c_m(k)}\bigr)^2
+  \;\le\; \frac{N}{2} \int_0^u \frac{s^2}{3 - s^2}\,ds.
+\end{equation}
+Notice that the full continuous integral is $\int_0^1 \frac{s^2}{3 - s^2}\,ds = -1 + \frac{\sqrt{3}}{2}\ln(2 + \sqrt{3}) = \frac{1}{9} I(\IH_3) - 1$.
+
+\smallskip\noindent\emph{Step 2: Outer sum ($m + 1 \le k \le 3m + 1$; \lean{discIH3\_outer\_step\_le}).}
+Reindex by $j := 3m + 1 - k \in \{0, 1, \dots, 2m\}$, so $c_m(k) = \frac{j(j+1)}{2}$ and $c_m(k - 1) = \frac{(j+1)(j+2)}{2}$ (note that at $k = m + 1$, $j = 2m$ and $\frac{(2m+1)(2m+2)}{2} = 2m^2 + 3m + 1 = c_m(m)$ matches the inner formula continuously). The boundary term $j = 0$ equals $(\sqrt{1} - \sqrt{0})^2 = 1$. For every $j \ge 1$, setting $x := j + 1 \ge 2$ and rationalizing $\sqrt{j + 2} - \sqrt{j} = 2/(\sqrt{x + 1} + \sqrt{x - 1})$ yields the exact identity
+\[
+  \frac{j + 1}{2}\bigl(\sqrt{j + 2} - \sqrt{j}\bigr)^2
+  = \frac{1}{2} + \frac{1}{2\bigl(x + \sqrt{x^2 - 1}\bigr)^2}.
+\]
+Since $(x - \frac{1}{2})^2 = x^2 - x + \frac{1}{4} \le x^2 - 1$ for $x \ge 2$, we have $\sqrt{x^2 - 1} \ge x - \frac{1}{2}$ and hence
+\[
+  \bigl(x + \sqrt{x^2 - 1}\bigr)^2
+  \;\ge\; \left(2x - \frac{1}{2}\right)^2
+  = \left(2j + \frac{3}{2}\right)^2
+  \;>\; 4\left(j + \frac{1}{4}\right)\left(j + \frac{5}{4}\right).
+\]
+Consequently, for every $j \ge 1$,
+\[
+  \frac{j + 1}{2}\bigl(\sqrt{j + 2} - \sqrt{j}\bigr)^2
+  \;\le\; \frac{1}{2} + \frac{1}{8}\left(\frac{1}{j + \frac{1}{4}} - \frac{1}{j + \frac{5}{4}}\right).
+\]
+Summing $j = 1, \dots, 2m$ telescopes the remainder cleanly:
+\begin{equation}\label{eq:ih3-outer-ub}
+  \sum_{k = m + 1}^{3m + 1} \bigl(\sqrt{c_m(k - 1)} - \sqrt{c_m(k)}\bigr)^2
+  \;\le\; 1 + m + \frac{1}{8}\left(\frac{4}{5} - \frac{1}{2m + \frac{5}{4}}\right)
+  = \frac{N}{2} + \frac{1}{2} + \frac{1}{10} - \frac{1}{8(2m + \frac{5}{4})}.
+\end{equation}
+
+\smallskip\noindent\emph{Step 3: Absorbing the boundary excess via midpoint convexity (\lean{integral\_inner\_tail\_ge\_midpoint}).}
+Combining~\eqref{eq:ih3-split}, \eqref{eq:ih3-inner-ub}, and~\eqref{eq:ih3-outer-ub}, and using $\int_0^u \frac{s^2}{3-s^2}\,ds = (\frac{1}{9}I(\IH_3) - 1) - \int_u^1 \frac{s^2}{3-s^2}\,ds$, the $-\frac{N}{2}$ from the inner integral cancels the $+\frac{N}{2}$ from the outer sum identically, leaving
+\[
+  N^3 H^2\bigl(\discIH(m),\, \discIH(m) + 1\bigr)
+  \;\le\; \frac{N}{18} I(\IH_3) - \frac{N}{2}\int_u^1 \frac{s^2}{3 - s^2}\,ds + \frac{3}{5} - \frac{1}{8(2m + \frac{5}{4})}.
+\]
+Because $f(s) = \frac{s^2}{3 - s^2}$ is strictly convex on $[0, 1]$ (its difference from the tangent line at the midpoint $c := \frac{u + 1}{2}$ equals $\frac{3(s - c)^2(3 + 2sc + c^2)}{(3 - s^2)(3 - c^2)^2} \ge 0$), Jensen's midpoint lower bound gives
+\[
+  \int_u^1 \frac{s^2}{3 - s^2}\,ds
+  \;\ge\; (1 - u)\,\frac{c^2}{3 - c^2}
+  = \frac{1}{N}\,\frac{(1 - \frac{1}{2N})^2}{3 - (1 - \frac{1}{2N})^2}.
+\]
+Multiplying by $\frac{N}{2}$ yields a lower bound approaching $\frac{1}{4}$ as $N \to \infty$, while on the target side we compare $\frac{N}{18} I(\IH_3)$ against $\frac{N^3}{8(3m + 1)^2} I(\IH_3)$. Since $9 N^2 - 4(3m + 1)^2 = 9(2m+1)^2 - 4(3m+1)^2 = 12m + 5 > 0$, we gain an extra positive margin $\frac{(12m + 5)N}{72(3m + 1)^2} I(\IH_3) \approx \frac{2}{27} I(\IH_3) \approx 0.76$. Using the verified lower bound $\sqrt{3}\ln(2 + \sqrt{3}) \ge \frac{57}{25}$ (so $I(\IH_3) \ge \frac{513}{50} = 10.26$), elementary polynomial arithmetic confirms that for every $m \ge 1$, the combined negative tail integral and positive margin exceed $\frac{3}{5} - \frac{1}{8(2m + 5/4)}$ (at the tightest boundary $m = 1$, where $N = 3$ and $3m + 1 = 4$, the midpoint tail term $\frac{25}{166} \approx 0.1506$ plus the margin $\frac{51}{1152} \cdot \frac{513}{50} \approx 0.4542$ already gives $0.6048 > 0.5615 = \frac{3}{5} - \frac{1}{26}$), establishing~\eqref{eq:disc-ih3-unit} identically for all $m \ge 1$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:C}(3), Even Widths $n = 2m$ and Power-of-Two Widths $n = 2^k$]
+Fix $m \ge 1$ and write $N := 2m$. For $u_1, u_2, u_3 \stackrel{\mathrm{i.i.d.}}{\sim} \Unif\{0, \dots, 2m - 1\}$, the support of $S = u_1 + u_2 + u_3$ is $\{0, \dots, 6m - 3\}$ (exact half-width $M = 3m - \frac{3}{2}$, so $M + 1 = \frac{6m - 1}{2}$ and $8(M + 1)^2 = 2(6m - 1)^2$). Let $c_m^{\mathrm{even}}(x) := \#\{(a, b, c) \in \{0, \dots, 2m - 1\}^3 : a + b + c = x\}$. Evaluating the $2$-fold convolution count $\max(0, 2m - |y - (2m - 1)|)$ and summing over $c \in \{0, \dots, 2m - 1\}$ (\lean{discIH3EvenCount\_eq\_conv3}) gives, for $0 \le x \le 6m - 3$ with endpoint distance $d := \min(x, 6m - 3 - x)$,
+\[
+  c_m^{\mathrm{even}}(x) =
+  \begin{cases}
+    \dfrac{(d + 1)(d + 2)}{2} & \text{if } d \le 2m - 1, \\[6pt]
+    3m^2 - (3m - 2 - d)(3m - 1 - d) & \text{if } 2m \le d \le 3m - 2,
+  \end{cases}
+\]
+and $c_m^{\mathrm{even}}(x) = 0$ outside $[0, 6m - 3]$, with exact symmetry $c_m^{\mathrm{even}}(6m - 3 - x) = c_m^{\mathrm{even}}(x)$ and total mass $\sum_{x = 0}^{6m - 3} c_m^{\mathrm{even}}(x) = (2m)^3$ (\lean{discIH3Even\_sum\_eq\_one}).
+
+By Lemma~\ref{lem:subquad}, it suffices to prove the unit-shift bound $H^2(\discIH^{\mathrm{even}}(m), \discIH^{\mathrm{even}}(m) + 1) \le \frac{I(\IH_3)}{2(6m - 1)^2}$. At the central index $x = 3m - 1$, symmetry yields $c_m^{\mathrm{even}}(3m - 1) = c_m^{\mathrm{even}}(3m - 2) = 3m^2$, so that summand vanishes identically; the remaining $6m - 2$ indices in $[0, 6m - 2]$ pair symmetrically about $3m - 1$, leaving
+\[
+  N^3 H^2\bigl(\discIH^{\mathrm{even}}(m),\, \discIH^{\mathrm{even}}(m) + 1\bigr)
+  = \sum_{k = 1}^{3m - 1} \Bigl(\sqrt{c_m^{\mathrm{even}}(3m - 2 + k)} - \sqrt{c_m^{\mathrm{even}}(3m - 1 + k)}\Bigr)^2.
+\]
+\begin{itemize}
+  \item \emph{Inner sum ($1 \le k \le m - 1$; empty for $m = 1$):} Writing $A := 3m^2 + \frac{1}{4} > B := 3m^2$, we have $c_m^{\mathrm{even}}(3m - 1 + k) = A - (k + \frac{1}{2})^2$ for $0 \le k \le m - 1$. Applying FTC + Cauchy--Schwarz on $[k - \frac{1}{2}, k + \frac{1}{2}]$ (\lean{discIH3\_even\_inner\_step\_le}) and summing $k = 1, \dots, m - 1$ gives
+  \[
+    \sum_{k = 1}^{m - 1} (\cdots)^2
+    \;\le\; \int_{1/2}^{m - 1/2} \frac{t^2}{3m^2 - t^2}\,dt
+    \;\le\; \int_0^{m - 1/2} \frac{t^2}{3m^2 - t^2}\,dt
+    = \frac{m}{2} C - m - m \int_{1 - \frac{1}{2m}}^1 \frac{s^2}{3 - s^2}\,ds,
+  \]
+  where $C := \sqrt{3}\ln(2 + \sqrt{3}) = \frac{2}{9} I(\IH_3)$. Midpoint convexity (\lean{integral\_inner\_tail\_ge\_midpoint}) with $u_{\mathrm{mid}} := \frac{4m - 1}{4m}$ lower-bounds the subtracted tail integral by $\frac{1}{2} \frac{u_{\mathrm{mid}}^2}{3 - u_{\mathrm{mid}}^2}$.
+  \item \emph{Outer sum ($m \le k \le 3m - 1$):} Reindexing by $j := 3m - 1 - k \in \{0, \dots, 2m - 1\}$ yields the exact same summand $\frac{j + 1}{2}(\sqrt{j + 2} - \sqrt{j})^2$ as in the odd case. Applying \lean{discIH3\_outer\_step\_le} for $j = 1, \dots, 2m - 1$ (with $j = 0$ contributing $1$) telescopes cleanly to
+  \[
+    \sum_{k = m}^{3m - 1} (\cdots)^2
+    \;\le\; 1 + \frac{2m - 1}{2} + \frac{1}{8}\left(\frac{4}{5} - \frac{1}{2m + \frac{1}{4}}\right)
+    = m + \frac{3}{5} - \frac{1}{8(2m + \frac{1}{4})}.
+  \]
+\end{itemize}
+Adding the inner and outer bounds cancels $\pm m$ identically, while the target side decomposes as $\frac{I(\IH_3)}{2(6m - 1)^2}(2m)^3 = \frac{m}{2} C + \frac{m(12m - 1)}{2(6m - 1)^2} C$. Substituting $C \ge \frac{57}{25}$ and setting $k := m - 1 \ge 0$, clearing positive denominators reduces the remaining inequality to
+\[
+  27648 k^5 + 111744 k^4 + 243712 k^3 + 326584 k^2 + 230562 k + 63654 \;\ge\; 0,
+\]
+which holds strictly for all $k \ge 0$ (\lean{discIH3\_even\_hellingerSq\_le}). Finally, for every bit-width $k \ge 1$, setting $m := 2^{k - 1} \ge 1$ satisfies $2m = 2^k$ and $2(6m - 1)^2 = 8(\frac{3}{2}(2^k - 1) + 1)^2$, yielding the power-of-two corollary (\lean{discIH3\_pow2\_hellingerSq\_le}).
+\end{proof}
+
+\begin{remark}[Zero-Rejection Bit-Masked Constant-Time Implementation]\label{rem:pow2-ih3}
+Theorem~\ref{thm:C}(3) now covers \emph{every} power-of-two bit-width $k \ge 1$ formally in Lean~4: sampling $u_1, u_2, u_3 \sim \Unif\{0, \dots, 2^k - 1\}$ simply masks three $k$-bit words from a CSPRNG and adds them with zero modulo bias, zero rejection sampling, and zero floating-point operations. As benchmarked in Section~\ref{subsec:bench-c}, this executes in $2.26$--$2.66$\,ns/sample ($376$--$442$\,M samples/s) independent of $k \le 62$.
+\end{remark}
+
+% =============================================================================
+\section{Adaptive \texorpdfstring{$Q$}{Q}-Query Composition, Total Variation, and Bit-Security (\texorpdfstring{Theorem~\ref{thm:D}}{Theorem D})}\label{sec:adaptive}
+% =============================================================================
+
+Real-world threshold FHE and IND-CPA-D decryption protocols are interactive: an adversary queries the decryption oracle $Q$ times, choosing the $t$-th ciphertext---and thus its secret-dependent noise vector $e_t \in \Z^N$---adaptively as an arbitrary function of the prior flooded outputs $(x_1, \dots, x_{t-1})$. We formalize this model directly via inductive trees and prove Theorem~\ref{thm:D}.
+
+\subsection{Interactive Adaptive Mechanisms and Hellinger Chain Rules}\label{subsec:adaptive-model}
+
+Let $\Omega$ be a discrete observation space (for $N$-dimensional flooding, $\Omega = \Z^N$). Define the transcript type recursively by $\mathcal{T}_0(\Omega) := \{\star\}$ and $\mathcal{T}_{Q+1}(\Omega) := \Omega \times \mathcal{T}_Q(\Omega)$ (\lean{Transcript}). An \emph{adaptive $Q$-round mechanism} $\mathcal{M}$ (\lean{AdaptiveMech}) is either $\mathrm{stop}$ (when $Q = 0$) or a pair $(k, \mathrm{next})$ consisting of a per-round kernel $k : \Omega \to \R_{\ge 0}$ and a continuation $\mathrm{next} : \Omega \to \mathrm{AdaptiveMech}(\Omega, Q)$. Its joint transcript PMF (\lean{transcriptDist}) is defined recursively by
+\[
+  P_{\mathrm{stop}}(\star) := 1,
+  \qquad
+  P_{(k, \mathrm{next})}(x, r) := k(x)\, P_{\mathrm{next}(x)}(r).
+\]
+A mechanism $\mathcal{M}$ is \emph{valid} (\lean{IsValidMech}) if every reachable kernel $k$ is a finitely supported probability distribution on $\Omega$. By induction on $Q$, any valid mechanism induces a finitely supported PMF on $\mathcal{T}_Q(\Omega)$ (\lean{IsValidMech.exists\_support\_sum\_one}), and for any two valid mechanisms $\mathcal{M}_1 = (k_1, n_1)$ and $\mathcal{M}_2 = (k_2, n_2)$, the Hellinger affinity satisfies the exact one-step factorization (\lean{hellingerAff\_step}):
+\begin{equation}\label{eq:hellinger-step}
+  A(P_{\mathcal{M}_1}, P_{\mathcal{M}_2})
+  = \sum_{x \in \Omega} \sqrt{k_1(x) k_2(x)}\, A\bigl(P_{n_1(x)}, P_{n_2(x)}\bigr).
+\end{equation}
+
+\begin{proof}[Proof of Theorem~\ref{thm:D}(1)]
+For the multiplicative chain rule, induct on $Q$. When $Q = 0$, $A(P_{\mathrm{stop}}, P_{\mathrm{stop}}) = 1 = A_{\min}^0$. For the inductive step, if $A(k_1, k_2) \ge A_{\min} \ge 0$ and $A(P_{n_1(x)}, P_{n_2(x)}) \ge A_{\min}^Q$ for every $x$, then~\eqref{eq:hellinger-step} yields
+\[
+  A(P_{\mathcal{M}_1}, P_{\mathcal{M}_2})
+  \;\ge\; \sum_{x \in \Omega} \sqrt{k_1(x) k_2(x)}\, A_{\min}^Q
+  = A(k_1, k_2)\, A_{\min}^Q
+  \;\ge\; A_{\min}^{Q+1}.
+\]
+For adaptive $\ell_2$-style budget subadditivity, suppose along every transcript path the sum of per-round squared Hellinger costs is at most $b \ge 0$: at the root, $H^2(k_1, k_2) \le c \in [0, b]$ and each continuation satisfies the remaining budget $b - c \ge 0$. Induct on $Q$: for $Q = 0$, $H^2 = 0 \le b$. For the step $Q + 1$, if $b \ge 1$ the claim holds trivially since $H^2 \le 1$. If $b < 1$, then $0 \le c \le b < 1$ and $0 \le b - c < 1$, so $A(k_1, k_2) \ge 1 - c \ge 0$ and $A(P_{n_1(x)}, P_{n_2(x)}) \ge 1 - (b - c) \ge 0$ by the inductive hypothesis. By~\eqref{eq:hellinger-step},
+\[
+  A(P_{\mathcal{M}_1}, P_{\mathcal{M}_2})
+  \;\ge\; A(k_1, k_2)\bigl(1 - (b - c)\bigr)
+  \;\ge\; (1 - c)\bigl(1 - (b - c)\bigr)
+  = 1 - b + c(b - c) \;\ge\; 1 - b,
+\]
+and hence $H^2(P_{\mathcal{M}_1}, P_{\mathcal{M}_2}) = 1 - A(P_{\mathcal{M}_1}, P_{\mathcal{M}_2}) \le b$.
+\end{proof}
+
+\subsection{Le Cam Total Variation and Micciancio--Walter Bit-Security}\label{subsec:lecam-mw}
+
+\begin{proof}[Proof of Theorem~\ref{thm:D}(2)]
+Let $S := S_P \cup S_Q$ contain the finite supports of $P$ and $Q$. Factoring $|P(x) - Q(x)| = |\sqrt{P(x)} - \sqrt{Q(x)}| \cdot (\sqrt{P(x)} + \sqrt{Q(x)})$ and applying Cauchy--Schwarz on $S$,
+\begin{align*}
+  (2\,\TV(P, Q))^2
+  &= \left(\sum_{x \in S} |\sqrt{P(x)} - \sqrt{Q(x)}|\, (\sqrt{P(x)} + \sqrt{Q(x)})\right)^2 \\
+  &\le \left(\sum_{x \in S} (\sqrt{P(x)} - \sqrt{Q(x)})^2\right) \left(\sum_{x \in S} (\sqrt{P(x)} + \sqrt{Q(x)})^2\right) \\
+  &= \bigl(2 - 2 A(P, Q)\bigr)\bigl(2 + 2 A(P, Q)\bigr) = 4\bigl(1 - A(P, Q)^2\bigr).
+\end{align*}
+Dividing by $4$ and taking square roots yields Le Cam's inequality $\TV(P, Q) \le \sqrt{1 - A(P, Q)^2}$~\cite{LeC86}. Since $0 \le A(P, Q) \le 1$, we have $1 - A^2 = (1 - A)(1 + A) \le 2(1 - A) = 2 H^2(P, Q)$, giving $\TV(P, Q) \le \sqrt{2 H^2(P, Q)}$.
+
+For Micciancio--Walter bit-security preservation~\cite{MW18}, let $E$ be any event. For every $x \in S$, directly expanding the square gives
+\[
+  2 Q(x) + 2\bigl(\sqrt{P(x)} - \sqrt{Q(x)}\bigr)^2 - P(x)
+  = P(x) - 4\sqrt{P(x) Q(x)} + 4 Q(x)
+  = \bigl(\sqrt{P(x)} - 2\sqrt{Q(x)}\bigr)^2 \;\ge\; 0.
+\]
+Hence $\mathbf{1}_E(x) P(x) \le 2 \mathbf{1}_E(x) Q(x) + 2(\sqrt{P(x)} - \sqrt{Q(x)})^2$ holds for all $x \in S$ (trivially when $x \notin E$ since the last term is non-negative). Summing over $x \in S$ and invoking~\eqref{eq:hellinger-l2} yields
+\[
+  \Prb_P[E] \;\le\; 2\Prb_Q[E] + 2 \cdot 2 H^2(P, Q) = 2\Prb_Q[E] + 4 H^2(P, Q). \qedhere
+\]
+\end{proof}
+
+Notice the operational significance of $\Prb_P[E] \le 2\Prb_Q[E] + 4 H^2(P, Q)$ for IND-CPA-D and search/decision bit-security~\cite{MW18}: if an adversary breaks an idealized FHE scheme (with unshifted flooding $Q$) with probability $\Prb_Q[E] \le 2^{-s}$, then maintaining $s$-bit security under real shifted flooding $P$ requires only $H^2(P, Q) \le O(2^{-s})$ (losing at most a small constant number of bits), rather than $\TV(P, Q) \le 2^{-s}$, which would require $H^2(P, Q) \le 2^{-2s}$ and double the flooding bit-width. While Theorem~\ref{thm:D}(2) directly handles search and single-event reductions, squared Hellinger distance identically preserves decision-game bit-security with aborts in the Micciancio--Walter and LMSS22 frameworks~\cite{MW18,LMSS22}.
+
+\subsection{Proof of \texorpdfstring{Theorem~\ref{thm:D}(3)}{Theorem D(3)}: Adaptive \texorpdfstring{$Q$}{Q}-Query DRC Bounds}\label{subsec:proof-thm-D3}
+
+\begin{proof}[Proof of Theorem~\ref{thm:D}(3)]
+Represent the adaptive adversary as a $Q$-round shift tree $T$ (formalized as \lean{AdaptiveShiftTree}) choosing $e_t \in \Z^N$ at each node, inducing the valid real mechanism $\mathcal{M}_{\mathrm{real}}(T)$ (outputting $\DRC_M^{\otimes N} + e_t$ at round $t$) and the valid ideal mechanism $\mathcal{M}_{\mathrm{ideal}}(Q)$ (outputting $\DRC_M^{\otimes N}$).
+\begin{itemize}
+  \item Under an adaptive $\ell_2$ budget $\sum_{t=1}^Q \|e_t\|_2^2 \le E_2^2$ (\lean{ShiftL2Budget}), Theorem~\ref{thm:B}(3) assigns each round $t$ a squared Hellinger cost $c_t := \frac{\pi^2 \|e_t\|_2^2}{8(M+1)^2}$ whose path sum is at most $\beta := \frac{\pi^2 E_2^2}{8(M+1)^2}$. Part~(1) immediately gives $H^2(P_{\mathrm{real}}, P_{\mathrm{ideal}}) \le \frac{\pi^2 E_2^2}{8(M+1)^2}$, and Part~(2) yields
+  \[
+    \TV(P_{\mathrm{real}}, P_{\mathrm{ideal}}) \;\le\; \sqrt{2 \cdot \frac{\pi^2 E_2^2}{8(M+1)^2}} = \frac{\pi E_2}{2(M + 1)}.
+  \]
+  \item Under a per-coordinate $\ell_\infty$ bound $\|e_t\|_\infty \le B$ (\lean{ShiftLinfBounded}), Proposition~\ref{prop:drc-mono} and affinity factorization give at every node
+  \[
+    A(\DRC_M^{\otimes N} + e_t,\, \DRC_M^{\otimes N})
+    = \prod_{j=1}^N A(\DRC_M,\, \DRC_M + e_{t,j})
+    \;\ge\; A(\DRC_M,\, \DRC_M + B)^N.
+  \]
+  Part~(1) then yields $A(P_{\mathrm{real}}, P_{\mathrm{ideal}}) \ge A(\DRC_M, \DRC_M + B)^{QN}$. Simultaneously, $\|e_t\|_\infty \le B$ implies $\|e_t\|_2^2 \le N B^2$ at every round, so the path satisfies the $\ell_2$ budget $E_2^2 = Q N B^2$, and the $\ell_2$ TV bound gives $\TV(P_{\mathrm{real}}, P_{\mathrm{ideal}}) \le \frac{\pi \sqrt{QN}\, B}{2(M + 1)}$. \qedhere
+\end{itemize}
+\end{proof}
+
+% =============================================================================
+\section{Quantum Finite-Square-Well R\'enyi \texorpdfstring{$D_\alpha$}{D\_alpha} Flooding (\texorpdfstring{Theorem~\ref{thm:E}}{Theorem E})}\label{sec:renyi}
+% =============================================================================
+
+In lattice security proofs powered by R\'enyi divergence~\cite{BLL18}, one bounds the probability of an event under $P + e$ via $\Prb_{P+e}[E] \le \Prb_P[E]^{(\alpha - 1)/\alpha} \exp(\frac{\alpha - 1}{\alpha} D_\alpha(P + e \parallel P))$. Because $D_\alpha(P + e \parallel P) = +\infty$ whenever $\supp(P + e) \not\subseteq \supp(P)$, \emph{every} compactly supported distribution (including Uniform, $\DRC_M$, and $u_1 + u_2 + u_3$) has infinite R\'enyi divergence for any nonzero shift $e \neq 0$.
+
+Thus R\'enyi flooding requires a full-support distribution $P$ subject to a prescribed tail-failure budget $\Prb[|X| > M] \le \delta$. Theorem~\ref{thm:E} solves this problem in two parts: (i)~a three-region completing-the-square variational lower bound showing that the ground state of the $1$D quantum finite square well---the \emph{Raised-Cosine-Laplace} ($\RCL$) distribution---is Fisher-minimax optimal among tail-constrained densities; and (ii)~exact non-asymptotic $L$-log-Lipschitz R\'enyi $D_\alpha$ upper bounds for both discrete and continuous distributions.
+
+\subsection{Quantum Finite-Square-Well Fisher Lower Bound}\label{subsec:square-well}
+
+Writing a probability density as $p(x) = \psi(x)^2$ (the quantum wave function), the Fisher information is $I(p) = 4 \int_{\R} (\psi'(x))^2\,dx$, i.e.\ four times the kinetic energy of a quantum particle in $1$D. Minimizing $I(\psi^2)$ subject to $\int_{\R} \psi^2 = 1$ and $\int_{|x| > M} \psi^2 \le \delta$ is literally the ground-state problem for a particle in a finite square well of width $2M$ with Lagrange multiplier (potential barrier height) $V_0 = k^2 + \kappa^2$ outside $[-M, M]$. Remarkably, the lower bound requires no calculus of variations or functional analysis: it follows in three lines by completing the square on $(-\infty, -M)$, $[-M, M]$, and $(M, \infty)$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:E}(1)]
+Let $M > 0$, $k > 0$, $kM < \pi/2$, and $\kappa = k\tan(kM) > 0$. We bound $\int (\psi')^2$ on each of the three regions $(-\infty, -M)$, $[-M, M]$, and $(M, \infty)$:
+\begin{enumerate}
+  \item \emph{Core $[-M, M]$.} Because $k|x| \le kM < \pi/2$, $\tan(kx)$ is smooth on $[-M, M]$, and
+  \[
+    \frac{d}{dx}\Bigl(-k\tan(kx)\,\psi(x)^2\Bigr)
+    = -k^2\bigl(1 + \tan^2(kx)\bigr)\psi(x)^2 - 2k\tan(kx)\,\psi(x)\psi'(x).
+  \]
+  Hence
+  \[
+    0 \;\le\; \int_{-M}^M \bigl(\psi'(x) + k\tan(kx)\,\psi(x)\bigr)^2\,dx
+    = \int_{-M}^M (\psi')^2 - k^2 \int_{-M}^M \psi^2 + \Bigl[k\tan(kx)\,\psi(x)^2\Bigr]_{-M}^M.
+  \]
+  Since $\tan(kM) = -\tan(-kM) = \kappa/k$, the boundary term equals $\kappa\psi(M)^2 + \kappa\psi(-M)^2$, giving
+  \begin{equation}\label{eq:sw-core}
+    \int_{-M}^M (\psi')^2 \;\ge\; k^2 \int_{-M}^M \psi^2 - \kappa\psi(M)^2 - \kappa\psi(-M)^2.
+  \end{equation}
+  \item \emph{Right tail $(M, \infty)$.} For every $R \ge M$,
+  \[
+    0 \;\le\; \int_M^R \bigl(\psi'(x) + \kappa\psi(x)\bigr)^2\,dx
+    = \int_M^R (\psi')^2 + \kappa^2 \int_M^R \psi^2 + \kappa\psi(R)^2 - \kappa\psi(M)^2.
+  \]
+  Sending $R \to +\infty$ and using $\lim_{R \to +\infty} \psi(R)^2 = 0$ together with $\psi^2, (\psi')^2 \in L^1(\R)$ gives
+  \begin{equation}\label{eq:sw-right}
+    \int_M^\infty (\psi')^2 \;\ge\; \kappa\psi(M)^2 - \kappa^2 \int_M^\infty \psi^2.
+  \end{equation}
+  \item \emph{Left tail $(-\infty, -M)$.} Symmetrically, integrating $(\psi'(x) - \kappa\psi(x))^2 \ge 0$ on $[R, -M]$ and sending $R \to -\infty$ gives
+  \begin{equation}\label{eq:sw-left}
+    \int_{-\infty}^{-M} (\psi')^2 \;\ge\; \kappa\psi(-M)^2 - \kappa^2 \int_{-\infty}^{-M} \psi^2.
+  \end{equation}
+\end{enumerate}
+Adding~\eqref{eq:sw-core}, \eqref{eq:sw-right}, and~\eqref{eq:sw-left}, all boundary terms $\pm\kappa\psi(\pm M)^2$ cancel identically. Letting $T := \int_{|x| > M} \psi^2 \le \delta$ (so $\int_{-M}^M \psi^2 = 1 - T$), we obtain
+\[
+  \int_{\R} (\psi')^2 \;\ge\; k^2(1 - T) - \kappa^2 T
+  = k^2 - (k^2 + \kappa^2) T
+  \;\ge\; k^2 - (k^2 + \kappa^2)\delta
+  = k^2(1 - \delta) - \kappa^2 \delta.
+\]
+Multiplying by $4$ completes the proof.
+\end{proof}
+
+Equality holds in Theorem~\ref{thm:E}(1) precisely when all three completed squares vanish, i.e.\ $\psi'(x) = -k\tan(kx)\psi(x)$ on $[-M, M]$ and $\psi'(x) = \mp \kappa \psi(x)$ on $|x| > M$, which defines the exact \emph{Raised-Cosine-Laplace} ($\RCL$) density:
+\[
+  p_{\RCL}(x) = \frac{1}{Z}
+  \begin{cases}
+    \cos^2(kx) & |x| \le M, \\
+    \cos^2(kM)\, e^{-2\kappa(|x| - M)} & |x| > M.
+  \end{cases}
+\]
+For practical R\'enyi flooding at small tail probabilities $\delta \in [2^{-143}, 2^{-128}]$, placing the core-to-tail matching radius slightly inside the box at $|x| = rM$ for a tunable parameter $r \in (0, 1)$ yields the \emph{core-split $\RCL$-$r$} density (written in dimensionless coordinates $u = x/M$):
+\begin{equation}\label{eq:rcl-r}
+  p_{\RCL\text{-}r}(u) = \frac{1}{Z}
+  \begin{cases}
+    \cos^2(\omega u) & |u| \le r, \\
+    \cos^2(\omega r)\, e^{-2\kappa(|u| - r)} & |u| > r,
+  \end{cases}
+  \qquad
+  \kappa = \omega\tan(\omega r),
+\end{equation}
+where $\omega \in (0, \frac{\pi}{2r})$ is uniquely fixed by the exact tail equation $\Prb[|U| > 1] = \frac{\cos^2(\omega r)}{\kappa Z} e^{-2\kappa(1 - r)} = \delta$, with normalizing constant $Z = r + \frac{\sin(2\omega r)}{2\omega} + \frac{\cos^2(\omega r)}{\kappa}$ and exact Fisher information $I(\RCL\text{-}r) = \frac{4\omega^2 r}{Z}$ (since the core integral $\frac{4\omega^2}{Z}(r - \frac{\sin(2\omega r)}{2\omega})$ and tail integral $\frac{4\kappa\cos^2(\omega r)}{Z}$ cancel their $\pm\frac{2\omega\sin(2\omega r)}{Z}$ terms identically via $\kappa = \omega\tan(\omega r)$). Crucially, because $\kappa = \omega\tan(\omega r)$ enforces $C^1$ matching at $|u| = r$, the score function $p'/p$ is globally bounded:
+\[
+  \left|\frac{p'_{\RCL\text{-}r}(u)}{p_{\RCL\text{-}r}(u)}\right| \;\le\; 2\kappa \qquad \forall u \in \R,
+\]
+so $\RCL$-$r$ is globally $L$-log-Lipschitz with $L = 2\kappa / M$. Moving $r$ from $1$ to $r \in [0.85, 0.98]$ exponentially reduces the log-Lipschitz constant $\kappa$ (preventing exponential tail blowup in $D_\alpha$) while changing $I(\RCL\text{-}r)$ from $\pi^2 \approx 9.87$ only to $10.26$.
+
+\subsection{Non-Asymptotic \texorpdfstring{$L$}{L}-Log-Lipschitz R\'enyi \texorpdfstring{$D_\alpha$}{D\_alpha} Upper Bounds}\label{subsec:renyi-lip}
+
+We now prove Parts~(2)--(4) of Theorem~\ref{thm:E}, which convert a global log-Lipschitz constant $L$ and Fisher information $I(p)$ into an exact non-asymptotic bound on $D_\alpha(p + e \parallel p)$ with no asymptotic limits.
+
+\begin{proof}[Proof of Theorem~\ref{thm:E}(2)]
+Fix $\alpha > 1$ and $u \in \R$. If $u = 0$, the double integral evaluates immediately to $\alpha \int_0^1 s(\alpha - 1)\,ds = \frac{\alpha(\alpha - 1)}{2} = h_\alpha(0)$. If $u \neq 0$, for every $s \in (0, 1]$ the inner integral is
+\[
+  s \int_1^\alpha e^{rsu}\,dr = s \cdot \frac{e^{\alpha su} - e^{su}}{su} = \frac{e^{\alpha su} - e^{su}}{u}.
+\]
+Integrating $s$ over $[0, 1]$ yields
+\[
+  \alpha \int_0^1 \frac{e^{\alpha su} - e^{su}}{u}\,ds
+  = \alpha \left(\frac{e^{\alpha u} - 1}{\alpha u^2} - \frac{e^u - 1}{u^2}\right)
+  = \frac{e^{\alpha u} - 1 - \alpha(e^u - 1)}{u^2} = h_\alpha(u).
+\]
+Since $r \ge 1 > 0$ and $s \ge 0$ on the integration domain $[0, 1] \times [1, \alpha]$, $u \mapsto e^{rsu}$ is strictly positive and monotone non-decreasing in $u$. Integrating preserves both non-negativity and global monotonicity of $h_\alpha$ on all of $\R$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:E}(3)]
+For every $r > 0$, writing $u := \ln r$ (so $r = e^u$ and $r^\alpha = e^{\alpha u}$), the definition of $h_\alpha(u)$ rearranges to the exact pointwise identity
+\begin{equation}\label{eq:rpow-expand}
+  r^\alpha = 1 + \alpha(r - 1) + h_\alpha(\ln r)\, (\ln r)^2.
+\end{equation}
+Apply~\eqref{eq:rpow-expand} with $r_x := p(x - e) / p(x) > 0$. By hypothesis, $\ln r_x \le |\ln r_x| \le Le$, so Part~(2) gives $h_\alpha(\ln r_x) \le h_\alpha(Le)$. Multiplying by $p(x) > 0$,
+\[
+  p(x)\left(\frac{p(x - e)}{p(x)}\right)^\alpha
+  \;\le\; p(x) + \alpha\bigl(p(x - e) - p(x)\bigr) + h_\alpha(Le)\, p(x)\left(\ln\frac{p(x - e)}{p(x)}\right)^2.
+\]
+All terms are summable over $x \in \Z$ because $p$ is summable and $|\ln r_x| \le Le$ bounds both $r_x^\alpha \le e^{\alpha Le}$ and $(\ln r_x)^2 \le (Le)^2$. Summing over $x \in \Z$, the linear term $\alpha\sum_x (p(x - e) - p(x)) = \alpha(1 - 1) = 0$ cancels identically, leaving
+\[
+  \sum_{x \in \Z} p(x)\left(\frac{p(x - e)}{p(x)}\right)^\alpha
+  \;\le\; 1 + h_\alpha(Le) \sum_{x \in \Z} p(x)\left(\ln\frac{p(x - e)}{p(x)}\right)^2.
+\]
+Finally, since the left-hand side is strictly positive and $\ln(1 + y) \le y$ for all $1 + y > 0$, dividing by $\alpha - 1 > 0$ proves Part~(3).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:E}(4)]
+Let $p : \R \to \R_{> 0}$ be $C^1$ with $\int_{\R} p = 1$, $I(p) = \int_{\R} (p')^2 / p < \infty$, and $|p'/p| \le L$, and let $e > 0$. For every $x \in \R$ and $t \in [x - e, x]$, the Fundamental Theorem of Calculus on $\ln p$ gives
+\[
+  \ln\frac{p(x)}{p(t)} = \int_t^x \frac{p'(s)}{p(s)}\,ds \;\le\; L(x - t) \;\le\; Le,
+\]
+and hence both the uniform log-ratio bound $|\ln(p(x - e)/p(x))| \le Le$ and the \emph{mandatory density-ratio bound}
+\begin{equation}\label{eq:density-ratio}
+  p(x) \;\le\; e^{Le}\, p(t) \qquad \forall t \in [x - e, x].
+\end{equation}
+Applying Cauchy--Schwarz on $[x - e, x]$ to $\ln(p(x - e)/p(x)) = -\int_{x-e}^x (p'(t)/p(t))\,dt$ and invoking~\eqref{eq:density-ratio} inside the integral,
+\begin{align*}
+  p(x)\left(\ln\frac{p(x - e)}{p(x)}\right)^2
+  &\le p(x) \cdot e \int_{x - e}^x \left(\frac{p'(t)}{p(t)}\right)^2 dt \\
+  &\le e\, e^{Le} \int_{x - e}^x p(t)\left(\frac{p'(t)}{p(t)}\right)^2 dt
+  = e\, e^{Le} \int_0^e \frac{(p'(x - s))^2}{p(x - s)}\,ds.
+\end{align*}
+Integrating over $x \in \R$ and applying Tonelli--Fubini on $\R \times (0, e]$ (justified by $I(p) < \infty$ and translation invariance of Lebesgue measure) yields the continuous log-ratio bridge
+\begin{equation}\label{eq:cont-bridge}
+  \int_{\R} p(x)\left(\ln\frac{p(x - e)}{p(x)}\right)^2 dx
+  \;\le\; e\, e^{Le} \int_0^e \left(\int_{\R} \frac{(p'(x - s))^2}{p(x - s)}\,dx\right) ds
+  = e^{Le}\, e^2\, I(p).
+\end{equation}
+Repeating the exact pointwise expansion~\eqref{eq:rpow-expand} from Part~(3) for the continuous integral $\int_{\R} p(x)(p(x - e)/p(x))^\alpha\,dx$ yields
+\[
+  D_\alpha(p + e \parallel p)
+  \;\le\; \frac{h_\alpha(Le)}{\alpha - 1} \int_{\R} p(x)\left(\ln\frac{p(x - e)}{p(x)}\right)^2 dx
+  \;\le\; \frac{h_\alpha(Le)}{\alpha - 1}\, e^{Le}\, e^2\, I(p). \qedhere
+\]
+\end{proof}
+
+\begin{remark}[Role of the $e^{Le}$ Factor and Comparison to $\phi_2$]\label{rem:exp-factor}
+In~\eqref{eq:cont-bridge}, the factor $e^{Le}$ is mathematically essential because $p(x)$ is evaluated at the endpoint $x$ while $(p'(t)/p(t))^2$ is integrated over $t \in [x - e, x]$; omitting $e^{Le}$ would be false for exponentially decaying tails. Moreover, since $e^u - 1 \ge u$ for all $u \ge 0$, we have the elementary upper bound
+\[
+  e^{\alpha u} - 1 - \alpha(e^u - 1)
+  \;\le\; e^{\alpha u} - 1 - \alpha u
+  = \frac{\alpha^2 u^2}{2}\,\phi_2(\alpha u),
+\]
+where $\phi_2(z) := 2(e^z - 1 - z)/z^2$ is the exact second-order Taylor multiplier ($\phi_2(0) = 1$). Consequently, $\frac{h_\alpha(Le)}{\alpha - 1} \le \frac{\alpha^2}{2(\alpha - 1)}\phi_2(\alpha Le)$, which exceeds $\frac{\alpha}{2}\phi_2(\alpha Le)$ by only $\frac{\alpha}{\alpha - 1}$ (e.g.\ $128/127 \approx 1.0079$ at $\alpha = 128$), while Theorem~\ref{thm:E}(4) and Table~\ref{tab:rcl-cont} evaluate the sharper Lean-verified factor $\frac{h_\alpha(Le)}{\alpha - 1}\, e^{Le}\, e^2\, I(p)$ directly. For $\RCL$-$r$ with $L = 2\kappa / M$, whenever $\alpha L e = 2\alpha\kappa(e/M) \ll 1$, both $e^{Le}$ and $\frac{2}{\alpha}\frac{h_\alpha(Le)}{\alpha - 1}$ approach $1$, recovering the quadratic Fisher scaling $\frac{\alpha}{2} I(\RCL\text{-}r) (e/M)^2$. Conversely, when $2\alpha\kappa(e/M) \gg 1$ (small $M/B$), $h_\alpha(Le)$ grows exponentially as $e^{\alpha Le}$, creating the sharp discrete crossover near $M/B \approx 3{,}000$ documented in Section~\ref{subsec:bench-rcl}.
+
+Finally, for $C^1 \cap W^{2,1}_{\mathrm{loc}}$ densities with $|p'/p| \le L$ (such as continuous $\RCL$-$r$ with $L = 2\kappa/M$), one obtains an even tighter auxiliary paper-level bound (not formalized in Lean) by differentiating $F(t) := \int_{\R} p(x - t)^\alpha p(x)^{1-\alpha}\,dx = \int_{\R} p(y)^\alpha p(y + t)^{1-\alpha}\,dy$ twice: $F(0) = 1$, $F'(0) = 0$, and $F''(t) = \alpha(\alpha - 1)\int_{\R} (p(y)/p(y+t))^{\alpha - 1/2} \frac{p'(y)}{\sqrt{p(y)}}\frac{p'(y+t)}{\sqrt{p(y+t)}}\,dy \le \alpha(\alpha - 1) e^{(\alpha - 1/2)Lt} I(p)$ by Cauchy--Schwarz. Integrating twice from $0$ to $e$ and using $\ln F(e) \le F(e) - 1$ yields the auxiliary $f''$ Cauchy--Schwarz bound $D_\alpha(p + e \parallel p) \le \frac{\alpha}{2} I(p) e^2 \phi_2((\alpha - \frac{1}{2})Le)$ evaluated alongside Theorem~\ref{thm:E}(4) in Table~\ref{tab:rcl-cont}.
+\end{remark}
+
+\subsection{Finite-Sample Discrete R\'enyi--Hellinger and Tail-Constrained Lower Bound}\label{subsec:renyi-disc-lb}
+
+Theorem~\ref{thm:E}(1) established the sharp continuous Fisher lower bound for tail-constrained densities. We now prove Part~(5), giving an exact \emph{finite-sample discrete} lower bound on $D_\alpha(p + B \parallel p)$ for \emph{every} $\alpha > 1$ and \emph{any} tail-constrained PMF $p$ on $\Z$, by bridging R\'enyi divergence to Hellinger affinity via a three-line H\"older / weighted AM--GM identity and combining with the $1$D Dirichlet path eigenfunction $V_B$ of Theorem~\ref{thm:A}.
+
+\begin{proof}[Proof of Theorem~\ref{thm:E}(5)]
+Let $\alpha > 1$ and let $P, Q : \Z \to \R_{\ge 0}$ be summable with $\sum_{x \in \Z} P(x) = 1$, $\supp(P) \subseteq \supp(Q)$, and summable R\'enyi moment $R_\alpha := \sum_{x \in \Z} Q(x) (P(x)/Q(x))^\alpha$. Since $\sum_x P(x) = 1$, there exists $x_0 \in \Z$ with $P(x_0) > 0$, hence $Q(x_0) > 0$, so both $R_\alpha > 0$ and $A := A(P, Q) > 0$. Set the conjugate H\"older weights
+\[
+  w_1 := \frac{1}{2\alpha - 1} > 0,
+  \qquad
+  w_2 := \frac{2\alpha - 2}{2\alpha - 1} > 0,
+  \qquad
+  w_1 + w_2 = 1.
+\]
+For every $x \in \Z$, a direct exponent check gives the exact pointwise factorization
+\[
+  P(x) = \left(Q(x)\!\left(\frac{P(x)}{Q(x)}\right)^\alpha\right)^{w_1} \!\bigl(\sqrt{P(x) Q(x)}\bigr)^{w_2}
+\]
+(both sides vanish when $P(x) = 0$; when $P(x) > 0$, $Q(x) > 0$ and the exponents of $P(x)$ and $Q(x)$ are $\alpha w_1 + \frac{1}{2} w_2 = 1$ and $(1 - \alpha) w_1 + \frac{1}{2} w_2 = 0$, respectively). Applying weighted AM--GM $u^{w_1} v^{w_2} \le w_1 u + w_2 v$ to $u_x := Q(x)(P(x)/Q(x))^\alpha / R_\alpha$ and $v_x := \sqrt{P(x) Q(x)} / A$ and summing over $x \in \Z$ yields
+\[
+  \frac{1}{R_\alpha^{w_1} A^{w_2}}
+  = \sum_{x \in \Z} \frac{P(x)}{R_\alpha^{w_1} A^{w_2}}
+  \;\le\; w_1 \cdot \frac{R_\alpha}{R_\alpha} + w_2 \cdot \frac{A}{A} = 1,
+\]
+so $R_\alpha^{w_1} A^{w_2} \ge 1$. Taking logarithms and multiplying by $\frac{2\alpha - 1}{\alpha - 1} > 0$ gives
+\[
+  D_\alpha(P \parallel Q) = \frac{1}{\alpha - 1}\ln R_\alpha \;\ge\; -2\ln A(P, Q)
+\]
+(\lean{renyiDiv\_ge\_neg\_two\_log\_affinity}). Since $\ln A \le A - 1 = -H^2(P, Q)$ for all $A > 0$, it follows immediately that $D_\alpha(P \parallel Q) \ge 2 H^2(P, Q)$ (\lean{renyiDiv\_ge\_two\_mul\_hellingerSq}).
+
+Next, let $M \in \N$, $B \ge 1$, and let $p : \Z \to \R_{\ge 0}$ satisfy $\sum_{x \in \Z} p(x) = 1$ and $T := 1 - \sum_{x \in I_M} p(x) \le \delta$, where $I_M := [-M, M] \cap \Z$. Split the affinity $A(p + B, p) = \sum_{x \in \Z} \sqrt{p(x - B) p(x)}$ into three pieces:
+\begin{equation}\label{eq:tail-aff-split}
+  A(p + B, p)
+  \;\le\; \sum_{\substack{x \in I_M \\ x - B \in I_M}} \sqrt{p(x - B) p(x)}
+  + \sum_{x \notin I_M} \sqrt{p(x - B) p(x)}
+  + \sum_{x - B \notin I_M} \sqrt{p(x - B) p(x)}.
+\end{equation}
+On the interior pairs ($x \in I_M$ and $x - B \in I_M$), applying weighted AM--GM with the $1$D Dirichlet path eigenfunction $V_B > 0$ from Lemma~\ref{lem:path-1d} and reindexing $y = x - B$ bounds the first sum by
+\begin{align*}
+  \frac{1}{2} \sum_{x \in I_M} \frac{p(x)}{V_B(x)} \bigl(\mathbf{1}_{x+B \le M} V_B(x + B) + \mathbf{1}_{x-B \ge -M} V_B(x - B)\bigr)
+  &\;\le\; \cos\!\left(\frac{\pi}{\Lmax(M, B) + 1}\right) \sum_{x \in I_M} p(x) \\
+  &\;\le\; \cos\!\left(\frac{\pi}{\Lmax(M, B) + 1}\right),
+\end{align*}
+since $\cos(\frac{\pi}{\Lmax + 1}) \ge 0$ and $\sum_{x \in I_M} p(x) \le 1$. For each of the two tail sums, if $T = 0$ then $p$ vanishes outside $I_M$ so both sums equal $0 = \sqrt{T}$; if $T > 0$, setting $t := \sqrt{T} > 0$ and applying weighted AM--GM $\sqrt{ab} \le \frac{1}{2t} a + \frac{t}{2} b$ pointwise bounds the second sum by $\frac{1}{2t}\sum_{x \notin I_M} p(x) + \frac{t}{2}\sum_{x \in \Z} p(x - B) = \frac{T}{2t} + \frac{t}{2} = \sqrt{T}$, and symmetrically bounds the third sum by $\sqrt{T}$. Since $\sqrt{T} \le \sqrt{\delta}$, substituting into~\eqref{eq:tail-aff-split} proves
+\[
+  A(p + B, p) \;\le\; \cos\!\left(\frac{\pi}{\Lmax(M, B) + 1}\right) + 2\sqrt{\delta}
+\]
+(\lean{tail\_constrained\_hellingerAff\_le}). Combining this upper bound with $D_\alpha(p + B \parallel p) \ge -2\ln A(p + B, p) \ge 2(1 - A(p + B, p))$ yields both inequalities of Part~(5) (\lean{discrete\_renyi\_tail\_log\_lower\_bound} and \lean{discrete\_renyi\_tail\_lower\_bound}).
+\end{proof}
+
+% =============================================================================
+\section{Lean~4 Formalization and Computational Benchmarks}\label{sec:verification}
+% =============================================================================
+
+\subsection{End-to-End Machine-Checked Lean~4 Formalization}\label{subsec:lean}
+
+All core theorems and foundational lemmas in this paper have been formalized end-to-end in Lean~4 (\lean{v4.36.0} with Mathlib \lean{v4.36.0}) in the standalone library \lean{FHEMinimaxFlooding}. The library spans $6{,}122$ lines across five submodules plus the root module:
+\begin{itemize}
+  \item \leanfile{FHEMinimaxFlooding.lean} ($11$ lines): public module root exporting all five submodules.
+  \item \leanfile{FHEMinimaxFlooding/MinimaxLowerBound.lean} ($498$ lines): shifts, Hellinger affinity and squared distance, per-residue-class Dirichlet path eigenfunctions \lean{pathEig1D} and \lean{pathEigND}, Lemmas~\ref{lem:path-1d}--\ref{lem:path-nd}, and Theorem~\ref{thm:A}.
+  \item \leanfile{FHEMinimaxFlooding/DiscreteRaisedCosine.lean} ($556$ lines): $1$D and product discrete raised-cosine PMFs \lean{drcPMF} and \lean{prodDRC}, telescoping normalization, closed-form shifted affinity, three-line Dirichlet-kernel monotonicity (Lemma~\ref{lem:dirichlet}), and Theorem~\ref{thm:B}.
+  \item \leanfile{FHEMinimaxFlooding/IrwinHallOptimal.lean} ($2{,}931$ lines): continuous $\IH_3$ density, its global $C^1(\R)$ derivative proof (\lean{ih3Density\_hasDerivAt}), and exact Fisher constant $I(\IH_3) = \frac{9\sqrt{3}}{2}\ln(2+\sqrt{3}) < 10.27 < 12$, compact-support Cram\'er--Rao uniqueness over all $d \ge 4$, universal shift subquadraticity (Lemma~\ref{lem:subquad}), exact $3$-fold discrete uniform convolution counts and non-asymptotic bounds for \emph{both} odd widths $2m + 1$ (\lean{discIH3\_hellingerSq\_le}) and even / power-of-two widths $2m$, $2^k$ (\lean{discIH3\_even\_hellingerSq\_le}, \lean{discIH3\_pow2\_hellingerSq\_le}; Theorem~\ref{thm:C}).
+  \item \leanfile{FHEMinimaxFlooding/AdaptiveComposition.lean} ($780$ lines): DRC affinity monotonicity (Proposition~\ref{prop:drc-mono}), inductive $Q$-round adaptive mechanisms and shift trees, Hellinger chain rule, $\ell_2$-budget subadditivity, Le Cam TV bounds, Micciancio--Walter bit-security preservation, and Theorem~\ref{thm:D}.
+  \item \leanfile{FHEMinimaxFlooding/RenyiSquareWell.lean} ($1{,}346$ lines): three-region completing-the-square quantum finite-square-well Fisher lower bound, double-integral representation and global monotonicity of $h_\alpha$, discrete and continuous $L$-log-Lipschitz R\'enyi $D_\alpha$ upper bounds with mandatory $e^{Le}$ factor, and exact finite-sample discrete R\'enyi--Hellinger monotonicity and tail-constrained lower bounds (\lean{renyiDiv\_ge\_neg\_two\_log\_affinity}, \lean{renyiDiv\_ge\_two\_mul\_hellingerSq}, \lean{tail\_constrained\_hellingerAff\_le}, \lean{discrete\_renyi\_tail\_lower\_bound}, \lean{discrete\_renyi\_tail\_log\_lower\_bound}; Theorem~\ref{thm:E}).
+\end{itemize}
+Running \lean{lake build} completes cleanly in $5{,}758$ build jobs with \emph{zero} \lean{sorry}s and \emph{zero} compiler warnings. Auditing all $53$ theorems across the five submodules via \texttt{\#print axioms} confirms that every single proof depends solely on Lean's three standard logical axioms \lean{[propext, Classical.choice, Quot.sound]}, with zero custom axioms. Table~\ref{tab:lean-map} maps every paper result to its exact Lean~4 declarations. (For complete scope transparency on Theorem~\ref{thm:C}, Lean formalizes the exact piecewise formula \lean{ih3Density}, proves \lean{ih3Density\_hasDerivAt} on all of $\R$, evaluates its exact integral and Fisher constant, proves compact-support Cram\'er--Rao for all $C^1$ densities with variance $1/(3d)$, and proves the exact discrete $3$-fold uniform convolution counts and non-asymptotic bounds for all odd widths $2m + 1$, all even widths $2m$, and all power-of-two widths $2^k$; the standard continuous convolution identification of $p_3$ and $\IH_d$ ($d \ge 4$) and the divergence $I(\IH_1) = I(\IH_2) = +\infty$ are presented at the paper level.)
+
+\begin{table}[t]
+\centering
+\caption{Complete Lean~4 verification map (\lean{FHEMinimaxFlooding}, $6{,}122$ lines, $5{,}758$ Lake jobs, zero \lean{sorry}s, zero warnings, zero custom axioms across all $53$ audited theorems).}
+\label{tab:lean-map}
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}ll>{\raggedright\arraybackslash}X@{}}
+\toprule
+Paper Result & Lean~4 File & Exact Declaration Name(s) \\
+\midrule
+Lemmas~\ref{lem:path-1d}--\ref{lem:path-nd} & \leanfile{MinimaxLowerBound.lean} & \lean{pathEig1D\_eigen\_eq}, \lean{pathEig1D\_eigen\_le}, \lean{pathEigND\_sum\_le} \\
+\textbf{Theorem~\ref{thm:A}} & \leanfile{MinimaxLowerBound.lean} & \lean{minimax\_hellinger\_lower\_bound}, \lean{exists\_minimax\_hellinger\_lower\_bound} \\
+Lemma~\ref{lem:drc-closed-form} & \leanfile{DiscreteRaisedCosine.lean} & \lean{drcPMF\_sum\_eq\_one}, \lean{drcPMF\_tsum\_eq\_one}, \lean{drc\_hellingerAff\_eq}, \lean{drc\_hellingerAff\_one} \\
+Lemma~\ref{lem:dirichlet} & \leanfile{DiscreteRaisedCosine.lean} & \lean{dirichlet\_kernel\_eq}, \lean{dirichlet\_kernel\_ge\_mul\_cos} \\
+\textbf{Theorem~\ref{thm:B}} & \leanfile{DiscreteRaisedCosine.lean} & \lean{drc\_hellingerAff\_ge\_cos}, \lean{drc\_hellingerSq\_le}, \lean{prodDRC\_hellingerAff\_eq}, \lean{prodDRC\_hellingerSq\_le} \\
+Prop.~\ref{prop:ih3-fisher} & \leanfile{IrwinHallOptimal.lean} & \lean{ih3Density\_hasDerivAt}, \lean{ih3Density\_integral\_eq\_one}, \lean{ih3\_fisher\_eq}, \lean{ih3FisherConst\_lt\_1027}, \lean{ih3FisherConst\_lt\_12} \\
+Prop.~\ref{prop:cramer-rao} & \leanfile{IrwinHallOptimal.lean} & \lean{cramer\_rao\_fisher\_ge\_inv\_var}, \lean{ih3\_strictly\_better\_than\_ge\_four} \\
+Lemmas~\ref{lem:subquad}, \ref{lem:disc-ih3-conv} & \leanfile{IrwinHallOptimal.lean} & \lean{hellingerSq\_shift\_le\_sq\_mul\_one}, \lean{discIH3Count\_eq\_conv3}, \lean{discIH3\_sum\_eq\_one}, \lean{discIH3EvenCount\_eq\_conv3}, \lean{discIH3Even\_sum\_eq\_one} \\
+\textbf{Theorem~\ref{thm:C}(3)} & \leanfile{IrwinHallOptimal.lean} & \lean{discIH3\_hellingerSq\_le}, \lean{discIH3\_even\_hellingerSq\_le}, \lean{discIH3\_pow2\_hellingerSq\_le} \\
+Prop.~\ref{prop:drc-mono} & \leanfile{AdaptiveComposition.lean} & \lean{drc\_hellingerAff\_antitone\_step}, \lean{drc\_hellingerAff\_ge\_of\_abs\_le} \\
+\textbf{Theorem~\ref{thm:D}(1)} & \leanfile{AdaptiveComposition.lean} & \lean{adaptive\_hellingerAff\_ge}, \lean{adaptive\_hellingerSq\_le\_of\_budget} \\
+\textbf{Theorem~\ref{thm:D}(2)} & \leanfile{AdaptiveComposition.lean} & \lean{tvDist\_le\_sqrt\_one\_sub\_hellingerAff\_sq}, \lean{tvDist\_le\_sqrt\_two\_mul\_hellingerSq}, \lean{mw\_bit\_security\_hellinger} \\
+\textbf{Theorem~\ref{thm:D}(3)} & \leanfile{AdaptiveComposition.lean} & \lean{adaptive\_drc\_hellingerAff\_ge}, \lean{adaptive\_drc\_l2\_hellingerSq\_le}, \lean{adaptive\_drc\_l2\_tv\_le}, \lean{adaptive\_drc\_tv\_le} \\
+\textbf{Theorem~\ref{thm:E}(1)} & \leanfile{RenyiSquareWell.lean} & \lean{rcl\_fisher\_lower\_bound} \\
+\textbf{Theorem~\ref{thm:E}(2)} & \leanfile{RenyiSquareWell.lean} & \lean{hAlpha\_eq\_double\_integral}, \lean{hAlpha\_mono} \\
+\textbf{Theorem~\ref{thm:E}(3)} & \leanfile{RenyiSquareWell.lean} & \lean{discrete\_renyi\_moment\_le}, \lean{discrete\_renyi\_le\_of\_log\_lipschitz} \\
+\textbf{Theorem~\ref{thm:E}(4)} & \leanfile{RenyiSquareWell.lean} & \lean{cont\_log\_ratio\_sq\_le\_exp\_mul\_fisher}, \lean{cont\_renyi\_le\_of\_log\_lipschitz} \\
+\textbf{Theorem~\ref{thm:E}(5)} & \leanfile{RenyiSquareWell.lean} & \lean{renyiDiv\_ge\_neg\_two\_log\_affinity}, \lean{renyiDiv\_ge\_two\_mul\_hellingerSq}, \lean{tail\_constrained\_hellingerAff\_le}, \lean{discrete\_renyi\_tail\_lower\_bound}, \lean{discrete\_renyi\_tail\_log\_lower\_bound} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{50-Digit Decimal Verification of \texorpdfstring{Theorems~\ref{thm:A}--\ref{thm:C}}{Theorems A--C}}\label{subsec:bench-parts12}
+
+To complement the Lean~4 kernel proof with concrete numerical diagnostics and deployment benchmarks, we wrote a self-contained, zero-dependency Python verification suite (\leanfile{scripts/verify\_fhe\_flooding.py}, running in $0.44$ seconds with zero violations across all four parts).
+
+In Part~1, using $65$-digit decimal arithmetic:
+\begin{itemize}
+  \item \emph{Theorem~\ref{thm:A} ($V_B$ eigenfunction).} Across all $325$ pairs $(M, B)$ with $M \in \{1, \dots, 25\}$ and $B \in \{1, \dots, M\}$ ($11{,}375$ vertices), the maximum eigenvalue residual $|(A_G V_B)(x) - 2\cos(\pi / (L_r + 1)) V_B(x)|$ is $1.741 \times 10^{-62} < 10^{-50}$, with zero positivity or upper-bound violations.
+  \item \emph{Theorem~\ref{thm:B} ($\DRC_M$).} Across $M \in \{1, \dots, 40, 100, 1000\}$ and all shifts $0 \le e \le 2M + 1$ ($3{,}924$ total $(M, e)$ checks), normalization error is at most $1.055 \times 10^{-59}$, closed-form affinity error is at most $1.079 \times 10^{-59}$, $|A(\DRC_M, \DRC_M + 1) - \cos\theta_M| \le 1.055 \times 10^{-59}$, the minimum Dirichlet-kernel margin for $e \ge 2$ is strictly positive ($2.460 \times 10^{-9}$), and the maximum ratio $H^2(e) / [\pi^2 e^2 / (8(M+1)^2)]$ is $0.9999997948 \le 1$.
+\end{itemize}
+
+In Part~2, high-precision Gauss--Legendre quadrature evaluates $I(\IH_d)$ for $d = 3, \dots, 8$, confirming the exact closed form $I(\IH_3) = 10.264670950063$ to more than $12$ digits and illustrating the sharp unique minimum at $d = 3$ in Table~\ref{tab:ih-table}. For discrete $u_1 + u_2 + u_3$, every single one of $7{,}700$ odd-width checks ($m \in \{1, \dots, 50\}$, $M = 3m$) satisfies $H^2(e) / [I(\IH_3)e^2/(8(M+1)^2)] \le 0.999238 < 1$, and all $744$ power-of-two checks ($n = 2^k$, $k \in \{2, \dots, 7\}$, $M = \frac{3}{2}(2^k - 1)$) satisfy the same bound with maximum ratio $0.999400 < 1$.
+
+\begin{table}[t]
+\centering
+\caption{Continuous Irwin--Hall Fisher information $I(\IH_d)$ on $[-1, 1]$ compared with the Cram\'er--Rao lower bound $3d$ and the raised-cosine global optimum $\pi^2 \approx 9.869604$ (\leanfile{scripts/verify\_fhe\_flooding.py}, Part~2). The choice $d = 3$ is uniquely optimal, incurring only $+0.0283$ bits of flooding-radius overhead over $\DRC$.}
+\label{tab:ih-table}
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}rrrrrl@{}}
+\toprule
+$d$ & $I(\IH_d)$ & Cram\'er--Rao $3d$ & Ratio $I(\IH_d)/\pi^2$ & Radius Overhead vs.\ $\DRC$ & Status \\
+\midrule
+$1$ & $+\infty$ (jump) & $3.000000$ & $+\infty$ & $+\infty$ & Discontinuous \\
+$2$ & $+\infty$ (cusp) & $6.000000$ & $+\infty$ & $+\infty$ & Logarithmic blowup \\
+\textbf{$3$} & \textbf{$10.264671$} & $9.000000$ & \textbf{$1.040029$} & \textbf{$+0.0283$ bits} & \textbf{Unique optimum} \\
+$4$ & $12.462903$ & $12.000000$ & $1.262756$ & $+0.1683$ bits & Beaten by Cram\'er--Rao \\
+$5$ & $15.266387$ & $15.000000$ & $1.546808$ & $+0.3146$ bits & Beaten by Cram\'er--Rao \\
+$6$ & $18.187773$ & $18.000000$ & $1.842807$ & $+0.4410$ bits & Beaten by Cram\'er--Rao \\
+$7$ & $21.146266$ & $21.000000$ & $2.142565$ & $+0.5497$ bits & Beaten by Cram\'er--Rao \\
+$8$ & $24.120408$ & $24.000000$ & $2.443908$ & $+0.6446$ bits & Beaten by Cram\'er--Rao \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Transparent FHE, Threshold FHE, IND-CPA-D, and Circuit Privacy Benchmarks}\label{subsec:bench-fhe}
+
+To make comparisons completely transparent and immune to apples-to-oranges criticism, Part~3 of \leanfile{scripts/verify\_fhe\_flooding.py} compares five concrete FHE deployments across \emph{both} deployed OpenFHE LMSS22~\cite{LMSS22,ABB22} and an idealized \emph{optimal tight Gaussian} whose proof slack has been stripped completely.
+
+Let $K := QN$ denote the total number of flooded scalar coordinates across $Q$ adaptive queries of ring dimension $N$. For Gaussian mechanisms, to guarantee negligible decryption failure across the entire deployment ($\Prb[\max_{i \le K} |X_i| > M] \le 2^{-\kappa}$ at $\kappa = 128$), the union-bound quantile $z_u$ solves $\operatorname{erfc}(z_u / \sqrt{2}) = 2^{-128} / K$ (computed via the exact Laplace continued fraction for $\operatorname{erfc}$), and $M = z_u \sigma$. We evaluate two standard security modes:
+\begin{itemize}
+  \item \emph{Micciancio--Walter $s$-bit security (\textrm{MW}):} calibrated to $H^2 \le 2^{-s}$ following the standard MW18/LMSS22 decision-game convention~\cite{MW18,LMSS22}. (If one instead enforces the literal event-additive term $4 H^2 \le 2^{-s}$ of Theorem~\ref{thm:D}(2), then Optimal Tight Gaussian, $\DRC_M$, and $u_1 + u_2 + u_3$ all shift identically by $+1$ bit, leaving the $2.22$--$2.28$ bit irreducible distributional saving unchanged.)
+  \begin{itemize}
+    \item Uniform ($0\%$ fail, generous non-aborting bound $\TV \le 2^{-s/2}$; against an aborting MW18 distinguisher Uniform requires an additional $s/2 - 1$ bits): $M/B = \frac{1}{2} K 2^{s/2}$.
+    \item Deployed OpenFHE LMSS22~\cite{LMSS22}: $\sigma_{\mathrm{LMSS}}/B = \sqrt{24 K 2^s}$, $M_{\mathrm{LMSS}} = z_u \sigma_{\mathrm{LMSS}}$.
+    \item Optimal Tight Hellinger Gaussian (removing LMSS22's $\sqrt{24} \cdot \sqrt{8} = \sqrt{192} = 3.7925$ bits of proof slack): $\sigma_{\mathrm{opt}}/B = \frac{1}{\sqrt{8}}\sqrt{K 2^s}$, $M_{\mathrm{opt}} = z_u \sigma_{\mathrm{opt}}$.
+    \item $\DRC_M$ ($0\%$ fail, Theorem~\ref{thm:D}): $M_{\DRC}/B = \frac{\pi}{\sqrt{8}}\sqrt{K 2^s}$.
+    \item $u_1 + u_2 + u_3$ ($0\%$ fail, Theorem~\ref{thm:C}): $M_{\IH_3}/B = \frac{\sqrt{I(\IH_3)}}{\sqrt{8}}\sqrt{K 2^s}$ ($+0.0283$ bits over $\DRC_M$).
+  \end{itemize}
+  \item \emph{Statistical distance $\TV \le 2^{-\lambda}$ (\textrm{TV}):}
+  \begin{itemize}
+    \item Uniform ($0\%$ fail): $M/B = \frac{1}{2} K 2^\lambda$.
+    \item Optimal Tight Gaussian (using the exact \emph{non-adaptive} Gaussian $\TV = \operatorname{erf}(\frac{\sqrt{K} B}{2\sqrt{2}\sigma}) \le \frac{\sqrt{K} B}{\sqrt{2\pi}\sigma}$, which is conservative in Gaussian's favor): $\sigma_{\mathrm{opt}}/B = \frac{1}{\sqrt{2\pi}}\sqrt{K} 2^\lambda$, $M_{\mathrm{opt}} = z_u \sigma_{\mathrm{opt}}$. (Using adaptive Pinsker/Hellinger $\TV \le \sqrt{2H^2}$ instead of exact non-adaptive Gaussian $\TV$ gives an extra $0.33$ bits to $\DRC_M$.)
+    \item $\DRC_M$ ($0\%$ fail, Theorem~\ref{thm:D}): $M_{\DRC}/B = \frac{\pi}{2}\sqrt{K} 2^\lambda$.
+    \item $u_1 + u_2 + u_3$ ($0\%$ fail, Theorem~\ref{thm:C}): $M_{\IH_3}/B = \frac{\sqrt{I(\IH_3)}}{2}\sqrt{K} 2^\lambda$ ($+0.0283$ bits over $\DRC_M$).
+  \end{itemize}
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Required flooding radius $\log_2(M/B)$ across five concrete FHE deployments ($\kappa = 128$ union-bound Gaussian tail; \leanfile{scripts/verify\_fhe\_flooding.py}, Part~3). Columns report exact bit savings of $\DRC_M$ (strictly $0\%$ decryption failure) over Optimal Tight Gaussian (\textrm{OptG}), Deployed OpenFHE LMSS22 (\textrm{OFHE}), and Uniform flooding (\textrm{Unif}). Replacing $\DRC_M$ with constant-time $u_1 + u_2 + u_3$ costs $+0.0283$ bits.}
+\label{tab:fhe-bench}
+\scriptsize
+\renewcommand{\arraystretch}{1.18}
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}llrrrrrrrr@{}}
+\toprule
+Deployment & $(Q, N, \text{Sec})$ & Unif & OFHE & OptG & $\DRC$ & $u_1{+}u_2{+}u_3$ & vs.\ OptG & vs.\ OFHE & vs.\ Unif \\
+\midrule
+CKKS OpenFHE IND-CPA-D & $2^{30}, 2^{15}, 128$b MW & $108.00$ & $92.73$ & $88.93$ & $\mathbf{86.65}$ & $\mathbf{86.68}$ & $2.28$b & $6.08$b & $21.35$b \\
+BFV/BGV Threshold FHE & $2^{20}, 2^{15}, 40$b TV & $74.00$ & --- & $60.07$ & $\mathbf{58.15}$ & $\mathbf{58.18}$ & $1.91$b & --- & $15.85$b \\
+BFV/BGV Threshold FHE & $2^{20}, 2^{15}, 40$b MW & $54.00$ & $43.68$ & $39.89$ & $\mathbf{37.65}$ & $\mathbf{37.68}$ & $2.24$b & $6.03$b & $16.35$b \\
+Circuit Privacy & $2^{10}, 2^{16}, 80$b TV & $105.00$ & --- & $95.52$ & $\mathbf{93.65}$ & $\mathbf{93.68}$ & $1.87$b & --- & $11.35$b \\
+TFHE Threshold Decrypt & $2^{30}, 2^0, 128$b MW & $93.00$ & $85.16$ & $81.37$ & $\mathbf{79.15}$ & $\mathbf{79.18}$ & $2.22$b & $6.01$b & $13.85$b \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:fhe-bench} reveals the exact, transparent decomposition of savings:
+\begin{enumerate}
+  \item \emph{Irreducible distributional saving over optimal tight Gaussian ($1.87$--$2.28$ bits + $0\%$ failure).} Against an optimal tight Gaussian matched to $\kappa = 128$ union-bound tail failure, $\DRC_M$ saves $1.87$--$1.91$ bits in exact-TV mode ($2.20$--$2.24$ bits against Pinsker Gaussian) and $2.22$--$2.28$ bits in Hellinger MW mode, while dropping decryption failure probability from $2^{-128}$ to \emph{strictly zero}. Even under a weaker per-sample tail requirement ($\Prb[|X_i| > M] \le 2^{-128}$, $z_{128} = 13.11$), the irreducible saving remains $1.74$ bits (exact TV) and $2.06$ bits (Hellinger MW).
+  \item \emph{Practical saving over deployed OpenFHE LMSS22 ($6.01$--$6.08$ bits).} Across all three MW deployments, $\DRC_M$ saves $6.01$--$6.08$ bits over deployed OpenFHE LMSS22, decomposing cleanly into $3.79$ bits of LMSS22 proof slack ($\sqrt{24} = 2.29$ bits DP constant $+ \sqrt{8} = 1.50$ bits Hellinger constant) \emph{plus} $2.22$--$2.28$ bits of irreducible distributional gain over optimal Gaussian.
+  \item \emph{Saving over uniform smudging ($11.35$--$21.35$ bits).} Even granting Uniform the generous non-aborting MW bound, $\DRC_M$ saves $11.35$--$21.35$ bits (and an extra $64$ bits against aborting MW18 distinguishers at $s = 128$).
+  \item \emph{Constant-time drop-in ($u_1 + u_2 + u_3$).} Replacing $\DRC_M$ with $u_1 + u_2 + u_3$ sacrifices only $+0.0283$ bits while reducing sampling to three uniform RNG calls and two additions.
+\end{enumerate}
+
+\subsection{Continuous and Discrete \texorpdfstring{$\RCL$-$r$}{RCL-r} R\'enyi \texorpdfstring{$D_{128}$}{D\_128} Benchmarks and Crossover}\label{subsec:bench-rcl}
+
+Part~4 of \leanfile{scripts/verify\_fhe\_flooding.py} evaluates Theorem~\ref{thm:E} for $\alpha = 128$ R\'enyi flooding against a Gaussian matched to the exact same tail failure probability $\delta$. For continuous $\RCL$-$r$ ($r = 0.98$, $e/M = 10^{-6}$), Table~\ref{tab:rcl-cont} compares the exact divergence ratio $D_{128}(\mathrm{Gauss})/D_{128}(\RCL\text{-}r)$ (computed via cancellation-free symmetric pairing) against both our rigorous non-asymptotic bounds: the $f''$ Cauchy--Schwarz bound $\frac{\alpha}{2} I(\RCL\text{-}r) (e/M)^2 \phi_2((2\alpha - 1)\kappa e/M)$ and the Lean-verified score-moment log-Lipschitz bound of Theorem~\ref{thm:E}(4) ($\frac{h_\alpha(2\kappa e/M)}{\alpha - 1} e^{2\kappa e/M} (e/M)^2 I(\RCL\text{-}r)$). Both analytic bounds certify $14.37\times$--$15.81\times$ divergence reduction, closely tracking the exact $16.75\times$--$18.76\times$ reduction ($2.03$--$2.11$ bits of modulus saved at identical tail probability $\delta$).
+
+\begin{table}[t]
+\centering
+\caption{Continuous $\RCL$-$r$ ($r = 0.98$, $\alpha = 128$, $e/M = 10^{-6}$) vs.\ Gaussian at identical tail failure $\delta$ (\leanfile{scripts/verify\_fhe\_flooding.py}, Part~4A). Both the auxiliary $f''$ bound (Remark~\ref{rem:exp-factor}) and the Lean-verified Theorem~\ref{thm:E}(4) bound strictly upper-bound $D_{128}(\RCL\text{-}r)$ and certify \mbox{$14.37\times$--$15.81\times$} divergence gains.}
+\label{tab:rcl-cont}
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Tail $\delta$ & $z_\delta$ & $\kappa$ & $I(\RCL\text{-}r)$ & Exact Gain & $f''$ Bound Gain & Log-Lip.\ Gain (Thm.~\ref{thm:E}) & Bits Saved \\
+\midrule
+$2^{-128}$ & $13.1086$ & $1684.91$ & $10.2579$ & $\mathbf{16.75\times}$ & $14.44\times$ & $14.37\times$ & $2.03$b \\
+$2^{-143}$ & $13.8751$ & $1934.49$ & $10.2603$ & $\mathbf{18.76\times}$ & $15.81\times$ & $15.72\times$ & $2.11$b \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Crucially, for \emph{discrete} $\RCL$-$r$ on $\Z$ ($\delta \le 2^{-128}$, $\alpha = 128$, $e = 1$), Table~\ref{tab:rcl-disc} exposes the exact finite-$M/B$ regime behavior predicted by Remark~\ref{rem:exp-factor}. When $M/B$ is too small ($M/B = 2{,}000$), the exponent $2\alpha\kappa / M$ exceeds $8$, causing exponential blowup in the Laplace tail so that $\RCL$-$r$ performs worse than Gaussian ($0.82\times$ even at optimal $r = 0.41$, and $0.02\times$ at fixed $r = 0.85$). A sharp crossover occurs near $M/B \approx 3{,}000$ ($1.30\times$ at $r = 0.70$, $2.90\times$ at optimal $r = 0.56$). Throughout realistic FHE noise-flooding regimes ($M/B \ge 10^4$, and in practice $M/B \ge 2^{37}$ as in Table~\ref{tab:fhe-bench}), discrete $\RCL$-$r$ cleanly achieves $11.49\times$--$11.50\times$ gain at $M/B = 10^4$ and $16.68\times$ gain at $M/B = 10^5$ while strictly obeying $\log_2\Prb[|K| > M] \le -128.02$.
+
+\begin{table}[t]
+\centering
+\caption{Discrete $\RCL$-$r$ on $\Z$ ($\delta \le 2^{-128}$, $\alpha = 128$, $e = 1$) vs.\ Gaussian and exact crossover analysis (\leanfile{scripts/verify\_fhe\_flooding.py}, Part~4B). Infinite geometric tails are summed analytically.}
+\label{tab:rcl-disc}
+\scriptsize
+\renewcommand{\arraystretch}{1.16}
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}rrrrrrrl@{}}
+\toprule
+$M/B$ & $r$ & $\kappa$ & $2\alpha\kappa/M$ & $\log_2(\text{tail})$ & $D_{128}(\RCL)$ & $D_{128}(\mathrm{G})$ & Gain \& Regime \\
+\midrule
+$2{,}000$ & $0.41$ & $67.42$ & $8.630$ & $-128.05$ & $3.3332{\times}10^{-3}$ & $2.7494{\times}10^{-3}$ & $0.82\times$ (below crossover, opt.\ $r$) \\
+$2{,}000$ & $0.85$ & $245.31$ & $31.399$ & $-128.18$ & $1.2203{\times}10^{-1}$ & $2.7494{\times}10^{-3}$ & $0.02\times$ (below crossover, fixed $r$) \\
+$3{,}000$ & $0.56$ & $88.47$ & $7.550$ & $-128.04$ & $4.2088{\times}10^{-4}$ & $1.2219{\times}10^{-3}$ & $2.90\times$ (crossover zone, opt.\ $r$) \\
+$3{,}000$ & $0.70$ & $126.89$ & $10.828$ & $-128.06$ & $9.4270{\times}10^{-4}$ & $1.2219{\times}10^{-3}$ & $1.30\times$ (crossover zone, near $1\times$) \\
+$10{,}000$ & $0.85$ & $245.31$ & $6.280$ & $-128.04$ & $9.5693{\times}10^{-6}$ & $1.0998{\times}10^{-4}$ & $\mathbf{11.49\times}$ (FHE regime) \\
+$10{,}000$ & $0.86$ & $262.00$ & $6.707$ & $-128.04$ & $9.5593{\times}10^{-6}$ & $1.0998{\times}10^{-4}$ & $\mathbf{11.50\times}$ (FHE regime, opt.\ $r$) \\
+$100{,}000$ & $0.98$ & $1684.91$ & $4.313$ & $-128.02$ & $6.5917{\times}10^{-8}$ & $1.0998{\times}10^{-6}$ & $\mathbf{16.68\times}$ (FHE regime) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Constant-Time C99 Sampling Microbenchmark}\label{subsec:bench-c}
+
+To quantify the real-world sampling cost of Theorems~\ref{thm:B} and~\ref{thm:C}, we implemented a self-contained, zero-dependency C99 benchmark (\leanfile{scripts/bench\_flooding\_c.c}), compiled with \texttt{cc -O3 -march=native -std=c99} (Apple clang~21.0.0 on Apple~M5 \texttt{arm64}) and seeded deterministically via SplitMix64 + \texttt{xoshiro256**}. Each sampler generates $10^7$ samples per trial (reporting the median of $5$ trials after warm-up) at matched radius $M = 767$, corresponding to bit-masked $k = 9$ ($n = 512$, $M = 766.5$) and a $2^{-128}$-tail Discrete Gaussian ($\sigma = 58.5$, $13.11\sigma \approx 767$, requiring $768$ half-CDT entries plus a sign bit). We also benchmark bit-masked $u_1 + u_2 + u_3$ at FHE-scale $k = 40$ ($M \approx 1.65 \times 10^{12}$), a branchless inverse-CDF $\DRC_M$ sampler (cube-root asymptote plus $4$ fixed Newton iterations solving $\theta + \sin\theta = y$ to error $\le 4.44 \times 10^{-16}$), a constant-time full-scan half-CDT $\DRC_M$ sampler, and a non-constant-time floating-point Box--Muller Gaussian. All six samplers pass empirical moment checks (within $1\%$ of theoretical standard deviation over $10^6$ samples) and strict support checks.
+
+\begin{table}[t]
+\centering
+\caption{Constant-time C99 sampling throughput (\leanfile{scripts/bench\_flooding\_c.c}, \texttt{cc -O3 -march=native}, Apple~M5 \texttt{arm64}, median of $5 \times 10^7$ samples at matched radius $M = 767$, $\sigma = 58.5$). All moments and support bounds pass automated sanity checks.}
+\label{tab:c-bench}
+\scriptsize
+\renewcommand{\arraystretch}{1.16}
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{@{}lcrrrl@{}}
+\toprule
+Sampler & CT & ns/smp & M/s & Rel. & Implementation \& Scaling \\
+\midrule
+\textbf{$u_1{+}u_2{+}u_3$ ($k = 9$, $M = 766.5$)} & \textbf{Yes} & \textbf{$2.66$} & \textbf{$376.34$} & $\mathbf{1.00\times}$ & $3$ RNG + mask + $2$ adds; $O(1)$ in $k$ \\
+\textbf{$u_1{+}u_2{+}u_3$ ($k = 40$, $M \approx 1.65{\times}10^{12}$)} & \textbf{Yes} & \textbf{$2.26$} & \textbf{$441.89$} & $\mathbf{0.85\times}$ & Same $O(1)$ integer path at FHE scale \\
+Gauss Box--Muller ($\sigma = 58.5$) & No & $5.56$ & $179.89$ & $2.09\times$ & Branch + $\ln/\sqrt{\cdot}/\cos/\sin$ (non-CT) \\
+$\DRC_M$ Inv-CDF ($4$ Newton, $M = 767$) & Yes & $32.55$ & $30.72$ & $12.25\times$ & $\sqrt[3]{\cdot}$ + $4$ fixed Newton; $O(1)$ in $M$ \\
+$\DRC_M$ Full-Scan Half-CDT ($768$ ent.) & Yes & $44.37$ & $22.54$ & $16.70\times$ & Linear scan; $O(M)$ memory \& time \\
+Gauss Full-Scan Half-CDT ($13.1\sigma$, $768$) & Yes & $44.38$ & $22.53$ & $16.70\times$ & Side-channel-safe lattice std.; $O(\sigma)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:c-bench} highlights two practical takeaways for FHE libraries. First, constant-time bit-masked $u_1 + u_2 + u_3$ runs at $2.66$\,ns/sample ($376.34$\,M samples/s)---$16.70\times$ faster than a constant-time full-scan CDT Gaussian at even a modest $\sigma = 58.5$, $12.25\times$ faster than constant-time inverse-CDF $\DRC_M$, and $2.09\times$ faster than a \emph{non-constant-time} Box--Muller Gaussian. Second, whereas full-scan CDT time and table storage grow linearly with $\sigma$ (making direct CDT infeasible at FHE flooding scales $\sigma \sim 2^{40}$--$2^{85}$ without complex convolution/Karney trees), bit-masked $u_1 + u_2 + u_3$ stays strictly $O(1)$ across all bit-widths up to $62$ bits ($2.26$\,ns/sample, $441.89$\,M samples/s at $k = 40$) at a theoretical cost of only $+0.0283$ bits of flooding radius over $\DRC_M$.
+
+% =============================================================================
+\section{Concluding Remarks and Open Problems}\label{sec:open}
+% =============================================================================
+
+Theorems~\ref{thm:A}--\ref{thm:E} establish a complete, machine-verified foundation for minimax optimal discrete noise flooding in FHE. For all compact-support protocols (threshold FHE, IND-CPA-D, circuit privacy), $\DRC_M^{\otimes N}$ is exact minimax optimal with zero decryption failure, and the three-addition uniform sum $u_1 + u_2 + u_3$ (now formally verified for \emph{all} odd, even, and power-of-two widths $2^k$) offers an immediate constant-time drop-in replacement within $+0.0283$ bits of the theoretical limit at $> 376$\,M samples/s. For R\'enyi $D_\alpha$ proofs, Theorem~\ref{thm:E} provides both the continuous finite-square-well Fisher lower bound, an exact finite-sample discrete lower bound for all $\alpha > 1$, and non-asymptotic upper bounds showing that $\RCL$-$r$ achieves $11.5\times$--$16.7\times$ smaller divergence than Gaussian across realistic FHE regimes $M/B \ge 10^4$.
+
+Two natural follow-up problems remain open:
+\begin{enumerate}
+  \item \emph{Sharp $\alpha$-scaling constant in the finite-sample discrete R\'enyi lower bound.} Theorem~\ref{thm:E}(5) proves the exact finite-sample discrete lower bound $D_\alpha(p + B \parallel p) \ge -2\ln(\cos(\pi/(\Lmax(M, B) + 1)) + 2\sqrt{\delta}) \ge 2(1 - \cos(\pi/(\Lmax(M, B) + 1)) - 2\sqrt{\delta})$ for every $\alpha > 1$ and every tail-constrained PMF $p$ on $\Z$, capturing the exact $\Omega(B^2/M^2)$ discrete scaling. Tightening the leading constant from the $\alpha$-independent Hellinger floor $2 H^2 \sim \frac{\pi^2 B^2}{4 M^2}$ to the sharp $\alpha$-linear Fisher constant $\frac{\alpha}{2} I(\RCL)(B/M)^2$ in a purely discrete finite-sample theorem remains open.
+  \item \emph{Spherical $\ell_2$-constrained flooding.} Theorem~\ref{thm:A} and Theorem~\ref{thm:B} optimize over the $\ell_\infty$ hypercube $[-M, M]^N$, which matches standard coefficient-wise FHE modulus constraints. In protocols governed instead by an $\ell_2$ norm constraint $\|X\|_2 \le R$ (such as CKKS canonical-embedding norms or LWE decryption with $\ell_2$-bounded secret keys), the continuous minimax distribution is governed by the first Dirichlet eigenfunction of the $N$-ball (a Bessel $J_{N/2 - 1}^2$ radial profile), suggesting an analogous discrete lattice theory on $\Z^N \cap B_2(R)$.
+\end{enumerate}
+
+\section*{AI Disclosure}
+
+This paper, the accompanying standalone Lean~4 formalization (\lean{FHEMinimaxFlooding}, $6{,}122$ lines across five submodules plus the root file, available at \url{https://github.com/michielkosters/lean/tree/main/fhe_minimax_flooding}), the Python verification and benchmark script (\lean{scripts/verify_fhe_flooding.py}), and the constant-time C99 sampling microbenchmark (\lean{scripts/bench_flooding_c.c}) were developed collaboratively by Michiel Kosters and AI research assistants (Google's Gemini models, used for proof discovery, adversarial auditing, Lean~4 formalization, benchmark scripting, and LaTeX drafting). Every core theorem in this paper (Theorems~\ref{thm:A}--\ref{thm:E}, Propositions~\ref{prop:drc-mono}, \ref{prop:ih3-fisher}, and~\ref{prop:cramer-rao}, and Lemmas~\ref{lem:subquad}, \ref{lem:path-1d}, \ref{lem:path-nd}, \ref{lem:drc-closed-form}, \ref{lem:dirichlet}, and~\ref{lem:disc-ih3-conv}, subject to the scope clarification in Section~\ref{subsec:lean} for continuous Irwin--Hall identification and the auxiliary $f''$ remark) is machine-checked end-to-end by the Lean~4 kernel (\lean{v4.36.0} with Mathlib \lean{v4.36.0}) with zero \lean{sorry}s, zero compiler warnings, and zero custom axioms (\lean{[propext, Classical.choice, Quot.sound]} only across all $53$ audited theorems), so the mathematical soundness of all formalized results rests directly on the Lean~4 kernel check rather than unformalized prose. Both the Python verification suite and the C99 microbenchmark were compiled and executed deterministically and passed all assertions and sanity checks. The human author directed the research program, problem formulation, and verification standards, while the prose exposition and Lean proof scripts were drafted with AI assistance.
+
+\begin{thebibliography}{99}\raggedright
+\setlength{\itemsep}{1pt}
+
+\bibitem{ABB22}
+A.~Al~Badawi, J.~Bates, F.~Bergamaschi, D.~B.~Cousins, S.~Erabelli, N.~Genise, S.~Halevi, H.~Hunt, A.~Kim, Y.~Lee, Z.~Liu, D.~Micciancio, I.~Quah, Y.~Polyakov, S.~R.~V., K.~Rohloff, J.~Saylor, D.~Suponitsky, M.~Triplett, V.~Vaikuntanathan, and V.~Zucca,
+\emph{OpenFHE: Open-source fully homomorphic encryption library},
+in \emph{Proceedings of the 10th Workshop on Encrypted Computing \& Applied Homomorphic Cryptography (WAHC 2022)}, ACM, 2022, pp.~53--63.
+
+\bibitem{AJLTVW12}
+G.~Asharov, A.~Jain, A.~L\'opez-Alt, E.~Tromer, V.~Vaikuntanathan, and D.~Wichs,
+\emph{Multiparty computation with low communication, computation and interaction via threshold FHE},
+in \emph{Advances in Cryptology --- EUROCRYPT 2012}, Lecture Notes in Comput.\ Sci., vol.~7237, Springer, 2012, pp.~483--501.
+
+\bibitem{BLL18}
+S.~Bai, T.~Lepoint, A.~Roux-Langlois, A.~Sakzad, D.~Stehl\'e, and R.~Steinfeld,
+\emph{Improved security proofs in lattice-based cryptography: Using the R\'enyi divergence rather than the statistical distance},
+J.\ Cryptology \textbf{31} (2018), no.~2, 610--640.
+
+\bibitem{Bic81}
+P.~J.~Bickel,
+\emph{Minimax estimation of the mean of a normal distribution when the parameter space is restricted},
+Ann.\ Statist.\ \textbf{9} (1981), no.~6, 1301--1309.
+
+\bibitem{BDM16}
+F.~Bourse, R.~Del~Pino, M.~Minelli, and H.~Wee,
+\emph{FHE circuit privacy almost for free},
+in \emph{Advances in Cryptology --- CRYPTO 2016}, Lecture Notes in Comput.\ Sci., vol.~9815, Springer, 2016, pp.~62--89.
+
+\bibitem{CW85}
+J.~R.~Collins and D.~P.~Wiens,
+\emph{Minimax variance $M$-estimators in $\varepsilon$-contamination models},
+Ann.\ Statist.\ \textbf{13} (1985), no.~3, 1078--1096.
+
+\bibitem{DS16}
+L.~Ducas and D.~Stehl\'e,
+\emph{Sanitization of FHE ciphertexts},
+in \emph{Advances in Cryptology --- EUROCRYPT 2016}, Lecture Notes in Comput.\ Sci., vol.~9665, Springer, 2016, pp.~294--310.
+
+\bibitem{Gen09}
+C.~Gentry,
+\emph{Fully homomorphic encryption using ideal lattices},
+in \emph{Proceedings of the 41st Annual ACM Symposium on Theory of Computing (STOC 2009)}, ACM, 2009, pp.~169--178.
+
+\bibitem{Hub64}
+P.~J.~Huber,
+\emph{Robust estimation of a location parameter},
+Ann.\ Math.\ Statist.\ \textbf{35} (1964), no.~1, 73--101.
+
+\bibitem{Hub81}
+P.~J.~Huber,
+\emph{Robust Statistics},
+John Wiley \& Sons, New York, 1981.
+
+\bibitem{LeC86}
+L.~Le~Cam,
+\emph{Asymptotic Methods in Statistical Decision Theory},
+Springer Series in Statistics, Springer-Verlag, New York, 1986.
+
+\bibitem{LM21}
+B.~Li and D.~Micciancio,
+\emph{On the security of homomorphic encryption on approximate numbers},
+in \emph{Advances in Cryptology --- EUROCRYPT 2021}, Lecture Notes in Comput.\ Sci., vol.~12696, Springer, 2021, pp.~648--677.
+
+\bibitem{LMSS22}
+B.~Li, D.~Micciancio, M.~Schultz-Wu, and J.~Sorrell,
+\emph{Securing approximate homomorphic encryption using differential privacy},
+in \emph{Advances in Cryptology --- CRYPTO 2022}, Lecture Notes in Comput.\ Sci., vol.~13507, Springer, 2022, pp.~560--589.
+
+\bibitem{MW18}
+D.~Micciancio and M.~Walter,
+\emph{On the bit security of cryptographic primitives},
+in \emph{Advances in Cryptology --- EUROCRYPT 2018}, Lecture Notes in Comput.\ Sci., vol.~10820, Springer, 2018, pp.~3--28.
+
+\bibitem{MTBH21}
+C.~Mouchet, J.~Troncoso-Pastoriza, J.-P.~Bossuat, and J.-P.~Hubaux,
+\emph{Multiparty homomorphic encryption from Ring-Learning-with-Errors},
+Proc.\ Priv.\ Enhancing Technol.\ (PoPETs) \textbf{2021} (2021), no.~4, 291--311.
+
+\end{thebibliography}
+
+\end{document}

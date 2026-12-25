@@ -1,0 +1,6 @@
+module
+
+public import BarretoNaehrigUniqueness.Basic
+public import BarretoNaehrigUniqueness.PartI_AllDegrees
+public import BarretoNaehrigUniqueness.PartII_Classification
+public import BarretoNaehrigUniqueness.PartIII_IntegralRigidity

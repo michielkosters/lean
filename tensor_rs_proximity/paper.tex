@@ -1,0 +1,941 @@
+\documentclass[11pt]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[letterpaper,margin=1.05in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,tabularx}
+\usepackage[obeyspaces]{url}
+\usepackage[hidelinks]{hyperref}
+
+\renewcommand{\UrlFont}{\normalfont\ttfamily\small}
+\def\UrlBreaks{\do\/\do\.\do\_\do\-}
+\newcommand{\lean}[1]{\nolinkurl{#1}}
+\newcommand{\leanfile}[1]{\mbox{\UrlFont #1}}
+
+\emergencystretch=1.5em
+
+\theoremstyle{plain}
+\newtheorem{maintheorem}{Theorem}
+\renewcommand{\themaintheorem}{\Alph{maintheorem}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\RS}{\mathrm{RS}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\wt}{\operatorname{wt}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\Prb}{\operatorname{Pr}}
+\newcommand{\eq}{\operatorname{eq}}
+\newcommand{\TB}{\operatorname{TB}}
+\newcommand{\MGMD}{M_{\mathrm{GMD}}}
+\newcommand{\Sheavy}{S_{\mathrm{heavy}}}
+\newcommand{\Blight}{\mathcal{B}_{\mathrm{light}}}
+\newcommand{\Bcancel}{\mathcal{B}_{\mathrm{cancel}}}
+\newcommand{\Glow}{G_{\mathrm{low}}}
+\newcommand{\Ghi}{G_{\mathrm{hi}}}
+\newcommand{\HasLineCA}{\mathrm{HasLineCA}}
+\newcommand{\HasCurveCA}{\mathrm{HasCurveCA}}
+\newcommand{\HasAffineCA}{\mathrm{HasAffineCA}}
+\newcommand{\HasTensorBatchCA}{\mathrm{HasTensorBatchCA}}
+
+\title[Full Unique-Decoding Proximity Gaps for Reed--Solomon Tensor Codes]{Full Unique-Decoding Proximity Gaps for\\ Reed--Solomon Tensor Codes}
+\author{Michiel Kosters}
+\date{December 25, 2026}
+
+\begin{document}
+
+\begin{abstract}\renewcommand{\UrlFont}{\normalfont\ttfamily\footnotesize}
+Proximity gaps (correlated agreement theorems) for tensor product codes underlie modern succinct arguments, polynomial commitment schemes, and data availability sampling protocols, including Ligero, Brakedown, Orion, Binius, and Ethereum PeerDAS. For arbitrary linear codes of minimum distance $d$, the classical correlated agreement theorems of Ames, Hazay, Ishai, and Venkitasubramaniam (Ligero), Roth and Z\'emor, and Golovnev et al.\ (Brakedown) reach only up to the $d/3$ barrier, whereas Ben-Sasson, Carmon, Ishai, Kopparty, and Saraf (BCIKS) reach the full unique-decoding radius $d/2$ (and beyond) only for univariate ($m = 1$) Reed--Solomon codes. Whether $m$-fold Reed--Solomon tensor codes $\bigotimes_{r=1}^m \RS[D_r, k_r]$ admit proximity gaps throughout their full unique-decoding regime $e < \frac{1}{2}\prod_{r=1}^m d_r$ without exponential blowup in the dimension $m$ has remained a central gap between general-linear and univariate algebraic bounds.
+
+We resolve this problem in full generality across all finite fields $\F_q$ of arbitrary characteristic. First, we establish a general \emph{Forney--GMD Layer-Cake Tensor-Lifting Meta-Theorem} (Theorem~\ref{thm:A}): for \emph{any} linear base code $C_2 \subseteq \F_q^{I_2}$ of minimum distance at least $d_2 \ge 1$ satisfying unique-decoding correlated agreement at radius $e_2 := \lfloor(d_2 - 1)/2\rfloor$ with threshold $M_2$ (with zero Singleton-defect assumption on $C_2$), and any outer Reed--Solomon code $\RS[D_1, k_1]$ ($1 \le k_1 \le n_1 := |D_1|$, $d_1 := n_1 - k_1 + 1$), the tensor code $\RS[D_1, k_1] \otimes C_2$ satisfies correlated agreement up to the full unique-decoding radius $2e < d_1 d_2$ with exact threshold
+\[
+  \MGMD(n_1, d_2, e, M_2)
+  := n_1 \max(M_2, e_2) + \lceil d_2 / 2 \rceil \max(n_1, e + 1)
+\]
+(simplifying to $n_1 M_2 + \lceil d_2 / 2 \rceil \max(n_1, e + 1)$ whenever $M_2 \ge e_2$), achieving a $2\times$ parity sharpening over naive $d_2$-bucket slicing. Second, iterating Theorem~\ref{thm:A} yields full unique-decoding proximity gaps for arbitrary $m$-fold Reed--Solomon tensor codes $\mathcal{C}_m = \RS[D_m, k_m] \otimes \cdots \otimes \RS[D_1, k_1]$ ($1 \le k_r \le n_r := |D_r|$, $d_r := n_r - k_r + 1$) of block length $N_m = \prod_{r=1}^m n_r$ and minimum distance $\Delta_m = \prod_{r=1}^m d_r$ across all $e < \Delta_m / 2$, breaking the $d/3$ barrier by $1.5\times$ with exact recursive threshold $M_m$ obeying the zero-exponential-blowup bound $M_m \le m \cdot N_m \cdot (\Delta_m / d_m)$ for any axis ordering, and
+\[
+  M_m \le m \cdot N_m \cdot \frac{\Delta_m}{d_{\max}}
+\]
+when the outermost axis achieves $d_m = d_{\max} := \max_r d_r$ (Theorem~\ref{thm:B}). Compared to linear-in-length $d/3$ bounds, this polynomial $O(m N_m \Delta_m / d_{\max})$ threshold trades a factor of roughly $\Delta_m / d_{\max}$ in field size $q$ for the $1.5\times$ larger radius---negligible over $128$- and $256$-bit fields, while representing a genuine tradeoff over small fields. Third, we extend Theorems~\ref{thm:A} and~\ref{thm:B} to arbitrary $s$-dimensional affine subspaces ($s \ge 1$) with soundness error $M_m / q$ completely independent of $s$, to degree-$\ell$ parameterized curves ($\ell \in \N = \{0, 1, 2, \dots\}$) with error $\ell M_m / q$, and to Diamond--Posen logarithmic-randomness tensor batching of $2^\ell$ words using $\ell$ field elements ($\ell \ge 1$) with error $\ell M_m / q$, via two universal black-box line-to-subspace and line-to-tensor-batching reductions valid for any linear code in the unique-decoding regime with threshold $M \ge e$, resp.\ $e = 0$ or $M \ge e + 1$ (Theorem~\ref{thm:C}). Fourth, we prove exact sharpness: uniqueness of correlated agreement breaks at $e = \Delta_m / 2$ (for every even $\Delta_m$) via an explicit rank-one minimum-weight tensor split, and every valid line threshold must satisfy $M \ge e + 1$ uniformly for all $1 \le e < d/2$ whenever $|I|, q \ge e + 1$ (Theorem~\ref{thm:D}).
+
+Every result in this paper---including a completely self-contained, zero-axiom proof of univariate Reed--Solomon correlated agreement for lines and degree-$\ell$ curves (threshold $\ell n$) via Hankel rank minimization over $\F_q(Z)$, Cramer minors, and univariate GCD degree drop---is machine-checked end-to-end in the Lean~4 library \lean{TensorRSProximity} ($4{,}293$ lines across six files, $4{,}310$ Lake jobs, zero \lean{sorry}s, zero compiler warnings, and zero custom axioms across all $26$ audited theorems and foundational lemmas). Extending correlated agreement for tensor Reed--Solomon codes beyond $\Delta_m / 2$ to the tensor Johnson bound remains an open problem.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+Tensor product codes $\mathcal{C}_m = C_m \otimes \cdots \otimes C_1$ of Reed--Solomon (RS) codes are foundational building blocks in contemporary cryptography, coding theory, and distributed systems. Two-dimensional RS tensor codes power Ethereum's PeerDAS data availability sampling specification~\cite{EIP7594}, linear-time interactive oracle proofs and polynomial commitment schemes such as Ligero~\cite{AHIV23}, Brakedown~\cite{GLSTW23}, and Orion~\cite{XZS22}, and small-field succinct arguments such as Binius~\cite{DP24}. Higher-dimensional ($m \ge 3$) tensor products arise naturally in multilinear polynomial commitments, low-degree testing over product grids~\cite{PS94,BS06}, and polylogarithmic-verifier IOPs.
+
+In all of these protocols---alongside univariate Reed--Solomon IOPPs such as STIR~\cite{ACFY24} and WHIR~\cite{ACFY25}---a verifier tests proximity of a batch of received words $U_0, \dots, U_s$ (or a hypercube of $2^\ell$ received words) to a linear code $C \subseteq \F_q^I$ by sampling a random linear combination and testing proximity of the single combined word to $C$. Soundness requires a \emph{proximity gap} (or \emph{correlated agreement} theorem): if the random combination is within Hamming distance $e$ of $C$ with probability exceeding a small soundness threshold $\varepsilon$, then the input words themselves must share a single joint error set $E \subseteq I$ of size at most $e$ outside which every input word agrees with a codeword of $C$.
+
+Despite intense study, a striking $1.5\times$ radius gap has persisted between univariate Reed--Solomon codes and their tensor products:
+\begin{itemize}
+  \item \emph{General linear codes ($d/3$ barrier).} For any linear code $C$ of minimum distance $d$, Ames, Hazay, Ishai, and Venkitasubramaniam~\cite{AHIV23} (and independently Roth and Z\'emor~\cite{RZ18}, later refined by Golovnev, Lee, Setty, Thaler, and Wahby~\cite{GLSTW23}) established correlated agreement up to $e < d/3$ (with soundness error $(e+1)/q$ for lines and affine subspaces, or $\ell(e+1)/q$ for degree-$\ell$ curves). Because no algebraic structure beyond linearity is exploited, this bound stalls at $1/3$ of the minimum distance---and even at $e = \lfloor(d-1)/3\rfloor$, it sacrifices one-third of the unique-decoding radius.
+  \item \emph{Univariate Reed--Solomon codes ($d/2$ and Johnson bound).} For $m = 1$, Ben-Sasson, Carmon, Ishai, Kopparty, and Saraf~\cite{BCIKS23} proved correlated agreement for $\RS[D, k]$ across the full unique-decoding regime $e < d/2$ with exact threshold $n/q$ for lines and affine subspaces (and $\ell n / q$ for degree-$\ell$ curves), as well as list correlated agreement up to the Johnson bound $1 - \sqrt{\rho}$.
+  \item \emph{Interleaved tensor batching vs.\ tensor product codes.} Diamond and Posen~\cite{DP24} proved proximity gaps for \emph{logarithmic-randomness tensor batching} (combining $2^\ell$ words of a base code $C$ using $\ell$ random field elements) by reduction to line correlated agreement of $C$. Crucially, tensor batching applies a tensor-structured random challenge to a collection of codewords in a single code $C$; it does \emph{not} lift the proximity radius of a tensor \emph{product code} $C_1 \otimes C_2$ from $d_1 d_2 / 3$ to $d_1 d_2 / 2$.
+  \item \emph{Single-matrix low-degree testing.} Classic bivariate low-degree tests~\cite{PS94,BS06} test a \emph{single} matrix against $\RS[D_1, k_1] \otimes \RS[D_2, k_2]$ by sampling rows and columns, rather than establishing correlated agreement for lines, subspaces, curves, and batched ensembles of $m$-fold RS tensor codes.
+\end{itemize}
+In cryptographic deployments with target query soundness $\lambda = 128$ bits, raising the proven proximity radius from $\delta = \Delta_m / (3 N_m)$ to $\delta = \Delta_m / (2 N_m)$ reduces the required number of random coordinate queries $Q = \lceil \lambda / (-\log_2(1 - \delta)) \rceil$ by $33.6\%$ to $36.9\%$ (a $1.51\times$ to $1.59\times$ verifier speedup), directly shrinking proof sizes and verification times without changing the prover's encoding at all.
+
+\begin{table}[t]
+\centering
+\caption{Comparison of correlated agreement bounds for linear codes and $m$-fold Reed--Solomon tensor codes $\mathcal{C}_m = \bigotimes_{r=1}^m \RS[D_r, k_r]$ of block length $N_m = \prod_{r=1}^m n_r$ and minimum distance $\Delta_m = \prod_{r=1}^m d_r$ over $\F_q$. Here $d_{\max} = \max_r d_r$, $M_m \le m N_m (\Delta_m / d_{\max})$, and for BCIKS (Johnson) $O_\eta(\cdot)$ hides constants depending on a fixed gap $\eta > 0$ below $1 - \sqrt{k/n}$.}
+\label{tab:comparison}
+\scriptsize
+\renewcommand{\arraystretch}{1.18}
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lcccccl@{}}
+\toprule
+Work & Code Class & Radius $e$ & Line / $s$-Subspace & Curve ($\ell$) / Batch & Exp.\ $m$? & Verified \\
+\midrule
+AHIV~\cite{AHIV23}, RZ~\cite{RZ18}, \cite{GLSTW23} & Any linear & $< d/3$ & $(e+1)/q$ & $\ell(e+1)/q$ & --- & --- \\
+BCIKS~\cite{BCIKS23} (UD) & $1$D RS ($m{=}1$) & $< d/2$ & $n/q$ & $\ell n / q$ & $m{=}1$ & --- \\
+BCIKS~\cite{BCIKS23} (Johnson) & $1$D RS ($m{=}1$) & $< n{-}\sqrt{kn}$ & $O_\eta(n^2/q)$ & $O_\eta(\ell n^2/q)$ & $m{=}1$ & --- \\
+DP~\cite{DP24} (batching) & Any $C$ w/ Line CA & inherits $C$ & --- & $\ell M_C / q$ (batch) & --- & --- \\
+\textbf{Thm.~\ref{thm:A}} (Meta-Lift) & $\RS[D_1,k_1] {\otimes} C_2$ & \textbf{$< d_1 d_2 / 2$} & $\MGMD / q$ (indep.\ $s$) & $\ell \MGMD / q$ & --- & \textbf{Lean~4} \\
+\textbf{Thms.~\ref{thm:B}--\ref{thm:C}} & $\bigotimes_{r=1}^m \RS[D_r, k_r]$ & \textbf{$< \Delta_m / 2$} & $M_m / q$ (indep.\ $s$) & $\ell M_m / q$ & \textbf{No ($O(m)$)} & \textbf{Lean~4} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Main Results}\label{subsec:main-results}
+
+Throughout, $\F_q$ is an arbitrary finite field of cardinality $q$ (of any characteristic, including characteristic~$2$). For a finite index set $I$ and words $u, v : I \to \F_q$, we write $\wt(u) := |\{i \in I : u(i) \neq 0\}|$ for the Hamming weight and $\dist(u, v) := \wt(u - v)$ for the Hamming distance. A linear code $C \subseteq \F_q^I$ has minimum distance at least $d$ if $\wt(c) \ge d$ for every nonzero $c \in C$. For a nonempty evaluation domain $D \subseteq \F_q$ of size $n = |D|$ and integer $1 \le k \le n$, the Reed--Solomon code is
+\[
+  \RS[D, k] := \{p|_D : p \in \F_q[X],\, \deg p < k\} \subseteq \F_q^D,
+\]
+which has minimum distance exactly $d = n - k + 1$. Given linear codes $C_1 \subseteq \F_q^{I_1}$ and $C_2 \subseteq \F_q^{I_2}$, their tensor product code is
+\[
+  C_1 \otimes C_2 := \{M : I_1 \times I_2 \to \F_q \mid \forall i \in I_1,\; M(i, \cdot) \in C_2 \;\text{and}\; \forall j \in I_2,\; M(\cdot, j) \in C_1\}.
+\]
+We formalize four standard correlated agreement notions at radius $e \in \N$ (Definition~\ref{def:ca-notions}):
+\begin{itemize}
+  \item $\HasLineCA(C, e, M)$: for all $U_0, U_1 \in \F_q^I$, if $|\{\alpha \in \F_q : \dist(U_0 + \alpha U_1, C) \le e\}| > M$, then there exist $P_0, P_1 \in C$ with $|\{i \in I : U_0(i) \neq P_0(i) \text{ or } U_1(i) \neq P_1(i)\}| \le e$.
+  \item $\HasCurveCA(C, \ell, e, M)$: for all $U_0, \dots, U_\ell \in \F_q^I$, if $|\{\alpha \in \F_q : \dist(\sum_{r=0}^\ell \alpha^r U_r, C) \le e\}| > M$, then there exist $P_0, \dots, P_\ell \in C$ with $|\{i \in I : \exists r,\, U_r(i) \neq P_r(i)\}| \le e$.
+  \item $\HasAffineCA(C, s, e, M)$: for all $U_0, U_1, \dots, U_s \in \F_q^I$, if more than $M q^{s-1}$ points $\alpha \in \F_q^s$ satisfy $\dist(U_0 + \sum_{r=1}^s \alpha_r U_r, C) \le e$, then there exist $P_0, P_1, \dots, P_s \in C$ with joint error $\le e$.
+  \item $\HasTensorBatchCA(C, \ell, e, M)$: for all $(U_b)_{b \in \{0,1\}^\ell}$ in $\F_q^I$, if more than $\ell M q^{\ell-1}$ challenges $r \in \F_q^\ell$ satisfy $\dist(\sum_{b \in \{0,1\}^\ell} \eq(b, r) U_b, C) \le e$ (where $\eq(b, r) := \prod_{j=1}^\ell (b_j r_j + (1 - b_j)(1 - r_j))$), then there exist $(P_b)_{b \in \{0,1\}^\ell}$ in $C$ with joint error $\le e$.
+\end{itemize}
+
+Our first main theorem is a general lifting principle that upgrades unique-decoding correlated agreement of \emph{any} linear base code $C_2$ to the tensor product $\RS[D_1, k_1] \otimes C_2$ all the way to its full unique-decoding radius $d_1 d_2 / 2$, with no Singleton-defect assumption on $C_2$.
+
+\begin{maintheorem}[Forney--GMD Layer-Cake Tensor-Lifting; \lean{tensorRS\_forneyGMD\_curveCA}]\label{thm:A}
+Let $\F_q$ be any finite field, let $D_1 \subseteq \F_q$ have size $n_1 := |D_1|$ with $1 \le k_1 \le n_1$ and $d_1 := n_1 - k_1 + 1$, and let $C_2 \subseteq \F_q^{I_2}$ be any linear code of minimum distance at least $d_2 \ge 1$. Set $e_2 := \lfloor(d_2 - 1)/2\rfloor$, let $e \in \N$ satisfy $2e < d_1 d_2$, and for any $M_2 \in \N$ define
+\[
+  \MGMD(n_1, d_2, e, M_2) := n_1 \max(M_2, e_2) + \lceil d_2 / 2 \rceil \max(n_1, e + 1)
+\]
+(which simplifies to $n_1 M_2 + \lceil d_2 / 2 \rceil \max(n_1, e + 1)$ whenever $M_2 \ge e_2$).
+\begin{enumerate}
+  \item \emph{(Degree-$\ell$ curves.)} For every $\ell \in \N = \{0, 1, 2, \dots\}$ (where $\ell = 0$ reduces to the trivial single-word statement), if $\HasCurveCA(C_2, \ell, e_2, \ell M_2)$ holds, then
+  \[
+    \HasCurveCA\bigl(\RS[D_1, k_1] \otimes C_2,\; \ell,\; e,\; \ell \cdot \MGMD(n_1, d_2, e, M_2)\bigr).
+  \]
+  \item \emph{(Lines, subspaces, and log-randomness batching.)} If $\HasLineCA(C_2, e_2, M_2)$ holds, then the tensor code $C := \RS[D_1, k_1] \otimes C_2$ satisfies $\HasLineCA(C, e, \MGMD)$, satisfies $\HasAffineCA(C, s, e, \MGMD)$ for all $s \ge 1$ (soundness error $\le \MGMD / q$, independent of $s$), and satisfies $\HasTensorBatchCA(C, \ell, e, \MGMD)$ for all $\ell \ge 1$ (soundness error $\le \ell \cdot \MGMD / q$).
+\end{enumerate}
+\end{maintheorem}
+
+Theorem~\ref{thm:A} is immediately composable. Combining it with a completely self-contained proof of univariate RS curve correlated agreement (Theorem~\ref{thm:univariate-ca}, threshold $\ell n_1$), we obtain full unique-decoding proximity gaps for $m$-fold RS tensor codes of arbitrary dimension $m \ge 1$, with \emph{zero exponential blowup} in $m$.
+
+\begin{maintheorem}[Full $m$-Fold RS Tensor Codes; \lean{multiDimTensorRS\_lineCA}]\label{thm:B}
+Let $m \ge 1$, and for each $r \in \{1, \dots, m\}$ let $D_r \subseteq \F_q$ be an evaluation domain of size $n_r := |D_r|$, $1 \le k_r \le n_r$, and $d_r := n_r - k_r + 1$. Define the nested $m$-fold Reed--Solomon tensor code
+\[
+  \mathcal{C}_m := \RS[D_m, k_m] \otimes \bigl(\cdots \otimes (\RS[D_2, k_2] \otimes \RS[D_1, k_1])\cdots\bigr)
+\]
+of block length $N_m := \prod_{r=1}^m n_r$ and exact minimum distance $\Delta_m := \prod_{r=1}^m d_r$ (writing $N_r := \prod_{i=1}^r n_i$ and $\Delta_r := \prod_{i=1}^r d_i$). Define the exact recursive threshold $M_1 := n_1$ and
+\[
+  M_r := n_r M_{r-1} + \lceil \Delta_{r-1} / 2 \rceil \max\!\bigl(n_r,\, \lfloor(\Delta_r - 1)/2\rfloor + 1\bigr) \qquad (2 \le r \le m),
+\]
+and for any unique-decoding radius $e$ with $2e < \Delta_m$, define $M_1(e) := n_1$ and $M_m(e) := n_m M_{m-1} + \lceil \Delta_{m-1} / 2 \rceil \max(n_m, e + 1)$ for $m \ge 2$. Then:
+\begin{enumerate}
+  \item For every $e \in \N$ with $2e < \Delta_m$, $\mathcal{C}_m$ satisfies $\HasLineCA(\mathcal{C}_m, e, M_m(e))$.
+  \item For any ordering of the factors, the exact threshold satisfies the non-exponential closed-form bound
+  \[
+    M_m(e) \le M_m \le m \cdot N_m \cdot \frac{\Delta_m}{d_m} = m \cdot N_m \cdot \prod_{r=1}^{m-1} d_r.
+  \]
+  \item Ordering the outermost factor so that $d_m = d_{\max} := \max_{1 \le r \le m} d_r$ (in particular, sorting $d_1 \le d_2 \le \dots \le d_m$) yields
+  \[
+    M_m \le m \cdot N_m \cdot \frac{\Delta_m}{d_{\max}} \le m \cdot N_m^2.
+  \]
+\end{enumerate}
+\end{maintheorem}
+
+Unlike naive recursive lifting (which would incur a $2^m$ or $\Delta_m$ multiplicative penalty at each dimension), the factor $n_r$ in $n_r M_{r-1}$ telescopes cleanly into $N_m$, while each additive term $\lceil \Delta_{r-1}/2 \rceil \max(n_r, \lceil \Delta_r/2 \rceil)$ is bounded by $N_r \cdot \Delta_{r-1} \le N_m \cdot (\Delta_m / d_m)$. Summing over $r = 1, \dots, m$ yields linear growth in $m$. Furthermore, sorting the axes so that the largest distance $d_{\max}$ sits outermost reduces $M_m$ by up to $9.39\times$ on unbalanced $4$D tensors (Section~\ref{subsec:bench-recurrence}). We note the field-size tradeoff explicitly: compared to the linear-in-length thresholds $(e+1)/q$ of the general-linear $d/3$ bound and $n/q$ of univariate BCIKS unique decoding, our threshold scales roughly quadratically in block length as $O(m N_m \Delta_m / d_{\max})$---paying a factor of roughly $\Delta_m / d_{\max}$ in field size $q$ to gain a $1.5\times$ larger proximity radius. Over $128$-bit or $256$-bit fields (such as $\F_{2^{128}}$ or the BLS12-381 scalar field in Table~\ref{tab:crypto}), this factor is negligible (retaining $99$--$235$ bits of batching soundness), whereas over small $32$-bit or $64$-bit fields it represents a genuine tradeoff.
+
+\begin{maintheorem}[Subspaces, Curves, and Log-Randomness Batching; \lean{multiDimTensorRS\_affineCA}]\label{thm:C}
+Let $\mathcal{C}_m$ and $M_m(e)$ be as in Theorem~\ref{thm:B}, and let $e \in \N$ satisfy $2e < \Delta_m$.
+\begin{enumerate}
+  \item \emph{(Arbitrary $s$-dimensional affine subspaces.)} For every $s \ge 1$, $\HasAffineCA(\mathcal{C}_m, s, e, M_m(e))$ holds: the soundness error is at most $M_m(e) / q$, completely independent of $s$.
+  \item \emph{(Degree-$\ell$ parameterized curves.)} For every $\ell \in \N = \{0, 1, 2, \dots\}$ (with $\ell = 0$ reducing to the single-word case), $\HasCurveCA(\mathcal{C}_m, \ell, e, \ell M_m(e))$ holds: the soundness error is at most $\ell M_m(e) / q$.
+  \item \emph{(Diamond--Posen log-randomness batching.)} For every $\ell \ge 1$, the code $\mathcal{C}_m$ satisfies $\HasTensorBatchCA(\mathcal{C}_m, \ell, e, M_m(e))$: batching $2^\ell$ words with $\ell$ random field elements has soundness error at most $\ell M_m(e) / q$.
+\end{enumerate}
+Moreover, items~(1) and~(3) follow from two universal black-box reductions valid for \emph{any} linear code $C \subseteq \F_q^I$ of minimum distance at least $d$ with $2e < d$ (Theorems~\ref{thm:line-to-affine} and~\ref{thm:line-to-batch}): $\HasLineCA(C, e, M)$ implies $\HasAffineCA(C, s, e, M)$ for all $s \ge 1$ whenever $M \ge e$, and implies $\HasTensorBatchCA(C, \ell, e, M)$ for all $\ell \ge 1$ whenever $e = 0$ or $M \ge e + 1$.
+\end{maintheorem}
+
+Finally, we show that both the unique-decoding radius boundary $e < \Delta_m / 2$ (for uniqueness of correlated agreement) and the Step-5 lower bound $M \ge e + 1$ are exact.
+
+\begin{maintheorem}[Exact Sharpness; \lean{multiDimTensorRS\_uniqueness\_breaks\_at\_half\_dist}]\label{thm:D}
+Let $\mathcal{C}_m$ be an $m$-fold Reed--Solomon tensor code of block length $N_m$ and minimum distance $\Delta_m$.
+\begin{enumerate}
+  \item \emph{(Uniqueness breaks at $e = \Delta_m / 2$.)} Whenever $\Delta_m = 2e$ is even, there exist received words $U_0, U_1 \in \F_q^{I}$ such that every $\alpha \in \F_q$ satisfies $\dist(U_0 + \alpha U_1, \mathcal{C}_m) \le e$, yet there exist two distinct correlated-agreement pairs $(c^*, 0) \neq (0, c^*)$ in $\mathcal{C}_m \times \mathcal{C}_m$ both achieving exact joint disagreement $e$. (In particular, this marks the exact boundary between unique-decoding correlated agreement and list-decoding correlated agreement, rather than a counterexample to the existence of correlated agreement, directly motivating Section~\ref{sec:open-problem}.)
+  \item \emph{(Necessity of $M \ge e + 1$.)} For \emph{any} linear code $C \subseteq \F_q^I$ of minimum distance at least $d$ and any $e \ge 1$ with $2e < d$, $|I| \ge e + 1$, and $q \ge e + 1$ (in particular, for every $\mathcal{C}_m$ with $1 \le e < \Delta_m/2$ and $q \ge e + 1$), there exist $U_0, U_1 \in \F_q^I$ such that at least $e + 1$ points $\alpha \in \F_q$ satisfy $\dist(U_0 + \alpha U_1, C) \le e$, yet \emph{no} pair $(P_0, P_1) \in C \times C$ has joint disagreement $\le e$. Thus any valid line-CA threshold must satisfy $M \ge e + 1$.
+\end{enumerate}
+\end{maintheorem}
+
+\subsection{Technical Overview}\label{subsec:overview}
+
+Our proof integrates three clean algebraic and combinatorial engines, each formalized without external axioms.
+
+\paragraph{1. The 5-Step Forney--GMD Layer-Cake Lifting Mechanism (Section~\ref{sec:forney-gmd}).}
+Why does naive column-by-column decoding of $C_1 \otimes C_2$ fail above $d_1 d_2 / 4$? Even when a tensor word $U_\alpha$ lies within distance $e < d_1 d_2 / 2$ of a codeword $P_\alpha \in \RS[D_1, k_1] \otimes C_2$, individual rows $i \in D_1$ can suffer up to $d_2 - 1$ errors, causing inner decoding in $C_2$ either to fail (erasure) or to \emph{misdecode} to a wrong codeword $Q_i(\alpha) \neq (P_\alpha)_{i, \cdot}$. In 1966, Forney~\cite{For66} resolved single-word decoding up to $d_1 d_2 / 2$ via Generalized Minimum Distance (GMD) decoding, assigning each inner-decoded row $i$ with observed inner distance $t_i \le e_2$ a reliability weight $w_i = d_2 - 2 t_i$.
+
+Lifting GMD from single-word decoding to \emph{correlated agreement} across a degree-$\ell$ curve $U_\alpha = \sum_{r=0}^\ell \alpha^r U_r$ introduces two subtle obstructions that must be handled with complete precision:
+\begin{enumerate}
+  \item \emph{Static weight stabilization requires excluding both light rows and heavy-row cancellations.} First, classify rows $i \in D_1$ as \emph{heavy} ($i \in \Sheavy$) if row $i$ decodes within $e_2$ of $(P_\alpha)_{i, \cdot}$ for more than $\ell M_2$ points $\alpha \in G$, and \emph{light} otherwise. On each heavy row, correlated agreement of $C_2$ fixes a single static curve of codewords $Q_i(\alpha) = \sum_{r=0}^\ell \alpha^r Q_{i,r} \in C_2$ with joint error set $E_i$ of size $t_i = |E_i| \le e_2$. Crucially, for a given $\alpha \in G$, cancellations on $E_i$ could drop $\dist((U_\alpha)_{i,\cdot}, Q_i(\alpha))$ strictly below $t_i$, invalidating the triangle inequality $\dist((U_\alpha)_{i,\cdot}, (P_\alpha)_{i,\cdot}) \ge d_2 - t_i$ on misdecoded rows. Excluding \emph{both} the light-row hits $\Blight$ (size $\le (n_1 - |\Sheavy|)\ell M_2$) \emph{and} the cancellation roots $\Bcancel$ (size $\le |\Sheavy| \ell e_2$) costs at most $\ell n_1 \max(M_2, e_2)$ points and locks the inner distance of every heavy row to exact $t_i$ across all remaining $\alpha \in G'$.
+  \item \emph{Parity layer-cake slicing and zero-exception punctured column recovery.} For every $\alpha \in G'$, the 3-case row distance bound implies Forney's reliability inequality
+  \[
+    \sum_{i \in G_\alpha} (d_2 - 2 t_i) - \sum_{i \in \Sheavy \setminus G_\alpha} (d_2 - 2 t_i) > d_2 (k_1 - 1),
+  \]
+  where $G_\alpha := \{i \in \Sheavy : (P_\alpha)_{i,\cdot} = Q_i(\alpha)\}$. Because every term $d_2 - 2 t_i$ steps down by $2$ as $t_i$ increments, decomposing $d_2 - 2 t_i = \sum_{s = t_i}^{e_2} \lambda_s$ with weights $\lambda_s = 2$ ($s < e_2$) and $\lambda_{e_2} = d_2 - 2 e_2 \in \{1, 2\}$ requires only $e_2 + 1 = \lceil d_2 / 2 \rceil$ layers $T_s := \{i \in \Sheavy : t_i \le s\}$ rather than $d_2$ layers---giving a $2\times$ sharpening. Pigeonholing selects a single static layer $T^* = T_{s^*}$ ($|T^*| \ge k_1$) and subset $G^* \subseteq G'$ of size $|G^*| > \ell \max(n_1, e+1)$ on which every $\alpha \in G^*$ lies inside the unique-decoding radius $e_{\mathrm{col}} = \lfloor(|T^*| - k_1)/2\rfloor$ of the \emph{punctured} Reed--Solomon code $\RS[T^*, k_1]$ along every column $j \in I_2$. Applying univariate RS curve CA on $\RS[T^*, k_1]$ recovers column curves $f_{j,0}, \dots, f_{j,\ell} \in \RS[T^*, k_1]$; unique decoding on $\RS[T^*, k_1]$ forces $(P_\alpha)_{T^*, j} = \sum_r \alpha^r f_{j,r}$ with \emph{zero exceptions} across all $\alpha \in G^*$. Unique RS extension from $T^*$ to $D_1$ (using $|T^*| \ge k_1$) and Vandermonde recovery on $\ell + 1$ points lift $f_{j,r}$ to codewords $P_0, \dots, P_\ell \in \RS[D_1, k_1] \otimes C_2$ satisfying $P_\alpha = \sum_r \alpha^r P_r$ on all of $G^*$. Finally, a mandatory averaging step using $|G^*| > \ell(e + 1)$ proves that the joint disagreement set $E$ cannot exceed size $e$ (explaining why $\max(n_1, e+1)$ is strictly required whenever $e + 1 > n_1$).
+\end{enumerate}
+
+\paragraph{2. Self-Contained Univariate RS Curve CA via Hankel Rank Minimization (Section~\ref{sec:univariate}).}
+To avoid assuming BCIKS~\cite{BCIKS23} as an axiom in our Lean~4 formalization, we give a completely self-contained proof of $\HasCurveCA(\RS[D, k], \ell, e, \ell n)$ for $2e < n - k + 1$. Standard Berlekamp--Welch proofs~\cite{BW86} over $\F_q[Z]$ encounter subtle degree-growth issues under bivariate pseudo-division when $\ell \ge 2$. Instead, we work with the $R \times (r+1)$ syndrome Hankel matrix $H_r(Z) = (S_{i+j}(Z))$ over the rational function field $K = \F_q(Z)$ ($R := n - k - e \ge e$). Selecting the \emph{minimal} rank $r_0 \le e$ admitting a nontrivial kernel polynomial $E_K(X) \in K[X]$, extracting its constant roots $S_0 \subseteq D$ ($|S_0| = s \le r_0$) via $E_K = P_S \widetilde{E}$, and passing to the shifted Hankel matrix $H_T(Z)$ of rank $r_1 = r_0 - s$, we show that $r_1 = 0$ directly implies $E_\alpha \subseteq S_0$ for all $\alpha \in G$ (giving correlated agreement via Vandermonde recovery). When $r_1 \ge 1$, the Cramer kernel vector $c(Z) \in \F_q[Z]^{r_1+1}$ has entry degrees $\le r_1 \ell$, and every $\alpha \in \Glow := \{\alpha \in G : |E_\alpha \setminus S_0| < r_1\}$ makes all $r_1 \times r_1$ minors vanish, so factoring out $g(Z) = \gcd_j c_j(Z)$ drops all entry degrees by at least $|\Glow|$. Double-counting roots of $E^*(x; Z) = \sum_j c'_j(Z) x^j$ over $\Ghi \times (D \setminus S_0)$ then forces $|G| \le \ell n$, an immediate contradiction.
+
+\paragraph{3. Universal Line-to-Subspace and Line-to-Batching Reductions (Section~\ref{sec:prelims}).}
+Theorem~\ref{thm:C}(1) achieves an $s$-independent soundness error $M/q$ for arbitrary $s$-dimensional affine subspaces without any multivariate polynomial algebra (\lean{MvPolynomial} is never imported in Lean). Given a dense good set $G \subseteq \F_q^{s+1}$ of size $> M q^s$, hyperplane slicing finds a slice $\beta = \beta_0$ yielding a codeword tuple $(Q_0, \dots, Q_s)$ with joint error set $E_s$ ($|E_s| \le e$). Because an affine form in $s$ variables vanishes on at most $q^{s-1}$ points and $|E_s| \le e \le M < q$, there exists an \emph{uncancelled point} $\alpha_0 \in \F_q^s$ where the shifted word $W_0$ has support \emph{equal} to $E_s$. Partitioning $G \setminus \{\beta = \beta_0\}$ into the $q^s$ affine lines through $(\alpha_0, \beta_0)$ finds a line with at least $M$ nonzero hits plus the hit at $t = 0$; applying line CA and unique decoding locks $R_0 = 0$ and recovers the full $(s+1)$-dimensional correlated agreement. Similarly, Theorem~\ref{thm:C}(3) proves Diamond--Posen logarithmic-randomness batching by induction on $\ell$, using the multilinear zero bound $\ell q^{\ell-1}$ on a size-$(e+1)$ witness subset $S$ to merge the two half-hypercubes without doubling the error radius from $e$ to $2e$.
+
+\section{Preliminaries, Tensor Codes, and Universal Black-Box Reductions}\label{sec:prelims}
+
+Let $\F_q$ be a finite field of cardinality $q$, and let $I, I_1, I_2$ denote finite index sets. For $u, v : I \to \F_q$, the Hamming norm and Hamming distance are $\wt(u) := |\{i \in I : u(i) \neq 0\}|$ and $\dist(u, v) := |\{i \in I : u(i) \neq v(i)\}| = \wt(u - v)$. For a linear subspace (linear code) $C \subseteq \F_q^I$, we write $\dist(u, C) := \min_{c \in C} \dist(u, c)$ and say $C$ has minimum distance at least $d$ if every nonzero $c \in C$ satisfies $\wt(c) \ge d$. Whenever $2e < d$, any word $u \in \F_q^I$ has at most one codeword $c \in C$ with $\dist(u, c) \le e$ (\lean{unique\_decoding\_eq}).
+
+\subsection{Reed--Solomon Codes and Tensor Products}\label{subsec:rs-tensor-defs}
+
+For a finite evaluation domain $D \subseteq \F_q$ of size $n := |D|$ and integer $1 \le k \le n$, the Reed--Solomon code $\RS[D, k] \subseteq \F_q^D$ is the image of $\{p \in \F_q[X] : \deg p < k\}$ under evaluation on $D$ (\lean{rsCode}). We collect its standard puncturing and distance properties (formalized in \leanfile{Basic.lean}):
+\begin{lemma}[Reed--Solomon Distance and Puncturing; \lean{rsCode\_minDist}, \lean{rsCode\_exists\_minWeight}, \lean{rsCode\_punctured\_extend}]\label{lem:rs-basic}
+Let $D \subseteq \F_q$ have size $n$ and let $1 \le k \le n$.
+\begin{enumerate}
+  \item $\RS[D, k]$ has minimum distance at least $d := n - k + 1$, and contains a codeword of exact weight $d$ (evaluating $\prod_{a \in S} (X - a)$ for any $S \subseteq D$ with $|S| = k - 1$).
+  \item For any subset $T \subseteq D$ with $|T| \ge k$, restriction $g \mapsto g|_T$ is a bijection from $\RS[D, k]$ onto $\RS[T, k]$. In particular, every $f \in \RS[T, k]$ extends uniquely to $g \in \RS[D, k]$, and two codewords of $\RS[D, k]$ agreeing on $T$ are equal.
+\end{enumerate}
+\end{lemma}
+
+Given linear codes $C_1 \subseteq \F_q^{I_1}$ and $C_2 \subseteq \F_q^{I_2}$, their tensor product $C_1 \otimes C_2 \subseteq \F_q^{I_1 \times I_2}$ consists of all matrices $M : I_1 \times I_2 \to \F_q$ whose rows $M(i, \cdot)$ lie in $C_2$ and whose columns $M(\cdot, j)$ lie in $C_1$ (\lean{tensorCode}).
+
+\begin{lemma}[Tensor Product Distance and Rank-One Codewords; \lean{tensorCode\_minDist}, \lean{rankOneWord\_mem\_tensorCode}, \lean{hammingNorm\_rankOneWord}]\label{lem:tensor-basic}
+If $C_1 \subseteq \F_q^{I_1}$ has minimum distance at least $d_1$ and $C_2 \subseteq \F_q^{I_2}$ has minimum distance at least $d_2$, then $C_1 \otimes C_2$ has minimum distance at least $d_1 d_2$. Moreover, for any $c_1 \in C_1$ and $c_2 \in C_2$, the rank-one word $(c_1 \otimes c_2)(i, j) := c_1(i) c_2(j)$ lies in $C_1 \otimes C_2$ and satisfies $\wt(c_1 \otimes c_2) = \wt(c_1) \cdot \wt(c_2)$.
+\end{lemma}
+
+\begin{proof}
+If $M \in C_1 \otimes C_2$ is nonzero, pick $(i_0, j_0)$ with $M(i_0, j_0) \neq 0$. Column $j_0$ is a nonzero codeword of $C_1$, so the set $R := \{i \in I_1 : M(i, j_0) \neq 0\}$ has size $|R| \ge d_1$. For each $i \in R$, row $i$ is a nonzero codeword of $C_2$ and thus has weight at least $d_2$. Summing row weights gives $\wt(M) = \sum_{i \in I_1} \wt(M(i, \cdot)) \ge \sum_{i \in R} d_2 \ge d_1 d_2$. The rank-one identity is immediate from $(c_1(i) c_2(j) \neq 0) \iff (c_1(i) \neq 0 \wedge c_2(j) \neq 0)$.
+\end{proof}
+
+\subsection{Correlated Agreement Definitions}\label{subsec:ca-defs}
+
+\begin{definition}[Correlated Agreement Properties; \lean{HasLineCA}, \lean{HasCurveCA}, \lean{HasAffineCA}, \lean{HasTensorBatchCA}]\label{def:ca-notions}
+Let $C \subseteq \F_q^I$ be a linear code and $e, M \in \N$.
+\begin{enumerate}
+  \item $\HasLineCA(C, e, M)$ holds if for all $U_0, U_1 \in \F_q^I$ with
+  \[
+    \bigl|\{\alpha \in \F_q : \exists P \in C,\; \dist(U_0 + \alpha U_1, P) \le e\}\bigr| > M,
+  \]
+  there exist $P_0, P_1 \in C$ such that $|\{i \in I : U_0(i) \neq P_0(i) \vee U_1(i) \neq P_1(i)\}| \le e$.
+  \item For $\ell \in \N$, $\HasCurveCA(C, \ell, e, M)$ holds if for all $U_0, \dots, U_\ell \in \F_q^I$ with
+  \[
+    \bigl|\{\alpha \in \F_q : \exists P \in C,\; \dist(\textstyle\sum_{r=0}^\ell \alpha^r U_r, P) \le e\}\bigr| > M,
+  \]
+  there exist $P_0, \dots, P_\ell \in C$ such that $|\{i \in I : \exists r \in \{0, \dots, \ell\},\; U_r(i) \neq P_r(i)\}| \le e$. Clearly $\HasLineCA(C, e, M) \iff \HasCurveCA(C, 1, e, M)$ (\lean{hasLineCA\_iff\_hasCurveCA\_one}).
+  \item For $s \ge 1$, $\HasAffineCA(C, s, e, M)$ holds if for all $U_0, U_1, \dots, U_s \in \F_q^I$ with
+  \[
+    \bigl|\{\alpha \in \F_q^s : \exists P \in C,\; \dist(U_0 + \textstyle\sum_{r=1}^s \alpha_r U_r, P) \le e\}\bigr| > M q^{s-1},
+  \]
+  there exist $P_0, P_1, \dots, P_s \in C$ with $|\{i \in I : U_0(i) \neq P_0(i) \vee \exists r,\, U_r(i) \neq P_r(i)\}| \le e$.
+  \item For $\ell \ge 1$, given $U : \{0, 1\}^\ell \to \F_q^I$ and $r \in \F_q^\ell$, define the Diamond--Posen multilinear tensor combination (\lean{tensorBatch})
+  \[
+    \TB(U, r) := \sum_{b \in \{0, 1\}^\ell} \eq(b, r) \cdot U_b, \qquad \eq(b, r) := \prod_{j=1}^\ell \bigl(b_j r_j + (1 - b_j)(1 - r_j)\bigr).
+  \]
+  We say $\HasTensorBatchCA(C, \ell, e, M)$ holds if for all $U : \{0,1\}^\ell \to \F_q^I$ with
+  \[
+    \bigl|\{r \in \F_q^\ell : \exists P \in C,\; \dist(\TB(U, r), P) \le e\}\bigr| > \ell M q^{\ell - 1},
+  \]
+  there exist $P : \{0,1\}^\ell \to C$ with $|\{i \in I : \exists b \in \{0,1\}^\ell,\; U_b(i) \neq P_b(i)\}| \le e$.
+\end{enumerate}
+\end{definition}
+
+Note that in Definition~\ref{def:ca-notions}(3)--(4), dividing the strict count inequalities by $q^s$ (resp.\ $q^\ell$) yields the probabilistic statements $\Prb_{\alpha \leftarrow \F_q^s}[\dist(\cdot, C) \le e] > M / q$ and $\Prb_{r \leftarrow \F_q^\ell}[\dist(\TB(U, r), C) \le e] > \ell M / q$.
+
+\subsection{Universal Black-Box Line-to-Affine-Subspace Reduction}\label{subsec:line-to-affine}
+
+We prove that for \emph{any} linear code in the unique-decoding regime, line correlated agreement automatically upgrades to arbitrary $s$-dimensional affine subspaces with \emph{zero} dependence on $s$.
+
+\begin{theorem}[Universal Line-to-Affine-Subspace Reduction; \lean{hasAffineCA\_of\_hasLineCA}]\label{thm:line-to-affine}
+Let $C \subseteq \F_q^I$ be any linear code of minimum distance at least $d$, let $e, M \in \N$ satisfy $2e < d$ and $e \le M$, and assume $\HasLineCA(C, e, M)$. Then $\HasAffineCA(C, s, e, M)$ holds for every integer $s \ge 1$.
+\end{theorem}
+
+\begin{proof}
+We first note a basic counting fact (\lean{card\_affine\_linear\_zeros\_le}): for any $c_0, c_1, \dots, c_s \in \F_q$ not all zero, the affine form $L(\alpha) = c_0 + \sum_{r=1}^s \alpha_r c_r$ vanishes on at most $q^{s-1}$ points $\alpha \in \F_q^s$. Indeed, if $c_1 = \dots = c_s = 0$ then $c_0 \neq 0$ and $L$ has $0$ zeros; if $c_{r_0} \neq 0$, then for each choice of the other $s - 1$ coordinates, $\alpha_{r_0}$ is uniquely determined by $L(\alpha) = 0$, yielding an injection into $\F_q^{s-1}$.
+
+We now induct on $s \ge 1$. The base case $s = 1$ is literally $\HasLineCA(C, e, M)$. Assume $\HasAffineCA(C, s, e, M)$ holds for some $s \ge 1$, and let $U_0, U_1, \dots, U_{s+1} \in \F_q^I$ satisfy $|G| > M q^s$, where
+\[
+  G := \bigl\{(\alpha, \beta) \in \F_q^s \times \F_q : \dist\bigl((U_0 + \beta U_{s+1}) + \textstyle\sum_{r=1}^s \alpha_r U_r,\, C\bigr) \le e\bigr\}.
+\]
+If $M = 0$, then $e \le M$ forces $e = 0$. Applying $\HasLineCA(C, 0, 0)$ to $(0, v)$ for any $v \in \F_q^I$ (noting $\alpha = 0$ gives $0 \in C$, so $|G| \ge 1 > 0$) yields $v \in C$, hence $C = \F_q^I$ and the claim holds trivially with $P_r = U_r$.
+
+Assume therefore that $M \ge 1$. Since $M q^s < |G| \le q^{s+1}$, we have $M < q$.
+
+\emph{Step 1 (Hyperplane slicing).} Partitioning $G$ by its last coordinate $\beta \in \F_q$, we have $\sum_{\beta \in \F_q} |G_\beta| = |G| > M q^s$, where $G_\beta := \{\alpha \in \F_q^s : (\alpha, \beta) \in G\}$. By averaging, there exists $\beta_0 \in \F_q$ with $|G_{\beta_0}| > M q^{s-1}$.
+
+\emph{Step 2 (Inductive hypothesis on the slice $\beta = \beta_0$).} Applying the inductive hypothesis to $(U_0 + \beta_0 U_{s+1}, U_1, \dots, U_s)$ yields codewords $Q_0, Q_1, \dots, Q_s \in C$ such that the joint error set $E_s := \{i \in I : (U_0 + \beta_0 U_{s+1})(i) \neq Q_0(i) \vee \exists r \le s,\, U_r(i) \neq Q_r(i)\}$ satisfies $|E_s| \le e$.
+
+\emph{Step 3 (Re-centering and finding an uncancelled point).} Define shifted error words $V_0 := U_0 + \beta_0 U_{s+1} - Q_0$ and $V_r := U_r - Q_r$ ($1 \le r \le s$), so $E_s = \{i \in I : V_0(i) \neq 0 \vee \exists r \le s,\, V_r(i) \neq 0\}$. For each $i \in E_s$, the affine form $\alpha \mapsto V_0(i) + \sum_{r=1}^s \alpha_r V_r(i)$ is not identically zero and thus vanishes on at most $q^{s-1}$ points of $\F_q^s$. Taking a union over $i \in E_s$, the set of points cancelling at least one coordinate of $E_s$ has size at most
+\[
+  |E_s| \cdot q^{s-1} \le e \cdot q^{s-1} \le M \cdot q^{s-1} < q \cdot q^{s-1} = q^s.
+\]
+Hence there exists $\alpha_0 \in \F_q^s$ such that $W_0(i) := V_0(i) + \sum_{r=1}^s \alpha_{0,r} V_r(i) \neq 0$ for every $i \in E_s$. Since $W_0(i) = 0$ for every $i \notin E_s$, we have $\supp(W_0) = E_s$ and $\wt(W_0) = |E_s| \le e$.
+
+\emph{Step 4 (Line pencil through $(\alpha_0, \beta_0)$).} Remove the single hyperplane $\beta = \beta_0$ (of size at most $q^s$) from $G$: the complement $G^+ := \{(\alpha, \beta) \in G : \beta \neq \beta_0\}$ satisfies $|G^+| > (M - 1) q^s$. Every point $(\alpha, \beta) \in G^+$ has a unique representation $(\alpha, \beta) = (\alpha_0 + t m, \beta_0 + t)$ with $t = \beta - \beta_0 \in \F_q^\times$ and $m = t^{-1}(\alpha - \alpha_0) \in \F_q^s$. Thus $G^+$ partitions across the $q^s$ directions $m \in \F_q^s$, so by pigeonhole there exists $m \in \F_q^s$ for which the set $S_{\mathrm{nz}} := \{t \in \F_q^\times : (\alpha_0 + t m, \beta_0 + t) \in G\}$ has size $|S_{\mathrm{nz}}| \ge M$.
+
+\emph{Step 5 (Line CA and unique-decoding lock).} Set $W_1 := (\sum_{r=1}^s m_r V_r) + U_{s+1}$. For every $t \in S_{\mathrm{nz}}$, writing $Q_{\mathrm{lin}}(t) := Q_0 + \sum_{r=1}^s (\alpha_{0,r} + t m_r) Q_r \in C$, direct expansion gives
+\[
+  (W_0 + t W_1) + Q_{\mathrm{lin}}(t) = (U_0 + (\beta_0 + t) U_{s+1}) + \sum_{r=1}^s (\alpha_{0,r} + t m_r) U_r,
+\]
+so $\dist(W_0 + t W_1, C) \le e$ for all $t \in S_{\mathrm{nz}}$. Moreover, at $t = 0 \notin S_{\mathrm{nz}}$, we have $\dist(W_0, 0) = \wt(W_0) \le e$ with $0 \in C$. Hence at least $|S_{\mathrm{nz}}| + 1 \ge M + 1 > M$ values of $t \in \F_q$ satisfy $\dist(W_0 + t W_1, C) \le e$. Applying $\HasLineCA(C, e, M)$ to $(W_0, W_1)$ produces $R_0, R_{s+1} \in C$ whose joint disagreement set $E_R := \{i \in I : W_0(i) \neq R_0(i) \vee W_1(i) \neq R_{s+1}(i)\}$ has size $|E_R| \le e$.
+
+In particular, $\dist(W_0, R_0) \le |E_R| \le e$. Since $\dist(W_0, 0) \le e$ and $2e < d$, unique decoding forces $R_0 = 0$. Now define $P_0 := Q_0 - \beta_0 R_{s+1} \in C$, $P_r := Q_r \in C$ for $1 \le r \le s$, and $P_{s+1} := R_{s+1} \in C$. We claim that the joint disagreement set $E_{\mathrm{tot}}$ of $(U_0, U_1, \dots, U_{s+1})$ against $(P_0, P_1, \dots, P_{s+1})$ satisfies $E_{\mathrm{tot}} \subseteq E_R$:
+\begin{itemize}
+  \item If $i \in E_s$, then $W_0(i) \neq 0 = R_0(i)$, so $i \in E_R$.
+  \item If $i \in E_{\mathrm{tot}} \setminus E_s$, then $V_0(i) = 0$ and $V_r(i) = 0$ for all $1 \le r \le s$, so $U_r(i) = Q_r(i) = P_r(i)$ for $1 \le r \le s$, $W_1(i) = U_{s+1}(i)$, and $U_0(i) + \beta_0 U_{s+1}(i) = Q_0(i)$. If $U_{s+1}(i) = R_{s+1}(i)$, this would force $U_0(i) = Q_0(i) - \beta_0 R_{s+1}(i) = P_0(i)$, contradicting $i \in E_{\mathrm{tot}}$. Hence $W_1(i) = U_{s+1}(i) \neq R_{s+1}(i)$, so $i \in E_R$.
+\end{itemize}
+Therefore $|E_{\mathrm{tot}}| \le |E_R| \le e$, completing the induction.
+\end{proof}
+
+\subsection{Universal Black-Box Line-to-Tensor-Batching Reduction}\label{subsec:line-to-batch}
+
+We next establish the universal reduction from line correlated agreement to Diamond--Posen logarithmic-randomness tensor batching~\cite{DP24}.
+
+\begin{lemma}[Multilinear Zero Bound; \lean{card\_multilinear\_zeros\_le}]\label{lem:ml-zeros}
+Let $\ell \in \N$ and let $c : \{0, 1\}^\ell \to \F_q$ be not identically zero. Then the multilinear function $f(r) := \sum_{b \in \{0,1\}^\ell} \eq(b, r) c_b$ vanishes on at most $\ell q^{\ell - 1}$ points $r \in \F_q^\ell$.
+\end{lemma}
+
+\begin{proof}
+Induct on $\ell$. For $\ell = 0$, $f$ is a nonzero constant and has $0$ zeros. For $\ell + 1$, write $r = (r_0, r') \in \F_q \times \F_q^\ell$ and split $f(r_0, r') = (1 - r_0) f_0(r') + r_0 f_1(r')$, where $f_0, f_1$ are the $\ell$-variable multilinear functions obtained by fixing $b_0 = 0, 1$. At least one of $f_0, f_1$ has a nonzero coefficient, so $Z_{\mathrm{bad}} := \{r' \in \F_q^\ell : f_0(r') = f_1(r') = 0\}$ has size $|Z_{\mathrm{bad}}| \le \ell q^{\ell - 1}$ by induction. For each $r' \in Z_{\mathrm{bad}}$, at most $q$ values of $r_0$ satisfy $f(r_0, r') = 0$; for each $r' \notin Z_{\mathrm{bad}}$, the affine equation $(1 - r_0) f_0(r') + r_0 f_1(r') = 0$ is non-degenerate in $r_0$ and has at most $1$ root. Hence the total number of zeros is at most $|Z_{\mathrm{bad}}| q + q^\ell \le \ell q^\ell + q^\ell = (\ell + 1) q^\ell$.
+\end{proof}
+
+\begin{theorem}[Universal Line-to-Tensor-Batching Reduction; \lean{hasTensorBatchCA\_of\_hasLineCA}]\label{thm:line-to-batch}
+Let $C \subseteq \F_q^I$ be any linear code of minimum distance at least $d$, let $e, M \in \N$ satisfy $2e < d$ and either $e = 0$ or $M \ge e + 1$, and assume $\HasLineCA(C, e, M)$. Then $\HasTensorBatchCA(C, \ell, e, M)$ holds for every integer $\ell \ge 1$.
+\end{theorem}
+
+\begin{proof}
+Induct on $\ell \ge 1$. For $\ell = 1$, $\TB(U, r_0) = (1 - r_0) U_0 + r_0 U_1 = U_0 + r_0(U_1 - U_0)$, so $\HasLineCA(C, e, M)$ yields $P_0, P_{\mathrm{diff}} \in C$ with joint error $\le e$ against $(U_0, U_1 - U_0)$; setting $P_1 := P_0 + P_{\mathrm{diff}} \in C$ gives joint error $\le e$ against $(U_0, U_1)$.
+
+For the inductive step $\ell \to \ell + 1$, let $U : \{0,1\}^{\ell+1} \to \F_q^I$ have good set $G := \{(r_0, r') \in \F_q \times \F_q^\ell : \dist(\TB(U, (r_0, r')), C) \le e\}$ of size $|G| > (\ell + 1) M q^\ell$. Split $U$ into its two $\ell$-variable halves $U^{(0)}, U^{(1)} : \{0,1\}^\ell \to \F_q^I$ (fixing the first bit to $0$ or $1$), so $\TB(U, (r_0, r')) = \TB(U^{(0)}, r') + r_0(\TB(U^{(1)}, r') - \TB(U^{(0)}, r'))$. Let
+\[
+  H := \bigl\{r' \in \F_q^\ell : |\{r_0 \in \F_q : (r_0, r') \in G\}| > M\bigr\}.
+\]
+Double counting gives $(\ell + 1) M q^\ell < |G| \le |H| q + M q^\ell$, whence $|H| > \ell M q^{\ell - 1}$. For every $r' \in H$, applying $\HasLineCA(C, e, M)$ to the line in $r_0$ yields codewords $Q^{(0)}_{r'}, Q^{(1)}_{r'} \in C$ with joint disagreement at most $e$ against $(\TB(U^{(0)}, r'), \TB(U^{(1)}, r'))$. In particular, both $U^{(0)}$ and $U^{(1)}$ have more than $\ell M q^{\ell - 1}$ close points in $\F_q^\ell$. By the inductive hypothesis, there exist $P^{(0)}, P^{(1)} : \{0,1\}^\ell \to C$ whose individual joint error sets $E^{(0)}, E^{(1)}$ each have size at most $e$.
+
+Combine $P^{(0)}$ and $P^{(1)}$ into $P : \{0,1\}^{\ell+1} \to C$. Let $E := \{i \in I : \exists b,\, U_b(i) \neq P_b(i)\} = E^{(0)} \cup E^{(1)}$. If $e = 0$, then $E^{(0)} = E^{(1)} = \emptyset$, so $E = \emptyset$. Otherwise $M \ge e + 1$; suppose for contradiction that $|E| \ge e + 1$, and select a subset $S \subseteq E$ of size $e + 1$. For each $i \in S$, at least one of $b' \mapsto U^{(0)}_{b'}(i) - P^{(0)}_{b'}(i)$ or $b' \mapsto U^{(1)}_{b'}(i) - P^{(1)}_{b'}(i)$ is nonzero. By Lemma~\ref{lem:ml-zeros}, the bad set
+\[
+  \mathcal{B} := \bigcup_{i \in S} \bigl\{r' \in \F_q^\ell : \TB(U^{(0)}, r')(i) = \TB(P^{(0)}, r')(i) \;\wedge\; \TB(U^{(1)}, r')(i) = \TB(P^{(1)}, r')(i)\bigr\}
+\]
+satisfies $|\mathcal{B}| \le (e + 1) \ell q^{\ell - 1} \le \ell M q^{\ell - 1} < |H|$. Hence there exists $r' \in H \setminus \mathcal{B}$. Since $\TB(P^{(0)}, r'), \TB(P^{(1)}, r') \in C$ lie within distance $|E^{(0)}| \le e$ (resp.\ $|E^{(1)}| \le e$) of $\TB(U^{(0)}, r')$ (resp.\ $\TB(U^{(1)}, r')$), unique decoding ($2e < d$) forces $Q^{(0)}_{r'} = \TB(P^{(0)}, r')$ and $Q^{(1)}_{r'} = \TB(P^{(1)}, r')$. By construction of $r' \notin \mathcal{B}$, every $i \in S$ disagrees in at least one of the two halves, giving $e + 1 = |S| \le |\{i \in I : \TB(U^{(0)}, r')(i) \neq Q^{(0)}_{r'}(i) \vee \TB(U^{(1)}, r')(i) \neq Q^{(1)}_{r'}(i)\}| \le e$, a contradiction.
+\end{proof}
+
+\section{Self-Contained Univariate RS Correlated Agreement for Curves and Lines}\label{sec:univariate}
+
+To make our theory---and its Lean~4 formalization---completely self-contained without invoking BCIKS~\cite{BCIKS23} as an external axiom, we prove univariate Reed--Solomon correlated agreement for arbitrary degree-$\ell$ curves across the full unique-decoding regime $2e < n - k + 1$ with exact threshold $\ell n$.
+
+\subsection{Barycentric Syndromes and Vandermonde Lemmas}\label{subsec:syndromes}
+
+Let $D \subseteq \F_q$ be an evaluation domain of size $n := |D|$ and $1 \le k \le n$. For each $x \in D$, define the Lagrange barycentric weight (\lean{baryWeight})
+\[
+  v_x := \left(\prod_{y \in D \setminus \{x\}} (x - y)\right)^{-1} \in \F_q^\times.
+\]
+For a word $w : D \to \F_q$ and $m \in \N$, its $m$-th syndrome is $S_m(w) := \sum_{x \in D} v_x x^m w(x)$ (\lean{syndrome}).
+
+\begin{lemma}[Syndrome Characterization; \lean{mem\_rsCode\_iff\_syndrome\_eq\_zero}]\label{lem:syndrome-char}
+For $1 \le k \le n$ and any $w : D \to \F_q$, we have $w \in \RS[D, k]$ if and only if $S_m(w) = 0$ for all $0 \le m < n - k$.
+\end{lemma}
+
+\begin{proof}
+For any polynomial $p \in \F_q[X]$ of degree $< n$, Lagrange interpolation $p(X) = \sum_{x \in D} p(x) v_x \prod_{y \in D \setminus \{x\}} (X - y)$ yields $\mathrm{coeff}_{n-1}(p) = \sum_{x \in D} v_x p(x)$ (\lean{lagrange\_coeff\_top}). If $w = p|_D$ with $\deg p < k$ and $m < n - k$, then $\deg(X^m p) < n - 1$, so $S_m(w) = \mathrm{coeff}_{n-1}(X^m p) = 0$. Conversely, let $p$ be the unique degree-$< n$ interpolant of $w$. Strong induction on $m = 0, 1, \dots, n - k - 1$ shows that $\mathrm{coeff}_{n-1-m}(p) = \mathrm{coeff}_{n-1}(X^m p) = S_m(w) = 0$ (since the earlier coefficients above $n - 1 - m$ vanish, $\deg(X^m p) < n$), forcing $\deg p < k$.
+\end{proof}
+
+We also record two standard Vandermonde facts (\lean{vandermonde\_weighted\_sum\_zero}, \lean{vandermonde\_curve\_mem\_submodule}):
+\begin{lemma}[Vandermonde Kernel and Curve Recovery]\label{lem:vandermonde}
+\begin{enumerate}
+  \item If $E \subseteq \F_q$ has $|E| \le m$ and $\mu : E \to \F_q$ satisfies $\sum_{x \in E} \mu(x) x^i = 0$ for all $0 \le i < m$, then $\mu(x) = 0$ for all $x \in E$.
+  \item If $C \subseteq \F_q^I$ is a linear subspace, $P_0, \dots, P_\ell \in \F_q^I$, and $\sum_{r=0}^\ell \alpha^r P_r \in C$ for at least $\ell + 1$ distinct $\alpha \in \F_q$, then $P_r \in C$ for every $r \in \{0, \dots, \ell\}$.
+\end{enumerate}
+\end{lemma}
+
+\subsection{Hankel Rank Minimization, Cramer Minors, and GCD Degree Drop}\label{subsec:hankel}
+
+\begin{theorem}[Univariate RS Curve Correlated Agreement; \lean{rsCode\_hasCurveCA}, \lean{rsCode\_hasLineCA}, \lean{rsCode\_hasAffineCA}, \lean{rsCode\_hasTensorBatchCA}]\label{thm:univariate-ca}
+Let $D \subseteq \F_q$ have size $n$, let $1 \le k \le n$, and let $e \in \N$ satisfy $2e < n - k + 1$. Then:
+\begin{enumerate}
+  \item For every $\ell \in \N = \{0, 1, 2, \dots\}$ (where $\ell = 0$ is the trivial single-word case), $\HasCurveCA(\RS[D, k], \ell, e, \ell n)$ holds.
+  \item $\HasLineCA(\RS[D, k], e, n)$ holds, $\HasAffineCA(\RS[D, k], s, e, n)$ holds for every $s \ge 1$, and $\HasTensorBatchCA(\RS[D, k], \ell, e, n)$ holds for every $\ell \ge 1$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(2) follows immediately from Part~(1) at $\ell = 1$ together with Theorems~\ref{thm:line-to-affine} and~\ref{thm:line-to-batch} (since $2e < n - k + 1 \le n$ implies $e + 1 \le n$). We prove Part~(1).
+
+If $k = n$, then $\RS[D, n] = \F_q^D$ by Lemma~\ref{lem:syndrome-char} and $P_r := U_r$ has zero error. Assume $k < n$, so $R := n - k - e \ge e$ (as $2e \le n - k$). Let $U_0, \dots, U_\ell : D \to \F_q$ have good set
+\[
+  G := \bigl\{\alpha \in \F_q : \exists P \in \RS[D, k],\; \dist(\textstyle\sum_{r=0}^\ell \alpha^r U_r, P) \le e\bigr\}
+\]
+of size $|G| > \ell n$. In particular, $|G| \ge \ell + 1$ (since $n \ge 1$). For each $\alpha \in G$, fix $P_\alpha \in \RS[D, k]$ at distance $\le e$ from $U_\alpha := \sum_{r=0}^\ell \alpha^r U_r$, and set $w_\alpha := U_\alpha - P_\alpha$ and $E_\alpha := \supp(w_\alpha) \subseteq D$, so $|E_\alpha| \le e$.
+
+Define the curve syndrome polynomials $S_m(Z) := \sum_{r=0}^\ell S_m(U_r) Z^r \in \F_q[Z]$ ($\deg S_m \le \ell$). By linearity of $S_m$ and Lemma~\ref{lem:syndrome-char}, for every $m < n - k$ and $\alpha \in G$,
+\begin{equation}\label{eq:syn-eval}
+  S_m(\alpha) = S_m(U_\alpha) = S_m(w_\alpha) = \sum_{x \in E_\alpha} v_x x^m w_\alpha(x).
+\end{equation}
+Work over the rational function field $K := \F_q(Z)$ (\lean{RatFunc F}). For each $r \in \{0, \dots, e\}$, form the $R \times (r + 1)$ Hankel matrix $H_r(Z) := (S_{i+j}(Z))_{0 \le i < R,\, 0 \le j \le r}$ over $K$ (note $i + j < R + e = n - k$).
+
+\emph{Step 1 (Existence of a nontrivial kernel at $r = e$; \lean{hankel\_exists\_ker\_e}).}
+We claim $H_e(Z)$ has a nonzero right kernel vector over $K$. Otherwise, $H_e(Z)$ has full column rank $e + 1$, so some $e + 1$ rows select an $(e+1) \times (e+1)$ polynomial submatrix $M(Z)$ with $\det M(Z) \neq 0$ (\lean{exists\_invertible\_row\_submatrix}). Since each entry of $M(Z)$ has degree $\le \ell$, the Leibniz expansion gives $\deg(\det M) \le (e + 1)\ell \le \ell n$ (as $e + 1 \le n$). On the other hand, for every $\alpha \in G$, \eqref{eq:syn-eval} expresses $M(\alpha)$ as a sum of $|E_\alpha| \le e < e + 1$ rank-one matrices, so $\det M(\alpha) = 0$ (\lean{det\_eq\_zero\_of\_sum\_rank\_one}). Hence $|G| \le \deg(\det M) \le \ell n$, contradicting $|G| > \ell n$.
+
+\emph{Step 2 (Minimal kernel rank $r_0$ and constant-root extraction).}
+Let $r_0 \in \{0, \dots, e\}$ be the \emph{minimum} integer such that $H_{r_0}(Z)$ has a nonzero right kernel vector $v_0 \in K^{r_0 + 1}$.
+
+\emph{Case $r_0 = 0$ (\lean{hankel\_r0\_zero\_finish}).} Here $S_i(Z) \equiv 0$ for all $0 \le i < R$. Evaluating at any $\alpha \in G$ via \eqref{eq:syn-eval} gives $\sum_{x \in E_\alpha} (v_x w_\alpha(x)) x^i = 0$ for all $i < R$. Since $|E_\alpha| \le e \le R$ and $v_x \neq 0$, Lemma~\ref{lem:vandermonde}(1) forces $w_\alpha = 0$, hence $U_\alpha = P_\alpha \in \RS[D, k]$ for all $\alpha \in G$. Because $|G| \ge \ell + 1$, Lemma~\ref{lem:vandermonde}(2) gives $U_r \in \RS[D, k]$ for all $r$, with zero error.
+
+\emph{Case $r_0 \ge 1$ (\lean{hankel\_pos\_r0\_finish}).} Form the nonzero polynomial $E_K(X) := \sum_{j=0}^{r_0} v_{0,j} X^j \in K[X]$ of degree $\le r_0$. Define its set of constant roots in $D$,
+\[
+  S_0 := \{x \in D : E_K(x) = 0\}, \qquad s := |S_0| \le \deg E_K \le r_0 \le e,
+\]
+and set $P_S(X) := \prod_{x \in S_0} (X - x) \in \F_q[X]$ (monic of degree $s$). In $K[X]$, $P_S$ divides $E_K$, so $E_K(X) = P_S(X) \widetilde{E}(X)$ for a nonzero $\widetilde{E} \in K[X]$ of degree $\le r_1 := r_0 - s$ with $\widetilde{E}(x) \neq 0$ for every $x \in D \setminus S_0$.
+
+Define the shifted syndrome polynomials $T_i(Z) := \sum_{l=0}^s \mathrm{coeff}_l(P_S) S_{i+l}(Z) \in \F_q[Z]$ ($\deg T_i \le \ell$). For any $i$ with $i + s < n - k$ and any $\alpha \in G$, substituting \eqref{eq:syn-eval} and using $P_S(x) = 0$ for $x \in S_0$ gives
+\begin{equation}\label{eq:shifted-eval}
+  T_i(\alpha) = \sum_{x \in E_\alpha \setminus S_0} v_x P_S(x) w_\alpha(x) x^i.
+\end{equation}
+Let $H_T(Z) := (T_{i+j}(Z))_{0 \le i < R,\, 0 \le j \le r_1}$. For any polynomial $Q \in K[X]$ of degree $\le r_1$ and any row $0 \le i < R$, the Hankel convolution identity (\lean{hankel\_convolve\_eq}) gives
+\begin{equation}\label{eq:hankel-conv}
+  \sum_{j=0}^{r_1} T_{i+j}(Z) \cdot \mathrm{coeff}_j(Q)
+  = \sum_{m=0}^{r_0} S_{i+m}(Z) \cdot \mathrm{coeff}_m(P_S Q).
+\end{equation}
+In particular, setting $Q = \widetilde{E}$ shows that $H_T(Z)$ annihilates the coefficient vector of $\widetilde{E}$ over $K$.
+
+\emph{Subcase $r_1 = 0$ (\lean{hankel\_r1\_zero\_subset}, \lean{curve\_recover\_from\_common\_support}).} Here $\widetilde{E}$ is a nonzero constant in $K$, so $T_i(Z) \equiv 0$ for all $0 \le i < R$. For every $\alpha \in G$, evaluating \eqref{eq:shifted-eval} and applying Lemma~\ref{lem:vandermonde}(1) to $E_\alpha \setminus S_0$ (of size $\le e \le R$) with nonzero weights $v_x P_S(x) w_\alpha(x)$ shows $E_\alpha \setminus S_0 = \emptyset$, i.e., $E_\alpha \subseteq S_0$. Pick $\ell + 1$ distinct points $\alpha_0, \dots, \alpha_\ell \in G$, invert their Vandermonde matrix $V = (\alpha_a^b)$, and define $P_r := \sum_{a=0}^\ell (V^{-1})_{r,a} P_{\alpha_a} \in \RS[D, k]$. For every $x \in D \setminus S_0$, $P_{\alpha_a}(x) = \sum_{b=0}^\ell \alpha_a^b U_b(x)$, so $P_r(x) = U_r(x)$ for all $r$. Hence the joint disagreement set is contained in $S_0$ and has size $\le s \le e$.
+
+\emph{Subcase $r_1 \ge 1$ (\lean{hankel\_r1\_pos\_bound}).} We show this case forces $|G| \le \ell n$, contradicting $|G| > \ell n$. First, the leading $R \times r_1$ submatrix $H_{T,0}(Z)$ of $H_T(Z)$ has trivial right kernel over $K$ (\lean{hankel\_ht0\_ker\_trivial}): if $u \in K^{r_1}$ were a nonzero kernel vector, the polynomial $Q(X) = \sum_{j=0}^{r_1-1} u_j X^j$ would yield a nonzero polynomial $P_S Q$ of degree $< s + r_1 = r_0$ whose coefficient vector annihilates $H_{r_0 - 1}(Z)$ by \eqref{eq:hankel-conv}, contradicting the minimality of $r_0$.
+
+Select $r_1$ rows of $H_T(Z)$ forming an $r_1 \times (r_1 + 1)$ polynomial matrix $A(Z)$ whose first $r_1$ columns have nonzero determinant over $K$. Define its Cramer kernel vector $c(Z) = (c_0(Z), \dots, c_{r_1}(Z)) \in \F_q[Z]^{r_1+1}$ by
+\[
+  c_j(Z) := (-1)^j \det\bigl(A(Z)\text{ with column } j \text{ deleted}\bigr) \qquad (\text{\lean{cramerVec}}).
+\]
+Then $A(Z) c(Z) = 0$, $c_{r_1}(Z) \neq 0$, and $\deg c_j \le r_1 \ell$ for every $j$. Because the first $r_1$ columns of $A(Z)$ are invertible over $K$, the right kernel of $A(Z)$ over $K$ is $1$-dimensional; hence there is a unique nonzero $\lambda \in K$ such that $c_j(Z) = \lambda \cdot \mathrm{coeff}_j(\widetilde{E})$ for all $j$, which in turn implies $H_T(Z) c(Z) = 0$ across \emph{all} $R$ rows of $H_T(Z)$.
+
+Factor out the greatest common divisor $g(Z) := \gcd(c_0, \dots, c_{r_1}) \in \F_q[Z] \setminus \{0\}$, writing $c_j(Z) = g(Z) c'_j(Z)$ with $H_T(Z) c'(Z) = 0$. Partition $G$ into
+\[
+  \Glow := \{\alpha \in G : |E_\alpha \setminus S_0| < r_1\}, \qquad \Ghi := G \setminus \Glow.
+\]
+For every $\alpha \in \Glow$, \eqref{eq:shifted-eval} expresses $A(\alpha)$ as a sum of $|E_\alpha \setminus S_0| < r_1$ rank-one matrices, so every $r_1 \times r_1$ minor of $A(\alpha)$ vanishes, i.e., $c_j(\alpha) = 0$ for all $j$. Therefore $\prod_{\alpha \in \Glow} (Z - \alpha)$ divides $g(Z)$, so $\deg g \ge |\Glow|$ and consequently $\deg c'_j \le r_1 \ell - |\Glow|$ for every $j$ (in particular $|\Glow| \le r_1 \ell$).
+
+Now define, for each $x \in D$, the polynomial $E^*(x; Z) := \sum_{j=0}^{r_1} c'_j(Z) x^j \in \F_q[Z]$ of degree $\le r_1 \ell - |\Glow|$. For every $x \in D \setminus S_0$, we have $g(Z) E^*(x; Z) = \lambda \cdot \widetilde{E}(x) \neq 0$ in $K$, so $E^*(x; Z)$ is a nonzero polynomial in $Z$ and hence has at most $r_1 \ell - |\Glow|$ roots $\alpha \in \Ghi$. On the other hand, for every $\alpha \in \Ghi$, evaluating $H_T(\alpha) c'(\alpha) = 0$ via \eqref{eq:shifted-eval} gives
+\[
+  \sum_{x \in E_\alpha \setminus S_0} \bigl(v_x P_S(x) w_\alpha(x) E^*(x; \alpha)\bigr) x^i = 0 \qquad (0 \le i < R).
+\]
+Since $|E_\alpha \setminus S_0| \le e \le R$ and $v_x P_S(x) w_\alpha(x) \neq 0$ for $x \in E_\alpha \setminus S_0$, Lemma~\ref{lem:vandermonde}(1) forces $E^*(x; \alpha) = 0$ for every $x \in E_\alpha \setminus S_0$. Because $\alpha \in \Ghi$, there are at least $r_1$ such elements $x \in D \setminus S_0$.
+
+Double-counting the incidence set $\{(\alpha, x) \in \Ghi \times (D \setminus S_0) : E^*(x; \alpha) = 0\}$ yields
+\[
+  r_1 (|G| - |\Glow|) = r_1 |\Ghi| \le (n - s)(r_1 \ell - |\Glow|).
+\]
+Rearranging over $\Z$ gives
+\[
+  r_1 |G| \le r_1 \ell n - s r_1 \ell - (n - s - r_1) |\Glow| \le r_1 \ell n,
+\]
+since $s + r_1 = r_0 \le e < n$ implies $n - s - r_1 \ge 0$. Dividing by $r_1 \ge 1$ yields $|G| \le \ell n$, contradicting $|G| > \ell n$.
+\end{proof}
+
+\begin{remark}[Avoiding Quadratic Pseudo-Division Blowup]\label{rem:no-pseudodiv}
+Working directly over the fraction field $\F_q(Z)$ to minimize the Hankel rank $r_0$ and then pulling back via Cramer minors of the reduced $r_1 \times (r_1 + 1)$ submatrix $A(Z)$ cleanly sidesteps bivariate Euclidean pseudo-division over $\F_q[Z][X]$ (which can introduce spurious factors of degree $O(r_0^2 \ell)$). Every Cramer entry has degree at most $r_1 \ell$, and the exact divisor $\prod_{\alpha \in \Glow} (Z - \alpha) \mid \gcd_j c_j(Z)$ converts low-weight error curves into a tight degree drop in $Z$.
+\end{remark}
+
+\section{The Forney--GMD Layer-Cake Tensor-Lifting Theorem}\label{sec:forney-gmd}
+
+We now prove Theorem~\ref{thm:A} in complete detail. Fix a finite field $\F_q$, an outer evaluation domain $D_1 \subseteq \F_q$ of size $n_1 := |D_1|$ with $1 \le k_1 \le n_1$ and $d_1 := n_1 - k_1 + 1$, and an arbitrary linear base code $C_2 \subseteq \F_q^{I_2}$ of minimum distance at least $d_2 \ge 1$. Set $e_2 := \lfloor(d_2 - 1)/2\rfloor$, so that $e_2 + 1 = \lceil d_2 / 2 \rceil$ (\lean{ceil\_half\_eq}).
+
+\subsection{The Parity Layer-Cake Identity}\label{subsec:parity-layer-cake}
+
+Define the $e_2 + 1 = \lceil d_2 / 2 \rceil$ bucket weights (\lean{layerWeight})
+\[
+  \lambda_s :=
+  \begin{cases}
+    2 & \text{if } 0 \le s < e_2, \\
+    d_2 - 2 e_2 \in \{1, 2\} & \text{if } s = e_2.
+  \end{cases}
+\]
+
+\begin{lemma}[Parity Layer-Cake Identity; \lean{sum\_layerWeight\_ge}, \lean{sum\_layerWeight\_all}]\label{lem:parity-layer-cake}
+For every $d_2 \ge 1$, every weight satisfies $\lambda_s \in \{1, 2\} > 0$, $\sum_{s=0}^{e_2} \lambda_s = d_2$, and for every integer $0 \le t \le e_2$,
+\[
+  \sum_{s = t}^{e_2} \lambda_s = d_2 - 2t.
+\]
+\end{lemma}
+
+\begin{proof}
+Splitting off the last index $s = e_2$ gives $\sum_{s=t}^{e_2} \lambda_s = 2(e_2 - t) + (d_2 - 2 e_2) = d_2 - 2t$. Setting $t = 0$ gives $\sum_{s=0}^{e_2} \lambda_s = d_2$. Positivity follows from $d_2 - 2 e_2 = 1$ (odd $d_2$) or $2$ (even $d_2$).
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:A}}\label{subsec:proof-thm-A}
+
+\begin{proof}[Proof of Theorem~\ref{thm:A}]
+We first prove Part~(1) ($\HasCurveCA$ for any $\ell \in \N$). Part~(2) then follows immediately: setting $\ell = 1$ gives $\HasLineCA(\RS[D_1, k_1] \otimes C_2, e, \MGMD)$ (\lean{tensorRS\_forneyGMD\_lineCA}), and since $\MGMD \ge \lceil d_2/2 \rceil \max(n_1, e+1) \ge e + 1$ (\lean{e\_add\_one\_le\_forneyGMDThreshold}) and $\RS[D_1, k_1] \otimes C_2$ has minimum distance at least $d_1 d_2 > 2e$ by Lemmas~\ref{lem:rs-basic} and~\ref{lem:tensor-basic}, Theorems~\ref{thm:line-to-affine} and~\ref{thm:line-to-batch} immediately yield $\HasAffineCA$ for all $s \ge 1$ and $\HasTensorBatchCA$ for all $\ell \ge 1$.
+
+Let $C := \RS[D_1, k_1] \otimes C_2$ and let $U_0, \dots, U_\ell : D_1 \times I_2 \to \F_q$ be received words whose good set
+\[
+  G := \bigl\{\alpha \in \F_q : \exists P \in C,\; \dist(U_\alpha, P) \le e\bigr\}, \qquad U_\alpha := \sum_{r=0}^\ell \alpha^r U_r,
+\]
+satisfies $|G| > \ell \cdot \MGMD(n_1, d_2, e, M_2) = \ell n_1 \max(M_2, e_2) + \ell (e_2 + 1) \max(n_1, e + 1)$. For each $\alpha \in G$, fix a witness $P_\alpha \in C$ with $\dist(U_\alpha, P_\alpha) \le e$. We proceed in five steps.
+
+\paragraph{Step 1: Row classification and inner correlated agreement on heavy rows.}
+For each row $i \in D_1$, define the set of curve points where row $i$ of $U_\alpha$ lies within the inner unique-decoding radius $e_2$ of row $i$ of $P_\alpha$:
+\[
+  A_i := \bigl\{\alpha \in G : \dist\bigl((U_\alpha)_{i,\cdot},\, (P_\alpha)_{i,\cdot}\bigr) \le e_2\bigr\}.
+\]
+Call row $i$ \emph{heavy} if $|A_i| > \ell M_2$, and set $\Sheavy := \{i \in D_1 : |A_i| > \ell M_2\}$. For each $i \in \Sheavy$, every $\alpha \in A_i$ witnesses $\dist((U_\alpha)_{i,\cdot}, C_2) \le e_2$ because $(P_\alpha)_{i,\cdot} \in C_2$. Applying the hypothesis $\HasCurveCA(C_2, \ell, e_2, \ell M_2)$ to the row curve $(U_r(i, \cdot))_{r=0}^\ell$ produces static codewords $Q_{i,0}, \dots, Q_{i,\ell} \in C_2$ whose joint row disagreement set
+\[
+  E_i := \bigl\{j \in I_2 : \exists r \in \{0, \dots, \ell\},\; U_r(i, j) \neq Q_{i,r}(j)\bigr\}
+\]
+has size $t_i := |E_i| \le e_2$. Write $Q_i(\alpha) := \sum_{r=0}^\ell \alpha^r Q_{i,r} \in C_2$.
+
+\paragraph{Step 2: Excluding light-row hits and heavy-row cancellations.}
+Define two bad subsets of $G$:
+\begin{align*}
+  \Blight &:= \bigcup_{i \in D_1 \setminus \Sheavy} A_i, \\
+  \Bcancel &:= \bigcup_{i \in \Sheavy} \bigcup_{j \in E_i} \Bigl\{\alpha \in G : \sum_{r=0}^\ell \alpha^r \bigl(U_r(i, j) - Q_{i,r}(j)\bigr) = 0\Bigr\}.
+\end{align*}
+Each light row $i \notin \Sheavy$ has $|A_i| \le \ell M_2$, so $|\Blight| \le (n_1 - |\Sheavy|) \ell M_2$. For each $i \in \Sheavy$ and each $j \in E_i$, at least one coefficient $U_r(i, j) - Q_{i,r}(j)$ is nonzero, so the degree-$\le \ell$ univariate polynomial $\sum_{r=0}^\ell (U_r(i, j) - Q_{i,r}(j)) Z^r$ has at most $\ell$ roots in $G$ (\lean{card\_curve\_zeros\_le}); hence $|\Bcancel| \le \sum_{i \in \Sheavy} \ell t_i \le |\Sheavy| \ell e_2$. Combining both bounds gives
+\[
+  |\Blight \cup \Bcancel| \le (n_1 - |\Sheavy|) \ell M_2 + |\Sheavy| \ell e_2 \le \ell n_1 \max(M_2, e_2).
+\]
+Consequently, the stabilized set $G' := G \setminus (\Blight \cup \Bcancel)$ has size
+\[
+  |G'| \ge |G| - |\Blight \cup \Bcancel| > \ell (e_2 + 1) \max(n_1, e + 1).
+\]
+For each $\alpha \in G'$, define the set of heavy rows where $P_\alpha$ agrees with the static curve $Q_i(\alpha)$:
+\[
+  G_\alpha := \bigl\{i \in \Sheavy : (P_\alpha)_{i,\cdot} = Q_i(\alpha)\bigr\} \subseteq \Sheavy.
+\]
+We claim that for every $\alpha \in G'$ and every row $i \in D_1$,
+\begin{equation}\label{eq:three-case}
+  2 \cdot \dist\bigl((U_\alpha)_{i,\cdot},\, (P_\alpha)_{i,\cdot}\bigr) \ge
+  \begin{cases}
+    2 t_i & \text{if } i \in G_\alpha, \\
+    2(d_2 - t_i) & \text{if } i \in \Sheavy \setminus G_\alpha, \\
+    d_2 & \text{if } i \in D_1 \setminus \Sheavy.
+  \end{cases}
+\end{equation}
+Indeed:
+\begin{itemize}
+  \item If $i \in \Sheavy$, then since $\alpha \notin \Bcancel$, no coordinate $j \in E_i$ cancels in $U_\alpha(i, j) - Q_i(\alpha)(j)$, while coordinates $j \notin E_i$ already agree; hence $\dist((U_\alpha)_{i,\cdot}, Q_i(\alpha)) = t_i$ \emph{exactly}. If $i \in G_\alpha$, then $(P_\alpha)_{i,\cdot} = Q_i(\alpha)$ gives distance $t_i$. If $i \in \Sheavy \setminus G_\alpha$, then $(P_\alpha)_{i,\cdot}$ and $Q_i(\alpha)$ are distinct codewords of $C_2$, so by the triangle inequality $\dist((U_\alpha)_{i,\cdot}, (P_\alpha)_{i,\cdot}) \ge \dist((P_\alpha)_{i,\cdot}, Q_i(\alpha)) - \dist((U_\alpha)_{i,\cdot}, Q_i(\alpha)) \ge d_2 - t_i$.
+  \item If $i \in D_1 \setminus \Sheavy$, then $\alpha \notin \Blight$ implies $\alpha \notin A_i$, so $\dist((U_\alpha)_{i,\cdot}, (P_\alpha)_{i,\cdot}) \ge e_2 + 1$, giving $2 \dist \ge 2(e_2 + 1) \ge d_2$.
+\end{itemize}
+Summing \eqref{eq:three-case} over $i \in D_1$ and using $\sum_{i \in D_1} \dist((U_\alpha)_{i,\cdot}, (P_\alpha)_{i,\cdot}) = \dist(U_\alpha, P_\alpha) \le e$ yields
+\begin{equation}\label{eq:sum-three-case}
+  \sum_{i \in G_\alpha} 2 t_i + \sum_{i \in \Sheavy \setminus G_\alpha} 2(d_2 - t_i) + \sum_{i \in D_1 \setminus \Sheavy} d_2 \le 2e < (n_1 - k_1 + 1) d_2.
+\end{equation}
+
+\paragraph{Step 3: Forney reliability inequality.}
+Rewriting each term in \eqref{eq:sum-three-case} relative to $d_2$ (as $2 t_i = d_2 - (d_2 - 2 t_i)$ and $2(d_2 - t_i) = d_2 + (d_2 - 2 t_i)$) gives
+\[
+  n_1 d_2 - \sum_{i \in G_\alpha} (d_2 - 2 t_i) + \sum_{i \in \Sheavy \setminus G_\alpha} (d_2 - 2 t_i) \le 2e < (n_1 - k_1 + 1) d_2,
+\]
+and canceling $n_1 d_2$ produces Forney's reliability inequality for every $\alpha \in G'$:
+\begin{equation}\label{eq:forney-rel}
+  \sum_{i \in G_\alpha} (d_2 - 2 t_i) - \sum_{i \in \Sheavy \setminus G_\alpha} (d_2 - 2 t_i) > d_2 (k_1 - 1).
+\end{equation}
+
+\paragraph{Step 4: Parity layer-cake decomposition and pigeonhole (\lean{forney\_layer\_cake\_pigeonhole}).}
+For each layer $s \in \{0, \dots, e_2\}$, define the static row subset $T_s := \{i \in \Sheavy : t_i \le s\}$. Applying Lemma~\ref{lem:parity-layer-cake} to every term $d_2 - 2 t_i$ ($0 \le t_i \le e_2$) and to $d_2 = \sum_{s=0}^{e_2} \lambda_s$, and swapping the order of summation, transforms \eqref{eq:forney-rel} into
+\[
+  \sum_{s=0}^{e_2} \lambda_s \Bigl(|T_s \cap G_\alpha| - |T_s \setminus G_\alpha| - (k_1 - 1)\Bigr) > 0.
+\]
+Since every weight $\lambda_s > 0$, for each $\alpha \in G'$ there exists at least one layer $s \in \{0, \dots, e_2\}$ satisfying $|T_s \cap G_\alpha| - |T_s \setminus G_\alpha| \ge k_1$. Using $|T_s \cap G_\alpha| = |T_s| - |T_s \setminus G_\alpha|$, this is equivalent to
+\[
+  |T_s| \ge k_1 \qquad \text{and} \qquad 2 |T_s \setminus G_\alpha| < |T_s| - k_1 + 1.
+\]
+Define $G_s := \{\alpha \in G' : |T_s| \ge k_1 \wedge 2 |T_s \setminus G_\alpha| < |T_s| - k_1 + 1\}$. Because $G' = \bigcup_{s=0}^{e_2} G_s$ and $|G'| > (e_2 + 1) \cdot \ell \max(n_1, e + 1)$, pigeonhole yields a single layer $s^* \in \{0, \dots, e_2\}$ such that $T^* := T_{s^*}$ and $G^* := G_{s^*}$ satisfy
+\[
+  |T^*| \ge k_1 \qquad \text{and} \qquad |G^*| > \ell \max(n_1, e + 1).
+\]
+
+\paragraph{Step 5: Punctured RS column recovery, zero-exception agreement, extension, and averaging (\lean{forney\_step5\_reconstruct}).}
+Set $e_{\mathrm{col}} := \lfloor(|T^*| - k_1)/2\rfloor$, so $2 e_{\mathrm{col}} < |T^*| - k_1 + 1$. Since $|T^*| \le n_1$, we have $|G^*| > \ell n_1 \ge \ell |T^*|$. Fix any column $j \in I_2$, and consider the punctured column curve $Q_{T^*, r, j} : T^* \to \F_q$ ($0 \le r \le \ell$) defined by $i \mapsto Q_{i,r}(j)$. For every $\alpha \in G^*$, the restricted column $(P_\alpha)_{T^*, j}$ lies in $\RS[T^*, k_1]$ and agrees with $Q_{T^*, j}(\alpha)$ on every $i \in T^* \cap G_\alpha$, so
+\[
+  \dist\bigl(Q_{T^*, j}(\alpha),\, (P_\alpha)_{T^*, j}\bigr) \le |T^* \setminus G_\alpha| \le e_{\mathrm{col}}.
+\]
+By Theorem~\ref{thm:univariate-ca}(1) on $\RS[T^*, k_1]$, there exist $f_{j,0}, \dots, f_{j,\ell} \in \RS[T^*, k_1]$ whose joint disagreement set against $(Q_{T^*, r, j})_{r=0}^\ell$ has size at most $e_{\mathrm{col}}$.
+
+\emph{Zero-exception agreement.} For \emph{every} $\alpha \in G^*$ and \emph{every} $j \in I_2$, both $(P_\alpha)_{T^*, j}$ and $\sum_{r=0}^\ell \alpha^r f_{j,r}$ belong to $\RS[T^*, k_1]$ and lie within distance $e_{\mathrm{col}}$ of $Q_{T^*, j}(\alpha)$. Because $2 e_{\mathrm{col}} < |T^*| - k_1 + 1$, unique decoding on $\RS[T^*, k_1]$ forces
+\[
+  (P_\alpha)_{T^*, j} = \sum_{r=0}^\ell \alpha^r f_{j,r} \qquad \text{for all } \alpha \in G^*,\; j \in I_2.
+\]
+\emph{Unique extension and Vandermonde tensor membership.} Since $|T^*| \ge k_1$, Lemma~\ref{lem:rs-basic}(2) extends each $f_{j,r} \in \RS[T^*, k_1]$ uniquely to a full column $P_r(\cdot, j) \in \RS[D_1, k_1]$, assembling matrices $P_0, \dots, P_\ell : D_1 \times I_2 \to \F_q$. For every $\alpha \in G^*$ and every $j \in I_2$, both $(P_\alpha)(\cdot, j)$ and $(\sum_{r=0}^\ell \alpha^r P_r)(\cdot, j)$ belong to $\RS[D_1, k_1]$ and agree on $T^*$, so Lemma~\ref{lem:rs-basic}(2) forces $P_\alpha = \sum_{r=0}^\ell \alpha^r P_r$ on \emph{all} of $D_1 \times I_2$. Since $|G^*| > \ell \max(n_1, e+1) \ge \ell$, we have $|G^*| \ge \ell + 1$, and Lemma~\ref{lem:vandermonde}(2) implies $P_r \in C = \RS[D_1, k_1] \otimes C_2$ for every $r \in \{0, \dots, \ell\}$.
+
+\emph{Mandatory averaging bound.} Finally, let $E := \{p \in D_1 \times I_2 : \exists r,\, U_r(p) \neq P_r(p)\}$. Suppose for contradiction that $|E| \ge e + 1$, and choose a subset $S \subseteq E$ with $|S| = e + 1$. For each $p \in S$, the nonzero polynomial $\sum_{r=0}^\ell (U_r(p) - P_r(p)) Z^r$ has at most $\ell$ roots in $G^*$. Thus the union of root sets over $p \in S$ has size at most $\ell (e + 1) \le \ell \max(n_1, e+1) < |G^*|$. Picking any surviving $\alpha \in G^*$, we have $U_\alpha(p) \neq (\sum_r \alpha^r P_r)(p) = P_\alpha(p)$ for every $p \in S$, forcing $e + 1 = |S| \le \dist(U_\alpha, P_\alpha) \le e$, a contradiction. Therefore $|E| \le e$.
+\end{proof}
+
+\begin{remark}[Zero Singleton Defect and Exact $2\times$ Parity Gain]\label{rem:zero-defect}
+Notice that Theorem~\ref{thm:A} never uses the block length $|I_2|$ or dimension $k_2$ of $C_2$---only its minimum distance $d_2$ and correlated-agreement threshold $M_2$. It therefore applies with zero Singleton-defect penalty to any linear base code $C_2$ (algebraic-geometry codes, BCH codes, expander codes, or recursively constructed tensor codes). Moreover, replacing naive unit-step layer slicing ($d_2$ buckets) by Lemma~\ref{lem:parity-layer-cake} ($\lceil d_2 / 2 \rceil$ buckets) cuts the second term of $\MGMD$ in half at every lifting step.
+\end{remark}
+
+\section{Full \texorpdfstring{$m$}{m}-Fold RS Tensor Codes and Zero Exponential Blowup}\label{sec:multidim}
+
+We now iterate Theorem~\ref{thm:A} over an arbitrary chain of $m \ge 1$ Reed--Solomon factors $\RS[D_r, k_r]$ ($1 \le k_r \le n_r := |D_r|$, $d_r := n_r - k_r + 1$), matching the inductive datatype \lean{RSChain} in \leanfile{MultiDimTensor.lean}. Define the nested $m$-fold tensor code inductively by
+\[
+  \mathcal{C}_1 := \RS[D_1, k_1], \qquad \mathcal{C}_r := \RS[D_r, k_r] \otimes \mathcal{C}_{r-1} \quad (2 \le r \le m),
+\]
+with total block length $N_r := \prod_{i=1}^r n_i$ and exact minimum distance $\Delta_r := \prod_{i=1}^r d_i$ (Lemmas~\ref{lem:rs-basic} and~\ref{lem:tensor-basic}; \lean{RSChain.minDist}, \lean{RSChain.exists\_minWeight}). Note that in \lean{RSChain}, the outermost factor $r = m$ sits at the head of the chain (\lean{RSChain.headDist} $= d_m$), while $r = 1$ sits at the base (\lean{RSChain.single}).
+
+Define the exact recursive thresholds (\lean{RSChain.threshold}, \lean{RSChain.thresholdAt}):
+\begin{align*}
+  M_1 &:= n_1, & M_r &:= \MGMD\bigl(n_r, \Delta_{r-1}, \lfloor(\Delta_r - 1)/2\rfloor, M_{r-1}\bigr) \quad (2 \le r \le m), \\
+  M_1(e) &:= n_1, & M_m(e) &:= \MGMD(n_m, \Delta_{m-1}, e, M_{m-1}) \quad (m \ge 2,\; 2e < \Delta_m).
+\end{align*}
+Since $M_1 = n_1 \ge d_1 > \lfloor(d_1 - 1)/2\rfloor$ and $\MGMD(n_r, \Delta_{r-1}, e, M_{r-1}) \ge e + 1$, induction immediately shows $M_r \ge \lfloor(\Delta_r - 1)/2\rfloor + 1$ for every $r \ge 1$ (\lean{RSChain.half\_dist\_le\_threshold}), so the $\max(M_{r-1}, \lfloor(\Delta_{r-1} - 1)/2\rfloor)$ term always simplifies to $M_{r-1}$:
+\begin{equation}\label{eq:exact-rec}
+  M_r = n_r M_{r-1} + \lceil \Delta_{r-1} / 2 \rceil \max\!\bigl(n_r,\, \lfloor(\Delta_r - 1)/2\rfloor + 1\bigr) \qquad (r \ge 2),
+\end{equation}
+and $M_m(e) \le M_m$ for all $2e < \Delta_m$ (\lean{RSChain.thresholdAt\_le\_threshold}).
+
+\subsection{Zero Exponential Blowup and Axis-Ordering Optimization}\label{subsec:zero-blowup}
+
+\begin{proposition}[Non-Exponential Closed-Form Bound; \lean{RSChain.threshold\_le\_closedForm}, \lean{RSChain.threshold\_le\_closedForm\_maxDist}]\label{prop:closed-form}
+For every $m \ge 1$ and every ordering of the factors $\RS[D_1, k_1], \dots, \RS[D_m, k_m]$,
+\[
+  M_m \le m \cdot N_m \cdot \frac{\Delta_m}{d_m} = m \cdot N_m \cdot \prod_{r=1}^{m-1} d_r.
+\]
+Consequently, if the outermost factor achieves $d_m = d_{\max} := \max_{1 \le r \le m} d_r$, then (since $d_r \ge 1$ for every $r$ implies $\Delta_m / d_{\max} = \prod_{r \neq r_{\max}} d_r \ge 1$)
+\[
+  M_m \le m \cdot N_m \cdot \frac{\Delta_m}{d_{\max}}.
+\]
+\end{proposition}
+
+\begin{proof}
+We induct on $m \ge 1$. For $m = 1$, $\Delta_1 / d_1 = 1$ and $M_1 = n_1 = 1 \cdot N_1 \cdot 1$. Assume the bound holds for $m - 1 \ge 1$, so
+\[
+  M_{m-1} \le (m - 1) N_{m-1} \frac{\Delta_{m-1}}{d_{m-1}} \le (m - 1) N_{m-1} \Delta_{m-1}.
+\]
+In the recurrence \eqref{eq:exact-rec} for $M_m$, we bound each of the two summands separately:
+\begin{enumerate}
+  \item First summand: $n_m M_{m-1} \le n_m \cdot (m - 1) N_{m-1} \Delta_{m-1} = (m - 1) N_m \Delta_{m-1}$.
+  \item Second summand: since $\Delta_{m-1} \ge 1$, we have $\lceil \Delta_{m-1} / 2 \rceil \le \Delta_{m-1}$. Moreover, $n_m \le n_m N_{m-1} = N_m$ (as $N_{m-1} \ge 1$), and $\lfloor(\Delta_m - 1)/2\rfloor + 1 \le \Delta_m \le N_m$ (as $d_r \le n_r$ for every $r$). Thus $\max(n_m, \lfloor(\Delta_m - 1)/2\rfloor + 1) \le N_m$, so
+  \[
+    \lceil \Delta_{m-1} / 2 \rceil \max\!\bigl(n_m,\, \lfloor(\Delta_m - 1)/2\rfloor + 1\bigr) \le \Delta_{m-1} N_m.
+  \]
+\end{enumerate}
+Summing both inequalities gives $M_m \le (m - 1) N_m \Delta_{m-1} + N_m \Delta_{m-1} = m N_m \Delta_{m-1} = m N_m (\Delta_m / d_m)$. The second statement is immediate upon substituting $d_m = d_{\max}$.
+\end{proof}
+
+\subsection{Proofs of Theorems~\ref{thm:B} and~\ref{thm:C}}\label{subsec:proof-BC}
+
+\begin{proof}[Proof of Theorems~\ref{thm:B} and~\ref{thm:C}]
+We first prove by induction on $m \ge 1$ that for every $\ell \in \N$ and every $e \in \N$ with $2e < \Delta_m$,
+\[
+  \HasCurveCA\bigl(\mathcal{C}_m,\; \ell,\; e,\; \ell M_m(e)\bigr) \qquad (\text{\lean{multiDimTensorRS\_curveCA}}).
+\]
+For $m = 1$, this is Theorem~\ref{thm:univariate-ca}(1) since $M_1(e) = n_1$. For $m \ge 2$, let $e_{\mathrm{prev}} := \lfloor(\Delta_{m-1} - 1)/2\rfloor$, which satisfies $2 e_{\mathrm{prev}} < \Delta_{m-1}$. By the inductive hypothesis applied to $\mathcal{C}_{m-1}$ at radius $e_{\mathrm{prev}}$ and monotonicity $M_{m-1}(e_{\mathrm{prev}}) \le M_{m-1}$, we have $\HasCurveCA(\mathcal{C}_{m-1}, \ell, e_{\mathrm{prev}}, \ell M_{m-1})$. Applying Theorem~\ref{thm:A}(1) with outer code $\RS[D_m, k_m]$ and base code $\mathcal{C}_{m-1}$ (which has minimum distance at least $\Delta_{m-1} \ge 1$) yields $\HasCurveCA(\mathcal{C}_m, \ell, e, \ell M_m(e))$, establishing Theorem~\ref{thm:C}(2).
+
+Setting $\ell = 1$ gives $\HasLineCA(\mathcal{C}_m, e, M_m(e))$ (\lean{multiDimTensorRS\_lineCA}), which together with Proposition~\ref{prop:closed-form} proves Theorem~\ref{thm:B}. Finally, because $e + 1 \le M_m(e)$ (\lean{RSChain.e\_add\_one\_le\_thresholdAt}) and $\mathcal{C}_m$ has minimum distance at least $\Delta_m > 2e$, Theorems~\ref{thm:line-to-affine} and~\ref{thm:line-to-batch} yield $\HasAffineCA(\mathcal{C}_m, s, e, M_m(e))$ for all $s \ge 1$ (\lean{multiDimTensorRS\_affineCA}) and $\HasTensorBatchCA(\mathcal{C}_m, \ell, e, M_m(e))$ for all $\ell \ge 1$ (\lean{multiDimTensorRS\_tensorBatchCA}), proving Theorem~\ref{thm:C}(1) and~(3).
+\end{proof}
+
+\begin{remark}[Axis-Ordering Principle]\label{rem:axis-ordering}
+Up to coordinate permutation (a Hamming isometry), $\bigotimes_{r=1}^m \RS[D_r, k_r]$ is independent of the order in which axes are lifted. However, the threshold recurrence \eqref{eq:exact-rec} depends strongly on the ordering whenever the axes are unbalanced: placing the largest minimum distance $d_{\max}$ \emph{outermost} (i.e., last in the bottom-up build $d_1 \le d_2 \le \dots \le d_m$) minimizes $\Delta_{r-1}$ at every intermediate stage and guarantees $M_m \le m N_m (\Delta_m / d_{\max})$. As confirmed in Section~\ref{subsec:bench-recurrence}, sorting $d_1 \le \dots \le d_m$ shrinks $M_m$ by $5.98\times$ on $(16,8) \otimes (256,128)$ and by $9.39\times$ on $(4,2) \otimes (8,4) \otimes (16,8) \otimes (64,32)$ relative to the reversed ordering.
+\end{remark}
+
+\section{Exact Sharpness at \texorpdfstring{$\Delta_m / 2$}{Delta\_m / 2} and Threshold \texorpdfstring{$e + 1$}{e + 1}}\label{sec:sharpness}
+
+We now prove Theorem~\ref{thm:D}, demonstrating that both the unique-decoding boundary $e < \Delta_m / 2$ (for uniqueness of correlated agreement) and the threshold floor $M \ge e + 1$ are sharp.
+
+\begin{proof}[Proof of Theorem~\ref{thm:D}(1)]
+We formalize the general statement in \lean{uniqueness\_breaks\_at\_half\_minDist} and its $m$-fold RS instantiation in \lean{multiDimTensorRS\_uniqueness\_breaks\_at\_half\_dist}. Suppose $\Delta_m = 2e$ is even (so $e \ge 1$ since $\Delta_m \ge 1$). By Lemmas~\ref{lem:rs-basic}(1) and~\ref{lem:tensor-basic}, $\mathcal{C}_m$ contains a rank-one codeword $c^* = c_m \otimes \cdots \otimes c_1 \in \mathcal{C}_m$ of exact minimum weight $\wt(c^*) = \Delta_m = 2e$ (\lean{RSChain.exists\_minWeight}). Partition $\supp(c^*) = A \sqcup B$ with $|A| = |B| = e$, and define
+\[
+  U_0(i) := \begin{cases} c^*(i) & \text{if } i \in A, \\ 0 & \text{otherwise}, \end{cases} \qquad
+  U_1(i) := \begin{cases} c^*(i) & \text{if } i \in B, \\ 0 & \text{otherwise}. \end{cases}
+\]
+Then:
+\begin{enumerate}
+  \item For \emph{every} $\alpha \in \F_q$, $(U_0 + \alpha U_1)(i) = c^*(i)$ for all $i \notin B$, so $\dist(U_0 + \alpha U_1, c^*) \le |B| = e$ (and similarly $\dist(U_0 + \alpha U_1, \alpha c^*) \le |A| = e$, with $c^* \neq \alpha c^*$ for all $\alpha \neq 1$).
+  \item For the codeword pair $(c^*, 0) \in \mathcal{C}_m^2$, the joint disagreement set is $\{i : U_0(i) \neq c^*(i) \vee U_1(i) \neq 0\} = B$ of exact size $e$.
+  \item For the codeword pair $(0, c^*) \in \mathcal{C}_m^2$, the joint disagreement set is $\{i : U_0(i) \neq 0 \vee U_1(i) \neq c^*(i)\} = A$ of exact size $e$.
+\end{enumerate}
+Since $c^* \neq 0$, we have $(c^*, 0) \neq (0, c^*)$, so uniqueness of correlated agreement breaks identically at $e = \Delta_m / 2$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:D}(2)]
+We formalize the general bound in \lean{threshold\_ge\_e\_add\_one\_necessary} and its $m$-fold RS instantiation in \lean{multiDimTensorRS\_threshold\_ge\_e\_add\_one\_necessary}. Let $C \subseteq \F_q^I$ be any linear code of minimum distance at least $d$, and let $e \ge 1$ satisfy $2e < d$, $|I| \ge e + 1$, and $q \ge e + 1$. (For an $m$-fold RS tensor code $\mathcal{C}_m$, $2e < \Delta_m \le N_m = |I|$ automatically ensures $|I| \ge e + 1$.) Choose $e + 1$ distinct coordinates $S = \{s_0, s_1, \dots, s_e\} \subseteq I$ and $e + 1$ distinct field elements $\alpha_0, \alpha_1, \dots, \alpha_e \in \F_q$. Define $U_0, U_1 : I \to \F_q$ by
+\[
+  U_0(i) := \begin{cases} \alpha_r & \text{if } i = s_r \in S, \\ 0 & \text{if } i \notin S, \end{cases} \qquad
+  U_1(i) := \begin{cases} -1 & \text{if } i \in S, \\ 0 & \text{if } i \notin S. \end{cases}
+\]
+First, for each $r \in \{0, \dots, e\}$, the combined word $U_0 + \alpha_r U_1$ vanishes at $s_r$ and at every $i \notin S$, so $\dist(U_0 + \alpha_r U_1, 0) \le |S \setminus \{s_r\}| = e$. Thus at least $e + 1$ distinct points $\alpha \in \F_q$ lie within distance $e$ of $C$.
+
+Second, suppose for contradiction that there exist $P_0, P_1 \in C$ whose joint disagreement set $E := \{i \in I : U_0(i) \neq P_0(i) \vee U_1(i) \neq P_1(i)\}$ has size $|E| \le e$. We claim that $P_0 + \alpha_r P_1 = 0$ for every $r \in \{0, \dots, e\}$:
+\begin{itemize}
+  \item For any $i \notin S \cup E$, we have $P_0(i) = U_0(i) = 0$ and $P_1(i) = U_1(i) = 0$, so $(P_0 + \alpha_r P_1)(i) = 0$.
+  \item If $s_r \in E$, then $|S \cap E| \ge 1$, so $|S \cup E| = |S| + |E| - |S \cap E| \le (e + 1) + e - 1 = 2e$.
+  \item If $s_r \notin E$, then $P_0(s_r) = U_0(s_r) = \alpha_r$ and $P_1(s_r) = U_1(s_r) = -1$, so $(P_0 + \alpha_r P_1)(s_r) = 0$. Hence $\supp(P_0 + \alpha_r P_1) \subseteq (S \cup E) \setminus \{s_r\}$, which has size $|S \cup E| - 1 \le (e + 1) + e - 1 = 2e$.
+\end{itemize}
+In both cases $\wt(P_0 + \alpha_r P_1) \le 2e < d$ (notice how this argument holds cleanly even at the exact boundary $d = 2e + 1$). Since $P_0 + \alpha_r P_1 \in C$, minimum distance forces $P_0 + \alpha_r P_1 = 0$ for every $r \in \{0, \dots, e\}$.
+
+Because $e \ge 1$, we have two distinct indices $r = 0, 1$ with $\alpha_1 \neq \alpha_0$. Subtracting $P_0 + \alpha_0 P_1 = 0$ from $P_0 + \alpha_1 P_1 = 0$ gives $(\alpha_1 - \alpha_0) P_1 = 0$, hence $P_1 = 0$. Consequently $U_1(i) = -1 \neq 0 = P_1(i)$ for every $i \in S$, forcing $S \subseteq E$ and thus $e + 1 = |S| \le |E| \le e$, a contradiction.
+\end{proof}
+
+\section{Lean~4 Formalization and Computational Benchmarks}\label{sec:verification}
+
+\subsection{End-to-End Machine-Checked Lean~4 Formalization}\label{subsec:lean}
+
+Every theorem and lemma in this paper has been formalized end-to-end in Lean~4 (\lean{v4.36.0} with Mathlib \lean{v4.36.0}) in the standalone library \lean{TensorRSProximity}. The library spans $4{,}293$ lines across five submodules plus the root file:
+\begin{itemize}
+  \item \leanfile{TensorRSProximity.lean} ($11$ lines): public module root exporting all five submodules.
+  \item \leanfile{TensorRSProximity/Basic.lean} ($1{,}331$ lines): Hamming distance, RS codes and puncturing, tensor product codes, correlated agreement definitions, and complete proofs of Theorems~\ref{thm:line-to-affine} and~\ref{thm:line-to-batch}.
+  \item \leanfile{TensorRSProximity/UnivariateCA.lean} ($1{,}577$ lines): barycentric weights, syndrome characterization, Vandermonde lemmas, Hankel rank minimization over \lean{RatFunc F}, Cramer minors, GCD degree drop, and complete zero-axiom proof of Theorem~\ref{thm:univariate-ca}.
+  \item \leanfile{TensorRSProximity/ForneyGMD.lean} ($794$ lines): parity layer-cake weights and complete 5-step proof of Theorem~\ref{thm:A} for curves, lines, affine subspaces, and logarithmic-randomness tensor batching.
+  \item \leanfile{TensorRSProximity/MultiDimTensor.lean} ($298$ lines): inductive $m$-fold RS tensor chain \lean{RSChain}, exact recursive thresholds, non-exponential closed-form bounds (Proposition~\ref{prop:closed-form}), and Theorems~\ref{thm:B} and~\ref{thm:C}.
+  \item \leanfile{TensorRSProximity/Sharpness.lean} ($282$ lines): general and $m$-fold RS sharpness witnesses proving Theorem~\ref{thm:D}(1)--(2).
+\end{itemize}
+Running \lean{lake build} completes cleanly in $4{,}310$ build jobs with \emph{zero} \lean{sorry}s and \emph{zero} compiler warnings. Auditing every main theorem and foundational lemma ($26$ declarations in total) via \texttt{\#print axioms} confirms that every single proof depends solely on Lean's three standard logical axioms \lean{[propext, Classical.choice, Quot.sound]}, with zero custom axioms. Table~\ref{tab:lean-map} maps each result in this paper to its exact Lean~4 declaration.
+
+\begin{table}[t]
+\centering
+\caption{Complete Lean~4 verification map (\lean{TensorRSProximity}, $4{,}293$ lines, $4{,}310$ Lake jobs, zero \lean{sorry}s, zero warnings, zero custom axioms across all $26$ audited declarations).}
+\label{tab:lean-map}
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}ll>{\raggedright\arraybackslash}X@{}}
+\toprule
+Paper Result & Lean~4 File & Exact Declaration Name(s) \\
+\midrule
+Lemma~\ref{lem:rs-basic} & \leanfile{Basic.lean} & \lean{rsCode\_minDist}, \lean{rsCode\_exists\_minWeight}, \lean{rsCode\_punctured\_eq}, \lean{rsCode\_punctured\_extend} \\
+Lemma~\ref{lem:tensor-basic} & \leanfile{Basic.lean} & \lean{tensorCode\_minDist}, \lean{rankOneWord\_mem\_tensorCode}, \lean{hammingNorm\_rankOneWord} \\
+\textbf{Theorem~\ref{thm:line-to-affine}} & \leanfile{Basic.lean} & \lean{hasAffineCA\_of\_hasLineCA} \\
+Lemma~\ref{lem:ml-zeros}, \textbf{Thm.~\ref{thm:line-to-batch}} & \leanfile{Basic.lean} & \lean{card\_multilinear\_zeros\_le}, \lean{hasTensorBatchCA\_of\_hasLineCA} \\
+Lemmas~\ref{lem:syndrome-char}--\ref{lem:vandermonde} & \leanfile{UnivariateCA.lean} & \lean{mem\_rsCode\_iff\_syndrome\_eq\_zero}, \lean{vandermonde\_weighted\_sum\_zero}, \lean{vandermonde\_curve\_mem\_submodule} \\
+\textbf{Theorem~\ref{thm:univariate-ca}} & \leanfile{UnivariateCA.lean} & \lean{rsCode\_hasCurveCA}, \lean{rsCode\_hasLineCA}, \lean{rsCode\_hasAffineCA}, \lean{rsCode\_hasTensorBatchCA} \\
+Lemma~\ref{lem:parity-layer-cake} & \leanfile{ForneyGMD.lean} & \lean{layerWeight}, \lean{sum\_layerWeight\_ge}, \lean{sum\_layerWeight\_all} \\
+\textbf{Theorem~\ref{thm:A}} & \leanfile{ForneyGMD.lean} & \lean{tensorRS\_forneyGMD\_curveCA}, \lean{tensorRS\_forneyGMD\_lineCA}, \lean{tensorRS\_forneyGMD\_affineCA}, \lean{tensorRS\_forneyGMD\_tensorBatchCA} \\
+\textbf{Proposition~\ref{prop:closed-form}} & \leanfile{MultiDimTensor.lean} & \lean{RSChain.threshold\_le\_closedForm}, \lean{RSChain.threshold\_le\_closedForm\_maxDist} \\
+\textbf{Theorem~\ref{thm:B}} & \leanfile{MultiDimTensor.lean} & \lean{RSChain.minDist}, \lean{RSChain.exists\_minWeight}, \lean{multiDimTensorRS\_lineCA}, \lean{multiDimTensorRS\_lineCA\_closedForm} \\
+\textbf{Theorem~\ref{thm:C}} & \leanfile{MultiDimTensor.lean} & \lean{multiDimTensorRS\_affineCA}, \lean{multiDimTensorRS\_curveCA}, \lean{multiDimTensorRS\_tensorBatchCA} \\
+\textbf{Theorem~\ref{thm:D}(1)} & \leanfile{Sharpness.lean} & \lean{uniqueness\_breaks\_at\_half\_minDist}, \lean{multiDimTensorRS\_uniqueness\_breaks\_at\_half\_dist} \\
+\textbf{Theorem~\ref{thm:D}(2)} & \leanfile{Sharpness.lean} & \lean{threshold\_ge\_e\_add\_one\_necessary}, \lean{multiDimTensorRS\_threshold\_ge\_e\_add\_one\_necessary} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Full-Field \texorpdfstring{$\F_{257}$}{F\_257} Forney--GMD Execution and Sharpness Tests}\label{subsec:bench-f257}
+
+To empirically exercise every intermediate invariant of the 5-step Forney--GMD proof and both sharpness constructions, we implemented a deterministic, zero-dependency Python verification and benchmark suite (\leanfile{scripts/verify\_tensor\_rs.py}, running in under $3$~seconds). In Part~1, the script implements exact Berlekamp--Welch error-and-erasure decoding~\cite{BW86} and full 2D Forney--GMD unique decoding over $\F_{257}$ across all six boundary parity combinations of $(d_{\mathrm{in}}, d_{\mathrm{out}})$: odd$\times$odd $(5, 5)$, odd$\times$even $(5, 6)$, even$\times$odd $(6, 5)$, even$\times$even $(6, 6)$, the repetition-code boundary $k_{\mathrm{in}} = 1$ with $(5, 4)$, and the full-space boundary $d_{\mathrm{out}} = 1$ with $(4, 1)$. Writing $\RS[D_{\mathrm{out}}, k_{\mathrm{out}}] \otimes \RS[D_{\mathrm{in}}, k_{\mathrm{in}}]$ for the outer and inner factors (matching Theorem~\ref{thm:A} with $(n_1, d_2) = (n_{\mathrm{out}}, d_{\mathrm{in}})$), the exact threshold is $M_2 = n_{\mathrm{out}} n_{\mathrm{in}} + \lceil d_{\mathrm{in}} / 2 \rceil \max(n_{\mathrm{out}}, e + 1) < 257$.
+
+For each of the six geometries, the script tests two adversarial error patterns at exact maximum unique-decoding radius $e = \lfloor(d_{\mathrm{in}} d_{\mathrm{out}} - 1)/2\rfloor$:
+\begin{enumerate}
+  \item \emph{Row-concentrated} errors packing all $e$ errors into as few rows as possible; and
+  \item \emph{Hybrid inner-misdecoding} errors deliberately planting $d_{\mathrm{in}} - e_{\mathrm{in}}$ errors (where $e_{\mathrm{in}} := \lfloor(d_{\mathrm{in}} - 1)/2\rfloor$) matching a minimum-weight codeword of $\RS[D_{\mathrm{in}}, k_{\mathrm{in}}]$ in column~$0$ (triggering active inner misdecoding $\mathrm{MisD} = 1$) plus an inner-failure column when budget permits.
+\end{enumerate}
+As reported in Table~\ref{tab:f257}, all $12$ full-field $257$-point executions assert every step of the 5-step proof: letting $E_t$ and $S_t$ denote the numbers of misdecoded and erased inner slices in layer~$t$, every run verifies the exact weighted layer-cake inequality $\sum_t \lambda_t (2 E_t + S_t) \le 2e < d_{\mathrm{in}} d_{\mathrm{out}}$, punctured RS recovery, exact affine recovery $P_\alpha = P_0 + \alpha P_1$ across all $257$ field elements, and a zero-cancellation averaging witness $\alpha^* \in G_{t^*}$. In addition, the script verifies both sharpness witnesses over $\F_{257}$:
+\begin{itemize}
+  \item \emph{Sharpness Witness~(1) (Theorem~\ref{thm:D}(1))} on $(5, 6)$, $(6, 6)$, and $(5, 4)$ ($e_{\mathrm{crit}} = 15, 18, 10$): confirms two distinct correlated-agreement pairs $(c^*, 0)$ and $(0, c^*)$ at joint error $e_{\mathrm{crit}}$ and two distinct equidistant codewords for all $255/255$ choices of $\alpha \notin \{0, 1\}$.
+  \item \emph{Sharpness Witness~(2) (Theorem~\ref{thm:D}(2))} on $(5, 5)$, $(5, 6)$, $(6, 6)$, $(5, 4)$, and $(4, 1)$ ($e = 12, 14, 17, 9, 1$): confirms that the planted $|E| = e + 1$ cancellation construction achieves \emph{exact} $|G| = e + 1$ close points over all $257$ points of $\F_{257}$ with no correlated agreement of error $\le e$.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Full-field ($\F_{257}$, $257$ points) execution of all five steps of the Forney--GMD layer-cake proof (\leanfile{scripts/verify\_tensor\_rs.py}). Columns report inner/outer dimensions $[n_{\mathrm{in}}, k_{\mathrm{in}}] \times [n_{\mathrm{out}}, k_{\mathrm{out}}]$, maximum unique-decoding radius $e = \lfloor(d_{\mathrm{in}} d_{\mathrm{out}} - 1)/2\rfloor$, exact threshold $M_2 = n_{\mathrm{out}} n_{\mathrm{in}} + \lceil d_{\mathrm{in}}/2 \rceil \max(n_{\mathrm{out}}, e+1)$, heavy/light slice counts, observed active inner misdecodes ($\mathrm{MisD}$), stabilized size $|G'|$, winning layer $t^*$, and $|G_{t^*}|$. All $12$ runs recover $P_\alpha = P_0 + \alpha P_1$ identically on all $257$ points.}
+\label{tab:f257}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}llrrrrrrrc@{}}
+\toprule
+Case $(d_{\mathrm{in}}, d_{\mathrm{out}})$ & Pattern & $[n_{\mathrm{in}}, k_{\mathrm{in}}] {\times} [n_{\mathrm{out}}, k_{\mathrm{out}}]$ & $e$ & $M_2$ & Heavy/Light & MisD & $|G'|$ & $t^*$ & $|G_{t^*}|$ \\
+\midrule
+$(5,5)$ odd$\times$odd & \lean{row\_concentrated} & $[8,4] \times [8,4]$ & $12$ & $103$ & $8/0$ & $0$ & $245$ & $1$ & $245$ \\
+$(5,5)$ odd$\times$odd & \lean{hybrid\_misdecode} & $[8,4] \times [8,4]$ & $12$ & $103$ & $7/1$ & $1$ & $247$ & $1$ & $247$ \\
+$(5,6)$ odd$\times$even & \lean{row\_concentrated} & $[8,4] \times [9,4]$ & $14$ & $117$ & $9/0$ & $0$ & $243$ & $1$ & $243$ \\
+$(5,6)$ odd$\times$even & \lean{hybrid\_misdecode} & $[8,4] \times [9,4]$ & $14$ & $117$ & $8/1$ & $1$ & $245$ & $1$ & $245$ \\
+$(6,5)$ even$\times$odd & \lean{row\_concentrated} & $[9,4] \times [8,4]$ & $14$ & $117$ & $8/0$ & $0$ & $243$ & $2$ & $243$ \\
+$(6,5)$ even$\times$odd & \lean{hybrid\_misdecode} & $[9,4] \times [8,4]$ & $14$ & $117$ & $7/1$ & $1$ & $246$ & $1$ & $246$ \\
+$(6,6)$ even$\times$even & \lean{row\_concentrated} & $[9,4] \times [9,4]$ & $17$ & $135$ & $9/0$ & $0$ & $240$ & $2$ & $240$ \\
+$(6,6)$ even$\times$even & \lean{hybrid\_misdecode} & $[9,4] \times [9,4]$ & $17$ & $135$ & $8/1$ & $1$ & $244$ & $1$ & $244$ \\
+$(5,4)$ $k_{\mathrm{in}}{=}1$ rep & \lean{row\_concentrated} & $[5,1] \times [7,4]$ & $9$ & $65$ & $7/0$ & $0$ & $248$ & $1$ & $248$ \\
+$(5,4)$ $k_{\mathrm{in}}{=}1$ rep & \lean{hybrid\_misdecode} & $[5,1] \times [7,4]$ & $9$ & $65$ & $6/1$ & $1$ & $250$ & $1$ & $250$ \\
+$(4,1)$ $d_{\mathrm{out}}{=}1$ full & \lean{row\_concentrated} & $[7,4] \times [5,5]$ & $1$ & $45$ & $5/0$ & $0$ & $256$ & $1$ & $256$ \\
+$(4,1)$ $d_{\mathrm{out}}{=}1$ full & \lean{hybrid\_misdecode} & $[7,4] \times [5,5]$ & $1$ & $45$ & $5/0$ & $0$ & $256$ & $1$ & $256$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Recurrence Benchmarks and Zero-Exponential-Blowup Verification}\label{subsec:bench-recurrence}
+
+Table~\ref{tab:recurrence} evaluates the exact recurrence \eqref{eq:exact-rec} across balanced and unbalanced RS tensor families of dimension $m = 2, 3, 4, 5, 8, 10$ (ordered with $d_1 \le \dots \le d_m$), reporting the normalized threshold $M_m / N_m^2$, the parity-sharpening speedup $M_m^{\mathrm{naive}} / M_m$ (comparing against naive $\Delta_{r-1}$ slicing without the $\lceil \Delta_{r-1}/2 \rceil$ factor), and the ratio $M_m / (m N_m \Delta_m / d_{\max})$ against the closed-form bound of Proposition~\ref{prop:closed-form}. Across all $13$ benchmark families plus $1{,}218$ randomized and edge-case stress tests ($1{,}231$ tensors in total across $m \in \{2, 3, 4, 5, 8, 10\}$), zero assertions fail. Two quantitative features stand out:
+\begin{itemize}
+  \item \emph{Zero exponential blowup.} Even at dimension $m = 10$ ($N_{10} = 2^{20} = 1{,}048{,}576$ for $(4, 2)^{10}$), we have $M_{10} / N_{10}^2 = 0.000477 \ll 1$, and the exact recurrence sits at just $0.0025$ of the conservative closed-form bound.
+  \item \emph{Parity and axis-ordering gains.} Parity layer-cake slicing consistently reduces $M_m$ by $1.33\times$ to $1.996\times$ (approaching $2\times$ as $m$ grows). On unbalanced tensors, sorting $d_1 \le \dots \le d_m$ instead of reversing the axes reduces $M_2$ on $(16,8) \otimes (256,128)$ from $41{,}861$ to $7{,}001$ ($5.98\times$ smaller), and reduces $M_4$ on $(4,2) \otimes (8,4) \otimes (16,8) \otimes (64,32)$ from $2{,}212{,}056$ to $235{,}472$ ($9.39\times$ smaller).
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Exact recurrence thresholds $M_m$ for balanced and unbalanced $m$-fold RS tensor codes ($m = 2 \dots 10$, sorted $d_1 \le \dots \le d_m$, \leanfile{scripts/verify\_tensor\_rs.py}). ParityGain is $M_m^{\mathrm{naive}} / M_m$; $M/\mathrm{Bound}$ is $M_m / (m N_m \Delta_m / d_{\max})$.}
+\label{tab:recurrence}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Tensor Family & $m$ & $N_m$ & $\Delta_m$ & $M_m$ (exact) & $M_m / N_m^2$ & ParityGain & $M/\mathrm{Bound}$ \\
+\midrule
+Bal.\ $(256,128)^2$ & $2$ & $65{,}536$ & $16{,}641$ & $606{,}401$ & $0.000141$ & $1.8782\times$ & $0.0359$ \\
+Bal.\ $(512,128)^2$ & $2$ & $262{,}144$ & $148{,}225$ & $14{,}565{,}953$ & $0.000212$ & $1.9769\times$ & $0.0722$ \\
+Bal.\ $(64,32)^3$ & $3$ & $262{,}144$ & $35{,}937$ & $10{,}648{,}209$ & $0.000155$ & $1.9704\times$ & $0.0124$ \\
+Bal.\ $(16,8)^4$ & $4$ & $65{,}536$ & $6{,}561$ & $1{,}555{,}021$ & $0.000362$ & $1.9452\times$ & $0.0081$ \\
+Bal.\ $(8,4)^5$ & $5$ & $32{,}768$ & $3{,}125$ & $752{,}123$ & $0.000700$ & $1.9368\times$ & $0.0073$ \\
+Bal.\ $(4,2)^8$ & $8$ & $65{,}536$ & $6{,}561$ & $6{,}544{,}382$ & $0.001524$ & $1.9798\times$ & $0.0057$ \\
+Bal.\ $(4,2)^{10}$ & $10$ & $1{,}048{,}576$ & $59{,}049$ & $524{,}461{,}570$ & $0.000477$ & $1.9958\times$ & $0.0025$ \\
+\midrule
+Unbal.\ $(16,8) \times (256,128)$ & $2$ & $4{,}096$ & $1{,}161$ & $7{,}001$ & $0.000417$ & $1.3320\times$ & $0.0950$ \\
+Unbal.\ $(8,4) \times (32,16) \times (128,64)$ & $3$ & $32{,}768$ & $5{,}525$ & $168{,}089$ & $0.000157$ & $1.7559\times$ & $0.0201$ \\
+Unbal.\ $(4,2) \dots (64,32)$ & $4$ & $32{,}768$ & $4{,}455$ & $235{,}472$ & $0.000219$ & $1.7981\times$ & $0.0133$ \\
+Unbal.\ $(4,3) \dots (32,16)$ & $5$ & $65{,}536$ & $4{,}590$ & $479{,}585$ & $0.000112$ & $1.8633\times$ & $0.0054$ \\
+Unbal.\ $(4,3)^4 \times (8,4)^4$ & $8$ & $1{,}048{,}576$ & $10{,}000$ & $8{,}848{,}704$ & $0.000008$ & $1.8815\times$ & $0.0005$ \\
+Unbal.\ $(4,3)^5 \times (4,2)^5$ & $10$ & $1{,}048{,}576$ & $7{,}776$ & $10{,}616{,}576$ & $0.000010$ & $1.9012\times$ & $0.0004$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Cryptographic Deployment Impact}\label{subsec:bench-crypto}
+
+Table~\ref{tab:crypto} compares the classical general-linear $d/3$ proximity gap~\cite{AHIV23,RZ18,GLSTW23} against our full unique-decoding $d/2$ RS tensor proximity gap (Theorems~\ref{thm:B}--\ref{thm:C}) across six representative cryptographic deployments: 2D PeerDAS over $\F_{2^{128}}$ and the BLS12-381 scalar field, 2D Ligero/Brakedown at rate $1/4$ over $\F_{2^{128}}$, and 3D, 4D, and 10D RS tensor commitments over $\F_{2^{128}}$. Soundness bits $-\log_2 \varepsilon$ are shown for lines and arbitrary $s$-dimensional subspaces ($-\log_2(M_m / q)$) and for Diamond--Posen logarithmic-randomness batching of $2^{10} = 1{,}024$ words using $\ell = 10$ field elements ($-\log_2(\ell M_m / q)$). Query complexity is evaluated at target query soundness $\lambda = 128$ bits via $Q(\delta) = \lceil 128 / (-\log_2(1 - \delta)) \rceil$, where $\delta$ increases from $\Delta_m / (3 N_m)$ to $\Delta_m / (2 N_m)$.
+
+Across every deployment, Theorems~\ref{thm:B} and~\ref{thm:C} deliver a uniform $1.500\times$ proximity radius gain and cut verifier query complexity by $33.65\%$ to $36.94\%$ (a $1.507\times$ to $1.586\times$ reduction in verifier queries), while retaining $99.03$ to $235.65$ bits of batching soundness for arbitrary-dimension subspaces (and $95.71$ to $232.33$ bits for $1{,}024$-word logarithmic-randomness batching).
+
+\begin{table}[t]
+\centering
+\caption{Cryptographic deployment comparison: classical $d/3$ general-linear bound vs.\ full unique-decoding $d/2$ RS tensor bound (Theorems~\ref{thm:B}--\ref{thm:C}, \leanfile{scripts/verify\_tensor\_rs.py}). Subspace security $-\log_2(M_m/q)$ is independent of dimension $s$; LogBatch uses $\ell = 10$ challenges for $1{,}024$ words. Query counts $Q$ achieve $\lambda = 128$ bits of query soundness.}
+\label{tab:crypto}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+Deployment & $e_{d/3}$ & $e_{d/2}$ & Gain & Line/Sub & LogBatch & $Q_{d/3}$ & $Q_{d/2}$ & Saved (Red.) & Speedup \\
+\midrule
+2D PeerDAS ($256^2$, $1/2$, $\F_{2^{128}}$) & $5{,}546$ & $8{,}320$ & $1.500\times$ & $108.79$b & $105.47$b & $1{,}004$ & $654$ & $350$ ($34.86\%$) & $1.535\times$ \\
+2D PeerDAS ($256^2$, $1/2$, BLS12) & $5{,}546$ & $8{,}320$ & $1.500\times$ & $235.65$b & $232.33$b & $1{,}004$ & $654$ & $350$ ($34.86\%$) & $1.535\times$ \\
+2D Ligero/Brakedown ($512^2$, $1/4$) & $49{,}408$ & $74{,}112$ & $1.500\times$ & $104.20$b & $100.88$b & $425$ & $268$ & $157$ ($36.94\%$) & $1.586\times$ \\
+3D RS Tensor ($64^3$, $1/2$) & $11{,}978$ & $17{,}968$ & $1.500\times$ & $104.66$b & $101.33$b & $1{,}897$ & $1{,}250$ & $647$ ($34.11\%$) & $1.518\times$ \\
+4D Hypercube ($16^4$, $1/2$) & $2{,}186$ & $3{,}280$ & $1.500\times$ & $107.43$b & $104.11$b & $2{,}615$ & $1{,}728$ & $887$ ($33.92\%$) & $1.513\times$ \\
+10D Tensor ($(4,2)^{10}$, $2^{20}$) & $19{,}682$ & $29{,}524$ & $1.500\times$ & $99.03$b & $95.71$b & $4{,}683$ & $3{,}107$ & $1{,}576$ ($33.65\%$) & $1.507\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Open Problem: Beyond Unique Decoding to the Tensor Johnson Bound}\label{sec:open-problem}
+
+Theorems~\ref{thm:A}--\ref{thm:D} completely settle unique-decoding correlated agreement for $m$-fold Reed--Solomon tensor codes across the entire regime $e < \Delta_m / 2$, and Theorem~\ref{thm:D}(1) shows that uniqueness of correlated agreement breaks at $e = \Delta_m / 2$. A natural and compelling open problem is whether $m$-fold RS tensor codes admit \emph{list} correlated agreement beyond $\Delta_m / 2$---for instance, up to the tensor Johnson bound $1 - \sqrt{1 - \Delta_m / N_m}$ (or even the product-code list-decoding radius)---with polynomial soundness error $\mathrm{poly}(m, N_m) / q$.
+
+We pinpoint two genuine structural barriers in our Forney--GMD lifting proof that block direct extension past $\Delta_m / 2$:
+\begin{enumerate}
+  \item \emph{Inner unique-decoding rigidity in Steps~1--2.} Step~1 relies on each heavy row $i \in \Sheavy$ having a single static curve $Q_i(\alpha) \in C_2$ within distance $e_2 < d_2 / 2$, so that any disagreement $(P_\alpha)_{i,\cdot} \neq Q_i(\alpha)$ forces $\dist((U_\alpha)_{i,\cdot}, (P_\alpha)_{i,\cdot}) \ge d_2 - t_i$. Beyond $d_2 / 2$, a row can match a \emph{list} of up to $L_2$ curves of $C_2$, and the linear reliability tradeoff $2 t_i + 2(d_2 - t_i) = 2 d_2$ breaks down.
+  \item \emph{Zero-exception punctured column locking in Step~5.} In Step~5, locking $(P_\alpha)_{T^*, j} = \sum_r \alpha^r f_{j,r}$ with zero exceptions across all $\alpha \in G^*$ uses unique decoding on the punctured outer code $\RS[T^*, k_1]$ at radius $e_{\mathrm{col}} < (|T^*| - k_1 + 1)/2$. In the list-decoding regime, $(P_\alpha)_{T^*, j}$ could switch among multiple list elements across different $\alpha \in G^*$, requiring a coupled algebraic-geometric list-linking argument (analogous to univariate Guruswami--Sudan list decoding in~\cite{BCIKS23} or bivariate/multivariate polynomial combiners~\cite{CWYZ26}) across both tensor axes simultaneously.
+\end{enumerate}
+Determining whether list correlated agreement holds up to the tensor Johnson bound for $m \ge 2$---and whether the soundness error can remain free of exponential blowup in $m$---remains an exciting direction at the boundary of coding theory and succinct proof systems. Similarly, extending our Forney--GMD lifting to \emph{mutual correlated agreement} (MCA)~\cite{BCGM25}---where the agreement set of $U_\alpha$ is further intersected with a prescribed witness set $S_\alpha$---is an attractive follow-up problem: in our Step~5, locking $(P_\alpha)_{T^*, j}$ recovers the global codewords $P_0, \dots, P_\ell$ across the full grid $D_1 \times I_2$, so achieving MCA for tensor RS codes up to $\Delta_m/2$ reduces to tracking prescribed agreement subsets through the parity layer-cake weighting and the final averaging step.
+
+\section*{AI Disclosure}
+
+This paper, the accompanying standalone Lean~4 formalization (\lean{TensorRSProximity}, $4{,}293$ lines across five submodules plus the root file, available at \url{https://github.com/michielkosters/lean/tree/main/tensor_rs_proximity}), and the Python verification and benchmark script (\leanfile{scripts/verify\_tensor\_rs.py}) were developed collaboratively by Michiel Kosters and AI research assistants (Google's Gemini models, used for proof discovery, adversarial auditing, Lean~4 formalization, benchmark scripting, and LaTeX drafting). Every main theorem in this paper (Theorems~\ref{thm:A}--\ref{thm:D}, Theorems~\ref{thm:line-to-affine}, \ref{thm:line-to-batch}, and~\ref{thm:univariate-ca}, and Proposition~\ref{prop:closed-form}) is machine-checked end-to-end by the Lean~4 kernel (\lean{v4.36.0} with Mathlib \lean{v4.36.0}) with zero \lean{sorry}s, zero compiler warnings, and zero custom axioms (\lean{[propext, Classical.choice, Quot.sound]} only), so the mathematical soundness of all results rests directly on the Lean~4 kernel check rather than unformalized prose. The Python verification and benchmark script was executed deterministically and passed all assertions. The human author directed the research program, problem formulation, and verification standards, while the prose exposition and Lean proof scripts were drafted with AI assistance.
+
+\begin{thebibliography}{99}\raggedright
+\setlength{\itemsep}{1pt}
+
+\bibitem{AHIV23}
+S.~Ames, C.~Hazay, Y.~Ishai, and M.~Venkitasubramaniam,
+\emph{Ligero: Lightweight sublinear arguments without a trusted setup},
+Des.\ Codes Cryptogr.\ \textbf{91} (2023), no.~11, 3379--3424.\ (Preliminary version in \emph{ACM CCS 2017}, pp.~2087--2104.)
+
+\bibitem{ACFY24}
+G.~Arnon, A.~Chiesa, G.~Fenzi, and E.~Yogev,
+\emph{STIR: Reed--Solomon proximity testing with fewer queries},
+in \emph{Advances in Cryptology --- CRYPTO 2024}, Lecture Notes in Comput.\ Sci., Springer, 2024.
+
+\bibitem{ACFY25}
+G.~Arnon, A.~Chiesa, G.~Fenzi, and E.~Yogev,
+\emph{WHIR: Reed--Solomon proximity testing with super-fast verification},
+in \emph{Advances in Cryptology --- EUROCRYPT 2025}, Lecture Notes in Comput.\ Sci., Springer, 2025.
+
+\bibitem{BCIKS23}
+E.~Ben-Sasson, D.~Carmon, Y.~Ishai, S.~Kopparty, and S.~Saraf,
+\emph{Proximity gaps for Reed--Solomon codes},
+J.\ ACM \textbf{70} (2023), no.~5, Art.~31, 57~pp.\ (Preliminary version in \emph{FOCS 2020}.)
+
+\bibitem{BCGM25}
+S.~Bordage, A.~Chiesa, Z.~Guan, and M.~Manzur,
+\emph{On mutual correlated agreement for Reed--Solomon codes},
+IACR Cryptology ePrint Archive, Report 2025/2051, 2025.
+
+\bibitem{BS06}
+E.~Ben-Sasson and M.~Sudan,
+\emph{Robust locally testable codes and products of codes},
+Random Structures Algorithms \textbf{28} (2006), no.~4, 387--402.
+
+\bibitem{BW86}
+E.~R.~Berlekamp and L.~R.~Welch,
+\emph{Error correction for algebraic block codes},
+U.S.\ Patent 4,633,470, December~1986.
+
+\bibitem{CWYZ26}
+A.~Chiesa, G.~Weissenberg, E.~Yogev, and K.~Z.~Zheng,
+\emph{Affine combiners for Reed--Solomon proximity gaps},
+preprint \lean{arXiv:2611.15128}, November~2026.
+
+\bibitem{DP24}
+B.~E.~Diamond and J.~Posen,
+\emph{Proximity testing with logarithmic randomness},
+IACR Commun.\ Cryptol.\ \textbf{1} (2024), no.~1 (\lean{ePrint 2023/630}).\ (See also \emph{Succinct arguments over towers of binary fields}, in \emph{Advances in Cryptology --- EUROCRYPT 2025}, Lecture Notes in Comput.\ Sci., Springer, 2025.)
+
+\bibitem{For66}
+G.~D.~Forney, Jr.,
+\emph{Generalized minimum distance decoding},
+IEEE Trans.\ Inform.\ Theory \textbf{12} (1966), no.~2, 125--131.
+
+\bibitem{GLSTW23}
+A.~Golovnev, J.~Lee, S.~Setty, J.~Thaler, and R.~S.~Wahby,
+\emph{Brakedown: Linear-time and field-agnostic SNARKs for R1CS},
+in \emph{Advances in Cryptology --- CRYPTO 2023}, Lecture Notes in Comput.\ Sci., vol.~14082, Springer, 2023, pp.~193--226.
+
+\bibitem{PS94}
+A.~Polishchuk and D.~A.~Spielman,
+\emph{Nearly-linear size holographic proofs},
+in \emph{Proceedings of the 26th Annual ACM Symposium on Theory of Computing (STOC 1994)}, ACM, 1994, pp.~194--203.
+
+\bibitem{RZ18}
+R.~M.~Roth and G.~Z\'emor,
+\emph{Personal communication}, 2018.
+
+\bibitem{EIP7594}
+D.~Ryan, D.~Feist, F.~D'Amato, H.-W.~Wang, and A.~Stokes,
+\emph{EIP-7594: PeerDAS --- Peer Data Availability Sampling},
+Ethereum Improvement Proposals, 2024.
+
+\bibitem{XZS22}
+T.~Xie, Y.~Zhang, and D.~Song,
+\emph{Orion: Zero knowledge proof with linear prover time},
+in \emph{Advances in Cryptology --- CRYPTO 2022}, Lecture Notes in Comput.\ Sci., vol.~13510, Springer, 2022, pp.~299--328.
+
+\end{thebibliography}
+
+\end{document}
