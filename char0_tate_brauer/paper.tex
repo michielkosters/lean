@@ -1,0 +1,790 @@
+\documentclass[11pt]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[letterpaper,margin=1.05in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,tabularx}
+\usepackage[obeyspaces]{url}
+\usepackage[hidelinks]{hyperref}
+
+\DeclareFontEncoding{OT2}{}{}
+\DeclareFontSubstitution{OT2}{wncyr}{m}{n}
+\DeclareFontFamily{OT2}{wncyr}{}
+\DeclareFontShape{OT2}{wncyr}{m}{n}{<-> wncyr10}{}
+\DeclareSymbolFont{cyrletters}{OT2}{wncyr}{m}{n}
+\DeclareMathSymbol{\Sha}{\mathalpha}{cyrletters}{"58}
+\DeclareMathSymbol{\Bgrp}{\mathalpha}{cyrletters}{"42}
+
+\renewcommand{\UrlFont}{\normalfont\ttfamily\small}
+\def\UrlBreaks{\do\/\do\.\do\_\do\-}
+\newcommand{\lean}[1]{\nolinkurl{#1}}
+\newcommand{\leanfile}[1]{\mbox{\UrlFont #1}}
+
+\emergencystretch=1.5em
+
+\theoremstyle{plain}
+\newtheorem{maintheorem}{Theorem}
+\renewcommand{\themaintheorem}{\Alph{maintheorem}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{algorithm}{Algorithm}[section]
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\A}{\mathbb{A}}
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\Zhat}{\widehat{\mathbb{Z}}}
+\newcommand{\Qbar}{\overline{\mathbb{Q}}}
+\newcommand{\Kbar}{\overline{K}}
+\newcommand{\Gal}{\operatorname{Gal}}
+\newcommand{\GL}{\operatorname{GL}}
+\newcommand{\SL}{\operatorname{SL}}
+\newcommand{\SO}{\operatorname{SO}}
+\newcommand{\MT}{\operatorname{MT}}
+\newcommand{\NS}{\operatorname{NS}}
+\newcommand{\Pic}{\operatorname{Pic}}
+\newcommand{\Br}{\operatorname{Br}}
+\newcommand{\Lie}{\operatorname{Lie}}
+\newcommand{\Hom}{\operatorname{Hom}}
+\newcommand{\End}{\operatorname{End}}
+\newcommand{\Spec}{\operatorname{Spec}}
+\newcommand{\Frac}{\operatorname{Frac}}
+\newcommand{\et}{\mathrm{\acute{e}t}}
+\newcommand{\tors}{\mathrm{tors}}
+\newcommand{\tf}{\mathrm{tf}}
+\newcommand{\disc}{\operatorname{disc}}
+\newcommand{\im}{\operatorname{im}}
+\newcommand{\coker}{\operatorname{coker}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\lcm}{\operatorname{lcm}}
+\newcommand{\expgrp}{\operatorname{exp}}
+\newcommand{\Span}{\operatorname{span}}
+\newcommand{\inv}{\operatorname{inv}}
+
+\title[Tate for Divisors, Brauer Finiteness, and Decidable Brauer--Manin]{The Tate Conjecture for Divisors, Brauer Finiteness,\\ and Decidable Brauer--Manin Obstructions\\ in Characteristic Zero}
+\author{Michiel Kosters}
+\date{December 24, 2026}
+
+\begin{document}
+
+\begin{abstract}\renewcommand{\UrlFont}{\normalfont\ttfamily\footnotesize}
+Conditional on the unrefereed Mumford--Tate and effective adelic-image theorems in OpenAI's December~2026 \lean{openai/math} Lean~4 formalization (\leanfile{PeriodComparison.lean})---whose formalized statements we take at face value without building or auditing \lean{openai/math}'s Lean~4 tree end-to-end---we establish four results on divisors, Brauer groups, and rational points in characteristic zero.
+
+First, we prove the Tate conjecture for divisors for every smooth projective variety $X$ over a finitely generated field $K$ of characteristic~$0$ and every prime $\ell$, together with equivariant integral $\ell$-adic and uniform mod-$\ell$ strengthenings (Theorem~\ref{thm:tate-divisors} and Corollary~\ref{cor:integral-tate}). Second, we prove the Skorobogatov--Zarhin--Grothendieck Brauer finiteness conjecture over every number field: $\Br(X_{\Kbar})^{G_K}$ and $\Br(X)/\Br_1(X)$ are finite and uniformly bounded over all $K$-forms, while under the sharp hypothesis $H^1_{\et}(X_{\Kbar},\Q/\Z)=0$ the full Brauer quotient $\Br(X)/\Br_0(X)$ is finite (Theorem~\ref{thm:sz-brauer}; assuming also OpenAI's \lean{ShaAV}, $\Bgrp(X)/\Br_0(X)$ is finite for arbitrary $X$). Third, without assuming any further conjectures or a priori bounds, we give terminating algorithms that compute $\NS(X_{\Kbar})$ and $\Br(X_{\Kbar})^{G_K}$ from defining equations of $X/K$, and---whenever $H^1_{\et}(X_{\Kbar},\Q/\Z)=0$---compute explicit Azumaya generators of $\Br(X)/\Br_0(X)$ and decide whether $X(\A_K)^{\Br}=\emptyset$ (Theorem~\ref{thm:effective-bm}). Fourth, bypassing the infinite algebraic Brauer group of Enriques surfaces via canonical K3 double-cover descent, we prove that the \'etale--Brauer--Manin obstruction $X(\A_K)^{\et,\Br}=\emptyset$ is decidable for every Enriques surface---and hence every surface of Kodaira dimension $\le 0$ with $q(X)=0$---over any number field (Theorem~\ref{thm:enriques-etbm} and Corollary~\ref{cor:consequences}).
+
+All new algebraic, lattice-theoretic, $p$-adic, and cohomological cores are machine-checked in a standalone Lean~4 library (\lean{Char0TateBrauer}, $2{,}115$ lines, zero \lean{sorry}s) that takes the statements of \leanfile{PeriodComparison.lean} verbatim as explicit contract hypotheses rather than building or running \lean{openai/math} end-to-end; an executable Python implementation tests the algorithmic cores on five K3 and Enriques benchmarks, including an explicit quartic K3 counterexample to the Hasse principle.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+Three closely intertwined problems have stood at the center of arithmetic geometry since the 1960s:
+\begin{enumerate}
+  \item \textbf{Tate's conjecture for divisors in characteristic zero}~\cite{Tate65}: for a smooth projective variety $X$ over a finitely generated field $K$ of characteristic~$0$ and a prime $\ell$, does the cycle class map
+  \[
+    \NS(X)\otimes_{\Z}\Q_\ell \longrightarrow H^2_{\et}(X_{\Kbar},\Q_\ell(1))^{G_K}
+  \]
+  surject? Prior to December~2026, this was known unconditionally in characteristic zero only for abelian varieties (Faltings~\cite{Faltings83}) and K3 surfaces and hyperk\"ahler varieties (Tankeev~\cite{Tan90,Tan95}, Andr\'e~\cite{And96}; in positive characteristic, see Nygaard--Ogus and Madapusi Pera, as well as OpenAI's December~19, 2026 formalization~\cite{OAI-BSD386}).
+  \item \textbf{Skorobogatov--Zarhin--Grothendieck Brauer group finiteness}~\cite{CTS21,Gro68,SZ08}: for a smooth projective geometrically integral variety $X$ over a number field $K$, is $\Br(X_{\Kbar})^{G_K}$ finite, and when is the full Brauer quotient $\Br(X)/\Br_0(X)$ governing the Brauer--Manin obstruction finite? By the Kummer exact sequence, the Tate conjecture for divisors controls $\Br(X_{\Kbar})^{G_K}[\ell^\infty]$ only one prime $\ell$ at a time; proving finiteness across all primes simultaneously requires uniform vanishing of $(T(X)/\ell T(X))^{G_F}$ for $\ell \gg 0$ on the transcendental lattice $T(X)=\NS(X_{\Kbar})^\perp$. Skorobogatov and Zarhin~\cite{SZ08} proved this for abelian varieties and K3 surfaces (see also~\cite{BJN23,CC20,HP15,OS18,SZ12,TN25,VA17}), while the general case remained open (see~\cite[\S16.1]{CTS21}).
+  \item \textbf{Effective computability of $\NS(X_{\Kbar})$, $\Br(X_{\Kbar})^{G_K}$, and the Brauer--Manin obstruction}~\cite{Charles14,KT08,KT11,PTvL15}: given explicit projective equations of $X/K$, can one algorithmically compute $\NS(X_{\Kbar})$, $\Br(X_{\Kbar})^{G_K}$, and $\Br(X)/\Br_0(X)$, and decide whether $X(\A_K)^{\Br}=\emptyset$? Even for K3 surfaces, Kresch--Tschinkel~\cite{KT08,KT11} required an a priori bound on $|\Br(X)/\Br_0(X)|$ (or on $\expgrp(\Br(X_{\Kbar})^{G_K})$), while Charles~\cite{Charles14} and Poonen--Testa--van Luijk~\cite{PTvL15} required the Hodge or Tate conjecture together with effective monodromy bounds.
+\end{enumerate}
+
+\subsection{The Unpublished \texorpdfstring{\lean{PeriodComparison.lean}}{PeriodComparison.lean} Engine and Prior Art}
+In OpenAI's December~11, 2026 release~\cite{OAI-Transcendence382} (\lean{github.com/openai/math}, commit~\lean{25d68c071}), the public preprints and \lean{ComparatorChallenges/} focused on Schanuel's conjecture, odd zeta independence, and the Mumford--Tate conjecture for abelian varieties. Inside the repository's Lean~4 proof tree, however, lies the $1{,}451$-line file
+\begin{center}
+  \lean{lean/OAI/NumberTheory/Transcendence/Proofs/PeriodComparison.lean},
+\end{center}
+which contains closed, zero-\lean{sorry}, zero-axiom theorems for \emph{all} smooth projective varieties in characteristic zero:
+\begin{itemize}
+  \item \lean{MumfordTate.G.TheoremG.assembled} (lines~551--556): Mumford--Tate equality (\lean{RSys.ComponentComparison}), descent of Hodge substructures (\lean{RSys.SubspaceTests.descends}), the Grothendieck period torsor, and the rational Hodge--Tate vector equivalence (\lean{VectorTests.finite_orbit}) for every geometric realization system over a number field;
+  \item \lean{MumfordTate.Spec.Claim.Theorem.assembled} (lines~1434--1438): semisimplicity at every complex embedding and Mumford--Tate equality at \emph{very general} embeddings, namely \texttt{\small GenericOn A (Conclusions True)}, for arbitrary smooth projective varieties over arbitrary finitely generated fields of characteristic~$0$;
+  \item \lean{MumfordTate.E.Theorem.assembled} (lines~582--587): qualitative and \emph{effective} integral monodromy (\lean{E.Theorem.effective}, taking an \lean{E.Request} with a \lean{FinalFlag} $(j,q)$ via \lean{E.Monodromy.flag} and outputting for every degree bound $b$ an exceptional modulus $d$ and integer equations $l$ in forward and inverse matrix coordinates $(X,Y)$ cutting out both $\MT$ over $\Q$ and $\overline{\rho}_\ell(G_F)$ modulo $\ell$ for every $\ell\nmid d$);
+  \item \lean{MumfordTate.J.Theorem.assembled} (lines~880--886): exact adelic image and a computable algorithm (\lean{J.Algorithm}) outputting the connected-monodromy field $F$ (\lean{componentsTask}) and, given a rational change-of-basis matrix $s\in\GL_n(\Q)$ for a stable lattice, an explicit report $r=(G,\mathrm{cover},b,a,\mathrm{rows})$ describing the exact adelic image of $G_F$, including the congruence depth $a$ at every bad prime $\ell\le b$ and a finite \'etale Hodge cover $\pi:\widetilde{G}_{\Z_\ell}\to G_{\Z_\ell}$ at every prime $\ell>b$.
+\end{itemize}
+Notably, in \leanfile{Eff/Core.lean} and \leanfile{Eff/Program.lean}, all algorithmic outputs of \lean{E.Theorem.effective}, \lean{J.Algorithm}, and \lean{bettiBasis} are formulated in OpenAI's \lean{Can}/\lean{ETask} realizability framework built directly on Mathlib's \lean{Mathlib.Computability.PartrecCode} (\lean{Nat.Partrec.Code}), asserting genuine Turing-computable partial recursive functions on~$\mathbb{N}$ rather than classical noncomputable existence.
+
+\emph{Exact dependency boundary.} Theorems~\ref{thm:tate-divisors}, \ref{thm:sz-brauer}(a)--(b), \ref{thm:effective-bm}, \ref{thm:enriques-etbm}, and Corollaries~\ref{cor:integral-tate} and~\ref{cor:consequences} depend \emph{solely} on the December~11, 2026 \leanfile{PeriodComparison.lean} engine~\cite{OAI-Transcendence382}; OpenAI's December~19, 2026 \lean{ShaAV} theorem~\cite{OAI-BSD386} (\leanfile{OAI/NumberTheory/ShaAV/Finiteness.lean}) is invoked \emph{only} in Theorem~\ref{thm:sz-brauer}(c) (and Remark~\ref{rem:kummer-hp}).
+
+\emph{Key obstructions and strategy.} Extracting Theorems~\ref{thm:tate-divisors}--\ref{thm:enriques-etbm} from \leanfile{PeriodComparison.lean} requires overcoming five distinct obstructions: (i)~taking $G_F$-invariants of the Kummer sequence directly hits the infinite coboundary $H^1(G_F,\NS/\ell)$, which we bypass via Skorobogatov--Zarhin orthogonal splitting modulo $\ell\nmid D_N$ (Proposition~\ref{prop:ortho-split}); (ii)~generic K3 surfaces have trivial-center Mumford--Tate group $\SO(T_\Q)$, defeating central-torus arguments, which we replace by a five-line degree-$1$ residual-equation left-inverse certificate extracted from \lean{E.Theorem} (Proposition~\ref{prop:deg1-vanish}, achieving $\Delta=1$ whenever the degree-$1$ ideal is homogeneous); (iii)~at bad primes $\ell\mid D_N$ orthogonal splitting fails, so we lift the full-lattice integer Lie algebra $\Lie(G)(\Z)\subset M_n(\Z)$ onto $Q=L/N$ and combine \lean{J.Algorithm}'s congruence depth with a nilpotent Neumann unit inversion (Algorithm~\ref{alg:br-geom}); (iv)~enumerating Azumaya algebras over $X$ lacks a stopping criterion without deciding $d_2$, which we resolve via Morita-bimodule $2$-cocycles and cocycle-level inflation injectivity on free $\NS$ (Algorithm~\ref{alg:bm}); and (v)~Enriques surfaces have infinite $\Br_1(X)/\Br_0(X)$, which we bypass via canonical K3 double-cover descent over the finite $S$-unit group $\mathcal{O}_{K,S}^\times/(\mathcal{O}_{K,S}^\times)^2$ (Algorithm~\ref{alg:enriques}).
+
+\begin{remark}[Relation to prior art]
+OpenAI's December~11 preprints treat only abelian varieties and $1$-motives, and OpenAI's December~19 formalization~\cite{OAI-BSD386} proves the Tate conjecture for divisors only in positive characteristic. Independently, Goel~\cite{Goel-IMT} proved the qualitative integral Mumford--Tate conjecture for mixed motives over finitely generated fields of characteristic zero; combined with Orr--Skorobogatov~\cite{OS18}, that already yields qualitative finiteness of $\Br(X_{\Kbar})^{G_K}$, without addressing the Tate conjecture for divisors, effective prime/exponent bounds, or computability. Accordingly, our new mathematical contributions beyond~\cite{Goel-IMT,OAI-Transcendence382,OAI-BSD386} are: (i)~the characteristic-zero Tate conjecture for divisors over arbitrary finitely generated fields together with its integral $\ell$-adic and uniform mod-$\ell$ strengthenings (Theorem~\ref{thm:tate-divisors} and Corollary~\ref{cor:integral-tate}); (ii)~the sharp full-Brauer finiteness criterion $H^1_{\et}(X_{\Kbar},\Q/\Z)=0$ and finiteness of $\Bgrp(X)/\Br_0(X)$ (Theorem~\ref{thm:sz-brauer}(b)--(c)); and (iii)~explicit terminating algorithms computing $\NS(X_{\Kbar})$, $\Br(X_{\Kbar})^{G_K}$, and $\Br(X)/\Br_0(X)$, and deciding $X(\A_K)^{\Br}=\emptyset$ and (for Enriques surfaces) $X(\A_K)^{\et,\Br}=\emptyset$ (Theorems~\ref{thm:effective-bm} and~\ref{thm:enriques-etbm}), which rely on \lean{E.Theorem.effective} and \lean{J.Algorithm} in an essential way.
+\end{remark}
+
+\subsection{Main Results}
+\emph{Standing convention.} All main results in this paper (Theorems~\ref{thm:tate-divisors}--\ref{thm:enriques-etbm} and Corollaries~\ref{cor:integral-tate} and~\ref{cor:consequences}) are conditional on the unrefereed zero-\lean{sorry} Lean~4 theorems of \leanfile{PeriodComparison.lean}~\cite{OAI-Transcendence382} (and \lean{ShaAV}~\cite{OAI-BSD386} solely for Theorem~\ref{thm:sz-brauer}(c) and Remark~\ref{rem:kummer-hp}), whose formalized statements we take at face value without independently auditing \lean{openai/math}'s Lean~4 tree or semantic definitions. Relative to those upstream theorems, our proofs and algorithms require no further conjectures (such as the Hodge conjecture, effective monodromy bounds, or a priori Brauer-group bounds). For a smooth projective variety $X$ over a field $K$, we write $\NS(X):=\im(\Pic(X)\to\NS(X_{\Kbar}))$ and $q(X):=h^{1,0}(X)=\dim\Pic^0_{X/K}$.
+
+\begin{maintheorem}[Tate Conjecture for Divisors in Characteristic Zero]\label{thm:tate-divisors}
+Let $K$ be any finitely generated field of characteristic~$0$, let $X/K$ be any smooth projective variety, and let $\ell$ be any prime. Then the $\ell$-adic cycle class map induces an isomorphism
+\[
+  \NS(X)\otimes_{\Z}\Q_\ell \xrightarrow{\;\sim\;} H^2_{\et}(X_{\Kbar},\Q_\ell(1))^{G_K}.
+\]
+\end{maintheorem}
+
+\begin{maintheorem}[Full Skorobogatov--Zarhin--Grothendieck Brauer Finiteness]\label{thm:sz-brauer}
+Let $K$ be a number field and let $X/K$ be a smooth projective geometrically integral variety.
+\begin{enumerate}
+  \item[(a)] The Galois-invariant geometric Brauer group $\Br(X_{\Kbar})^{G_K}$ and the transcendental Brauer quotient $\Br(X)/\Br_1(X)$ are finite. Moreover, $|\Br(X'_{\Kbar})^{G_K}|$ is uniformly bounded as $X'$ ranges over all $K$-forms of $X$.
+  \item[(b)] If $H^1_{\et}(X_{\Kbar},\Q/\Z)=0$ (equivalently, $q(X)=0$ and $\NS(X_{\Kbar})_{\tors}=0$, so $\Pic(X_{\Kbar})=\NS(X_{\Kbar})\cong\Z^\rho$ is finitely generated and torsion-free), then the full Brauer quotient $\Br(X)/\Br_0(X)$ is finite.
+  \item[(c)] For arbitrary $X/K$ with $X(\A_K)\neq\emptyset$, the locally constant algebraic Brauer quotient $\Bgrp(X)/\Br_0(X):=\ker\bigl(\Br_1(X)/\Br_0(X)\to\prod_v \Br(X_{K_v})/\Br(K_v)\bigr)$ is finite (assuming finiteness of $\Sha(L,\Pic^0_{X/K})$ over number fields~\cite{OAI-BSD386}).
+\end{enumerate}
+\end{maintheorem}
+
+\begin{remark}[Sharpness of $H^1_{\et}(X_{\Kbar},\Q/\Z)=0$ in Theorem~\ref{thm:sz-brauer}(b)]\label{rem:sharpness}
+Neither condition $q(X)=0$ nor $X(\A_K)\neq\emptyset$ alone suffices for finiteness of $\Br(X)/\Br_0(X)$:
+\begin{itemize}
+  \item \textbf{Enriques surfaces ($q(X)=0$, $\NS_{\tors}\neq 0$):} Every Enriques surface $X/\Q$ has $q(X)=0$ and $\Pic(X_{\Qbar})=\NS(X_{\Qbar})\cong\Z^{10}\oplus\Z/2\Z$, with the canonical class $K_X\in\NS(X_{\Qbar})[2]\setminus\{0\}$ fixed by $G_\Q$. Writing $\NS_{\tf}:=\NS(X_{\Qbar})/\tors$, Tate--Poitou duality ($H^3(\Q,\Qbar^\times)=0$) gives $\Br_1(X)/\Br_0(X)\cong H^1(\Q,\Pic(X_{\Qbar}))$ unconditionally, and the exact sequence $0\to\Z/2\Z\to\Pic(X_{\Qbar})\to\NS_{\tf}\to 0$ yields $\NS_{\tf}^{G_\Q}\to H^1(\Q,\Z/2\Z)\to \Br_1(X)/\Br_0(X)$. Since $\rank\NS_{\tf}^{G_\Q}\le 10$ while $H^1(\Q,\Z/2\Z)\cong\Q^\times/(\Q^\times)^2$ is infinite, $\Br_1(X)/\Br_0(X)$ and $\Br(X)/\Br_0(X)$ are infinite.
+  \item \textbf{Elliptic curves ($q(X)>0$, $X(\A_K)\neq\emptyset$):} For any elliptic curve $E/\Q$, the rational origin $O\in E(\Q)$ splits $\deg:\Pic(E_{\Qbar})\to\Z$, so $\Br_1(E)/\Br_0(E)\cong H^1(\Q,E(\Qbar))$ is the Weil--Ch\^atelet group, which is infinite even though $\Sha(E/\Q)$ is finite.
+\end{itemize}
+By contrast, $H^1_{\et}(X_{\Kbar},\Q/\Z)=0$ holds for all K3 surfaces (including Kummer surfaces~\cite{HP15,SZ12} and singular K3 surfaces~\cite{BJN23,TN25}), Fano varieties, smooth complete intersections of dimension $\ge 2$, and simply connected varieties.
+\end{remark}
+
+\begin{maintheorem}[Effective Computability of $\NS$, $\Br$, and $X(\A_K)^{\Br}$]\label{thm:effective-bm}
+Let $K$ be a number field and let $X\subset\PP^N_K$ be a smooth projective geometrically integral variety given by explicit homogeneous polynomials over $K$. There exist terminating algorithms (requiring no conjectures or a priori bounds beyond~\cite{OAI-Transcendence382}) taking the defining equations of $(X,K)$ as input and computing:
+\begin{enumerate}
+  \item[(a)] the geometric N\'eron--Severi group $\NS(X_{\Kbar})$ (rank, torsion, intersection form, splitting field $L/K$, and finite Galois action of $\Gal(L/K)$);
+  \item[(b)] an explicit positive integer $M_0=M_0(X,K)$ such that $M_0\cdot\Br(X_{\Kbar})^{G_K}=0$, together with the complete finite abelian group $\Br(X_{\Kbar})^{G_K}$ inside $H^2_{\et}(X_{\Kbar},\mu_{M_0})/\im(\NS(X_{\Kbar}))$;
+  \item[(c)] whenever $H^1_{\et}(X_{\Kbar},\Q/\Z)=0$, explicit Azumaya algebra representatives generating the complete finite group $\Br(X)/\Br_0(X)$, and a terminating decision procedure answering whether the full Brauer--Manin set $X(\A_K)^{\Br}$ is empty.
+\end{enumerate}
+In particular, the full Brauer--Manin obstruction $X(\A_K)^{\Br}=\emptyset$ is decidable for every K3 surface, every hyperk\"ahler variety, every Calabi--Yau variety with $q(X)=0$ and $\NS(X_{\Kbar})_{\tors}=0$, every Fano variety, and every smooth complete intersection of dimension $\ge 2$ over every number field.
+\end{maintheorem}
+
+Remark~\ref{rem:sharpness} shows that Enriques surfaces cannot be treated by enumerating $\Br(X)/\Br_0(X)$, because $\NS(X_{\Kbar})_{\tors}\cong\Z/2\Z$ makes $\Br_1(X)/\Br_0(X)$ infinite. Passing instead to the canonical K3 double cover resolves the obstruction completely:
+
+\begin{maintheorem}[Decidability of $X(\A_K)^{\et,\Br}=\emptyset$ for All Enriques Surfaces]\label{thm:enriques-etbm}
+Let $K$ be a number field and let $X\subset\PP^N_K$ be an Enriques surface given by explicit homogeneous polynomials over $K$. There exists a terminating algorithm (Algorithm~\ref{alg:enriques}, requiring no conjectures beyond~\cite{OAI-Transcendence382}) that constructs an explicit finite $S$-unit twist family $\{\widetilde{X}_d\to X\}_{d\in\mathcal{O}_{K,S}^\times/(\mathcal{O}_{K,S}^\times)^2}$ of K3 double covers of $X$ over $K$ satisfying
+\[
+  X(\A_K)^{\et,\Br} = \bigcup_{d\in\mathcal{O}_{K,S}^\times/(\mathcal{O}_{K,S}^\times)^2} f_d\bigl(\widetilde{X}_d(\A_K)^{\Br}\bigr)
+\]
+and decides whether the full \'etale--Brauer--Manin set $X(\A_K)^{\et,\Br}$ is empty.
+\end{maintheorem}
+
+\subsection{Architecture and Standalone Lean~4 Verification}
+All six new algebraic, lattice-theoretic, $p$-adic, and Galois-cohomological cores introduced in Sections~\ref{sec:tate}--\ref{sec:effective}, together with a seventh contract-bridge module \leanfile{PeriodComparisonBridge.lean} coupling those cores to the exact mathematical contracts of \leanfile{PeriodComparison.lean}, are formalized in the accompanying standalone Lean~4 (\mbox{\lean{v4.36.0}} / Mathlib~\mbox{\lean{v4.36.0}}) library \lean{Char0TateBrauer} ($2{,}115$ lines total: $2{,}106$ lines across seven modules plus a $9$-line root file, all declarations in \texttt{\small namespace Char0TateBrauer}), compiling with $0$ errors, $0$ warnings, $0$ \lean{sorry}s, and strictly Lean's standard axioms $\{\text{\lean{propext}},\,\text{\lean{Classical.choice}},\,\text{\lean{Quot.sound}}\}$; both the Lean~4 library and the companion executable Python benchmark script \lean{scripts/compute_brauer_demo.py} are publicly available at \url{https://github.com/michielkosters/lean/tree/main/char0_tate_brauer}. Table~\ref{tab:architecture} maps each result in the paper to its upstream input in \leanfile{PeriodComparison.lean} and its new Lean~4 core and contract bridge.
+
+\emph{Scope note.} We did \emph{not} build, run, or re-verify \lean{openai/math}'s Lean~4 tree end-to-end, and Theorems~\ref{thm:tate-divisors}--\ref{thm:enriques-etbm} are \emph{not} formalized end-to-end in Lean~4. Rather, \lean{Char0TateBrauer} mechanizes only our standalone algebraic, lattice-theoretic, $p$-adic, and cohomological cores and couples them to explicit contract structures in \leanfile{PeriodComparisonBridge.lean} encoding the statements of \leanfile{PeriodComparison.lean} verbatim as hypotheses; the upstream proofs in~\cite{OAI-Transcendence382,OAI-BSD386}, the cited external literature, and the geometric and algorithmic bridges in Sections~\ref{sec:tate}--\ref{sec:examples} are treated at the paper level.
+
+\begin{table}[ht]
+\centering
+\renewcommand{\UrlFont}{\normalfont\ttfamily\scriptsize}
+\caption{Verification map linking paper results, upstream statements in \leanfile{PeriodComparison.lean}, and zero-\lean{sorry} standalone Lean~4 cores in \texttt{\footnotesize namespace Char0TateBrauer}.}\label{tab:architecture}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{2.15cm} >{\raggedright\arraybackslash}p{3.25cm} >{\raggedright\arraybackslash}p{4.35cm} >{\raggedright\arraybackslash}X @{}}
+\toprule
+\textbf{Result} & \textbf{Upstream Contract} & \textbf{Lean~4 Core \& Bridge} & \textbf{Obstruction Resolved} \\
+\midrule
+Thm.~\ref{thm:tate-divisors} (Sec.~\ref{sec:tate}) &
+\lean{Spec.Claim.Theorem} (L1434--1438), \lean{G.TheoremG} (L551--556) &
+\leanfile{TateDescent.lean}; bridge: \lean{theorem_A_tate_divisors_bridge} &
+Very-general specialization + finite Reynolds Galois descent over char-$0$ f.g.\ fields \\
+\addlinespace[3pt]
+Thm.~\ref{thm:sz-brauer}(a), Cor.~\ref{cor:integral-tate} (Sec.~\ref{sec:sz}) &
+\lean{G.TheoremG}, \lean{E.Monodromy.flag}, \lean{E.Theorem} (L582--587) &
+\leanfile{OrthogonalSplitting.lean}, \leanfile{DegreeOneVanishing.lean} (\lean{leftInverseCert_one_of_zero_const}); bridges: \lean{corollary_integral_tate_equivariant}, \lean{corollary_integral_tate_free_part}, \lean{theorem_B_uniform_mod_l_brauer_vanishing} &
+Integral $\ell$-adic Tate, uniform mod-$\ell$ Tate, and mod-$\ell$ Brauer vanishing without central torus \\
+\addlinespace[3pt]
+Thm.~\ref{thm:sz-brauer}(b),(c) (Sec.~\ref{sec:sz}) &
+\lean{ShaAV}~\cite{OAI-BSD386} &
+\leanfile{BrauerCohomology.lean}, \leanfile{AlgorithmicCertificates.lean}; bridge: \lean{theorem_B_full_brauer_finiteness_bridge} &
+Finiteness, order, and exponent of $\Br(X)/\Br_0(X)$ under sharp $H^1_{\et}(X_{\Kbar},\Q/\Z)=0$ \\
+\addlinespace[3pt]
+Alg.~\ref{alg:ns} (Sec.~\ref{sec:alg-ns}) &
+\lean{J.Algorithm} (L880--886),\newline \leanfile{CodecGeometry.lean} &
+\leanfile{AlgorithmicCertificates.lean}: \lean{saturation_of_equal_gram_det}, \lean{torsion_quotient_diag_injective} &
+Index-$1$ lattice saturation of $N$ and full torsion saturation of $\NS(X_{\Kbar})$ for all $q\ge 0$ \\
+\addlinespace[3pt]
+Alg.~\ref{alg:br-geom} (Sec.~\ref{sec:alg-br-geom}) &
+\lean{E.Theorem.effective}, \lean{J.Algorithm}, \lean{Cover.Spread} &
+\leanfile{PadicExponentBound.lean}; bridge: \lean{theorem_C_bad_prime_exponent_bridge} &
+Explicit prime cutoff $\ell_0$ and bad-prime $\ell$-power exponent $m_\ell$ on $Q=L/N$ (incl.\ $H^3_{\tors}$) \\
+\addlinespace[3pt]
+Alg.~\ref{alg:bm} (Sec.~\ref{sec:alg-bm}) &
+Gabber/de~Jong, \cite{KT08,KT11} &
+\leanfile{BrauerCohomology.lean} (\lean{isCoboundary_shift_iff}); bridge: \lean{theorem_C_d2_decidability_bridge} &
+Deciding $d_2([\mathcal{A}])=0$ via finite-group SNF; terminating Azumaya enumeration \\
+\addlinespace[3pt]
+Thm.~\ref{thm:enriques-etbm}, Alg.~\ref{alg:enriques} (Sec.~\ref{sec:alg-enriques}) &
+Canonical $\omega_X^{\otimes 2}\cong\mathcal{O}_X$ + Alg.~\ref{alg:bm} &
+\leanfile{PeriodComparisonBridge.lean}: \lean{theorem_D_enriques_descent_bridge} &
+Decides $X(\A_K)^{\et,\Br}=\emptyset$ on Enriques surfaces via finite $S$-unit K3 double covers \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Proof of Theorem~\ref{thm:tate-divisors}: The Characteristic-Zero Tate Conjecture for Divisors}\label{sec:tate}
+
+\begin{proof}[Proof of Theorem~\ref{thm:tate-divisors}]
+Let $K$ be a finitely generated field of characteristic~$0$, let $X/K$ be a smooth projective variety, and fix a prime $\ell$. Decomposing $X=\bigsqcup_i X_i$ into its connected components over their finite constant field extensions $K_i:=H^0(X_i,\mathcal{O}_{X_i})$, each $X_i/K_i$ is smooth, projective, and geometrically integral, and both $\NS(X)\otimes_\Z\Q_\ell$ and $H^2_{\et}(X_{\Kbar},\Q_\ell(1))^{G_K}$ decompose as the direct sum over $i$ of the corresponding groups for $X_i/K_i$ (by Shapiro's lemma). We may therefore assume without loss of generality that $X/K$ is geometrically integral. We proceed in three steps.
+
+\emph{Step~1: Reduction to a single very general complex embedding.}
+By \lean{MumfordTate.Spec.Claim.Theorem.assembled} (\lean{PeriodComparison.lean}, lines~1434--1438, applied to $K$ with the relative algebraic closure of $\Q$ in $K$ denoted $k=\mathrm{constants}(K)$), there exists a finitely generated $k$-subalgebra $A\subset K$ with $\Frac(A)=K$ such that \texttt{\small GenericOn A (Conclusions True)} holds. In particular, the set of homomorphisms $x:\C\otimes_k A\to\C$ avoiding a countable family $E$ of nonzero prime ideals is nonempty, and every such $x$ induces a field embedding $s:K\hookrightarrow\C$ satisfying \texttt{\small Conclusions True s} (mechanized abstractly in \lean{intrinsic_of_very_general}). Choose one such embedding $s:K\hookrightarrow\C$ and extend it to $t:\Kbar\hookrightarrow\C$ via \lean{FieldCase.extends_closure}.
+
+\emph{Step~2: Geometric Tate classes equal geometric divisors via Lefschetz $(1,1)$.}
+Apply \texttt{\small Conclusions True s} to the two-element smooth projective family $Y_0=X$, $Y_1=\PP^1_K$ in degrees $d_0=2$, $d_1=2$ at the prime $\ell$. Let $V_B:=H^2_B(X_s(\C),\Q)$ and $U_B:=H^2_B(\PP^1_s(\C),\Q)\cong\Q(-1)$, with $\ell$-adic representations $\rho_0,\rho_1$ of $G_K=\Gal(\Kbar/K)$ and direct-sum representation $\sigma=\rho_0\oplus\rho_1$. By \texttt{\small Success True}, the identity component $H=G_\ell^\circ$ of the $\Q_\ell$-Zariski closure $G_\ell=\overline{\sigma(G_K)}^{\mathrm{Zar}}$ satisfies
+\[
+  H = \MT(V_B\oplus U_B)_{\Q_\ell}.
+\]
+Because $H^2_B(X_s(\C),\Q(1)) = V_B\otimes_{\Q} U_B^\vee$ is a tensor construction of $V_B\oplus U_B$ compatible with Artin's Betti--\'etale comparison isomorphism $H^2_B(X_s(\C),\Q(1))\otimes_{\Q}\Q_\ell \cong H^2_{\et}(X_{\Kbar},\Q_\ell(1))$, the images of $H$ and $\MT(H^2_B(X_s(\C),\Q(1)))_{\Q_\ell}$ in $\GL(H^2_{\et}(X_{\Kbar},\Q_\ell(1)))$ coincide. Therefore, letting $F/K$ be the finite Galois extension corresponding to the open normal subgroup $\sigma^{-1}(H)\trianglelefteq G_K$, we obtain
+\begin{align*}
+  H^2_{\et}(X_{\Kbar},\Q_\ell(1))^{G_F}
+  &= H^2_{\et}(X_{\Kbar},\Q_\ell(1))^{H} \\
+  &= \bigl(H^2_B(X_s(\C),\Q(1))^{\MT}\bigr)\otimes_{\Q}\Q_\ell \\
+  &= \bigl(H^2_B(X_s(\C),\Q(1))\cap H^{0,0}\bigr)\otimes_{\Q}\Q_\ell.
+\end{align*}
+Under the Tate twist identification $(2\pi i)^{-1}:H^2_B(X_s(\C),\Q(1))\cap H^{0,0}\xrightarrow{\sim} H^2_B(X_s(\C),\Q)\cap H^{1,1}(X_s(\C))$, the Lefschetz $(1,1)$ theorem identifies this space with $\NS(X_s)\otimes_{\Z}\Q$. Since $X$ is defined over $K\subset\Kbar\hookrightarrow\C$ and $\NS$ is invariant under extensions of algebraically closed fields of characteristic~$0$, we have $\NS(X_{\Kbar})\xrightarrow{\sim}\NS(X_s)$, whence
+\begin{equation}\label{eq:tate-over-F}
+  \NS(X_{\Kbar})\otimes_{\Z}\Q_\ell \xrightarrow{\;\sim\;} H^2_{\et}(X_{\Kbar},\Q_\ell(1))^{G_F}.
+\end{equation}
+(When $K$ is a number field, \eqref{eq:tate-over-F} also follows directly from \lean{MumfordTate.G.TheoremG.assembled} via \lean{RSys.ComponentComparison}---\lean{monodromy_closure_adic}, \lean{component}, and \lean{kernel}---on the geometric system $H^2(X)(1)$.)
+
+\emph{Step~3: Finite Galois descent from $F$ to $K$.}
+Set $G:=\Gal(F/K)$ and $V:=\NS(X_{\Kbar})\otimes_{\Z}\Q$. By~\eqref{eq:tate-over-F}, $G_F$ acts trivially on $V$, so the $G_K$-action on $V$ factors through the finite group $G$, and
+\[
+  H^2_{\et}(X_{\Kbar},\Q_\ell(1))^{G_K} = \bigl(H^2_{\et}(X_{\Kbar},\Q_\ell(1))^{G_F}\bigr)^G \cong (V\otimes_{\Q}\Q_\ell)^G.
+\]
+Let $W:=\NS(X)\otimes_{\Z}\Q \subseteq V^G$. Given any $v\in V^G$, clearing denominators produces $u\in(\NS(X_{\Kbar})/\tors)^{G_K}$; multiplying $u$ by $|\NS(X_{\Kbar})_{\tors}|$ kills its coboundary in $H^1(G_K,\NS(X_{\Kbar})_{\tors})$ and lifts it to a class $\tilde{u}\in\NS(X_{\Kbar})^{G_K}$. From the exact sequence $0\to\Pic^0(X_{\Kbar})\to\Pic(X_{\Kbar})\to\NS(X_{\Kbar})\to 0$, the coboundary of $\tilde{u}$ in $H^1(G_K,\Pic^0(X_{\Kbar}))$ is torsion (every profinite Galois cohomology group $H^i(G_K,-)$ for $i\ge 1$ is torsion), and from the Leray spectral sequence for the geometrically integral variety $X\to\Spec K$, the cokernel of $\Pic(X)\to\Pic(X_{\Kbar})^{G_K}$ embeds into $\Br(K)=H^2(G_K,\Kbar^\times)$, which is likewise torsion. Thus there exists a nonzero integer $m\in\Z\setminus\{0\}$ with $m\cdot v\in W$. Applying finite Reynolds averaging and torsion-cokernel cancellation (\lean{tate_divisors_descent_core} in \lean{TateDescent.lean}) gives
+\[
+  H^2_{\et}(X_{\Kbar},\Q_\ell(1))^{G_K} \cong (V\otimes_{\Q}\Q_\ell)^G = V^G\otimes_{\Q}\Q_\ell = W\otimes_{\Q}\Q_\ell = \NS(X)\otimes_{\Z}\Q_\ell,
+\]
+completing the proof.
+\end{proof}
+
+\section{Proof of Theorem~\ref{thm:sz-brauer}: Full Skorobogatov--Zarhin Brauer Finiteness}\label{sec:sz}
+
+Let $K$ be a number field and let $X/K$ be a smooth projective geometrically integral variety of dimension $d\ge 1$ (for $d=0$ all claims are trivial; for $d=1$ we have $\Br(X_{\Kbar})=0$). Fix a complex embedding $K\hookrightarrow\C$, set $L:=H^2_B(X(\C),\Z)/\tors$ (a free $\Z$-module of finite rank $n$), and let $N:=\NS(X_{\Kbar})/\tors \subseteq L$ be the saturated free N\'eron--Severi sublattice of rank $\rho$. By Artin comparison, $L\otimes_{\Z}\Z_\ell \cong H^2_{\et}(X_{\Kbar},\Z_\ell(1))/\tors$ for every prime $\ell$.
+
+\subsection{Step~1: Kummer Exact Sequence and Prime-by-Prime Finiteness}
+For every prime $\ell$ and integer $e\ge 1$, the Kummer sequence $1\to\mu_{\ell^e}\to\mathbb{G}_m\xrightarrow{\ell^e}\mathbb{G}_m\to 1$ on $X_{\Kbar}$ yields the exact sequence of finite $G_K$-modules
+\[
+  0 \longrightarrow \NS(X_{\Kbar})/\ell^e\NS(X_{\Kbar}) \longrightarrow H^2_{\et}(X_{\Kbar},\mu_{\ell^e}) \longrightarrow \Br(X_{\Kbar})[\ell^e] \longrightarrow 0.
+\]
+Taking the direct limit over $e$ and comparing with the integral universal-coefficient sequence for $H^2_{\et}(X_{\Kbar},\Z_\ell(1))$ gives the canonical $G_K$-equivariant short exact sequence (see~\cite[Proposition~5.2.9]{CTS21}):
+\begin{equation}\label{eq:brauer-ses}
+  0 \longrightarrow (L/N)\otimes_{\Z}(\Q_\ell/\Z_\ell) \longrightarrow \Br(X_{\Kbar})[\ell^\infty] \longrightarrow H^3_{\et}(X_{\Kbar},\Z_\ell(1))_{\tors} \longrightarrow 0.
+\end{equation}
+Here $H^3_{\et}(X_{\Kbar},\Z_\ell(1))_{\tors}\cong H^3_B(X(\C),\Z)_{\tors}[\ell^\infty]$ is a fixed finite abelian group vanishing for every prime $\ell\nmid |H^3_B(X(\C),\Z)_{\tors}|$.
+
+Fix the finite Galois extension $F/K$ given by the connected-monodromy field $F=\text{\lean{componentField}}$ of $H^2(X)(1)$ from \lean{MumfordTate.G.TheoremG.assembled}. Since $G_F$ acts trivially on $N$ and $\Br(X_{\Kbar})^{G_K}\subseteq \Br(X_{\Kbar})^{G_F}$, it suffices to prove finiteness of $\Br(X_{\Kbar})^{G_F}$. For each fixed prime $\ell$, the exact sequence~\eqref{eq:brauer-ses} implies that $\Br(X_{\Kbar})[\ell^\infty]^{G_F}$ is finite if and only if $((L/N)\otimes_{\Z}(\Q_\ell/\Z_\ell))^{G_F}$ is finite, which by Pontryagin duality and divisibility is equivalent to $((L/N)\otimes_{\Z}\Q_\ell)^{G_F}=0$. Since $H^2_{\et}(X_{\Kbar},\Q_\ell(1))^{G_F} = N\otimes_{\Z}\Q_\ell$ by Theorem~\ref{thm:tate-divisors} (over $F$) and the $G_F$-action on $H^2_{\et}(X_{\Kbar},\Q_\ell(1))$ is semisimple (by \lean{TheoremG.assembled}), we have $((L/N)\otimes_{\Z}\Q_\ell)^{G_F}=0$. Hence $\Br(X_{\Kbar})[\ell^\infty]^{G_F}$ is finite for every individual prime $\ell$.
+
+\subsection{Step~2: Orthogonal Splitting Avoiding the \texorpdfstring{$H^1$}{H1} Coboundary}
+To prove $\Br(X_{\Kbar})[\ell]^{G_F}=0$ for all sufficiently large primes $\ell$, one cannot naively take $G_F$-invariants of $0\to\NS/\ell\to H^2_{\et}(X_{\Kbar},\mu_\ell)\to\Br(X_{\Kbar})[\ell]\to 0$, because $H^1(G_F,\NS/\ell)$ is infinite. Instead, for $d\ge 2$, fix a $K$-rational very ample divisor class $h\in\NS(X)$ and define the symmetric $G_K$-invariant integer bilinear pairing
+\[
+  B(x,y) := \int_{X(\C)} x \cup y \cup h^{d-2} \in \Z \qquad (x,y\in L).
+\]
+Choosing a smooth complete intersection surface $S=H_1\cap\cdots\cap H_{d-2}\subset X_{\C}$ in $|h|$, the Lefschetz hyperplane theorem yields an injection $N_\Q\hookrightarrow\NS(S)_\Q$ satisfying $B(x,y)=B_S(x|_S,y|_S)$. By the Hodge index theorem on $S$, $B_S$ has signature $(1,\rho(S)-1)$ on $\NS(S)_\R$; since $h|_S\in N$ satisfies $B_S(h|_S,h|_S)=\deg_h(X)>0$, the orthogonal complement $(h|_S)^\perp\cap\NS(S)_\R$---and hence $(h|_S)^\perp\cap N_\R$---is negative definite. Therefore $B|_N$ has signature $(1,\rho-1)$ and is nondegenerate for all $d\ge 2$. Consequently, the Gram determinant $D_N := \det\bigl(B(e_i,e_j)\bigr)_{1\le i,j\le\rho}$ of any $\Z$-basis $\{e_1,\dots,e_\rho\}$ of $N$ is a nonzero integer. Let $T := N^\perp = \{x\in L : B(x,N)=0\}$ be the transcendental lattice.
+
+\begin{proposition}[Skorobogatov--Zarhin orthogonal splitting; Lean: \lean{OrthogonalSplitting.lean}]\label{prop:ortho-split}
+We have $N\cap T=0$ and $D_N\cdot L\subseteq N\oplus T$. For every prime $\ell\nmid D_N$:
+\begin{enumerate}
+  \item[(i)] $L/\ell L \cong N/\ell N \oplus T/\ell T$ and $T/\ell T \xrightarrow{\;\sim\;} (L/N)/\ell(L/N)$ as $G_K$-modules;
+  \item[(ii)] if $\ell\nmid D_N\cdot |H^3_B(X(\C),\Z)_{\tors}|$, then $\Br(X_{\Kbar})[\ell]^{G_F}\cong (T/\ell T)^{G_F}$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+Part~(i) follows from Cramer's rule via the adjugate of the Gram matrix, mechanized completely in \lean{disc_smul_mem_sup}, \lean{mod_prime_exists_split}, \lean{mod_prime_unique_split}, and \lean{quotient_invariants_vanish_of_ortho_invariants_vanish}. For~(ii), if $\ell\nmid |H^3_B(X(\C),\Z)_{\tors}|$, then~\eqref{eq:brauer-ses} gives an isomorphism of $G_F$-modules $\Br(X_{\Kbar})[\ell]\cong ((L/N)\otimes(\Q_\ell/\Z_\ell))[\ell] \cong (L/N)/\ell(L/N)\cong T/\ell T$.
+\end{proof}
+
+\subsection{Step~3: Uniform Mod-\texorpdfstring{$\ell$}{l} Vanishing via \texorpdfstring{\lean{E.Theorem}}{E.Theorem}}
+For a generic K3 surface (or a generic smooth surface of degree $\ge 4$ in $\PP^3$), the Mumford--Tate group $G=\MT(T_\Q)=\SO(T_\Q)$ is semisimple with trivial center, so any argument relying on a central torus fails. Instead, we exploit the degree-$1$ residual equations of \lean{MumfordTate.E.Theorem.assembled} directly, obtaining a proof that works uniformly for every reductive Mumford--Tate group (semisimple, torus, or mixed) and yields an explicit computable prime cutoff.
+
+Over the connected-monodromy field $F$, $T_\Q=N_\Q^\perp\subset H^2(X)(1)$ is a rational Hodge substructure; hence it is $G_F$-stable by \lean{RSys.SubspaceTests.descends} (from \lean{MumfordTate.G.TheoremG.assembled}), forms a geometric sub-system by subquotient closure of \lean{Geometric}, and satisfies $T_\Q^G = T_\Q\cap H^{0,0} = T_\Q\cap N_\Q = 0$ by Lefschetz~$(1,1)$, where $G=\MT(T_\Q)\le\GL(T_\Q)$. (If $m:=n-\rho=0$, i.e.\ $T=0$ and $L=N$, then $(T/\ell T)^{G_F}=0$ holds trivially for every prime $\ell$ with $d=\Delta=1$ below.) Fix a $\Z$-basis of $T\cong\Z^m$ ($m=n-\rho\ge 1$) and let $\rho_T:G_F\to\GL_m(\Zhat)$ be the adelic representation on $T\otimes\Zhat$ (preserving the integral lattice by \lean{E.Monodromy.flag}, \lean{E.Theorem.qualitative}, and Artin comparison). Matching \lean{E/BaseDefs.lean} verbatim, a degree-$\le 1$ equation on $\GL_m$ is an affine-linear form in both the forward matrix entries $X_{ij}$ and the inverse matrix entries $Y_{ij}=(X^{-1})_{ij}$:
+\[
+  f(X,Y) = c_0 + \sum_{i,j=1}^m A_{ij} X_{ij} + \sum_{i,j=1}^m B_{ij} Y_{ij}.
+\]
+
+\begin{proposition}[Effective uniform mod-$\ell$ vanishing; Lean: \lean{DegreeOneVanishing.lean}]\label{prop:deg1-vanish}
+Let $(d,l)$ be the degree-$1$ equations certificate (\lean{EquationsCert} for $\rho_T$ at $b=1$) from \lean{MumfordTate.E.Theorem} on $T$, where $d>0$ is an integer and $l=(l_1,\dots,l_s)$ is a finite list of integer affine-linear forms in $(X_{ij},Y_{ij})$ ($1\le i,j\le m$) spanning all degree-$\le 1$ relations of $\{(g,g^{-1}):g\in G\}$ over $\Q$ and all degree-$\le 1$ relations of $\{(g,g^{-1}):g\in\overline{\rho}_{T,\ell}(G_F)\}$ over $\F_\ell$ for every prime $\ell\nmid d$. Then there exists an explicit computable nonzero integer $\Delta=\Delta(l)\in\Z\setminus\{0\}$ such that for every prime $\ell\nmid d\cdot\Delta$,
+\[
+  (T/\ell T)^{G_F} = 0.
+\]
+\end{proposition}
+\begin{proof}
+For any vector $v\in R^m$ over a commutative ring $R$ and each row $1\le i\le m$, consider the degree-$1$ affine-linear form (with zero $Y$-coefficients)
+\[
+  f_i(v)(X,Y) := \sum_{j=1}^m v_j X_{ij} - v_i = \bigl((X-I)v\bigr)_i.
+\]
+We have $f_i(v)(X,Y)=0$ for all $i$ if and only if $Xv=v$. Let $\mathcal{V}_R\cong R^{1+2m^2}$ denote the module of degree-$\le 1$ affine-linear forms in $(X_{ij},Y_{ij})$ over $R$, and let $L_\Q:=\Span_\Q(l_1,\dots,l_s)\subseteq\mathcal{V}_\Q$. Consider the $\Q$-linear map
+\[
+  \Phi_\Q : \Q^m \longrightarrow (\mathcal{V}_\Q / L_\Q)^m, \qquad v \longmapsto \bigl(f_1(v)\bmod L_\Q,\dots,f_m(v)\bmod L_\Q\bigr).
+\]
+If $v\in\ker(\Phi_\Q)$, then every $f_i(v)$ lies in $L_\Q$ and hence vanishes on $\{(g,g^{-1}):g\in G\}$, so $gv=v$ for all $g\in G$; since $T_\Q^G=0$, this forces $v=0$. Thus $\Phi_\Q$ is injective and admits a $\Q$-linear left inverse $\Psi_\Q:(\mathcal{V}_\Q/L_\Q)^m\to\Q^m$. Lifting $\Psi_\Q$ to $\mathcal{V}_\Q^m\to\Q^m$ (vanishing on $L_\Q^m$) and clearing the finite set of rational denominators by a positive integer $\Delta>0$ produces integer weights $W_{r,i,\alpha}\in\Z$ ($\alpha\in\mathrm{Option}(\mathrm{Bool}\times\{1,\dots,m\}^2)$) satisfying $\sum_{i,\alpha} W_{r,i,\alpha} f_i(e_j)_\alpha = \Delta\,\delta_{rj}$ and $\sum_\alpha W_{r,i,\alpha} (l_k)_\alpha = 0$ for all $r,j,i,k$ (mechanized in \lean{exists_leftInverseCert_of_trivial_rat_kernel}).
+
+Now let $\ell$ be any prime with $\ell\nmid d\cdot\Delta$, and suppose $v\in (T/\ell T)^{G_F}\cong(\F_\ell^m)^{\overline{\rho}_{T,\ell}(G_F)}$. Then each $f_i(v)\in\mathcal{V}_{\F_\ell}$ vanishes on $\{(g,g^{-1}):g\in\overline{\rho}_{T,\ell}(G_F)\}$. Since $\ell\nmid d$, \lean{EquationsCert} guarantees $f_i(v)\in\Span_{\F_\ell}(l_1\bmod\ell,\dots,l_s\bmod\ell)$ for all $i$. Applying $W_{r,i,\alpha}\bmod\ell$ annihilates every $l_k\bmod\ell$ while returning $\Delta\cdot v_r\equiv 0\pmod{\ell}$. Because $\ell\nmid\Delta$, we conclude $v=0$ (mechanized in \lean{uniform_mod_prime_invariants_zero}).
+\end{proof}
+
+\begin{corollary}[Integral $\ell$-adic and uniform mod-$\ell$ Tate conjecture for divisors; Lean: \leanfile{PeriodComparisonBridge.lean}]\label{cor:integral-tate}
+Let $X/K$ be a smooth projective geometrically integral variety over a finitely generated field $K$ of characteristic~$0$, fix a complex embedding $s:K\hookrightarrow\C$, and set $L:=H^2_B(X_s(\C),\Z)/\tors$ and $N:=\NS(X_{\Kbar})/\tors\subseteq L$. Let $F/K$ be the connected-monodromy field of $H^2(X)(1)$ (independent of $\ell$: spreading $X$ out to a smooth projective scheme $\mathcal{X}\to U$ over a smooth finitely generated $\Z$-scheme $U$ with $\Frac(\mathcal{O}(U))=K$, the Frobenius characteristic polynomials at closed points $u\in |U|$ have $\ell$-independent rational coefficients by Deligne's Weil~II, so the $\ell$-adic monodromy component group is independent of $\ell$ by Serre's Frobenius-torus method~\cite{Serre81} and Larsen--Pink~\cite[Proposition~6.14]{LP92}, and $F$ equals $\text{\lean{componentField}}$ when $K$ is a number field), and let $L_0/F$ be a finite Galois extension over which $G_{L_0}$ acts trivially on $\NS(X_{\Kbar})$.
+\begin{enumerate}
+  \item[(a)] \emph{Integral $\ell$-adic Tate:} For \emph{every} prime $\ell$, the integral cycle class map induces isomorphisms over $K$, $F$, and $L_0$:
+  \begin{align*}
+    \bigl(\NS(X_{\Kbar})\otimes_{\Z}\Z_\ell\bigr)^{G_K} &\xrightarrow{\;\sim\;} H^2_{\et}(X_{\Kbar},\Z_\ell(1))^{G_K}, \\
+    N\otimes_{\Z}\Z_\ell &\xrightarrow{\;\sim\;} \bigl(H^2_{\et}(X_{\Kbar},\Z_\ell(1))/\tors\bigr)^{G_F}, \\
+    \NS(X_{\Kbar})\otimes_{\Z}\Z_\ell &\xrightarrow{\;\sim\;} H^2_{\et}(X_{\Kbar},\Z_\ell(1))^{G_{L_0}}.
+  \end{align*}
+  \item[(b)] \emph{Uniform mod-$\ell$ Tate:} If $K$ is a number field and $\dim(X)\ge 2$, then for every prime $\ell\nmid D_N\cdot|\NS(X_{\Kbar})_{\tors}|\cdot|H^3_B(X(\C),\Z)_{\tors}|\cdot d\cdot\Delta$ (where $d,\Delta$ are the explicit integers of Proposition~\ref{prop:deg1-vanish}, taking $d=\Delta=1$ when $L=N$), the mod-$\ell$ Kummer cycle class map is an isomorphism:
+  \[
+    \NS(X_{\Kbar})/\ell\NS(X_{\Kbar}) \xrightarrow{\;\sim\;} H^2_{\et}(X_{\Kbar},\mu_\ell)^{G_F}.
+  \]
+\end{enumerate}
+\end{corollary}
+\begin{proof}
+For~(a), fix a prime $\ell$ and write $\rho:G_K\to\GL(H^2_{\et}(X_{\Kbar},\Q_\ell(1)))$ for the $\ell$-adic representation. In Step~2 of Theorem~\ref{thm:tate-divisors} (via \lean{Spec.Claim.Theorem.assembled} at a very general embedding $s':K\hookrightarrow\C$), the tensor-construction homomorphism $p:\GL(V_B')\times\GL(U_B')\to\GL(V_B'\otimes(U_B')^\vee)$ maps the connected reductive identity component $H=G_{\ell,\sigma}^\circ=\MT(V_B'\oplus U_B')_{\Q_\ell}$ onto the identity component $G_{\ell,\rho}^\circ=:\overline{H}$. Thus $\overline{\rho(G_F)}^{\mathrm{Zar}}=\overline{H}$ is connected and reductive (and \lean{Spec.Claim.Theorem.assembled} also directly supplies Grothendieck--Serre semisimplicity), so the $G_F$-action on $H^2_{\et}(X_{\Kbar},\Q_\ell(1))$ is semisimple. Because $\overline{H}$ is connected and $G_{L_0}\le G_F$ has finite index, $\rho(G_{L_0})$ remains Zariski dense in $\overline{H}$, whence
+\[
+  \bigl((L/N)\otimes_{\Z}\Q_\ell\bigr)^{G_K}
+  \subseteq \bigl((L/N)\otimes_{\Z}\Q_\ell\bigr)^{G_F}
+  = \bigl((L/N)\otimes_{\Z}\Q_\ell\bigr)^{G_{L_0}}
+  = \bigl((L/N)\otimes_{\Z}\Q_\ell\bigr)^{\overline{H}} = 0
+\]
+by~\eqref{eq:tate-over-F}. Using Artin comparison at the fixed embedding $s$ together with $\NS(X_{\Kbar})_{\tors}[\ell^\infty]\xrightarrow{\sim} H^2_{\et}(X_{\Kbar},\Z_\ell(1))_{\tors}$ (from the exponential sequence on $X_s(\C)$), the snake lemma comparing $0\to\NS_{\tors}[\ell^\infty]\to\NS(X_{\Kbar})\otimes_\Z\Z_\ell\to N\otimes_\Z\Z_\ell\to 0$ with $0\to H^2_{\et}(X_{\Kbar},\Z_\ell(1))_{\tors}\to H^2_{\et}(X_{\Kbar},\Z_\ell(1))\to L\otimes_\Z\Z_\ell\to 0$ yields the $G_K$-equivariant short exact sequence
+\[
+  0 \longrightarrow \NS(X_{\Kbar})\otimes_{\Z}\Z_\ell \longrightarrow H^2_{\et}(X_{\Kbar},\Z_\ell(1)) \longrightarrow (L/N)\otimes_{\Z}\Z_\ell \longrightarrow 0.
+\]
+Since $N\subseteq L$ is saturated, $L/N$ is torsion-free and $(L/N)\otimes_\Z\Z_\ell\hookrightarrow (L/N)\otimes_\Z\Q_\ell$. Applying \lean{corollary_integral_tate_equivariant} to the composite $H^2_{\et}(X_{\Kbar},\Z_\ell(1))\to (L/N)\otimes_\Z\Q_\ell$ immediately yields $(\NS(X_{\Kbar})\otimes_\Z\Z_\ell)^{G_K}\xrightarrow{\sim} H^2_{\et}(X_{\Kbar},\Z_\ell(1))^{G_K}$ directly from the saturation exact sequence---with no Reynolds averaging and hence no denominator issues even when $\ell\mid [L_0:K]$ (which is precisely why the left-hand side is $(\NS(X_{\Kbar})\otimes_\Z\Z_\ell)^{G_K}$ rather than $\NS(X)\otimes_\Z\Z_\ell$). Applying \lean{corollary_integral_tate_free_part} over $F$ (on $L\otimes_\Z\Z_\ell$, where $G_F$ acts trivially on $N$) and over $L_0$ (on $H^2_{\et}(X_{\Kbar},\Z_\ell(1))$, where $G_{L_0}$ acts trivially on all of $\NS(X_{\Kbar})$) yields the remaining two isomorphisms.
+
+For~(b), taking $G_F$-invariants of the Kummer exact sequence $0\to\NS(X_{\Kbar})/\ell\NS(X_{\Kbar})\to H^2_{\et}(X_{\Kbar},\mu_\ell)\to\Br(X_{\Kbar})[\ell]\to 0$ gives
+\[
+  0 \longrightarrow \bigl(\NS(X_{\Kbar})/\ell\NS(X_{\Kbar})\bigr)^{G_F} \longrightarrow H^2_{\et}(X_{\Kbar},\mu_\ell)^{G_F} \longrightarrow \Br(X_{\Kbar})[\ell]^{G_F}.
+\]
+For every prime $\ell\nmid D_N\cdot|\NS(X_{\Kbar})_{\tors}|\cdot|H^3_B(X(\C),\Z)_{\tors}|\cdot d\cdot\Delta$, we have $\NS(X_{\Kbar})/\ell\NS(X_{\Kbar})\cong N/\ell N$ (on which $G_F$ acts trivially) and $\Br(X_{\Kbar})[\ell]^{G_F}=0$ by Propositions~\ref{prop:ortho-split} and~\ref{prop:deg1-vanish} (assembled in \lean{theorem_B_uniform_mod_l_brauer_vanishing}).
+\end{proof}
+
+\subsection{Step~4: Completing the Proof of Theorem~\ref{thm:sz-brauer}}
+\begin{proof}[Proof of Theorem~\ref{thm:sz-brauer}]
+\emph{Part~(a).} Combining Propositions~\ref{prop:ortho-split} and~\ref{prop:deg1-vanish} (with $d=\Delta=1$ when $T=0$), $\Br(X_{\Kbar})[\ell]^{G_F}=0$ for every prime $\ell$ not dividing the explicit nonzero integer $D_N\cdot |H^3_B(X(\C),\Z)_{\tors}|\cdot d\cdot\Delta$. Hence $\Br(X_{\Kbar})^{G_F}[\ell^\infty]=0$ for all but finitely many primes $\ell$, and by Step~1 each of the finitely many remaining $\ell$-primary parts is finite. Therefore $\Br(X_{\Kbar})^{G_K}\subseteq\Br(X_{\Kbar})^{G_F}$ is finite, and since $\Br(X)/\Br_1(X)\hookrightarrow\Br(X_{\Kbar})^{G_K}$, $\Br(X)/\Br_1(X)$ is finite. Because $H^2(X)(1)$ satisfies the integral Mumford--Tate conjecture (\lean{J.Theorem.assembled}, together with \lean{E.Theorem.qualitative} and \lean{TheoremG.assembled}), the general integral-Mumford--Tate uniformity argument of Orr--Skorobogatov~\cite[Theorem~5.5]{OS18} (which applies to any smooth projective variety $X/K$ whose $H^2(X)(1)$ satisfies the integral Mumford--Tate conjecture to bound $|((L'/N')\otimes\Q/\Z)^{G_K}|$ uniformly over all $K$-forms $X'$ of $X$; cf.\ also Cadoret--Charles~\cite{CC20}) together with the $K$-form invariance of the finite torsion quotient $H^3_B(X'(\C),\Z)_{\tors}\cong H^3_B(X(\C),\Z)_{\tors}$ in~\eqref{eq:brauer-ses} yields uniform boundedness of $|\Br(X'_{\Kbar})^{G_K}|$ over all $K$-forms $X'$ of $X$.
+
+\emph{Part~(b).} Assume $H^1_{\et}(X_{\Kbar},\Q/\Z)=0$. By Kummer theory and the structure of $\Pic$, this is equivalent to $q(X)=0$ (so $\Pic^0(X_{\Kbar})=0$ and $\Pic(X_{\Kbar})=\NS(X_{\Kbar})$) and $\NS(X_{\Kbar})_{\tors}=0$ (so $\Pic(X_{\Kbar})\cong\Z^\rho$ is free of finite rank). Choose a finite Galois extension $L/K$ such that $G_L$ acts trivially on $\Pic(X_{\Kbar})\cong\Z^\rho$. Since $G_L$ is compact and $\Z^\rho$ is discrete and torsion-free, every continuous homomorphism $G_L\to\Z^\rho$ is identically zero (\lean{hom_compact_to_free_int_eq_zero} in \leanfile{BrauerCohomology.lean}), so $H^1(G_L,\Pic(X_{\Kbar}))=0$. Inflation--restriction gives
+\[
+  H^1(G_K,\Pic(X_{\Kbar})) \cong H^1(\Gal(L/K),\Z^\rho),
+\]
+which is killed by $[L:K]$ (\leanfile{AlgorithmicCertificates.lean}: \lean{oneCocycle_killed_by_card_of_finite}) and finitely generated, hence finite. Because $H^3(K,\Kbar^\times)=0$ for every number field $K$ by Tate--Poitou duality, the Hochschild--Serre spectral sequence yields the exact sequence
+\[
+  0 \longrightarrow \Br_1(X)/\Br_0(X) \longrightarrow \Br(X)/\Br_0(X) \longrightarrow \Br(X)/\Br_1(X) \longrightarrow 0
+\]
+with $\Br_1(X)/\Br_0(X)\cong H^1(G_K,\Pic(X_{\Kbar}))$. Both outer groups are finite, so $\Br(X)/\Br_0(X)$ is finite (\lean{finite_ses_bound}).
+
+\emph{Part~(c).} For arbitrary $X/K$ with $X(\A_K)\neq\emptyset$, we have $\Bgrp(X)/\Br_0(X)\cong\Sha^1(K,\Pic(X_{\Kbar}))$ (by~\cite[Proposition~5.4.2]{CTS21} over $K$ and every completion $K_v$; cf.~\cite[\S13.3]{CTS21}). Choose a finite Galois extension $L/K$ such that $G_L$ acts trivially on $\NS(X_{\Kbar})$ and a finite generating set of $\NS(X_{\Kbar})$ lifts to $\Pic(X_{\Kbar})^{G_L}$. Then for every place $w$ of $L$, the map $\Pic(X_{\overline{L_w}})^{G_{L_w}}\to\NS(X_{\Kbar})$ is surjective, so the local coboundary $\delta_w:\NS(X_{\Kbar})\to H^1(L_w,\Pic^0(X_{\Kbar}))$ vanishes identically. Consequently, the exact sequence $0\to\Pic^0(X_{\Kbar})\to\Pic(X_{\Kbar})\to\NS(X_{\Kbar})\to 0$ induces an exact sequence
+\[
+  0 \longrightarrow \Sha^1(L,\Pic^0(X_{\Kbar})) \longrightarrow \Sha^1(L,\Pic(X_{\Kbar})) \longrightarrow \Sha^1(L,\NS(X_{\Kbar})).
+\]
+Since $G_L$ acts trivially on $\NS(X_{\Kbar})$, we have $\Sha^1(L,\NS(X_{\Kbar}))=0$ by Chebotarev's density theorem, while $\Sha^1(L,\Pic^0(X_{\Kbar}))=\Sha(L,\Pic^0_{X/K})$ is finite by OpenAI's \lean{ShaAV} theorem~\cite{OAI-BSD386}. Thus $\Sha^1(L,\Pic(X_{\Kbar}))$ is finite. Finally, the restriction kernel
+\[
+  \ker\bigl(\Sha^1(K,\Pic(X_{\Kbar}))\to\Sha^1(L,\Pic(X_{\Kbar}))\bigr) \subseteq H^1\bigl(\Gal(L/K),\Pic(X_{\Kbar})^{G_L}\bigr)
+\]
+is finite because $\Pic(X_{\Kbar})^{G_L}$ is a finitely generated abelian group (an extension of $\NS(X_{\Kbar})$ by $\Pic^0_{X/K}(L)$, which is finitely generated by Mordell--Weil). Hence $\Bgrp(X)/\Br_0(X)$ is finite.
+\end{proof}
+
+\section{Proof of Theorem~\ref{thm:effective-bm}: Effective Computability of \texorpdfstring{$\NS$}{NS}, \texorpdfstring{$\Br$}{Br}, and \texorpdfstring{$X(\A_K)^{\Br}$}{X(A\_K)\^{}Br}}\label{sec:effective}
+
+We now present three explicit terminating algorithms proving parts~(a), (b), and~(c) of Theorem~\ref{thm:effective-bm}, followed by dedicated proofs of correctness and termination for each.
+
+\subsection{Algorithm~4.1: Integral Betti Triangulation and Computing \texorpdfstring{$\NS(X_{\Kbar})$}{NS(X\_Kbar)}}\label{sec:alg-ns}
+
+\begin{algorithm}[Computing $\NS(X_{\Kbar})$, its intersection form, and its Galois action]\label{alg:ns}
+\leavevmode
+\begin{description}
+  \item[\emph{Input}] A number field $K$ and explicit homogeneous defining polynomials of a smooth projective geometrically integral variety $X\subset\PP^N_K$ of dimension $d\ge 2$ (for $d\le 1$, $\NS$ is immediate).
+  \item[\emph{Output}] The abelian group $\NS(X_{\Kbar})$ with explicit Cartier divisor generators over a finite Galois splitting field $L/K$, the intersection Gram matrix $G_N$ on $N=\NS(X_{\Kbar})/\tors$ with nonzero determinant $D_N$, and the exact $\Gal(L/K)$-action (matrices on $N$ and SNF generator images on $\NS(X_{\Kbar})$).
+  \item[\emph{Procedure}]
+  \begin{enumerate}
+    \item \emph{Integral Betti cohomology and basis matrix $s$:} Fix an embedding $K\hookrightarrow\C$ and a $K$-rational hyperplane section $H\cap X$. Realize the compact complex projective manifold $X(\C)\subset\PP^N(\C)$ as a closed bounded semialgebraic subset of $\R^{(N+1)^2}$ via the real-algebraic Veronese/Hermitian-projection embedding $[z_0:\dots:z_N]\mapsto zz^*/\|z\|^2$. In \leanfile{MumfordTate/A/CodecGeometry.lean} (\lean{Format.Betti.coordinate}, \lean{Format.Betti.singular}) and \leanfile{Geo/SA/BettiBasis.lean} (\lean{BasisFormat.simplexFormula}), \lean{Codec.Format.bases} encodes each rational Betti basis vector of the \lean{GeoExpr} $H^2(X)(1)=H^2(X)\otimes H^2(\PP^1)^\vee$ explicitly as a dual cycle---a finite $\Q$-linear combination $c_k=\sum_\alpha q_{k,\alpha}\,\sigma_\alpha$ of semialgebraic singular $2$-simplices $\sigma_\alpha:\Delta^2\to X(\C)$, each presented by a quantifier-free disjunctive normal form in integer polynomials cutting out its graph $\Gamma(\sigma_\alpha)\subset\Delta^2\times X(\C)$ (computed from the defining equations of $X$ by the upstream semialgebraic Betti-basis routine \lean{bettiBasis}). Applying the effective semialgebraic triangulation theorem~\cite[Theorem~5.43]{BPR06} to $X(\C)\subset\R^{(N+1)^2}$ (and to each graph $\Gamma(\sigma_\alpha)$) produces a finite geometric simplicial complex $\mathcal{T}$ together with a semialgebraic homeomorphism $|\mathcal{T}|\xrightarrow{\sim} X(\C)$ compatible with $H\cap X(\C)$ and representing each dual cycle $c_k$ as an explicit rational simplicial $2$-cycle in $C_2(\mathcal{T},\Q)$. Compute by simplicial cap/cup pairing:
+    \begin{itemize}
+      \item the finitely generated abelian groups $H^1_B(X(\C),\Z)$, $H^2_B(X(\C),\Z)$, and $H^3_B(X(\C),\Z)$, including $b_1(X(\C))$ and the torsion orders $|H^2_B(X(\C),\Z)_{\tors}|$ and $|H^3_B(X(\C),\Z)_{\tors}|$;
+      \item a $\Z$-basis $\{b_1,\dots,b_n\}$ of $L:=H^2_B(X(\C),\Z)/\tors$ together with the exact rational change-of-basis matrix $s\in\GL_n(\Q)$ expressing $\{b_1,\dots,b_n\}$ in terms of \lean{Codec.Format.bases} via the simplicial pairing $s_{ik}=\langle b_i,c_k\rangle\in\Q$;
+      \item the class $h:=c_1(\mathcal{O}_X(1))\in L$ and the integer cup-product matrix $B(b_i,b_j)=\int_{X(\C)} b_i\cup b_j\cup h^{d-2}$.
+    \end{itemize}
+    \item \emph{Connected-monodromy field and saturated free lattice $N$:} Execute \lean{MumfordTate.J.Theorem.assembled} (\lean{J.Algorithm}) on $H^2(X)(1)$ with basis matrix $s$, obtaining the connected-monodromy field $F=\text{\lean{componentField}}$, coset representatives of the algebraic monodromy components (\lean{componentsTask}), and the exact adelic report $r=(G,\mathrm{cover},b,a,\mathrm{rows})$ including explicit defining polynomial equations of $G=\MT(H^2(X)(1))\subset\GL_n$ over $\Q$. Compute the Lie algebra $\Lie(G)(\Q)$ as the Jacobian kernel of \lean{r.G.eqns} at $(I_n,I_n)$ in direction $(A,-A)$, compute $N_\Q:=\bigcap_{A\in\Lie(G)(\Q)}\ker_\Q(A)$, intersect with $L=\Z^n$ via Hermite normal form to obtain a $\Z$-basis $\{e_1,\dots,e_\rho\}$ of $N$, compute $D_N:=\det(B(e_i,e_j))$, and form the explicit subgroup $\pi^{-1}(N)\subseteq H^2_B(X(\C),\Z)$ under $\pi:H^2_B(X(\C),\Z)\to L$.
+    \item \emph{Cartier divisor saturation and Galois action:} Systematically enumerate finite extensions $L'/F$ (fixing compatible embeddings $K\hookrightarrow F\hookrightarrow L'\hookrightarrow\C$) and explicit $\Z$-linear combinations $D=\sum_\alpha m_\alpha Z_\alpha$ of reduced irreducible codimension-$1$ subvarieties (prime Weil divisors, coinciding with Cartier divisors since $X_{L'}$ is smooth) on $X_{L'}$. For each candidate $D$, compute $c_1^B(D)=\sum_\alpha m_\alpha\operatorname{PD}([Z_\alpha(\C)])\in H^2_B(X(\C),\Z)$ via a semialgebraic triangulation of $X(\C)$ compatible with each $Z_\alpha(\C)$~\cite{BPR06} and the canonical complex orientation on the smooth locus $Z_\alpha^{\mathrm{sm}}(\C)$ (since $Z_\alpha^{\mathrm{sing}}(\C)$ has real codimension $\ge 2$ in $Z_\alpha(\C)$). Halt as soon as $\Span_\Z(c_1^B(D_1),\dots,c_1^B(D_r))=\pi^{-1}(N)$ inside $H^2_B(X(\C),\Z)$ (decided by Smith normal form). Replace $L'$ by its Galois closure $L/K$ with a compatible embedding $L'\hookrightarrow L\hookrightarrow\C$, and for every $\sigma\in\Gal(L/K)$ and $1\le i\le r$ compute $c_1^B(\sigma(D_i))\in\pi^{-1}(N)$ to read off the exact $\Gal(L/K)$-action (matrices on $N$ and SNF generator images on $\NS(X_{\Kbar})$).
+  \end{enumerate}
+\end{description}
+\end{algorithm}
+
+\begin{proposition}[Correctness and termination of Algorithm~\ref{alg:ns}]\label{prop:alg-ns-correct}
+Algorithm~\ref{alg:ns} terminates on every input $(X,K)$ and correctly outputs $\NS(X_{\Kbar})$, its intersection form on $N$, and its finite Galois action, proving Theorem~\ref{thm:effective-bm}(a).
+\end{proposition}
+\begin{proof}
+By integral Artin comparison, $L\otimes_\Z\Z_\ell$ is $G_K$-stable for every prime $\ell$, so the framed system \texttt{\small framed X s} satisfies the stability promise \lean{J.Stable}, ensuring that \lean{J.Algorithm} terminates. Because $G$ is connected and \lean{r.G.Reduced} holds, $L_\Q^G=\bigcap_{A\in\Lie(G)(\Q)}\ker_\Q(A)$, which equals $\NS(X_{\Kbar})\otimes_\Z\Q$ by Theorem~\ref{thm:tate-divisors} and Lefschetz~$(1,1)$.
+
+For Step~3, the exponential sequence on $X(\C)$ yields the exact sequence
+\[
+  0 \longrightarrow \Pic^0(X(\C)) \longrightarrow \Pic(X(\C)) \xrightarrow{\;c_1^B\;} H^2_B(X(\C),\Z) \longrightarrow H^2(X(\C),\mathcal{O}_{X^{\mathrm{an}}})
+\]
+unconditionally for \emph{all} $q(X)\ge 0$. Because $H^2(X(\C),\mathcal{O}_{X^{\mathrm{an}}})$ is a $\C$-vector space (hence torsion-free), we have $\NS(X_{\Kbar})_{\tors}\cong H^2_B(X(\C),\Z)_{\tors}$, and the five lemma shows that $c_1^B$ induces an exact isomorphism
+\[
+  c_1^B : \NS(X_{\Kbar}) \xrightarrow{\;\sim\;} \pi^{-1}(N) \subseteq H^2_B(X(\C),\Z).
+\]
+Since $\NS(X_{\Kbar})$ is finitely generated and every class is represented by a Cartier divisor defined over some finite extension $L'/F$, the enumeration in Step~3 is guaranteed to find divisors spanning $\pi^{-1}(N)$ in finite time, and the SNF check certifies exact saturation (including both index-$1$ saturation of $N$ and all torsion). (Equivalently, in purely algebraic/\'etale terms, index-$1$ saturation of $N'\subseteq N$ is certified by $D_{N'}=D_N$ via \lean{saturation_of_equal_gram_det}, while full saturation of $\NS(X_{\Kbar})$ is certified inside $N\times H^2_{\et}(X_{\Kbar},\mu_m)$ for $m=|H^2_B(X(\C),\Z)_{\tors}|$ using \lean{torsion_quotient_diag_injective} and~\cite{MO15,PTvL15}.) Finally, since $c_1^B$ depends only on the fixed embedding $L\hookrightarrow\C$ and kills $\Pic^0(X_{\Kbar})$, computing $c_1^B(\sigma(D_i))$ yields the exact Galois action on $\NS(X_{\Kbar})$ for all $q(X)\ge 0$.
+\end{proof}
+
+\subsection{Algorithm~4.2: Effective Prime Cutoff \texorpdfstring{$\ell_0$}{l0}, \texorpdfstring{$\ell$}{l}-Power Bound \texorpdfstring{$m_\ell$}{m\_l}, and \texorpdfstring{$\Br(X_{\Kbar})^{G_K}$}{Br(X\_Kbar)\^{}G\_K}}\label{sec:alg-br-geom}
+
+\begin{algorithm}[Computing the exponent $M_0$ and the complete finite group $\Br(X_{\Kbar})^{G_K}$]\label{alg:br-geom}
+\leavevmode
+\begin{description}
+  \item[\emph{Input}] $(X,K)$ together with the output $(L,N,D_N,H^3_{\tors},F,r)$ of Algorithm~\ref{alg:ns}.
+  \item[\emph{Output}] An explicit positive integer $M_0$ with $M_0\cdot\Br(X_{\Kbar})^{G_K}=0$, and the complete finite abelian group $\Br(X_{\Kbar})^{G_K}\subseteq H^2_{\et}(X_{\Kbar},\mu_{M_0})/\im(\NS(X_{\Kbar}))$.
+  \item[\emph{Procedure}] If $\dim(X)\le 1$, then $\Br(X_{\Kbar})=0$, so output $M_0:=1$ and $\Br(X_{\Kbar})^{G_K}=0$. If $m:=n-\rho=0$ (i.e.\ $T=0$ and $L=N$), then~\eqref{eq:brauer-ses} gives $\Br(X_{\Kbar})\cong H^3_B(X(\C),\Z)_{\tors}$, so set $M_0:=|H^3_B(X(\C),\Z)_{\tors}|$ and proceed directly to Step~3. Otherwise ($\dim(X)\ge 2$ and $m\ge 1$):
+  \begin{enumerate}
+    \item \emph{Effective prime cutoff $\ell_0$:} Compute a $\Z$-basis of $T=N^\perp\subset L$ (rank $m=n-\rho$) by integer linear algebra, represented by $j_L\in M_{n\times m}(\Z)$ in the basis $\{b_1,\dots,b_n\}$ of $L$. Invoke \lean{MumfordTate.E.Theorem.effective} (\lean{E.External}) via an \lean{E.Request} on the \lean{Codec.Expr} of $H^2(X)(1)_F$ with \lean{FinalFlag} $(j,q)=(s\cdot j_L,\, I_m)$ (expressing the $\Z$-basis of $T$ in the \lean{Codec.Geometry.bases} frame, with dummy vector $v=0$; valid by \lean{E.Monodromy.flag}, with $\operatorname{piGroup}(\rho_T)=\MT(T_\Q)$) at degree bound $b=1$, obtaining $(d,l)$ satisfying \lean{EquationsCert} for $\rho_T$. Compute the nonzero integer left-inverse multiplier $\Delta=\Delta(l)$ of Proposition~\ref{prop:deg1-vanish} by Gaussian elimination over $\Q$ and clearing denominators. Set
+    \[
+      \ell_0 := \max\bigl(\{\text{primes dividing } D_N\cdot |H^3_B(X(\C),\Z)_{\tors}|\cdot d\cdot\Delta\}\cup\{r.b\}\bigr).
+    \]
+    \item \emph{Effective $\ell$-power exponent $m_\ell$ at every prime $\ell\le\ell_0$:} Extend the $\Z$-basis of $N$ to a $\Z$-basis of $L\cong\Z^n$, identifying the saturated free quotient lattice $Q:=L/N\cong\Z^m$. Compute a $\Z$-basis $\{A_1,\dots,A_k\}\subset M_n(\Z)$ of the full-lattice integer Lie algebra $\Lie(G)(\Z):=\Lie(G)(\Q)\cap M_n(\Z)$ as the integer kernel of the Jacobian of \lean{r.G.eqns} at $(I_n,I_n)$ in direction $(A,-A)$, and let $\bar{A}_1,\dots,\bar{A}_k\in M_m(\Z)$ be the induced quotient matrices on $Q=\Z^m$. Compute via Smith normal form (or rational left-inversion and clearing denominators) explicit integer matrices $B_1,\dots,B_k\in M_m(\Z)$ and an explicit positive integer $D_{\Lie}>0$ satisfying
+    \[
+      \sum_{j=1}^k B_j \bar{A}_j = D_{\Lie}\cdot I_m.
+    \]
+    Set $c:=\max(r.a,2)\ge 2$, and for each prime $\ell\le\ell_0$ set
+    \[
+      m_\ell := c + v_\ell(D_{\Lie}) + v_\ell\bigl(|H^3_B(X(\C),\Z)_{\tors}|\bigr), \qquad M_0 := \prod_{\ell\le\ell_0} \ell^{m_\ell}.
+    \]
+    \item \emph{Computing $\Br(X_{\Kbar})^{G_K}$:} Using the effective finite-coefficient \'etale cohomology algorithm of Madore--Orgogozo~\cite{MO15} and Poonen--Testa--van Luijk~\cite[\S3]{PTvL15}, compute $H^2_{\et}(X_{\Kbar},\mu_{M_0})$ as a finite \'etale group scheme over $K$. Take the quotient by the explicit image of $\NS(X_{\Kbar})/M_0\NS(X_{\Kbar})$ from Algorithm~\ref{alg:ns} and compute its $K$-rational points ($G_K$-invariants) to output $\Br(X_{\Kbar})^{G_K}=\Br(X_{\Kbar})[M_0]^{G_K}$. (When $H^3_B(X(\C),\Z)_{\tors}=0$, $\ell_0\le r.b$, and $m_\ell\le r.a$ for all $\ell\le\ell_0$, the $G_F$-action on $(L/N)/M_0(L/N)\cong\Br(X_{\Kbar})[M_0]$---and hence $\Br(X_{\Kbar})^{G_F}$, or $\Br(X_{\Kbar})^{G_K}$ whenever $F=K$---can also be read directly from \lean{J.Report}; when $m_\ell>r.a$, lifting the coset centers to $\text{\lean{r.G.pts}}(\Z_\ell)$ yields the action modulo $\ell^{m_\ell}$.)
+  \end{enumerate}
+\end{description}
+\end{algorithm}
+
+\begin{proposition}[Correctness and termination of Algorithm~\ref{alg:br-geom}]\label{prop:alg-br-geom-correct}
+Algorithm~\ref{alg:br-geom} terminates and outputs an explicit integer $M_0$ killing $\Br(X_{\Kbar})^{G_K}$ together with the exact finite group $\Br(X_{\Kbar})^{G_K}$, proving Theorem~\ref{thm:effective-bm}(b).
+\end{proposition}
+\begin{proof}
+By Propositions~\ref{prop:ortho-split} and~\ref{prop:deg1-vanish}, $\Br(X_{\Kbar})[\ell^\infty]^{G_F}=0$ for every prime $\ell>\ell_0$. At primes $\ell\le\ell_0$ (which may divide $D_N$, where orthogonal splitting fails), we work directly on the full lattice $L$ and its quotient $Q=L/N$. Because $A_1,\dots,A_k\in M_n(\Z)$ lie in the full-lattice integer Lie algebra $\Lie(G)(\Z)$ and $c\ge 2$, the $\ell$-adic exponential $g_j:=\exp(\ell^c A_j)$ converges in $G(\Z_\ell)=\text{\lean{r.G.pts}}(\Z_\ell)$ for every prime $\ell\le\ell_0$ (avoiding any off-diagonal denominators dividing $D_N$ that would arise from naive lifting of matrices in $M_m(\Z)$).
+
+We verify that $g_j\in\rho_\ell(G_F)$ for every prime $\ell\le\ell_0$:
+\begin{itemize}
+  \item For $\ell\le r.b$, \lean{ImageDescription.formula} and \lean{Row.C} in \lean{J/ImageDefs.lean} (since $1\in\im(\rho)$ lies in some row $w_0$) guarantee that $\rho_\ell(G_F)$ contains the principal congruence subgroup $\{g\in G(\Z_\ell):g\equiv I_n\pmod{\ell^{r.a}}\}$, which contains $g_j=\exp(\ell^c A_j)$ since $c\ge r.a$.
+  \item For $r.b<\ell\le\ell_0$, \lean{Cover.Spread.finite_etale} in \lean{J/SpreadDefs.lean} guarantees that $\pi:\widetilde{G}_{\Z_\ell}\to G_{\Z_\ell}$ is finite \'etale over $\Z_\ell$. By formal \'etaleness (Hensel's lemma over $\Z_\ell=\varprojlim \Z/\ell^e\Z$), every $g\in G(\Z_\ell)$ with $g\equiv I_n\pmod{\ell}$ lifts uniquely to a point $\tilde{g}\in\widetilde{G}(\Z_\ell)$ satisfying $\tilde{g}\equiv 1_{\widetilde{G}}\pmod{\ell}$ (over $I_n\bmod\ell=\pi(1_{\widetilde{G}}\bmod\ell)$), hence lies in $\text{\lean{c.star}}(\Z_\ell)$, and therefore lies in $\rho_\ell(G_F)$ by \lean{ImageDescription.product}.
+\end{itemize}
+Because $\{\bar{A}_1,\dots,\bar{A}_k\}$ spans $\im(\Lie(G)(\Q)\to\End_\Q(Q_\Q))$ and $Q_\Q^G=(L_\Q/N_\Q)^G=0$ with $G$ connected, we have $\bigcap_{j=1}^k\ker_\Q(\bar{A}_j)=0$, so the SNF left-inverse $\sum_{j=1}^k B_j\bar{A}_j=D_{\Lie} I_m$ exists with $D_{\Lie}>0$. On $Q\otimes_\Z\Z_\ell$, the induced action $\bar{g}_j=\exp(\ell^c\bar{A}_j)$ satisfies
+\[
+  \bar{g}_j - I_m = \ell^c U_j \bar{A}_j, \qquad U_j := \sum_{t=1}^\infty \frac{\ell^{c(t-1)}}{t!}\,\bar{A}_j^{t-1} \in I_m + \ell M_m(\Z_\ell)
+\]
+by Legendre's strict valuation inequality $v_\ell(t!)<c(t-1)$ for all $t\ge 2$ and $c\ge 2$ (\lean{multiplicity_factorial_lt} in \lean{PadicExponentBound.lean}). Modulo $\ell^e$, each $U_j$ is a unit via its finite Neumann inverse (\lean{isUnit_one_add_prime_mul_mod}); left-multiplying $(\bar{g}_j-I_m)v\equiv 0\pmod{\ell^e}$ by $U_j^{-1}$, summing with $B_j$, and canceling the prime-to-$\ell$ unit part of $D_{\Lie}$ proves (\lean{lie_congruence_exponent_bound}) that $\ell^{c+v_\ell(D_{\Lie})}$ kills $((L/N)\otimes(\Q_\ell/\Z_\ell))^{G_F}$. Combining with~\eqref{eq:brauer-ses} (\lean{brauer_lpower_extension_bound}) proves that $\ell^{m_\ell}$ kills $\Br(X_{\Kbar})[\ell^\infty]^{G_F}$, so $M_0\cdot\Br(X_{\Kbar})^{G_K}=0$. Step~3 terminates by~\cite{MO15,PTvL15} and outputs $\Br(X_{\Kbar})^{G_K}=\Br(X_{\Kbar})[M_0]^{G_K}$.
+\end{proof}
+
+\subsection{Algorithm~4.3: Deciding \texorpdfstring{$d_2$}{d2}, Computing \texorpdfstring{$\Br(X)/\Br_0(X)$}{Br(X)/Br0(X)}, and Deciding \texorpdfstring{$X(\A_K)^{\Br}=\emptyset$}{X(A\_K)\^{}Br = empty}}\label{sec:alg-bm}
+
+Assume now that $H^1_{\et}(X_{\Kbar},\Q/\Z)=0$ (verified algorithmically from $b_1(X(\C))=0$ and $\NS(X_{\Kbar})_{\tors}=0$ in Algorithm~\ref{alg:ns}), so $\Pic(X_{\Kbar})=\NS(X_{\Kbar})\cong\Z^\rho$ is free, with finite Galois splitting field $L/K$ and Galois group $\Gamma:=\Gal(L/K)$ computed by Algorithm~\ref{alg:ns}.
+
+\begin{algorithm}[Computing $\Br(X)/\Br_0(X)$ and deciding $X(\A_K)^{\Br}=\emptyset$]\label{alg:bm}
+\leavevmode
+\begin{description}
+  \item[\emph{Input}] $(X,K)$ with $H^1_{\et}(X_{\Kbar},\Q/\Z)=0$, together with $(\NS(X_{\Kbar}),L,\Gamma)$ from Algorithm~\ref{alg:ns} and $(M_0,\Br(X_{\Kbar})^{G_K})$ from Algorithm~\ref{alg:br-geom}.
+  \item[\emph{Output}] Explicit Azumaya algebras $\mathcal{A}_1,\dots,\mathcal{A}_t$ over $X$ generating $\Br(X)/\Br_0(X)$, and a boolean answer to whether $X(\A_K)^{\Br}=\emptyset$.
+  \item[\emph{Procedure}] If $d\le 1$, then $H^1_{\et}(X_{\Kbar},\Q/\Z)=0$ implies that $X$ is a point or a smooth conic over $K$, so $\Br(X)/\Br_0(X)=0$ and $X(\A_K)^{\Br}=X(\A_K)$ is classically decidable by Hasse--Minkowski. Otherwise ($d\ge 2$):
+  \begin{enumerate}
+    \item \emph{Computing $\Br_1(X)/\Br_0(X)$ and explicit algebraic Azumaya generators:} Compute the finite abelian group $H^1(\Gamma,\Z^\rho)\cong\Br_1(X)/\Br_0(X)$ by integer Smith normal form on $1$-cocycles modulo $1$-coboundaries. Enumerate tuples $(\mathcal{A},L',\mathcal{E},\phi)$ consisting of an Azumaya algebra $\mathcal{A}$ on $X$, a finite Galois extension $L'/L$ with $\Gamma':=\Gal(L'/K)$, a locally free sheaf $\mathcal{E}$ on $X_{L'}$, and an isomorphism $\phi:\mathcal{A}_{L'}\xrightarrow{\sim}\underline{\End}(\mathcal{E})$. (Here and in Steps~2--3, coherent sheaves, Azumaya algebras, locally free sheaves, and invertible bimodules on $X_{L'}\subset\PP^N_{L'}$ are effectively enumerated via finitely presented graded modules and homogeneous morphism matrices over the homogeneous coordinate ring of $X_{L'}$, with local freeness, the Azumaya isomorphism $\mathcal{A}\otimes_{\mathcal{O}_X}\mathcal{A}^{\mathrm{op}}\xrightarrow{\sim}\underline{\End}_{\mathcal{O}_X}(\mathcal{A})$, and Morita invertibility decidable by Gr\"obner bases and Fitting ideals; cf.~\cite{KT08,PTvL15}.) For each $\sigma\in\Gamma'$, compute the line bundle $\mathcal{L}_\sigma:=\underline{\Hom}_{\mathcal{A}_{L'}}(\mathcal{E},\sigma^*\mathcal{E})$ and its class $[\mathcal{L}_\sigma]\in\Z^\rho=\NS(X_{\Kbar})$ via the intersection numbers $B(c_1(\mathcal{L}_\sigma),e_j)$ (computed effectively from the invertible sheaf $\mathcal{L}_\sigma$ via a nonzero rational section or the Hilbert polynomials of $\mathcal{L}_\sigma\otimes\mathcal{O}_{X_{L'}}(D_j)\otimes\mathcal{O}_{X_{L'}}(kH)$, since $D_N\neq 0$ and $\NS_{\tors}=0$). Evaluate the resulting $1$-cocycle class in $H^1(\Gamma',\Z^\rho)\xleftarrow{\sim} H^1(\Gamma,\Z^\rho)$ and halt as soon as every element of $H^1(\Gamma,\Z^\rho)$ is represented.
+    \item \emph{Evaluating geometric Brauer classes and deciding $d_2$:} For any explicit Azumaya algebra $\mathcal{A}$ of degree $r$ on $X_{L'}$, compute its exact geometric class $[\mathcal{A}]\in\Br(X_{\Kbar})[r]$ as follows: enumerate a finite family of affine \'etale morphisms $\{U_\alpha\to X_{L'}\}$ (not necessarily finite morphisms) covering $X_{L'}$ together with explicit trivializations $\psi_\alpha:\mathcal{A}|_{U_\alpha}\xrightarrow{\sim} M_r(\mathcal{O}_{U_\alpha})$ (guaranteed to exist by definition of an Azumaya algebra). Realizing $X(\C)\subset\R^{(N+1)^2}$ via $z\mapsto zz^*/\|z\|^2$, the effective semialgebraic triangulation theorem~\cite[Theorem~5.43]{BPR06} produces a \emph{finite geometric simplicial complex} $\mathcal{T}$ (closed Euclidean simplices meeting along common faces) and a semialgebraic homeomorphism $|\mathcal{T}|\xrightarrow{\sim} X(\C)$. Refine $\mathcal{T}$ by iterated barycentric subdivision (performing at least one subdivision, and letting $\mathcal{T}'$ denote the first barycentric subdivision of $\mathcal{T}$) until the image in $X(\C)$ of every closed dual vertex star $\operatorname{St}_{\mathcal{T}'}(v)$ (the closed star in the geometric simplicial complex $\mathcal{T}'$ of a vertex $v$ of $\mathcal{T}$) maps into the image of some $U_{\alpha(v)}(\C)\to X(\C)$ with an explicit semialgebraic local section $s_v:\operatorname{St}_{\mathcal{T}'}(v)\to U_{\alpha(v)}(\C)$~\cite{BPR06}, pulling back $\psi_{\alpha(v)}$ to a trivialization $\psi_v$ of $\mathcal{A}(\C)|_{\operatorname{St}_{\mathcal{T}'}(v)}$. Because $\mathcal{T}$ is a genuine finite geometric simplicial complex, the nerve of the closed cover $\{\operatorname{St}_{\mathcal{T}'}(v)\}_{v\in\mathcal{T}^{(0)}}$ is $\mathcal{T}$ itself, and every nonempty intersection $\bigcap_{v\in\sigma}\operatorname{St}_{\mathcal{T}'}(v)$ (occurring iff $\sigma\in\mathcal{T}$) is the closed geometric cone in $|\mathcal{T}'|$ on the barycenter $b_\sigma$ over all chains of proper cofaces of $\sigma$, which straight-line deformation-retracts onto $b_\sigma$ and is therefore contractible (hence simply connected). Fix a total ordering on the vertices of $\mathcal{T}$. For each edge $v_0<v_1$, form the $r$-sheeted semialgebraic covering space
+    \[
+      E_{v_0v_1}:=\bigl\{(x,g)\in(\operatorname{St}_{\mathcal{T}'}(v_0)\cap\operatorname{St}_{\mathcal{T}'}(v_1))\times\SL_r(\C) : \operatorname{Ad}(g)=\psi_{v_0}(x)\circ\psi_{v_1}(x)^{-1}\bigr\},
+    \]
+    compute its $r$ connected components via~\cite{BPR06} (each being the graph of a continuous semialgebraic lift over the contractible base), select one component to define $g_{v_0v_1}:\operatorname{St}_{\mathcal{T}'}(v_0)\cap\operatorname{St}_{\mathcal{T}'}(v_1)\to\SL_r(\C)$, and set $g_{v_1v_0}:=g_{v_0v_1}^{-1}$ and $g_{vv}:=I_r$. On each $2$-simplex $(v_0,v_1,v_2)$ of $\mathcal{T}$, $g_{v_0v_1}g_{v_1v_2}g_{v_2v_0}=\zeta_{v_0v_1v_2}I_r$ defines an exact constant scalar $\zeta_{v_0v_1v_2}\in\mu_r\cong\Z/r\Z$ satisfying $d\zeta=0$ (by anti-symmetry $g_{v_1v_0}=g_{v_0v_1}^{-1}$), yielding a simplicial $2$-cocycle $\zeta\in Z^2(\mathcal{T},\Z/r\Z)$ whose class $[\zeta]\bmod\im(\pi^{-1}(N))\in H^2_B(X(\C),\Z/r\Z)/\im(\pi^{-1}(N))\cong\Br(X_{\Kbar})[r]$ equals $[\mathcal{A}]$. (Two Azumaya algebras $\mathcal{A}_1,\mathcal{A}_2$ of degrees $r_1,r_2$ define the same geometric class iff $[\mathcal{A}_1\otimes\mathcal{A}_2^{\mathrm{op}}]=0$ in $H^2_B(X(\C),\Z/r_1r_2\Z)/\im(\pi^{-1}(N))$.)
+
+    Now enumerate pairs $(\mathcal{A},\{\mathcal{M}_\sigma\}_{\sigma\in\Gamma'})$ over finite Galois extensions $L'/L$ consisting of an Azumaya algebra $\mathcal{A}$ on $X_{L'}$ and explicit invertible $(\sigma^*\mathcal{A},\mathcal{A})$-bimodules $\mathcal{M}_\sigma$ with $\mathcal{M}_1:=\mathcal{A}$, halting as soon as $|\Br(X_{\Kbar})^{G_K}|$ pairwise distinct geometric classes $[\mathcal{A}]$ have been collected (matching the exact cardinality from Algorithm~\ref{alg:br-geom}). For each collected $(\mathcal{A},\{\mathcal{M}_\sigma\})$ and every $\sigma,\tau\in\Gamma'$, form the line bundle
+    \[
+      \mathcal{L}_{\sigma,\tau} := \underline{\Hom}_{(\sigma\tau)^*\mathcal{A}\otimes\mathcal{A}^{\mathrm{op}}}\bigl(\mathcal{M}_{\sigma\tau},\;\sigma^*\mathcal{M}_\tau\otimes_{\sigma^*\mathcal{A}}\mathcal{M}_\sigma\bigr)
+    \]
+    and compute its normalized $2$-cocycle $c(\sigma,\tau):=[\mathcal{L}_{\sigma,\tau}]\in\Z^\rho$ (with $c(1,1)=0$) via the intersection numbers $B(c_1(\mathcal{L}_{\sigma,\tau}),e_j)$ as in Step~1. Decide via integer Smith normal form whether there exists $b:\Gamma'\to\Z^\rho$ satisfying
+    \begin{equation}\label{eq:d2-coboundary}
+      c(\sigma,\tau) = \sigma\cdot b(\tau) - b(\sigma\tau) + b(\sigma) \qquad (\forall\,\sigma,\tau\in\Gamma').
+    \end{equation}
+    Collect the exact subgroup $\ker(d_2)\subseteq\Br(X_{\Kbar})^{G_K}$ of classes for which~\eqref{eq:d2-coboundary} has an integer solution.
+    \item \emph{Terminating enumeration of $\Br(X)/\Br_0(X)$ and deciding $X(\A_K)^{\Br}=\emptyset$:} Enumerate Azumaya algebras $\mathcal{B}$ over $X$ and evaluate $[\mathcal{B}_{X_{\Kbar}}]$ by the Betti--Kummer procedure of Step~2 until every element of $\ker(d_2)$ is matched. Combine these representatives with the algebraic representatives of Step~1 to obtain a complete generating set $\mathcal{A}_1,\dots,\mathcal{A}_t$ of $\Br(X)/\Br_0(X)$. Spread $(X,\mathcal{A}_1,\dots,\mathcal{A}_t)$ out to a smooth projective model over $\mathcal{O}_{K,S}$ for an explicit finite set of places $S$ containing all archimedean places, all bad-reduction places, and all primes below the Lang--Weil threshold so that $X(K_v)\neq\emptyset$ and $\inv_v(\mathcal{A}_i)=0$ for all $v\notin S$ (see~\cite{CTS21,KT08,KT11,Poo17}). For each $v\in S$, compute the finite local invariant image $I_v:=\{\bigl(\inv_v(\mathcal{A}_i(P_v))\bigr)_{i=1}^t : P_v\in X(K_v)\}\subseteq(\Q/\Z)^t$ via real semialgebraic components~\cite{BPR06} ($v\mid\infty$) and effective $p$-adic Hensel lifting ($v\nmid\infty$). Output ``empty'' if some $I_v=\emptyset$ or $0\notin\sum_{v\in S} I_v$, and ``nonempty'' otherwise.
+  \end{enumerate}
+\end{description}
+\end{algorithm}
+
+\begin{proposition}[Correctness and termination of Algorithm~\ref{alg:bm}]\label{prop:alg-bm-correct}
+Algorithm~\ref{alg:bm} terminates on every input $(X,K)$ with $H^1_{\et}(X_{\Kbar},\Q/\Z)=0$, outputs explicit Azumaya generators of $\Br(X)/\Br_0(X)$, and correctly decides whether $X(\A_K)^{\Br}=\emptyset$, proving Theorem~\ref{thm:effective-bm}(c).
+\end{proposition}
+\begin{proof}
+Because $H^3(K,\Kbar^\times)=0$ unconditionally for every number field $K$, the Hochschild--Serre spectral sequence gives exact identifications $\Br_1(X)/\Br_0(X)\cong H^1(G_K,\Pic(X_{\Kbar}))$ and $\im(\Br(X)\to\Br(X_{\Kbar})^{G_K})=\ker(d_2)$ without assuming $X(\A_K)\neq\emptyset$. Since $\Pic(X_{\Kbar})\cong\Z^\rho$ is free, \lean{hom_compact_to_free_int_eq_zero} gives $H^1(G_L,\Z^\rho)=0$ and $H^1(G_{L'},\Z^\rho)=0$, so inflation gives $H^1(\Gamma,\Z^\rho)\xrightarrow{\sim} H^1(\Gamma',\Z^\rho)\xrightarrow{\sim} H^1(G_K,\Z^\rho)$. In Step~1, every class in $\Br_1(X)$ is represented by an Azumaya algebra on $X$ (by Gabber's theorem, $\Br(X)=\Br_{\mathrm{Az}}(X)$; see~\cite[Theorem~4.2.1]{CTS21}) that splits over some finite Galois $L'/L$, and the cocycle $[\underline{\Hom}_{\mathcal{A}_{L'}}(\mathcal{E},\sigma^*\mathcal{E})]$ computes its exact image in $H^1(\Gamma',\Z^\rho)$; hence Step~1 terminates once all $|H^1(\Gamma,\Z^\rho)|$ classes are hit.
+
+In Step~2, every $\alpha\in\Br(X_{\Kbar})^{G_K}$ is represented by an Azumaya algebra $\mathcal{A}$ over some $X_{L'}$ (by Gabber's theorem) admitting invertible $(\sigma^*\mathcal{A},\mathcal{A})$-bimodules $\mathcal{M}_\sigma$ (with $\mathcal{M}_1=\mathcal{A}$) after enlarging $L'$, so the enumeration collects all $|\Br(X_{\Kbar})^{G_K}|$ classes in finite time. Since $\sigma^*\mathcal{M}_\tau$ is a $((\sigma\tau)^*\mathcal{A},\sigma^*\mathcal{A})$-bimodule and $\mathcal{M}_\sigma$ is a $(\sigma^*\mathcal{A},\mathcal{A})$-bimodule, the tensor product $\sigma^*\mathcal{M}_\tau\otimes_{\sigma^*\mathcal{A}}\mathcal{M}_\sigma$ is a well-typed invertible $((\sigma\tau)^*\mathcal{A},\mathcal{A})$-bimodule, and associativity of $(\gamma\sigma)^*\mathcal{M}_\tau\otimes_{(\gamma\sigma)^*\mathcal{A}}\gamma^*\mathcal{M}_\sigma\otimes_{\gamma^*\mathcal{A}}\mathcal{M}_\gamma$ yields the exact $2$-cocycle identity $\gamma\cdot c(\sigma,\tau)-c(\gamma\sigma,\tau)+c(\gamma,\sigma\tau)-c(\gamma,\sigma)=0$ with $c(1,1)=0$.
+
+We verify that $d_2([\mathcal{A}])=0\iff [c]=0\in H^2(G_K,\Pic(X_{\Kbar}))$:
+\begin{itemize}
+  \item ($\Rightarrow$) If $[\mathcal{A}]$ lifts to an Azumaya algebra $\mathcal{B}$ on $X$, then over some finite Galois $L''/L'$ there is an invertible $(\mathcal{B}_{L''},\mathcal{A}_{L''})$-bimodule $\mathcal{P}$; setting $\mathcal{M}'_\sigma:=\sigma^*\mathcal{P}^{-1}\otimes_{\mathcal{B}_{L''}}\mathcal{P}$ yields a strictly associative system of Morita bimodules with trivial cocycle, so twisting $\mathcal{M}_\sigma$ to $\mathcal{M}'_\sigma$ exhibits $c$ as a $\Gal(L''/K)$-coboundary (invariance of coboundary class under bimodule twisting is mechanized in \lean{isCoboundary_shift_iff}).
+  \item ($\Leftarrow$) Conversely, if $c$ is a $\Gamma'$-coboundary, twisting $\mathcal{M}_\sigma$ by line bundles yields isomorphisms $\psi_{\sigma,\tau}:\sigma^*\widetilde{\mathcal{M}}_\tau\otimes_{\sigma^*\mathcal{A}}\widetilde{\mathcal{M}}_\sigma\xrightarrow{\sim}\widetilde{\mathcal{M}}_{\sigma\tau}$. Their associator defines a $3$-cocycle in $H^3(\Gamma',(L')^\times)\to H^3(G_K,\Kbar^\times)=0$, which becomes a coboundary over a finite Galois extension $L''/L'$; rescaling $\psi_{\sigma,\tau}$ makes them strictly associative and induces a strict $\Gal(L''/K)$-descent datum on $\underline{\End}_{\mathcal{A}^{\mathrm{op}}}\bigl(\bigoplus_{\tau\in\Gal(L''/K)}\widetilde{\mathcal{M}}_\tau\bigr)$, which descends to an Azumaya algebra on $X$ representing $[\mathcal{A}]$.
+\end{itemize}
+Because $H^1(G_{L'},\Z^\rho)=0$, our cocycle-level inflation-injectivity theorem (\lean{inflation_injective_of_trivial_hom} in \lean{BrauerCohomology.lean}) proves that the inflated cocycle $c$ is a continuous $G_K$-coboundary \emph{if and only if} $c$ is a finite-group $\Gamma'$-coboundary, i.e., \eqref{eq:d2-coboundary} is solvable over $\Z$ (decided unconditionally by Smith normal form).
+
+Finally, in Step~3, $|\Br(X)/\Br_0(X)|=|\Br_1(X)/\Br_0(X)|\cdot|\ker(d_2)|$ (\lean{finite_ses_bound}), every class in $\ker(d_2)$ lifts to an Azumaya algebra on $X$, and the finite local invariant evaluation decides $X(\A_K)^{\Br}=\emptyset$ in arbitrary dimension $d\ge 2$ by Kresch--Tschinkel~\cite[Theorem~1.1]{KT08} (see also~\cite{KT11}, \cite[\S8.2]{Poo17}, and~\cite[\S13.3]{CTS21}).
+\end{proof}
+
+\subsection{Algorithm~4.4: Deciding \texorpdfstring{$X(\A_K)^{\et,\Br}=\emptyset$}{X(A\_K)\^{}\{et,Br\} = empty} on Enriques Surfaces (Proof of \texorpdfstring{\mbox{Theorem~\ref{thm:enriques-etbm}}}{Theorem D})}\label{sec:alg-enriques}
+
+\begin{algorithm}[Deciding the full \'etale--Brauer--Manin obstruction on an Enriques surface]\label{alg:enriques}
+\leavevmode
+\begin{description}
+  \item[\emph{Input}] A number field $K$ and explicit homogeneous defining polynomials of an Enriques surface $X\subset\PP^N_K$.
+  \item[\emph{Output}] A boolean answer to whether $X(\A_K)^{\et,\Br}=\emptyset$.
+  \item[\emph{Procedure}]
+  \begin{enumerate}
+    \item \emph{Canonical K3 double cover:} Compute the canonical sheaf $\omega_X=\bigwedge^2\Omega^1_{X/K}$ and compute a nonzero global section $s\in H^0(X,\omega_X^{\otimes 2})\setminus\{0\}$ by linear algebra over $K$ (giving an explicit $K$-rational isomorphism $s:\mathcal{O}_X\xrightarrow{\sim}\omega_X^{\otimes 2}$). For each $d\in K^\times$, let $f_d:\widetilde{X}_d:=\underline{\Spec}_X(\mathcal{O}_X\oplus\omega_X)\to X$ be the explicit $\mu_2$-torsor (K3 double cover) with multiplication $\omega_X\otimes\omega_X\xrightarrow{d\cdot s^{-1}}\mathcal{O}_X$.
+    \item \emph{Effective finite $S$-unit twist set:} Spread $(X,\omega_X,s)$ out to a smooth projective model $\mathcal{X}/\mathcal{O}_{K,S}$ with $s:\mathcal{O}_{\mathcal{X}}\xrightarrow{\sim}\omega_{\mathcal{X}}^{\otimes 2}$, choosing an explicit finite set of places $S$ containing all archimedean places, all primes dividing $2$, all bad-reduction places of $(X,\omega_X,s)$, and a finite set of primes generating $\mathrm{Cl}(\mathcal{O}_K)$ (via Minkowski's bound) so that $\mathrm{Cl}(\mathcal{O}_{K,S})=1$. Compute explicit representatives of the finite group $\mathcal{O}_{K,S}^\times/(\mathcal{O}_{K,S}^\times)^2$ (using Dirichlet's unit theorem and class-group algorithms).
+    \item \emph{Applying Algorithm~\ref{alg:bm} to each K3 twist:} For every $d\in\mathcal{O}_{K,S}^\times/(\mathcal{O}_{K,S}^\times)^2$, construct explicit projective equations of the smooth K3 surface $\widetilde{X}_d/K$ and run Algorithms~\ref{alg:ns}--\ref{alg:bm} on $\widetilde{X}_d$ to decide whether $\widetilde{X}_d(\A_K)^{\Br}=\emptyset$. Output ``empty'' if $\widetilde{X}_d(\A_K)^{\Br}=\emptyset$ for every $d\in\mathcal{O}_{K,S}^\times/(\mathcal{O}_{K,S}^\times)^2$, and ``nonempty'' otherwise.
+  \end{enumerate}
+\end{description}
+\end{algorithm}
+
+\begin{proposition}[Correctness and termination of Algorithm~\ref{alg:enriques}; Proof of Theorem~\ref{thm:enriques-etbm}]\label{prop:alg-enriques-correct}
+Algorithm~\ref{alg:enriques} terminates on every Enriques surface $X/K$ and correctly decides whether $X(\A_K)^{\et,\Br}=\emptyset$, proving Theorem~\ref{thm:enriques-etbm}.
+\end{proposition}
+\begin{proof}
+Because $\omega_X$ is defined over $K$ and $\omega_{X_{\Kbar}}^{\otimes 2}\cong\mathcal{O}_{X_{\Kbar}}$, flat base change gives $\dim_K H^0(X,\omega_X^{\otimes 2})=1$, and any nonzero section $s$ is nowhere vanishing on the proper geometrically integral variety $X_{\Kbar}$, giving $s:\mathcal{O}_X\xrightarrow{\sim}\omega_X^{\otimes 2}$ over $K$. Thus every $f_d:\widetilde{X}_d\to X$ is a $\mu_2$-torsor whose total space is a smooth projective K3 surface over $K$, satisfying $H^1_{\et}((\widetilde{X}_d)_{\Kbar},\Q/\Z)=0$, so Step~3 terminates by Theorem~\ref{thm:effective-bm}(c).
+
+Next, fix any $d\in K^\times$ with $\widetilde{X}_d(\A_K)\neq\emptyset$ and any place $v\notin S$. Since $\mathcal{X}/\mathcal{O}_{K_v}$ is proper, any $P_v\in\widetilde{X}_d(K_v)$ maps to a point $f_d(P_v)\in X(K_v)=\mathcal{X}(\mathcal{O}_{K_v})$. Pulling back $s:\mathcal{O}_{\mathcal{X}}\xrightarrow{\sim}\omega_{\mathcal{X}}^{\otimes 2}$ along this integral point yields a generator $e$ of the $\mathcal{O}_{K_v}$-module fiber with $s^{-1}(e^{\otimes 2})=u\in\mathcal{O}_{K_v}^\times$. The fiber $f_d^{-1}(f_d(P_v))\cong\Spec K_v[t]/(t^2-du)$ then has a $K_v$-point if and only if $du\in(K_v^\times)^2$, forcing $v(d)\equiv 0\pmod 2$. Since $\mathrm{Cl}(\mathcal{O}_{K,S})=1$, every class in $K^\times/(K^\times)^2$ with even valuation outside $S$ lies in $\mathcal{O}_{K,S}^\times/(\mathcal{O}_{K,S}^\times)^2$.
+
+Finally, we verify the exact identity
+\[
+  X(\A_K)^{\et,\Br} = \bigcup_{d\in\mathcal{O}_{K,S}^\times/(\mathcal{O}_{K,S}^\times)^2} f_d\bigl(\widetilde{X}_d(\A_K)^{\Br}\bigr).
+\]
+The inclusion ``$\subseteq$'' holds immediately from the definition of $X(\A_K)^{\et,\Br}$ (see~\cite[\S8.5]{Poo17}, \cite[\S13.3]{CTS21}) applied to the single $\mu_2$-torsor $f_1:\widetilde{X}_1\to X$ (whose twists are $f_d:\widetilde{X}_d\to X$, with $\widetilde{X}_d(\A_K)=\emptyset$ outside $\mathcal{O}_{K,S}^\times/(\mathcal{O}_{K,S}^\times)^2$). Conversely, fix $d\in\mathcal{O}_{K,S}^\times/(\mathcal{O}_{K,S}^\times)^2$, let $(P_v)\in\widetilde{X}_d(\A_K)^{\Br}$, and let $f:Y\to X$ be \emph{any} right $G$-torsor under a finite $K$-group scheme $G$. Because $\widetilde{X}_d$ is a K3 surface (hence geometrically connected with $\pi_1^{\et}((\widetilde{X}_d)_{\Kbar})=\{1\}$), the homotopy exact sequence gives $\pi_1^{\et}(\widetilde{X}_d)\xrightarrow{\sim} G_K$ (equivalently, $\operatorname{Aut}_{(\widetilde{X}_d)_{\Kbar},G_{\Kbar}}((\widetilde{X}_d)_{\Kbar}\times G_{\Kbar})=\operatorname{Mor}_{\Kbar}((\widetilde{X}_d)_{\Kbar},G_{\Kbar})=G(\Kbar)$), so the pulled-back right $G$-torsor $f_d^*Y\to\widetilde{X}_d$ is constant even without a $K$-rational point: $f_d^*Y\cong\widetilde{X}_d\times_K T$ for a right $G$-torsor $T\to\Spec K$ with class $\tau_0=[T]\in H^1(K,G)$. Let $f^{\tau_0}:Y^{\tau_0}:=\underline{\operatorname{Isom}}_G(X\times_K T,Y)\to X$ be the twisted right $G^{\tau_0}$-torsor under the inner form $G^{\tau_0}=\underline{\operatorname{Aut}}_G(T)$ (see~\cite[\S8.5]{Poo17}, \cite[\S13.3]{CTS21}). Then $f_d^*(Y^{\tau_0})\cong\underline{\operatorname{Isom}}_G(\widetilde{X}_d\times_K T,f_d^*Y)$ admits a $K$-rational section, yielding a $K$-morphism $\widetilde{X}_d\to f_d^*(Y^{\tau_0})\to Y^{\tau_0}$ over $X$. By functoriality of the Brauer--Manin set (valid for any morphism of smooth projective $K$-schemes, even if $Y^{\tau_0}$ is disconnected), pushing $(P_v)$ forward produces an adelic point in $Y^{\tau_0}(\A_K)^{\Br}$ mapping to $f_d((P_v))\in X(\A_K)$. Applying \lean{theorem_D_enriques_descent_bridge} establishes both the exact equality above and the equivalence $X(\A_K)^{\et,\Br}=\emptyset\iff\widetilde{X}_d(\A_K)^{\Br}=\emptyset$ for every $d\in\mathcal{O}_{K,S}^\times/(\mathcal{O}_{K,S}^\times)^2$.
+\end{proof}
+
+\begin{remark}[General finite-$\pi_1^{\et}$ descent]
+The exact same descent proof establishes decidability of $X(\A_K)^{\et,\Br}=\emptyset$ (relative to~\cite{OAI-Transcendence382}) for any smooth projective geometrically integral variety $X/K$ with finite $\pi_1^{\et}(X_{\Kbar})$ equipped with an explicit $K$-rational universal $G$-torsor $f_1:\widetilde{X}_1\to X$ under a finite $K$-group scheme $G$: indeed, $\pi_1^{\et}(\widetilde{X}_{1,\Kbar})=\{1\}$ implies $H^1_{\et}(\widetilde{X}_{1,\Kbar},\Q/\Z)=0$, and enlarging $S$ to contain all archimedean places, primes dividing $|G|$, and bad-reduction places of $(X,G,f_1)$ spreads $G$ to a finite \'etale $\mathcal{O}_{K,S}$-group scheme $\mathcal{G}$, whose finite twist set $H^1_{\et}(\mathcal{O}_{K,S},\mathcal{G})$ is effectively computable by passing to the splitting field $L/K$ of $G$, enumerating all extensions of $L$ of degree $\le |G|$ unramified outside $S_L$ via effective Hermite--Minkowski to form a finite Galois compositum $M/K$, and computing the finite pointed set $H^1(\Gal(M/K),G(M))$. For Enriques surfaces, $\omega_X$ supplies $f_1$ canonically and unconditionally.
+\end{remark}
+
+\begin{corollary}[Consequences for Kodaira dimension $\le 0$, Picard numbers, and zero-cycles of degree~$1$]\label{cor:consequences}
+Let $K$ be a number field.
+\begin{enumerate}
+  \item[(a)] \emph{All surfaces of Kodaira dimension $\le 0$ with $q(X)=0$:} By the Enriques--Kodaira classification, every smooth projective geometrically integral surface $X/K$ of Kodaira dimension $\le 0$ with $q(X)=0$ is geometrically rational (hence satisfies $H^1_{\et}(X_{\Kbar},\Q/\Z)=0$), a K3 surface, or an Enriques surface. Combining Theorem~\ref{thm:effective-bm}(c) and Theorem~\ref{thm:enriques-etbm}, the full \'etale--Brauer--Manin obstruction $X(\A_K)^{\et,\Br}=\emptyset$ is decidable for every such surface.
+  \item[(b)] \emph{Computability of geometric Picard numbers:} Steps~1--2 of Algorithm~\ref{alg:ns} compute the geometric Picard number $\rho(X_{\Kbar})=\rank\NS(X_{\Kbar})$ and Gram determinant $D_N$ of every smooth projective variety $X/K$ (without divisor enumeration), resolving the computability problem of Charles~\cite{Charles14} and Poonen--Testa--van Luijk~\cite{PTvL15} relative to~\cite{OAI-Transcendence382}.
+  \item[(c)] \emph{Zero-cycles of degree~$1$:} For every smooth projective geometrically integral variety $X/K$ with $H^1_{\et}(X_{\Kbar},\Q/\Z)=0$, because the Brauer--Manin obstruction to the existence of a zero-cycle of degree~$1$ is governed by the same finite quotient $\Br(X)/\Br_0(X)$ (see~\cite[\S13.3]{CTS21}), Algorithm~\ref{alg:bm} decides whether $X$ has a Brauer--Manin obstruction to zero-cycles of degree~$1$.
+\end{enumerate}
+\end{corollary}
+
+\begin{remark}[Deciding $X(K)\neq\emptyset$ on Kummer varieties via \lean{ShaAV} and Theorem~\ref{thm:effective-bm}(c)]\label{rem:kummer-hp}
+Unlike general genus-$1$ fibrations, the second-descent theorems of Skorobogatov--Swinnerton-Dyer~\cite{SSD05}, Harpaz--Skorobogatov~\cite{HS16}, and Harpaz~\cite{Har19} for Kummer surfaces and Kummer varieties $X=\mathrm{Km}(A)$ over number fields do not require Schinzel's Hypothesis~(H), relying instead only on the finiteness of Tate--Shafarevich groups $\Sha$ of quadratic twists of $A$. Combining those theorems with OpenAI's \lean{ShaAV} theorem~\cite{OAI-BSD386} yields sufficiency of the Brauer--Manin obstruction to the Hasse principle ($X(K)\neq\emptyset\iff X(\A_K)^{\Br}\neq\emptyset$) for all Kummer varieties satisfying the hypotheses of~\cite{Har19,HS16,SSD05}; pairing that sufficiency with Algorithm~\ref{alg:bm} (Theorem~\ref{thm:effective-bm}(c)) yields a terminating decision procedure (conditional on~\cite{OAI-Transcendence382,OAI-BSD386}) for the actual existence of a $K$-rational point $X(K)\neq\emptyset$ on those Kummer varieties. By contrast, adelic density of $X(K)$ in $X(\A_K)^{\Br}$ (weak approximation with Brauer--Manin on Kummer surfaces with $X(\A_K)^{\Br}\neq\emptyset$) remains open.
+\end{remark}
+
+\section{Worked Examples and Executable Reference Benchmarks}\label{sec:examples}
+
+To illustrate the interplay between lattice discriminants, trivial-center Mumford--Tate groups, full-lattice Lie-algebra lifting, finite-group cohomology, and the sharpness of $H^1_{\et}(X_{\Kbar},\Q/\Z)=0$, we implemented the exact integer-linear, lattice-theoretic, $p$-adic, cohomological, and $S$-unit descent cores of Algorithms~\ref{alg:ns}--\ref{alg:enriques} in the zero-dependency Python reference script \lean{scripts/compute_brauer_demo.py} (available at \url{https://github.com/michielkosters/lean/tree/main/char0_tate_brauer}, using exact arbitrary-precision arithmetic and Smith normal form). Table~\ref{tab:benchmarks} summarizes the verified outputs across five benchmark families.
+
+\begin{table}[ht]
+\centering
+\caption{Exact certificates computed by \lean{scripts/compute_brauer_demo.py} on five arithmetic-geometric benchmarks ($c=\max(r.a,2)$).}\label{tab:benchmarks}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{3.0cm} c c c c >{\raggedright\arraybackslash}X @{}}
+\toprule
+\textbf{Benchmark Variety} & $\rho$ & $D_N$ & $\Delta$ & $D_{\Lie}$ & \textbf{Key Output / Certificate} \\
+\midrule
+Generic quartic K3 ($h^2=4$, $\MT=\SO(T)$) & $1$ & $4$ & $1$ & $1$ & Bad prime $\ell=2\mid D_N$: $m_2=c$ (full-lattice $\Lie(\SO(T))(\Z)\subset M_{22}(\Z)$ projects unimodularly to $Q$) \\
+\addlinespace[3pt]
+Singular CM K3 ($\det(Q_T)=7$) & $20$ & $-7$ & $1$ & $7$ & Bad prime $\ell=7\mid D_N$: $m_7=c+1$; explicit SNF \lean{LeftInverseCert} on full $6$-dim ideal of $\SO(Q_T)$ in $\Q^{1+2\cdot 2^2}$ gives $\Delta=1$ \\
+\addlinespace[3pt]
+Twisted Kummer K3 ($\Gamma=C_2\times C_2$) & $18$ & $-16$ & --- & --- & Gram-det rejects index-$128$ $N'$; SNF yields $\Br_1/\Br_0\cong(\Z/2\Z)^3$ and decides $d_2$ coboundaries \\
+\addlinespace[3pt]
+Enriques surface ($\NS_{\tors}=\Z/2\Z$) & $10$ & $-1$ & --- & --- & $\Br_1/\Br_0$ infinite; Alg.~\ref{alg:enriques} decides $X(\A_\Q)^{\et,\Br}=\emptyset$ via $2^{|S|}$ K3 double covers ($16$ twists for $S=\{\infty,2,3,5\}$) \\
+\addlinespace[3pt]
+Explicit quartic K3 (Eq.~\eqref{eq:quartic-bm}, $\mathcal{A}\in\Br(X)[2]$) & --- & --- & --- & --- & Live Alg.~\ref{alg:bm} Step~3: $X(\A_\Q)\neq\emptyset$, $I_\infty=I_3=\{0\}$, $I_2=\{\tfrac{1}{2}\}$, $I_p=\{0\}$ ($p\ge 5$) $\implies X(\A_\Q)^{\Br}=\emptyset$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{example}[Generic quartic K3 surfaces over $\Q$]\label{ex:generic-k3}
+Let $X\subset\PP^3_\Q$ be a smooth quartic surface with $\rho=1$, $\NS(X_{\Qbar})=\Z\cdot h$, $h^2=4$, and $L=U^{\oplus 3}\oplus E_8(-1)^{\oplus 2}$ (unimodular, rank~$22$). Here $D_N=4$, $H^3_B(X(\C),\Z)=0$, and $H^1_{\et}(X_{\Qbar},\Q/\Z)=0$. The transcendental lattice $T=h^\perp\cong\Z^{21}$ has $\det(Q_T)=-4$ and Mumford--Tate group $G=\SO(T_\Q)$, which is semisimple with trivial center. Because $\SO(T_\Q)$ contains diagonal sign matrices with an even number of $-1$ entries (in an orthogonal $\Q$-basis of $T_\Q$), no inhomogeneous degree-$1$ equation in $(X,X^{-1})$ vanishes on $\SO(T_\Q)$, giving $\Delta=1$ directly via \lean{leftInverseCert_one_of_zero_const} in Proposition~\ref{prop:deg1-vanish}. At the bad prime $\ell=2\mid D_N$ (where $L/\ell L\not\cong N/\ell N\oplus T/\ell T$), lifting all $210=\binom{21}{2}$ generators of $\Lie(\SO(T))(\Z)\subset M_{22}(\Z)$ to $Q=L/\Z h\cong\Z^{21}$ and running exact Smith normal form yields $D_{\Lie}=1$, hence the sharp $2$-adic bound $m_2=c=\max(r.a,2)$ via \lean{lie_congruence_exponent_bound}.
+\end{example}
+
+\begin{example}[Singular CM K3 surfaces]\label{ex:singular-k3}
+For a singular K3 surface of Picard number $\rho=20$ with even positive-definite transcendental lattice $T\cong\Z^2$ of Gram matrix $\bigl(\begin{smallmatrix}2 & 1\\ 1 & 4\end{smallmatrix}\bigr)$ ($\det(Q_T)=7$, associated half-form $x^2+xy+2y^2$ of discriminant $-7$, cf.~\cite{BJN23,TN25}), embedding $N=U\oplus E_8(-1)^{\oplus 2}\oplus N_0$ (signature $(1,19)$, $D_N=-7$) and $T$ into the unimodular rank-$22$ K3 lattice $L=U\oplus E_8(-1)^{\oplus 2}\oplus B_4$ gives the $1$-dimensional anisotropic CM torus $\MT(T_\Q)=\SO(T_\Q)$. Running Proposition~\ref{prop:deg1-vanish} explicitly on the full $6$-dimensional space of degree-$\le 1$ equations of $\SO(Q_T)$ in $\Q^{1+2\cdot 2^2}$ yields $\Delta=1$, while the full-lattice integer Lie generator $A_{\mathrm{full}}\in M_{22}(\Z)$ (supported on the $4$-dimensional unimodular glued summand $B_4=N_0\oplus_{\Z/7\Z}T$) projects to $\bar{A}=\bigl(\begin{smallmatrix}7 & 14\\ -4 & -7\end{smallmatrix}\bigr)$ on $Q=L/N\cong\Z^2$, giving exact SNF multiplier $D_{\Lie}=7$ and $m_7=c+1$ at the bad prime $\ell=7\mid D_N$.
+\end{example}
+
+\begin{example}[Kummer K3 surfaces and twisted $2$-coverings]\label{ex:kummer}
+For a Kummer K3 surface $X=\mathrm{Km}(E_1\times E_2)$ over $\Q$ with non-isogenous elliptic curves $E_1,E_2$ ($\rho=18$, cf.~\cite{HP15,SZ12}), the naive sublattice $N'=\langle F_1,F_2,\{E_{a,b}\}\rangle$ of fiber classes and $16$ disjoint $(-2)$-curves has $\det(G_{N'})=-2^{18}=-262{,}144$, whereas adjoining the Nikulin tropes and affine hyperplane classes yields the saturated Kummer lattice $N$ of Gram determinant $D_N=-16$ (index $[N:N']=2^7=128$). Algorithm~\ref{alg:ns}'s Gram-determinant check (\lean{saturation_of_equal_gram_det}) rejects $N'$ and certifies $N$. On a twisted Kummer $2$-covering where $\Gamma=C_2\times C_2$ acts by diagonal translations on $E_1[2]\times E_2[2]\cong\F_2^2\times\F_2^2$ (preserving the family of affine hyperplanes by mapping each affine hyperplane to itself or its complement, hence preserving $N$), Algorithm~\ref{alg:bm}'s Smith normal form computes $\Br_1(X)/\Br_0(X)\cong H^1(\Gamma,N)\cong(\Z/2\Z)^3$ (whereas split-origin actions with $\Gamma\in\{C_2,C_2\times C_2,S_3\}$ give $H^1(\Gamma,N)=0$), and decides the $d_2$ coboundary equation~\eqref{eq:d2-coboundary} explicitly on both obstructed and unobstructed $2$-cocycles.
+\end{example}
+
+\begin{example}[Enriques surfaces: sharpness of Theorem~\ref{thm:sz-brauer}(b) and resolution by Theorem~\ref{thm:enriques-etbm}]\label{ex:enriques}
+For an Enriques surface $X/\Q$, $\NS(X_{\Qbar})\cong U\oplus E_8(-1)\oplus\Z/2\Z$ has unimodular free part ($D_N=-1$) and $2$-torsion canonical class $K_X$. Theorem~\ref{thm:sz-brauer}(a) and Algorithm~\ref{alg:br-geom} still yield finiteness and effective computability of $\Br(X_{\Qbar})^{G_\Q}$ and $\Br(X)/\Br_1(X)$, while \lean{torsion_quotient_diag_injective} certifies $\NS\hookrightarrow N\times H^2_{\et}(X_{\Qbar},\mu_2)$. Although $H^1_{\et}(X_{\Qbar},\Q/\Z)=\Z/2\Z\neq 0$ makes $\Br_1(X)/\Br_0(X)$ infinite (confirming that Theorem~\ref{thm:sz-brauer}(b) and Theorem~\ref{thm:effective-bm}(c) are sharp), Algorithm~\ref{alg:enriques} bypasses this obstruction via canonical K3 double-cover descent: for an Enriques surface over $\Q$ with good reduction outside e.g.\ $S=\{\infty,2,3,5\}$, $\mathcal{O}_{\Q,S}^\times/(\mathcal{O}_{\Q,S}^\times)^2$ consists of the $2^4=16$ squarefree twists $d\in\{\pm 1,\pm 2,\pm 3,\pm 5,\pm 6,\pm 10,\pm 15,\pm 30\}$, reducing $X(\A_\Q)^{\et,\Br}=\emptyset$ to $16$ calls of Algorithm~\ref{alg:bm} on K3 surfaces.
+\end{example}
+
+\begin{example}[Explicit smooth quartic K3 surface and live Algorithm~\ref{alg:bm} Step~3 evaluation]\label{ex:explicit-quartic}
+To demonstrate the final local-invariant decision step of Algorithm~\ref{alg:bm} on an explicit projective equation, consider the smooth quartic K3 surface $X\subset\PP^3_\Q$ defined by
+\begin{equation}\label{eq:quartic-bm}
+  (x^2+y^2)(x^2+4y^2) = (3w^2-z^2)(z^2-2w^2).
+\end{equation}
+Since $(x^2+y^2)(x^2+4y^2)$ and $(3w^2-z^2)(z^2-2w^2)$ are squarefree binary quartics whose discriminants divide $2^{10}\cdot 3^4$, $X$ is smooth projective with good reduction outside $S=\{\infty,2,3\}$. Consider the quaternion algebra
+\[
+  \mathcal{A} := \left(-1,\;\frac{z^2-2w^2}{x^2+4y^2}\right)_{\!2} = \left(-1,\;\frac{3w^2-z^2}{x^2+y^2}\right)_{\!2} \in \Br(\Q(X))[2].
+\]
+Every irreducible component of $\operatorname{div}\bigl((z^2-2w^2)/(x^2+4y^2)\bigr)$ on $X$ either has order~$0$ or lies on $x^2+y^2=0$ or $x^2+4y^2=0$, where $-1=(x/y)^2$ or $(x/2y)^2$ is a square in the residue field; by purity for smooth surfaces, $\mathcal{A}\in\Br(X)[2]$ is unramified everywhere. Because $x^2+y^2$ and $x^2+4y^2$ are norms from $\Q(i)$, $\inv_v(\mathcal{A}(P_v))$ equals the local Hilbert symbol $(-1,z^2-2w^2)_v=(-1,3w^2-z^2)_v$ at every place $v$. Benchmark~5 of \lean{scripts/compute_brauer_demo.py} verifies:
+\begin{itemize}
+  \item $X(\A_\Q)\neq\emptyset$: explicit real point $((3/16)^{1/4},0,3/2,1)\in X(\R)$, Hensel-lifted $\Q_2$-point $(1,1,4,1)\bmod 32$, smooth $\F_3$-point $(0,1,1,1)$, smooth $\F_p$-points for $5\le p\le 23$, and $|X(\F_p)|\ge p^2+1-22p>0$ by the Weil bound for every $p\ge 23$;
+  \item $I_\infty=\{0\}$ (since $\mathrm{LHS}>0$ on $X(\R)$ forces $2w^2<z^2<3w^2$), $I_3=\{0\}$ (since $-1,-4,2$ are non-squares mod~$3$, forcing $v_3(z^2-2w^2)=0$), $I_p=\{0\}$ for all $p\ge 5$ (good reduction and $\Br(\Z_p)=0$), and $I_2=\{\tfrac{1}{2}\}$ (for every primitive $(x,y,z,w)\in\Z_2^4$ on $X$, $\mathrm{LHS}\not\equiv 3\pmod 4$ eliminates $z$ odd, $w$ even, while the remaining parity cases force $(-1,z^2-2w^2)_2=-1$).
+\end{itemize}
+Hence $\sum_{v\in S} I_v=\{\tfrac{1}{2}\}\not\ni 0$, and Algorithm~\ref{alg:bm} terminates with $X(\A_\Q)^{\Br}=\emptyset$ (in particular $X(\Q)=\emptyset$, a counterexample to the Hasse principle).
+\end{example}
+
+\section*{AI Disclosure}
+
+This preprint, the accompanying standalone Lean~4 verification library (\lean{Char0TateBrauer}, $2{,}115$ lines across seven modules), and the executable Python reference script (\lean{scripts/compute_brauer_demo.py}) were developed collaboratively by Michiel Kosters and Google's Gemini models (used for mining OpenAI's \lean{openai/math} Lean~4 repository~\cite{OAI-Transcendence382,OAI-BSD386}, proof and algorithm discovery, independent adversarial line-by-line refereeing, computational benchmarking, LaTeX drafting, and Lean~4 formalization). All seven modules in \lean{Char0TateBrauer} were machine-checked by the Lean~4 kernel (\lean{v4.36.0} with Mathlib~\lean{v4.36.0}) with zero \lean{sorry}s, zero warnings, and zero custom axioms, and the Python reference implementation was executed and verified across all five benchmark families in Section~\ref{sec:examples}. We did \emph{not}, however, run or independently re-verify \lean{openai/math}'s Lean~4 tree end-to-end: we took the statements of \leanfile{PeriodComparison.lean} and \lean{ShaAV} verbatim from~\cite{OAI-Transcendence382,OAI-BSD386} as upstream inputs (along with cited external results such as~\cite{CTS21,KT08,MO15,OS18,PTvL15,SZ08}), and Theorems~\ref{thm:tate-divisors}--\ref{thm:enriques-etbm} are \emph{not} formalized end-to-end in Lean~4---our standalone library mechanizes only the new algebraic, lattice-theoretic, $p$-adic, and cohomological cores and couples them modulo explicit contract structures in \leanfile{PeriodComparisonBridge.lean}. The paper-level geometric and algorithmic proofs in Sections~\ref{sec:tate}--\ref{sec:examples} were audited by multiple independent AI referee passes against the Lean~4 source of~\cite{OAI-Transcendence382,OAI-BSD386}. The human author directed the research and verification strategy (including Lean mechanization, computational benchmarks, and adversarial checks), but has not yet verified every line of the AI-generated prose and unformalized paper-level geometric and algorithmic steps manually; readers should treat the unformalized paper-level bridge accordingly.
+
+\begin{thebibliography}{99}\raggedright
+\setlength{\itemsep}{0.5pt}
+
+\bibitem{And96}
+Y.~Andr\'e,
+\emph{On the Shafarevich and Tate conjectures for hyperk\"ahler varieties},
+Math.\ Ann.\ \textbf{305} (1996), no.~2, 205--248.
+
+\bibitem{BJN23}
+F.~Balestrieri, A.~Johnson, and R.~Newton,
+\emph{Explicit uniform bounds for Brauer groups of singular K3 surfaces},
+Ann.\ Inst.\ Fourier (Grenoble) \textbf{73} (2023), no.~2, 567--607.
+
+\bibitem{BPR06}
+S.~Basu, R.~Pollack, and M.-F.~Roy,
+\emph{Algorithms in Real Algebraic Geometry}, 2nd ed., Springer, 2006.
+
+\bibitem{CC20}
+A.~Cadoret and F.~Charles,
+\emph{A remark on uniform boundedness for Brauer groups},
+Algebr.\ Geom.\ \textbf{7} (2020), no.~5, 512--522.
+
+\bibitem{Charles14}
+F.~Charles,
+\emph{On the Picard number of K3 surfaces over number fields},
+Algebra Number Theory \textbf{8} (2014), no.~1, 1--17.
+
+\bibitem{CTS21}
+J.-L.~Colliot-Th\'el\`ene and A.~N.~Skorobogatov,
+\emph{The Brauer--Grothendieck Group},
+Ergebnisse der Mathematik und ihrer Grenzgebiete, vol.~71, Springer, 2021.
+
+\bibitem{Faltings83}
+G.~Faltings,
+\emph{Endlichkeitss\"atze f\"ur abelsche Variet\"aten \"uber Zahlk\"orpern},
+Invent.\ Math.\ \textbf{73} (1983), no.~3, 349--366.
+
+\bibitem{Goel-IMT}
+D.~Goel,
+\emph{Integral Mumford--Tate conjecture proven for mixed motives},
+Hexagon preprint \mbox{\lean{hexagon:2612.05194v2}}, December~21, 2026.
+
+\bibitem{Gro68}
+A.~Grothendieck,
+\emph{Le groupe de Brauer I, II, III},
+in \emph{Dix expos\'es sur la cohomologie des sch\'emas}, Adv.\ Stud.\ Pure Math., vol.~3, North-Holland, 1968, pp.~46--188.
+
+\bibitem{Har19}
+Y.~Harpaz,
+\emph{Second descent and rational points on Kummer varieties},
+Proc.\ Lond.\ Math.\ Soc.\ (3) \textbf{118} (2019), no.~3, 606--648.
+
+\bibitem{HS16}
+Y.~Harpaz and A.~N.~Skorobogatov,
+\emph{Hasse principle for generalised Kummer varieties},
+Algebra Number Theory \textbf{10} (2016), no.~4, 813--841.
+
+\bibitem{HP15}
+D.~Holmes and R.~Pannekoek,
+\emph{The Brauer--Manin obstruction on Kummer varieties and ranks of twists of abelian varieties},
+Bull.\ Lond.\ Math.\ Soc.\ \textbf{47} (2015), no.~4, 565--574.
+
+\bibitem{KT08}
+A.~Kresch and Yu.~Tschinkel,
+\emph{Effectivity of Brauer--Manin obstructions},
+Adv.\ Math.\ \textbf{218} (2008), no.~1, 1--27.
+
+\bibitem{KT11}
+A.~Kresch and Yu.~Tschinkel,
+\emph{Effectivity of Brauer--Manin obstructions on surfaces},
+Adv.\ Math.\ \textbf{226} (2011), no.~5, 4131--4144.
+
+\bibitem{LP92}
+M.~Larsen and R.~Pink,
+\emph{On $\ell$-independence of algebraic monodromy groups in compatible systems of representations},
+Invent.\ Math.\ \textbf{107} (1992), no.~3, 603--636.
+
+\bibitem{MO15}
+D.~A.~Madore and F.~Orgogozo,
+\emph{Calculabilit\'e de la cohomologie \'etale modulo $\ell$},
+Algebra Number Theory \textbf{9} (2015), no.~7, 1647--1739.
+
+\bibitem{OAI-Transcendence382}
+OpenAI,
+\emph{Arithmetic tensor geometry, periods and transcendence} (Family~382, including \lean{lean/OAI/NumberTheory/Transcendence/Proofs/PeriodComparison.lean}),
+\lean{github.com/openai/math} (commit~\lean{25d68c071}), December~11, 2026.
+
+\bibitem{OAI-BSD386}
+OpenAI,
+\emph{The Birch and Swinnerton-Dyer rank conjecture and Tate--Shafarevich groups} (Family~386, including \lean{ShaAV} and \lean{TateDivisorsSurface}),
+\lean{github.com/openai/math} (commit~\lean{25d68c071}), December~19, 2026.
+
+\bibitem{OS18}
+M.~Orr and A.~N.~Skorobogatov,
+\emph{Finiteness theorems for K3 surfaces and abelian varieties of CM type},
+Compos.\ Math.\ \textbf{154} (2018), no.~8, 1571--1592.
+
+\bibitem{Poo17}
+B.~Poonen,
+\emph{Rational Points on Varieties},
+Graduate Studies in Mathematics, vol.~186, Amer.\ Math.\ Soc., 2017.
+
+\bibitem{PTvL15}
+B.~Poonen, D.~Testa, and R.~van Luijk,
+\emph{Computing N\'eron--Severi groups and cycle class groups},
+Compos.\ Math.\ \textbf{151} (2015), no.~4, 713--734.
+
+\bibitem{Serre81}
+J.-P.~Serre,
+\emph{Lettre \`a K.~Ribet du 1/1/1981},
+in \emph{\OE uvres}, vol.~IV (1985--1998), no.~133, Springer, 2000.
+
+\bibitem{SSD05}
+A.~N.~Skorobogatov and P.~Swinnerton-Dyer,
+\emph{$2$-descent on elliptic curves and rational points on certain Kummer surfaces},
+Adv.\ Math.\ \textbf{198} (2005), no.~2, 448--483.
+
+\bibitem{SZ08}
+A.~N.~Skorobogatov and Yu.~G.~Zarhin,
+\emph{A finiteness theorem for the Brauer group of abelian varieties and K3 surfaces},
+J.\ Algebraic Geom.\ \textbf{17} (2008), no.~3, 481--502.
+
+\bibitem{SZ12}
+A.~N.~Skorobogatov and Yu.~G.~Zarhin,
+\emph{The Brauer group of Kummer surfaces and torsion of elliptic curves},
+J.\ Reine Angew.\ Math.\ \textbf{666} (2012), 115--140.
+
+\bibitem{Tan90}
+S.~G.~Tankeev,
+\emph{K3 surfaces over number fields and the Mumford--Tate conjecture},
+Math.\ USSR-Izv.\ \textbf{37} (1991), no.~1, 191--208.
+
+\bibitem{Tan95}
+S.~G.~Tankeev,
+\emph{Surfaces of type K3 over number fields and the Mumford--Tate conjecture.\ II},
+Izv.\ Math.\ \textbf{59} (1995), no.~3, 619--646.
+
+\bibitem{Tate65}
+J.~Tate,
+\emph{Algebraic cycles and poles of zeta functions},
+in \emph{Arithmetical Algebraic Geometry} (Proc.\ Conf.\ Purdue Univ., 1963), Harper \& Row, 1965, pp.~93--110.
+
+\bibitem{TN25}
+M.~A.~Tawfik and R.~Newton,
+\emph{Transcendental Brauer--Manin obstructions on singular K3 surfaces},
+Res.\ Number Theory \textbf{11} (2025), no.~1, Paper No.~16, 32~pp.
+
+\bibitem{VA17}
+A.~V\'arilly-Alvarado,
+\emph{Arithmetic of K3 surfaces},
+in \emph{Geometry over Nonclosed Fields}, Simons Symposia, vol.~5, Springer, 2017, pp.~197--248.
+
+\end{thebibliography}
+
+\end{document}

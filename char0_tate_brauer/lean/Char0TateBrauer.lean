@@ -1,0 +1,9 @@
+module
+
+public import Char0TateBrauer.TateDescent
+public import Char0TateBrauer.OrthogonalSplitting
+public import Char0TateBrauer.DegreeOneVanishing
+public import Char0TateBrauer.PadicExponentBound
+public import Char0TateBrauer.BrauerCohomology
+public import Char0TateBrauer.AlgorithmicCertificates
+public import Char0TateBrauer.PeriodComparisonBridge
