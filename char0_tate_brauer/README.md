@@ -1,6 +1,6 @@
 # Char0TateBrauer
 
-**The Tate Conjecture for Divisors, Brauer Finiteness, and Decidable Brauer–Manin Obstructions in Characteristic Zero**
+**The Tate Conjecture for Divisors, Brauer Finiteness, and Effective Brauer–Manin Obstructions from Mumford–Tate Comparison**
 
 ## Overview
 
