@@ -1,6 +1,6 @@
-# The Arithmetic Half-Gates Barrier: Uniqueness of $\mathbb{F}_2$ in Sliced Linear Garbling and Unconditional Shannon Lower Bounds Over All $\mathbb{F}_q$
+# The Arithmetic Half-Gates Barrier: Why $\mathbb{F}_2$ Is Unique in Sliced Linear Garbling
 
-This repository contains the paper, end-to-end Lean 4 formalization, and deterministic Python verification and experiment suite for **The Arithmetic Half-Gates Barrier: Uniqueness of $\mathbb{F}_2$ in Sliced Linear Garbling and Unconditional Shannon Lower Bounds Over All $\mathbb{F}_q$**.
+This repository contains the paper, end-to-end Lean 4 formalization, and deterministic Python verification and experiment suite for **The Arithmetic Half-Gates Barrier: Why $\mathbb{F}_2$ Is Unique in Sliced Linear Garbling**.
 
 ## Overview of Results
 

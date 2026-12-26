@@ -1,6 +1,6 @@
-# Pointwise Universal Optimality in $f$-Differential Privacy: Wald's Complete Class Theorem for Gaussian DP, Approximate $(\varepsilon, \delta)$-DP, and Canonical Noise Mechanisms
+# Pointwise Universal Optimality in $f$-Differential Privacy
 
-This repository contains the paper, end-to-end Lean 4 formalization, and deterministic Python verification and benchmark suite for **Pointwise Universal Optimality in $f$-Differential Privacy: Wald's Complete Class Theorem for Gaussian DP, Approximate $(\varepsilon, \delta)$-DP, and Canonical Noise Mechanisms**.
+This repository contains the paper, end-to-end Lean 4 formalization, and deterministic Python verification and benchmark suite for **Pointwise Universal Optimality in $f$-Differential Privacy**.
 
 ## Overview of Results
 

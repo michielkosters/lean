@@ -1,6 +1,6 @@
-# Exact Minimax Optimal Noise Flooding for FHE, Threshold FHE, IND-CPA-D, and Circuit Privacy
+# Exact Minimax Optimal Noise Flooding for Fully Homomorphic Encryption
 
-This repository contains the paper, end-to-end Lean 4 formalization, and deterministic Python verification and benchmark suite for **Exact Minimax Optimal Noise Flooding for FHE, Threshold FHE, IND-CPA-D, and Circuit Privacy**.
+This repository contains the paper, end-to-end Lean 4 formalization, and deterministic Python verification and benchmark suite for **Exact Minimax Optimal Noise Flooding for Fully Homomorphic Encryption**.
 
 ## Overview of Results
 

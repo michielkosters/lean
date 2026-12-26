@@ -1,6 +1,6 @@
-# Exact Hensel--Hasse Valuation-Drift Soundness for Higher-Degree Ring Sumcheck
+# Exact Valuation-Drift Soundness for Higher-Degree Ring Sumcheck
 
-This repository contains the paper, end-to-end Lean 4 formalization, and exact-rational Python verification and benchmark suite for **Exact Hensel--Hasse Valuation-Drift Soundness for Higher-Degree Ring Sumcheck** over arbitrary finite chain rings (including $\mathbb{Z}/p^k\mathbb{Z}$, Galois rings $\mathrm{GR}(p^k, r)$, and $\mathbb{F}_q[T]/(T^k)$) and finite ring products.
+This repository contains the paper, end-to-end Lean 4 formalization, and exact-rational Python verification and benchmark suite for **Exact Valuation-Drift Soundness for Higher-Degree Ring Sumcheck** over arbitrary finite chain rings (including $\mathbb{Z}/p^k\mathbb{Z}$, Galois rings $\mathrm{GR}(p^k, r)$, and $\mathbb{F}_q[T]/(T^k)$) and finite ring products.
 
 ## Overview of Results
 
