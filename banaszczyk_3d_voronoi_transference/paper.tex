@@ -1,0 +1,1490 @@
+\documentclass[11pt]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[letterpaper,margin=1.05in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,tabularx}
+\usepackage{tikz}
+\usepackage[obeyspaces]{url}
+\usepackage[hidelinks]{hyperref}
+
+\renewcommand{\UrlFont}{\normalfont\ttfamily\footnotesize}
+\expandafter\def\expandafter\UrlBreaks\expandafter{\UrlBreaks\do\/\do\.\do\_\do\-}
+\newcommand{\lean}[1]{\nolinkurl{#1}}
+\newcommand{\leanfile}[1]{\nolinkurl{#1}}
+
+\emergencystretch=2.5em
+\raggedbottom
+
+\theoremstyle{plain}
+\newtheorem{maintheorem}{Theorem}
+\renewcommand{\themaintheorem}{\Alph{maintheorem}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\GL}{\mathrm{GL}}
+\newcommand{\OO}{\mathrm{O}}
+\newcommand{\Tr}{\operatorname{tr}}
+\newcommand{\Flt}{\mathrm{Flt}}
+\newcommand{\Reff}{R_{\mathrm{eff}}}
+\newcommand{\vol}{\operatorname{vol}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\Vcone}{\mathcal{V}}
+\newcommand{\Scone}{\mathcal{S}}
+
+\title[Exact Banaszczyk Transference Through Dimension 5]{Exact Banaszczyk Transference and Ellipsoidal\\ Flatness Through Dimension 5}
+\author{Michiel Kosters}
+\date{December 26, 2026}
+
+\begin{document}
+
+\begin{abstract}\renewcommand{\UrlFont}{\normalfont\ttfamily\footnotesize}
+Banaszczyk's 1993 transference theorem gives $\frac{1}{2} \le \mu(\Lambda)\lambda_1(\Lambda^*) \le \frac{n}{2}$ for every $n$-dimensional lattice $\Lambda \subset \R^n$, leaving open $c_n := \sup_{\dim \Lambda = n}\mu(\Lambda)\lambda_1(\Lambda^*)$ and ellipsoidal flatness $\Flt(B_2^n) = 2c_n$ (distinct from general convex-body flatness $\Flt(n)$) for $n \ge 3$. We prove the sharp all-dimension phase transition
+\[
+  c_n = \frac{\sqrt{n}}{2} \;\Longleftrightarrow\; \Flt(B_2^n) = \sqrt{n} \;\Longleftrightarrow\; n \le 5,
+\]
+resolving dimensions $3$--$5$ exactly and showing via $\Lambda_n = E_6 \oplus (\frac{\sqrt{3}}{2}\Z)^{n-6}$ that $c_n^2 \ge \frac{n}{4} + \frac{5}{18}$ for all $n \ge 6$.
+
+Our \emph{Covering--Trace Method} combines a rank-$1$ Foster--trace bound $\lambda_1(\Lambda^*)^2 \le n/S$ with randomized rounding to prove $\mu(\Lambda)\lambda_1(\Lambda^*) \le \frac{\sqrt{n}}{2}$ on $\Vcone(A_n)$ (circular-cut rounding), $\Vcone(D_n)$ (a three-line two-coset identity on $D_n^*$), and $\Vcone(A_5^2)$ (three-case rounding on $A_5^3$), paired with an elementary six-wall-crossing trace-potential proof of the 5D Korkine--Zolotareff--Voronoi classification. We prove complete rigidity in dimensions $2$--$4$---uniquely $\{\Z^2\}$, $\{\Z^3, A_3\}$, and $\{\Z^4, A_3 \oplus \frac{2}{\sqrt{3}}\Z, \Lambda(K_{2,3}), D_4\}$---plus regular-bipartite extremals, $K_{a,b}$, $K_{2,4}$, $\Theta(1,3,3)$, $\mu(A_n^*)$, and CVP rounding beating Babai on $A_3$.
+
+All results are 100\% self-contained and machine-checked in Lean~4 (\lean{BanaszczykTransference}, $16{,}272$ lines, $10$ files, $5{,}560$ Lake jobs, $100$ audited public theorems, zero external theorems, zero \texttt{sorry}s, standard axioms only).
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+For a full-rank lattice $\Lambda = B\Z^n \subset \R^n$ ($B \in \GL_n(\R)$), let
+\[
+  \lambda_1(\Lambda) := \min_{v \in \Lambda \setminus \{0\}} \|v\|_2
+  \qquad\text{and}\qquad
+  \mu(\Lambda) := \max_{t \in \R^n} \min_{v \in \Lambda} \|t - v\|_2
+\]
+denote the Euclidean first successive minimum and covering radius of $\Lambda$, and let $\Lambda^* := \{u \in \R^n : \langle u, v\rangle \in \Z \text{ for all } v \in \Lambda\} = B^{-T}\Z^n$ denote the dual (polar reciprocal) lattice. The dimensionless scale- and rotation-invariant \emph{transference product} $\mu(\Lambda)\lambda_1(\Lambda^*)$ links primal covering geometry to dual shortest vectors, governs the complexity of integer programming via flatness theorems~\cite{KL88}, and sits at the heart of worst-case-to-average-case reductions in lattice-based cryptography.
+
+In 1993, Banaszczyk~\cite{Ban93} used harmonic analysis of discrete Gaussian measures to establish the landmark transference theorem
+\begin{equation}\label{eq:banaszczyk-1993}
+  \frac{1}{2} \;\le\; \mu(\Lambda)\lambda_1(\Lambda^*) \;\le\; \frac{n}{2}
+\end{equation}
+for every $n$-dimensional lattice $\Lambda \subset \R^n$, improving the quadratic bound $\frac{1}{2}n^{3/2}$ of Lagarias, Lenstra, and Schnorr~\cite{LLS90} (and later improved asymptotically by Aggarwal and Stephens-Davidowitz~\cite{ASD19} to $(0.1275 + o(1))n$). Yet for over three decades, the \emph{exact} dimensional supremum
+\[
+  c_n \;:=\; \sup_{\dim\Lambda = n} \mu(\Lambda)\lambda_1(\Lambda^*)
+\]
+has remained open for every $n \ge 3$. In dimension $1$, $c_1 = 1/2$ is trivial; in dimension $2$, Lagrange reduction yields $c_2 = \sqrt{2}/2$, attained uniquely up to similarity by $\Z^2$. In dimension $3$, however, Banaszczyk's general bound gives $c_3 \le 3/2 = 1.5$, Korkine--Zolotarev reduction combined with Babai's nearest-plane algorithm~\cite{Bab86,LLS90} gives $c_3 \le \sqrt{13/12} \approx 1.0408$, and even naive hyperplane slicing from the exact 2D constant gives only $c_3 \le \sqrt{11/12} \approx 0.9574$ (Table~\ref{tab:3d-bounds}).
+
+\begin{remark}[Ellipsoidal flatness vs.\ general convex-body flatness]\label{rem:flatness-terminology}
+A central geometric reformulation of $c_n$ is the \emph{ellipsoidal flatness constant} $\Flt(B_2^n)$: the supremum lattice width $w_{\Z^n}(E) = \min_{u \in \Z^n \setminus \{0\}} \max_{x,y \in E} \langle u, x - y\rangle$ over all $\Z^n$-free (hollow) ellipsoids $E = A(B_2^n) + c$ ($A \in \GL_n(\R)$, $c \in \R^n$, $\mathrm{int}(E) \cap \Z^n = \emptyset$), or equivalently over all $\Lambda$-free Euclidean balls across arbitrary full-rank lattices $\Lambda \subset \R^n$. As we verify in Section~\ref{sec:prelims},
+\[
+  \Flt(B_2^n) \;=\; 2\,c_n.
+\]
+It is essential to distinguish $\Flt(B_2^n)$ from the \emph{general convex-body flatness constant} $\Flt(n)$ over arbitrary hollow convex bodies $K \subset \R^n$ (where $\Flt(2) = 1 + 2/\sqrt{3} \approx 2.1547$ by Hurkens~\cite{Hur90} and $\Flt(3) \ge 2 + \sqrt{2} \approx 3.4142$ by Averkov, Codenotti, Macchia, and Santos~\cite{ACMS21}; see also Banaszczyk~\cite{Ban95,Ban96} for general symmetric bodies). Determining $c_n$ is identically equivalent to determining $\Flt(B_2^n)$.
+\end{remark}
+
+In this paper we determine $c_n$ and $\Flt(B_2^n)$ \emph{exactly} across dimensions $3$, $4$, and $5$---proving $c_3 = \sqrt{3}/2$ ($\Flt(B_2^3) = \sqrt{3}$), $c_4 = 1$ ($\Flt(B_2^4) = 2$), and $c_5 = \sqrt{5}/2$ ($\Flt(B_2^5) = \sqrt{5}$)---and prove that $c_n^2 \ge \frac{n}{4} + \frac{5}{18} > \frac{n}{4}$ for \emph{every} $n \ge 6$ via $\Lambda_n = E_6 \oplus (\frac{\sqrt{3}}{2}\Z)^{n-6}$, establishing the exact all-dimension phase transition $c_n = \frac{\sqrt{n}}{2} \iff \Flt(B_2^n) = \sqrt{n} \iff n \le 5$. We further establish \emph{complete rigidity} in dimensions $2$, $3$, and $4$: equality holds if and only if $\Lambda \sim \Z^2$ in 2D, $\Lambda \sim \Z^3$ or $A_3$ in 3D, and $\Lambda \sim \Z^4$, $A_3 \oplus \frac{2}{\sqrt{3}}\Z$, $\Lambda(K_{2,3})$, or $D_4$ in 4D (four pairwise non-similar isolated lattices and zero continuous families). Classical Delone--Voronoi $L$-type reduction~\cite{Vor08b,RB76,CS92,Sch09} classifies the combinatorial types of Delaunay cells in low dimensions ($5$ Voronoi types in 3D, $52$ in 4D, and over $10^5$ in 5D), yet computing $\mu(\Lambda)$ from Delaunay triangulations requires maximizing circumradii over non-convex simplex families while simultaneously controlling the discrete global minimum $\lambda_1(\Lambda^*)$, which never yielded sharp global bounds on $c_3$, $c_4$, or $c_5$. By contrast, our \emph{Covering--Trace Method} bypasses Delaunay cell geometry completely: it works directly on the far coarser Voronoi perfect cones $\Vcone(A_n)$, $\Vcone(D_n)$, and $\Vcone(A_5^2)$, decoupling $\mu(\Lambda)$ and $\lambda_1(\Lambda^*)$ through a two-line trace identity and explicit randomized rounding.
+
+\begin{table}[t]
+\centering
+\caption{Dimensional landscape of the exact Banaszczyk transference constant $c_n = \sup_{\dim \Lambda = n}\mu(\Lambda)\lambda_1(\Lambda^*)$ and ellipsoidal flatness constant $\Flt(B_2^n) = 2c_n$. Dimensions $n \le 5$ and the universal $n \ge 6$ lower bound are established by Theorem~\ref{thm:C}; complete rigidity for $n \in \{2, 3, 4\}$ is Theorem~\ref{thm:D}.}
+\label{tab:dim-landscape}
+\scriptsize
+\renewcommand{\arraystretch}{1.16}
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}cclll@{}}
+\toprule
+$n$ & $\sqrt{n}/2$ & Exact $c_n$ or Best Known Lower Bound & $\Flt(B_2^n) = 2c_n$ & Status / Extremal Witnesses \\
+\midrule
+$1$ & $0.5000$ & $c_1 = 1/2 = 0.5000$ & $1$ & Exact (unique: $\Z^1$) \\
+$2$ & $0.7071$ & $c_2 = \sqrt{2}/2 \approx 0.7071$ & $\sqrt{2}$ & Exact (rigidity: $\Z^2$; Thm.~\ref{thm:D}) \\
+$3$ & $0.8660$ & $\mathbf{c_3 = \sqrt{3}/2 \approx 0.8660}$ & $\mathbf{\sqrt{3}}$ & \textbf{Exact (rigidity: $\Z^3, A_3$; Thms.~\ref{thm:C}, \ref{thm:D})} \\
+$4$ & $1.0000$ & $\mathbf{c_4 = 1}$ & $\mathbf{2}$ & \textbf{Exact (rigidity: $\Z^4, A_3{\oplus}\frac{2}{\sqrt{3}}\Z, K_{2,3}, D_4$)} \\
+$5$ & $1.1180$ & $\mathbf{c_5 = \sqrt{5}/2 \approx 1.1180}$ & $\mathbf{\sqrt{5}}$ & \textbf{Exact (self-contained; Thm.~\ref{thm:C}, Thm.~\ref{thm:5d-perfect-cones})} \\
+$6$ & $1.2247$ & $c_6 \ge 4/3 \approx 1.3333 > \sqrt{6}/2$ & $\ge 8/3$ & \textbf{Exceeds $\sqrt{n}/2$ via $E_6$ (Thm.~\ref{thm:C}(2))} \\
+$7$ & $1.3229$ & $c_7 \ge 3/2 = 1.5000 > \sqrt{7}/2$ & $\ge 3$ & Exceeds $\sqrt{n}/2$ via $E_7$ \\
+$8$ & $1.4142$ & $c_8 \ge \sqrt{41/18} \approx 1.5092 > \sqrt{2}$ & $\ge \sqrt{82}/3$ & \textbf{Exceeds $\sqrt{n}/2$ via $E_6 \oplus (\frac{\sqrt{3}}{2}\Z)^2$ (Thm.~\ref{thm:C}(2))} \\
+$\ge 6$ & $\sqrt{n}/2$ & $c_n \ge \sqrt{\frac{n}{4}+\frac{5}{18}} > \frac{\sqrt{n}}{2}$ & $> \sqrt{n}$ & \textbf{Strictly $> \sqrt{n}/2$ for all $n \ge 6$ (Thm.~\ref{thm:C}(2))} \\
+$24$ & $2.4495$ & $c_{24} \ge 2\sqrt{2} \approx 2.8284 > \sqrt{24}/2$ & $\ge 4\sqrt{2}$ & Exceeds $\sqrt{n}/2$ via Leech $\Lambda_{24}$~\cite{CPS82} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Comparison of upper bounds on the 3D transference constant $c_3 = \sup_{\dim \Lambda = 3}\mu(\Lambda)\lambda_1(\Lambda^*)$.}
+\label{tab:3d-bounds}
+\scriptsize
+\renewcommand{\arraystretch}{1.16}
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Method / Bound & Exact Formula & Decimal & Gap vs.\ Exact & Tightness \\
+\midrule
+Banaszczyk (1993)~\cite{Ban93} (general $n/2$) & $3/2$ & $1.500000$ & $+73.21\%$ & Strict \\
+Lagarias--Lenstra--Schnorr (1990)~\cite{LLS90} (KZ + Babai) & $\sqrt{13/12}$ & $1.040833$ & $+20.19\%$ & Strict \\
+Hyperplane slicing from exact 2D bound & $\sqrt{11/12}$ & $0.957427$ & $+10.55\%$ & Strict \\
+\textbf{This paper, Theorem~\ref{thm:C} (exact)} & $\mathbf{\sqrt{3}/2}$ & $\mathbf{0.866025}$ & $\mathbf{+0.00\%}$ & \textbf{Tight ($\Z^3, A_3$)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The Covering--Trace Method and Main Results}\label{subsec:main-results}
+
+The central insight is a clean decoupling of primal covering and dual shortest vectors whenever a lattice Gram matrix $G = B^T B$ admits a nonnegative integral rank-$1$ decomposition $G = \sum_{r} w_r b_r b_r^T$ ($w_r \ge 0$, $b_r \in \Z^n \setminus \{0\}$) with total weight $S := \sum_r w_r$:
+\begin{enumerate}
+  \item \emph{Dual Foster--trace bound (universal for every rank-$1$ cone):} Taking the trace of $G^{-1}G = I_n$ immediately yields $\sum_r w_r \|u_r\|_2^2 = n$, where $u_r = B^{-T} b_r \in \Lambda^* \setminus \{0\}$. Since $\|u_r\|_2^2 \ge \lambda_1(\Lambda^*)^2$ for every $r$, averaging gives $\lambda_1(\Lambda^*)^2 \le n/S$ in two lines.
+  \item \emph{Primal randomized rounding:} If an elementary randomized rounding distribution $W$ on $\Lambda$ satisfies $\E[\langle b_r, x - W\rangle^2] \le 1/4$ for every ray $b_r$ and every target $t = Bx$, then linearity of expectation yields $\mu(\Lambda)^2 \le \E[\|Bx - BW\|_2^2] \le S/4$.
+  \item \emph{Cancellation of $S$:} Multiplying the two bounds cancels the total weight $S$ identically and produces $\mu(\Lambda)^2 \lambda_1(\Lambda^*)^2 \le (S/4)(n/S) = n/4$, i.e., $\mu(\Lambda)\lambda_1(\Lambda^*) \le \frac{\sqrt{n}}{2}$---a factor $\sqrt{n}$ sharper than Banaszczyk's $n/2$.
+\end{enumerate}
+
+Our first main theorem realizes this program across \emph{all dimensions $n \ge 1$} for \emph{Voronoi's first cone} $\Vcone(A_n)$---lattices of \emph{Voronoi's first kind}~\cite{Vor08b,CS92}, which possess an \emph{obtuse superbase} $(v_0, v_1, \dots, v_n)$ spanning $\Lambda$ with $\sum_{i=0}^n v_i = 0$ and pairwise non-positive inner products $\langle v_i, v_j\rangle \le 0$ ($i \neq j$). Writing $p_{ij} := -\langle v_i, v_j\rangle \ge 0$ for the Selling \emph{conorms}, $S(\Lambda) := \sum_{0 \le i < j \le n} p_{ij}$ for the total conorm, $H(\Lambda)$ for the positive-conorm \emph{support graph} on $\{0, \dots, n\}$ with edges $E(H) = \{\{i,j\} : p_{ij} > 0\}$, and $u_{ij} := B^{-T} b_{ij} \in \Lambda^* \setminus \{0\}$ for the dual edge vector of reduced incidence $b_{ij}$ (so $\|u_{ij}\|_2^2 = \Reff(i, j)$ is the electrical effective resistance across edge $\{i, j\}$ in the resistor network $H(\Lambda)$ with conductances $p_{ij}$), we obtain an exact primal--dual characterization.
+
+\begin{maintheorem}[Covering--Trace Transference for Voronoi's First Cone $\Vcone(A_n)$]\label{thm:A}
+Let $\Lambda = B\Z^n \subset \R^n$ ($n \ge 1$) be an $n$-dimensional lattice of Voronoi's first kind with obtuse superbase $(v_0, \dots, v_n)$, total conorm $S = S(\Lambda) > 0$, and support graph $H = H(\Lambda)$.
+\begin{enumerate}
+  \item \emph{(Primal circular-cut bound, exact bipartite criterion, and Conway--Sloane $A_n^*$ radius.)} One has
+  \[
+    \mu(\Lambda)^2 \;\le\; \frac{S}{4},
+  \]
+  with equality if and only if $H(\Lambda)$ is bipartite (\lean{coveringRadiusSq_eq_iff_bipartite}). Moreover, on the uniform complete graph $K_{n+1}$, completing the square yields $\sum_{0 \le i < j \le n} |\varphi_i - \varphi_j|(1 - |\varphi_i - \varphi_j|) \le \frac{n(n+2)}{12}$ for all $\varphi \in \R^{n+1}$, giving a one-line proof of Conway and Sloane's exact covering radius $\mu(A_n^*)^2 = \frac{n(n+2)}{12(n+1)}$ (\lean{AnDual_coveringRadiusSq}).
+  \item \emph{(Dual Foster--trace bound and equi-resistance criterion.)} The dual edge vectors $u_{ij} \in \Lambda^* \setminus \{0\}$ satisfy Foster's weighted resistance identity $\sum_{0 \le i < j \le n} p_{ij}\,\Reff(i, j) = n$, whence
+  \[
+    \lambda_1(\Lambda^*)^2 \;\le\; \frac{n}{S},
+  \]
+  with equality if and only if every edge $e \in E(H)$ has $\|u_e\|_2^2 = \Reff(e) = \lambda_1(\Lambda^*)^2 = n/S$ (every positive-weight edge vector is a shortest nonzero vector of $\Lambda^*$; \lean{dualLambda1Sq_eq_iff_equiResistant}).
+  \item \emph{(Sharp transference in $\Vcone(A_n)$.)} Combining (1), (2), and the universal lower bound gives
+  \[
+    \frac{1}{2} \;\le\; \mu(\Lambda)\lambda_1(\Lambda^*) \;\le\; \frac{\sqrt{n}}{2},
+  \]
+  with equality $\mu(\Lambda)\lambda_1(\Lambda^*) = \frac{\sqrt{n}}{2}$ if and only if $H(\Lambda)$ is bipartite and every edge $e \in E(H)$ is a shortest nonzero vector of $\Lambda^*$ of squared norm $n/S$ (\lean{voronoiFirstKind_transference_eq_iff}).
+\end{enumerate}
+\end{maintheorem}
+
+Our second main theorem extends the Covering--Trace Method beyond Voronoi's first kind to both \emph{Voronoi's second cone} $\Vcone(D_n)$ in every dimension $n \ge 2$ and the \emph{third 5D perfect cone} $\Vcone(A_5^2)$ (the three Korkine--Zolotareff--Voronoi cones in dimension $5$~\cite{KZ77,Vor08a,Mar03,Sch09}, distinct from Voronoi's second reduction theory of $L$-types). A full-rank lattice $\Lambda = B\Z^n$ lies in $\Vcone(D_n)$ (up to $\GL_n(\Z)$) if there exist $M \in \GL_n(\R)$ with $M(\Z^n) = D_n^* := \Z^n \cup (\Z + \tfrac{1}{2})^n$ and nonnegative weights $p_{ij}^+, p_{ij}^- \ge 0$ ($1 \le i < j \le n$) such that
+\begin{equation}\label{eq:Dn-cone-form}
+  \|Bx\|_2^2 \;=\; \sum_{1 \le i < j \le n} \Bigl(p_{ij}^+ (y_i + y_j)^2 + p_{ij}^- (y_i - y_j)^2\Bigr),
+  \qquad y := M x.
+\end{equation}
+Similarly, a $5$-dimensional lattice $\Lambda = B\Z^5$ lies in $\Vcone(A_5^2)$ (\lean{IsInA52Cone}) if there exist an injective linear map $M : \R^5 \to H_0 := \{y \in \R^6 : \sum_{k=0}^5 y_k = 0\}$ carrying $\R^5$ onto $H_0$ and $\Z^5$ bijectively onto $A_5^3 := H_0 \cap (\Z^6 \cup (\Z + \tfrac{1}{2})^6)$ (\lean{IsInA53}), together with nonnegative weights $p_{ij} \ge 0$ ($0 \le i < j \le 5$), such that
+\begin{equation}\label{eq:A52-cone-form}
+  \|Bx\|_2^2 \;=\; \sum_{0 \le i < j \le 5} p_{ij}(y_i + y_j)^2,
+  \qquad y := Mx.
+\end{equation}
+Because every $y \in D_n^*$ has integer sums and differences $y_i \pm y_j$, and every $y \in A_5^3$ has integer sums $y_i + y_j$, both \eqref{eq:Dn-cone-form} and \eqref{eq:A52-cone-form} are nonnegative integral rank-$1$ Gram decompositions.
+
+\begin{remark}[Identification of \eqref{eq:A52-cone-form} with Korkine--Zolotareff's third 5D cone $\Vcone(A_5^2)$]\label{rem:A52-identification}
+Inside $H_0$, the dual lattice of $A_5^3$ is $(A_5^3)^* \cong A_5^2$ (up to scaling), whose $30$ minimal vectors are $\pm(e_i + e_j - \frac{1}{3}\mathbf{1})$ for $0 \le i < j \le 5$ (squared norm $4/3$). Because every $y \in H_0$ satisfies $\langle \mathbf{1}, y\rangle = 0$, the inner product of each minimal vector with $y$ is precisely $\pm(y_i + y_j)$, so the nonnegative cone generated by the $15$ rank-$1$ forms $(y_i + y_j)^2$ in \eqref{eq:A52-cone-form} is literally Voronoi's perfect domain $\Vcone(A_5^2)$.
+\end{remark}
+
+\begin{maintheorem}[General Rank-$1$ Foster--Trace, Voronoi's Second Cone $\Vcone(D_n)$, and the Third 5D Cone $\Vcone(A_5^2)$]\label{thm:B}
+\leavevmode
+\begin{enumerate}
+  \item \emph{(General rank-$1$ Foster--trace bound.)} Let $\Lambda = B\Z^n \subset \R^n$ ($n \ge 1$) have Gram matrix $G = B^T B = \sum_{r \in \mathcal{I}} w_r b_r b_r^T$ with $w_r \ge 0$ and $b_r \in \Z^n \setminus \{0\}$. Then $S := \sum_{r \in \mathcal{I}} w_r > 0$, $\sum_{r \in \mathcal{I}} w_r \|B^{-T} b_r\|_2^2 = n$, and $\lambda_1(\Lambda^*)^2 \le n/S$ (\lean{rankOne_dualLambda1Sq_le}).
+  \item \emph{(Two-coset variance identity and all-dimension $\Vcone(D_n)$ transference.)} For any $u \in [0, 1/2]^n$, let $W \in D_n^*$ be the random lattice point that with probability $1/2$ samples independent $W_i \in \{0, 1\}$ with $\Pr(W_i = 1) = a_i := \max(0, 2u_i - \tfrac{1}{2})$, and with probability $1/2$ samples independent $W_i \in \{-\tfrac{1}{2}, \tfrac{1}{2}\}$ with $\Pr(W_i = \tfrac{1}{2}) = b_i := \min(1, 2u_i + \tfrac{1}{2})$. Setting $\Delta_i := \min(2u_i, 1 - 2u_i)$, every pair $i \neq j$ obeys the exact variance identities (\lean{twoCoset_variance_identity})
+  \begin{equation}\label{eq:two-coset-id}
+    \E\bigl[((u_i - W_i) \pm (u_j - W_j))^2\bigr]
+    \;=\; \frac{1}{4} - \frac{1}{4}(\Delta_i \mp \Delta_j)^2 \;\le\; \frac{1}{4}.
+  \end{equation}
+  Consequently, every $n$-dimensional lattice $\Lambda \in \Vcone(D_n)$ ($n \ge 2$) satisfies $\mu(\Lambda)^2 \le S/4$, $\lambda_1(\Lambda^*)^2 \le n/S$, and $\mu(\Lambda)\lambda_1(\Lambda^*) \le \frac{\sqrt{n}}{2}$ (\lean{DnCone_transferenceProduct_le}).
+  \item \emph{(Three-case rounding on $A_5^3$ and exact $\Vcone(A_5^2)$ transference.)} For every $y \in H_0$, an explicit three-case randomized rounding scheme on $A_5^3$ (two $5$-simplices $D_1, D_7$ and one $10$-vertex $5$-cross-polytope $D_3$ on the reduced polytope $P_-$; \lean{exists_A53_rounding_H0}) achieves $\E[((y_i - W_i) + (y_j - W_j))^2] \le 1/4$ for all $0 \le i < j \le 5$. Hence every $\Lambda \in \Vcone(A_5^2)$ satisfies $\mu(\Lambda)^2 \le S/4$, $\lambda_1(\Lambda^*)^2 \le 5/S$, and
+  \[
+    \mu(\Lambda)\lambda_1(\Lambda^*) \;\le\; \frac{\sqrt{5}}{2}
+  \]
+  (\lean{A52Cone_transferenceProduct_le}).
+\end{enumerate}
+\end{maintheorem}
+
+Our third main theorem combines Theorems~\ref{thm:A} and~\ref{thm:B} with Selling reduction~\cite{Sel74} in dimensions $2$ and $3$, our ten-line Selling-potential proof of $\Scone^4_{>0} = \GL_4(\Z)\cdot(\Vcone(A_4) \cup \Vcone(D_4))$, our elementary six-wall-crossing trace-potential proof of the 5D three-cone classification $\Scone^5_{>0} = \GL_5(\Z)\cdot(\Vcone(A_5) \cup \Vcone(D_5) \cup \Vcone(A_5^2))$ (Theorem~\ref{thm:5d-perfect-cones}), and the explicit family $\Lambda_n = E_6 \oplus (\frac{\sqrt{3}}{2}\Z)^{n-6}$ to establish the exact, completely self-contained all-dimension phase transition.
+
+\begin{maintheorem}[Exact Self-Contained Phase Transition Through Dimension $5$]\label{thm:C}
+\leavevmode
+\begin{enumerate}
+  \item \emph{(Exact dimensions $1$--$5$.)} Every full-rank lattice in $\R^1, \R^2, \R^3$ belongs to $\Vcone(A_n)$, every full-rank lattice in $\R^4$ belongs to $\Vcone(A_4) \cup \Vcone(D_4)$, and every full-rank lattice in $\R^5$ belongs to $\Vcone(A_5) \cup \Vcone(D_5) \cup \Vcone(A_5^2)$ up to $\GL_n(\Z)$ (\lean{exists_A4_or_D4_cone_4D}, \lean{exists_five_dim_perfect_cone}). Consequently,
+  \[
+    c_n = \frac{\sqrt{n}}{2}
+    \qquad\text{and}\qquad
+    \Flt(B_2^n) = \sqrt{n}
+    \qquad \text{for every } n \in \{1, 2, 3, 4, 5\}
+  \]
+  (\lean{banaszczyk_5D}, \lean{ellipsoid_flatness_5D}).
+  \item \emph{(Universal $n \ge 6$ strict lower bound.)} For every $n \ge 6$, the lattice $\Lambda_n := E_6 \oplus (\frac{\sqrt{3}}{2}\Z)^{n-6}$ satisfies $\mu(\Lambda_n)^2 \ge \frac{4}{3} + \frac{3}{16}(n - 6)$ and $\lambda_1(\Lambda_n^*)^2 \ge \frac{4}{3}$, whence
+  \[
+    \mu(\Lambda_n)^2 \lambda_1(\Lambda_n^*)^2 \;\ge\; \frac{n}{4} + \frac{5}{18} \;>\; \frac{n}{4},
+  \]
+  so $\Lambda_n \notin \Vcone(A_n) \cup \Vcone(D_n)$ and there exists a $\Z^n$-free ellipsoid of lattice width $> \sqrt{n}$ (\lean{exists_lattice_beats_sqrt_n_div_2}, \lean{exists_ellipsoid_flatness_gt_sqrt_n}).
+  \item \emph{(Sharp all-dimension phase transition.)} For every $n \ge 1$,
+  \[
+    c_n = \frac{\sqrt{n}}{2}
+    \;\Longleftrightarrow\;
+    \Flt(B_2^n) = \sqrt{n}
+    \;\Longleftrightarrow\;
+    n \le 5
+  \]
+  (\lean{banaszczyk_phase_transition_iff}, \lean{ellipsoid_flatness_phase_transition_iff}).
+\end{enumerate}
+\end{maintheorem}
+
+Our fourth main theorem classifies \emph{every} extremal lattice in dimensions $2$, $3$, and $4$ up to similarity---showing in particular that dimension $4$ admits exactly four isolated extremal classes and zero continuous families (illustrated alongside the phase transition in Figure~\ref{fig:phase-and-4d}).
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=1.0, every node/.style={font=\scriptsize}]
+% --- Panel (a): Phase transition plot ---
+\begin{scope}[xshift=0cm, yshift=0cm]
+  % Axes
+  \draw[->, thick] (0.5, 0) -- (6.3, 0) node[right] {$n$};
+  \draw[->, thick] (0.5, 0) -- (0.5, 3.25) node[above] {$c_n / (\sqrt{n}/2)$};
+  % Let y_coord = (val - 0.90) * 8.5, so 0.90 -> 0, 1.00 -> 0.85, 1.10 -> 1.70, 1.20 -> 2.55
+  \foreach \val/\ylab in {0.90/0.90, 1.00/1.00, 1.10/1.10, 1.20/1.20} {
+    \pgfmathsetmacro{\yc}{(\val - 0.90) * 8.5}
+    \draw (0.43, \yc) -- (0.5, \yc);
+    \node[left] at (0.42, \yc) {$\ylab$};
+  }
+  \foreach \n in {1,...,8} {
+    \pgfmathsetmacro{\xc}{0.5 + \n * 0.68}
+    \draw (\xc, -0.07) -- (\xc, 0);
+    \node[below] at (\xc, -0.08) {$\n$};
+  }
+  % Shaded n<=5 exact region vs n>=6
+  \fill[blue!6] (0.5, 0) rectangle (4.24, 3.12);
+  \fill[red!5] (4.24, 0) rectangle (6.15, 3.12);
+  \draw[dashed, gray!70] (0.5, 0.85) -- (6.15, 0.85);
+  \draw[dotted, thick, black!60] (4.24, 0) -- (4.24, 3.12);
+  \node[blue!65!black, align=center] at (2.35, 2.74) {\textbf{Exact:} $c_n = \sqrt{n}/2$\\[-1pt]($n \le 5$)};
+  \node[red!65!black, align=center] at (5.20, 2.76) {\textbf{Strict:}\\[-1pt]$c_n > \sqrt{n}/2$};
+  % Data points for n=1..5 (exact = 1.00)
+  \draw[blue!70!black, very thick] (1.18, 0.85) -- (3.90, 0.85);
+  \foreach \n in {1,...,5} {
+    \pgfmathsetmacro{\xc}{0.5 + \n * 0.68}
+    \fill[blue!70!black] (\xc, 0.85) circle (2.2pt);
+  }
+  % Data points for n=6,7,8 (lower bounds)
+  % n=6: 1.0887 -> y = 1.604; n=7: 1.1339 -> y = 1.988; n=8: 1.0672 -> y = 1.421
+  \draw[red!70!black, thick, dashed] (3.90, 0.85) -- (4.58, 1.604) -- (5.26, 1.988) -- (5.94, 1.421);
+  \fill[red!70!black] (4.58, 1.604) circle (2.2pt);
+  \fill[red!70!black] (5.26, 1.988) circle (2.2pt);
+  \fill[red!70!black] (5.94, 1.421) circle (2.2pt);
+  \node[red!70!black, left] at (4.48, 1.68) {$E_6$ ($1.089$)};
+  \node[red!70!black, above] at (5.26, 2.04) {$E_7$ ($1.134$)};
+  \node[red!70!black, below] at (5.76, 1.33) {$\Lambda_8$ ($1.067$)};
+  \node[font=\footnotesize] at (3.35, -0.78) {(a) Sharp phase transition at $n = 5$};
+\end{scope}
+
+% --- Panel (b): Four 4D extremal lattices ---
+\begin{scope}[xshift=7.35cm, yshift=0cm]
+  % Subbox 1: K_{1,4} (Z^4)
+  \begin{scope}[xshift=1.1cm, yshift=2.25cm]
+    \node[circle, fill=blue!70!black, inner sep=1.4pt] (c) at (0,0) {};
+    \foreach \ang/\nm in {45/a, 135/b, 225/d, 315/e} {
+      \node[circle, draw=blue!70!black, fill=white, thick, inner sep=1.3pt] (\nm) at (\ang:0.46) {};
+      \draw[thick] (c) -- (\nm);
+    }
+    \node[below] at (0, -0.46) {$K_{1,4}\;(\Z^4)$};
+  \end{scope}
+  % Subbox 2: C_4 + e (A_3 + 2/sqrt(3) Z)
+  \begin{scope}[xshift=4.05cm, yshift=2.25cm]
+    \node[circle, fill=blue!70!black, inner sep=1.4pt] (v0) at (0.30, 0.28) {};
+    \node[circle, draw=blue!70!black, fill=white, thick, inner sep=1.3pt] (v1) at (-0.30, 0.28) {};
+    \node[circle, fill=blue!70!black, inner sep=1.4pt] (v2) at (-0.30, -0.28) {};
+    \node[circle, draw=blue!70!black, fill=white, thick, inner sep=1.3pt] (v3) at (0.30, -0.28) {};
+    \node[circle, draw=blue!70!black, fill=white, thick, inner sep=1.3pt] (v4) at (0.95, 0.28) {};
+    \draw[thick] (v0) -- (v1) -- (v2) -- (v3) -- (v0);
+    \draw[very thick, blue!70!black] (v0) -- node[above, yshift=1pt] {$\tfrac{4}{3}$} (v4);
+    \node[below] at (0.25, -0.46) {$C_4{+}e\;(A_3{\oplus}\tfrac{2}{\sqrt{3}}\Z)$};
+  \end{scope}
+  % Subbox 3: K_{2,3}
+  \begin{scope}[xshift=1.1cm, yshift=0.55cm]
+    \node[circle, fill=blue!70!black, inner sep=1.4pt] (l1) at (-0.42, 0.24) {};
+    \node[circle, fill=blue!70!black, inner sep=1.4pt] (l2) at (-0.42, -0.24) {};
+    \node[circle, draw=blue!70!black, fill=white, thick, inner sep=1.3pt] (r1) at (0.42, 0.34) {};
+    \node[circle, draw=blue!70!black, fill=white, thick, inner sep=1.3pt] (r2) at (0.42, 0.0) {};
+    \node[circle, draw=blue!70!black, fill=white, thick, inner sep=1.3pt] (r3) at (0.42, -0.34) {};
+    \foreach \l in {l1, l2} {
+      \foreach \r in {r1, r2, r3} {
+        \draw[thick] (\l) -- (\r);
+      }
+    }
+    \node[below] at (0, -0.42) {$\Lambda(K_{2,3})$};
+  \end{scope}
+  % Subbox 4: D_4 signed double-edge icon
+  \begin{scope}[xshift=4.05cm, yshift=0.55cm]
+    \node[circle, fill=red!70!black, inner sep=1.5pt] (d0) at (-0.38, 0.26) {};
+    \node[circle, fill=red!70!black, inner sep=1.5pt] (d1) at (0.38, 0.26) {};
+    \node[circle, fill=red!70!black, inner sep=1.5pt] (d2) at (-0.38, -0.26) {};
+    \node[circle, fill=red!70!black, inner sep=1.5pt] (d3) at (0.38, -0.26) {};
+    \draw[red!70!black, thick, transform canvas={yshift=1.3pt}] (d0) -- (d1);
+    \draw[red!70!black, thick, dashed, transform canvas={yshift=-1.3pt}] (d0) -- (d1);
+    \draw[red!70!black, thick, transform canvas={yshift=1.3pt}] (d2) -- (d3);
+    \draw[red!70!black, thick, dashed, transform canvas={yshift=-1.3pt}] (d2) -- (d3);
+    \draw[red!70!black, thick, transform canvas={xshift=-1.3pt}] (d0) -- (d2);
+    \draw[red!70!black, thick, dashed, transform canvas={xshift=1.3pt}] (d0) -- (d2);
+    \draw[red!70!black, thick, transform canvas={xshift=-1.3pt}] (d1) -- (d3);
+    \draw[red!70!black, thick, dashed, transform canvas={xshift=1.3pt}] (d1) -- (d3);
+    \draw[red!70!black!70, thin] (d0) -- (d3);
+    \draw[red!70!black!70, thin] (d1) -- (d2);
+    \node[right, red!70!black] at (0.46, 0.0) {$\pm$};
+    \node[below] at (0.10, -0.42) {$D_4\;(\Vcone(D_4))$};
+  \end{scope}
+  \node[font=\footnotesize] at (2.65, -0.78) {(b) The four 4D extremal lattices (Thm.~\ref{thm:D})};
+\end{scope}
+\end{tikzpicture}
+\caption{(a) Normalized transference constant $c_n / (\sqrt{n}/2)$ across dimensions $n = 1, \dots, 8$, illustrating exact equality $c_n = \sqrt{n}/2$ for $n \le 5$ and the sharp jump above $1$ at $n = 6$ ($E_6$), $n = 7$ ($E_7$), and $n = 8$ ($\Lambda_8 = E_6 \oplus (\frac{\sqrt{3}}{2}\Z)^2$). (b) Complete 4D rigidity: the three $\Vcone(A_4)$ bipartite support graphs ($K_{1,4}$, $C_4 + e$ with pendant weight $4/3$, and $K_{2,3}$) alongside the $D_4$ signed double-edge cone ($y_i \pm y_j$).}
+\label{fig:phase-and-4d}
+\end{figure}
+
+\begin{maintheorem}[Complete Rigidity in Dimensions $2$, $3$, and $4$]\label{thm:D}
+Let $\Lambda = B\Z^n \subset \R^n$ be a full-rank lattice.
+\begin{enumerate}
+  \item \emph{(2D rigidity.)} For $n = 2$, $\mu(\Lambda)\lambda_1(\Lambda^*) = \sqrt{2}/2$ if and only if $\Lambda \sim \Z^2$ (\lean{rigidity_2D}).
+  \item \emph{(3D rigidity.)} For $n = 3$, $\mu(\Lambda)\lambda_1(\Lambda^*) = \sqrt{3}/2$ if and only if $\Lambda \sim \Z^3$ or $\Lambda \sim A_3$ (\lean{rigidity_3D}).
+  \item \emph{(Complete 4D rigidity.)} For $n = 4$, $\mu(\Lambda)\lambda_1(\Lambda^*) = 1$ if and only if $\Lambda$ is similar to one of the four lattices
+  \[
+    \Z^4, \qquad
+    A_3 \oplus \frac{2}{\sqrt{3}}\Z, \qquad
+    \Lambda(K_{2,3}), \qquad
+    D_4
+  \]
+  (\lean{rigidity_4D}). These four classes are pairwise non-similar, separated by the similarity invariant $I_4(\Lambda) := (\lambda_1(\Lambda^*)^2)^4 \det(G) \in \bigl\{1,\, \frac{27}{16},\, \frac{64}{27},\, 4\bigr\}$ (\lean{extremals_4D_pairwise_not_similar}). In particular, there are no continuous families of $4$-dimensional extremals.
+\end{enumerate}
+\end{maintheorem}
+
+Our fifth main theorem maps the higher-dimensional extremal landscape of $\Vcone(A_n)$, isolates the subtle necessity of the dual shortest-vector condition, and establishes an algorithmic separation against Babai's nearest-plane rounding on $A_3$.
+
+\begin{maintheorem}[Regular Graph Extremality, $K_{a,b}$ Classification, Counterexamples, and Algorithmic Rounding]\label{thm:E}
+\leavevmode
+\begin{enumerate}
+  \item \emph{(Regular graph dual-SVP and infinite extremal families.)} Let $\Lambda \in \Vcone(A_n)$ have a connected unit-weighted $d$-regular support graph $H(\Lambda)$ ($d \ge 1$). Then every nonzero non-edge dual lattice vector $u \in \Lambda^* \setminus (\{0\} \cup \{\pm u_e : e \in E(H)\})$ satisfies
+  \[
+    \|u\|_2^2 \;\ge\; \frac{2}{d} \;>\; \frac{2n}{(n+1)d} \;=\; \frac{n}{S(\Lambda)}
+  \]
+  (\lean{regular_nonedge_dual_norm_ge}). Consequently, $\lambda_1(\Lambda^*)^2 = \min_{e \in E(H)} \Reff(e)$ is always attained on an edge, and every connected $d$-regular bipartite equi-resistant (in particular, edge-transitive) graph yields an extremal lattice attaining $\mu(\Lambda)\lambda_1(\Lambda^*) = \frac{\sqrt{n}}{2}$ (\lean{regular_bipartite_equiresistant_extremal}). This includes all even cycles $C_{2k}$ ($\Lambda(C_{2k}) \sim A_{2k-1}$, $n = 2k - 1$, $k \ge 2$) and all $d$-dimensional hypercubes $Q_d$ ($n = 2^d - 1$, $d \ge 1$).
+  \item \emph{(Complete bipartite classification, non-edge necessity, and non-regular extremal.)} For all $a, b \ge 1$, the unit-weighted lattice $\Lambda(K_{a,b})$ of dimension $n = a + b - 1$ attains $\mu\lambda_1^* = \frac{\sqrt{n}}{2}$ if and only if $\min(a,b) = 1$ or $|a - b| \le 1$ (\lean{completeBipartite_extremal_iff}). In particular:
+  \begin{enumerate}
+    \item $\Lambda(K_{2,4})$ ($n = 5$) is bipartite and equi-resistant ($\Reff(e) = 5/8$ for all $8$ edges), yet fails extremality because a non-edge dual vector achieves $\lambda_1(\Lambda^*)^2 = 1/2 < 5/8$;
+    \item the non-regular, non-uniformly-weighted $2$-connected theta graph $\Theta(1,3,3)$ ($n = 5$, edge $\{0,1\}$ of weight $2/3$ and two length-$3$ paths of unit weight, $S = 20/3$) attains exact equality $\mu^2 = 5/3$, $\lambda_1^*{}^2 = 3/4$, $\mu\lambda_1^* = \sqrt{5}/2$ (\lean{theta133_extremal}).
+  \end{enumerate}
+  \item \emph{(Deterministic $O(n\log n + |E|)$ CVP rounding beating Babai on every basis of $A_3$.)} Given any obtuse superbase of $\Lambda \in \Vcone(A_n)$ and any target $t \in \R^n$, deterministic circular-cut rounding runs in $O(n\log n + |E(H)|)$ time and outputs $v \in \Lambda$ with $\|t - v\|_2 \le \sqrt{S}/2 \le \frac{\sqrt{n}}{2\lambda_1(\Lambda^*)}$ (\lean{exists_circularCut_le}). On the 3D FCC lattice $A_3$ ($\mu(A_3) = 1$), circular-cut rounding achieves worst-case radius $1$, strictly beating Babai's nearest-plane radius guarantee $\frac{1}{2}(\sum_{i=1}^3 \|\tilde{b}_i\|_2^2)^{1/2} \ge \frac{1}{2}\sqrt{2 + 2\sqrt{2}} \approx 1.0987$ on \emph{every} basis $B$ of $A_3$ (\lean{babai_A3_lower_bound}).
+\end{enumerate}
+\end{maintheorem}
+
+\subsection{Lean~4 Formalization and Exact Computational Suite}
+
+Every theorem in this paper---Theorems~\ref{thm:A}--\ref{thm:E} and all supporting lemmas, with \emph{zero} external theorems---is 100\% self-contained and machine-checked in Lean~4 (\texttt{v4.36.0} with Mathlib \texttt{v4.36.0}) in the standalone library \lean{BanaszczykTransference} ($16{,}272$ lines across $10$ files, $5{,}560$ Lake build jobs, $100$ audited public theorems and $182$ public supporting lemmas, zero \texttt{sorry}s, zero warnings, zero \texttt{native\_decide}, and strictly the three standard Lean axioms \nolinkurl{[propext, Classical.choice, Quot.sound]}). In particular, our elementary six-wall-crossing trace-potential proof of Korkine--Zolotareff (1877) and Voronoi (1908) in dimension $5$ (\lean{exists_five_dim_perfect_cone}) renders $c_5 = \sqrt{5}/2$, $\Flt(B_2^5) = \sqrt{5}$, and the complete all-dimension sharp phase-transition equivalences (\lean{banaszczyk_phase_transition_iff}, \lean{ellipsoid_flatness_phase_transition_iff}) fully unconditional inside Lean~4. Every Lean identifier cited in monospace matches the repository verbatim. Section~\ref{sec:verification} maps every mathematical claim to its Lean declaration and reports exact-rational verification benchmarks from our deterministic, standard-library-only 10-part script \leanfile{scripts/verify_banaszczyk_transference.py}.
+
+\section{Lattice Preliminaries, Universal Lower Bound, and Ellipsoidal Flatness}\label{sec:prelims}
+
+Let $n \ge 1$. A \emph{full-rank lattice} $\Lambda = B\Z^n \subset \R^n$ is specified by an invertible basis matrix $B \in \GL_n(\R)$ with columns $b_1, \dots, b_n \in \R^n$ and positive-definite Gram matrix $G = G(B) := B^T B$. The \emph{dual basis} $B^* := (B^T)^{-1}$ generates the dual lattice $\Lambda^* = B^*\Z^n$, whose Gram matrix is $G(B^*) = (B^*)^T B^* = G^{-1}$, and which satisfies $\langle B z, B^* w\rangle = z^T w \in \Z$ for all $z, w \in \Z^n$.
+
+Two lattices $\Lambda_1 = B_1\Z^n$ and $\Lambda_2 = B_2\Z^n$ are \emph{similar} (written $\Lambda_1 \sim \Lambda_2$, \lean{Similar}) if there exist a scalar $c > 0$, an orthogonal matrix $Q \in \OO(n)$, and a unimodular matrix $U \in \GL_n(\Z)$ such that $B_2 = c Q B_1 U$; equivalently (\lean{similar_iff_gram}), $G(B_2) = c^2 U^T G(B_1) U$. Under similarity, $\mu(\Lambda_2) = c\,\mu(\Lambda_1)$ and $\lambda_1(\Lambda_2^*) = c^{-1}\lambda_1(\Lambda_1^*)$, so the transference product $\mu(\Lambda)\lambda_1(\Lambda^*)$ is similarity-invariant (\lean{Similar.transferenceProduct_eq}).
+
+Because $B$ is invertible, there exists $\alpha > 0$ such that $\|Bx\|_2^2 \ge \alpha \|x\|_2^2$ for all $x \in \R^n$, so every Euclidean ball contains only finitely many points of $\Lambda$ (\lean{finite_lattice_points_in_ball}). Consequently:
+\begin{itemize}
+  \item $\lambda_1(\Lambda)^2 = \inf_{z \in \Z^n \setminus \{0\}} \|Bz\|_2^2 > 0$ is attained by a shortest nonzero vector (\lean{exists_shortest_nonzero}, \lean{lambda1Sq_pos});
+  \item $\dist(t, \Lambda)^2 = \inf_{z \in \Z^n} \|t - Bz\|_2^2$ is attained for every $t \in \R^n$ (\lean{exists_closest_latticePoint}), is $\Lambda$-periodic and continuous, and therefore attains its maximum $\mu(\Lambda)^2$ on the compact fundamental parallelepiped $B([0,1]^n)$ at a \emph{deep hole} $t_0 \in \R^n$ (\lean{exists_deep_hole}).
+\end{itemize}
+
+\begin{proposition}[Universal Lower Bound]\label{prop:lower-bound}
+For every full-rank lattice $\Lambda \subset \R^n$ ($n \ge 1$), $\mu(\Lambda)\lambda_1(\Lambda^*) \ge \frac{1}{2}$ (\lean{transference_lower_bound}, \lean{transferenceProduct_lower_bound}).
+\end{proposition}
+
+\begin{proof}
+Choose a shortest nonzero dual vector $u \in \Lambda^* \setminus \{0\}$ with $\|u\|_2 = \lambda_1(\Lambda^*) > 0$, and set $t := \frac{1}{2\|u\|_2^2}\,u$. For every lattice point $v \in \Lambda$, the inner product $k := \langle v, u\rangle$ is an integer, so
+\[
+  \bigl|\langle t - v, u\rangle\bigr| \;=\; \Bigl|\frac{1}{2} - k\Bigr| \;\ge\; \frac{1}{2}.
+\]
+By Cauchy--Schwarz, $\|t - v\|_2 \|u\|_2 \ge |\langle t - v, u\rangle| \ge \frac{1}{2}$, hence $\|t - v\|_2 \ge \frac{1}{2\lambda_1(\Lambda^*)}$ for all $v \in \Lambda$. Taking the infimum over $v \in \Lambda$ yields $\mu(\Lambda) \ge \dist(t, \Lambda) \ge \frac{1}{2\lambda_1(\Lambda^*)}$.
+\end{proof}
+
+\begin{proposition}[Ellipsoidal Flatness Equivalence]\label{prop:flatness-equiv}
+Let $B_2^n = \{x \in \R^n : \|x\|_2 < 1\}$ be the open unit Euclidean ball (\lean{ellipsoid_flatness_eq_two_transference}, \lean{ellipsoidLatticeWidth_le_two_transference}).
+\begin{enumerate}
+  \item For any fixed full-rank lattice $\Lambda \subset \R^n$, the supremum $\Lambda$-lattice width of a $\Lambda$-free Euclidean ball $c + r B_2^n$ (meaning $(c + r B_2^n) \cap \Lambda = \emptyset$) equals $2\mu(\Lambda)\lambda_1(\Lambda^*)$.
+  \item A hollow ellipsoid $E = A(B_2^n) + c$ ($A \in \GL_n(\R)$, $c \in \R^n$) is $\Z^n$-free if and only if $A^{-1}c + B_2^n$ is $\Lambda$-free for $\Lambda = A^{-1}\Z^n$. Its $\Z^n$-lattice width is $w_{\Z^n}(E) = \min_{u \in \Z^n \setminus \{0\}} 2\|A^T u\|_2 = 2\lambda_1(\Lambda^*)$, which satisfies $w_{\Z^n}(E) \le 2\mu(\Lambda)\lambda_1(\Lambda^*)$. Taking the supremum over all $A \in \GL_n(\R)$ and $c \in \R^n$ gives $\Flt(B_2^n) = 2c_n$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) A ball $c + r B_2^n$ ($r \ge 0$) is $\Lambda$-free iff $r \le \dist(c, \Lambda)$. Its $\Lambda$-lattice width is $\min_{u \in \Lambda^* \setminus \{0\}} \sup_{x, y \in c + rB_2^n} \langle u, x - y\rangle = 2r\lambda_1(\Lambda^*)$. Taking the supremum over $c \in \R^n$ and $r \le \dist(c, \Lambda)$ gives $2\mu(\Lambda)\lambda_1(\Lambda^*)$, attained at any deep hole $c = t_0$ with $r = \mu(\Lambda)$.
+
+(2) Applying $A^{-1}$ maps $E \cap \Z^n = \emptyset$ bijectively to $(A^{-1}c + B_2^n) \cap A^{-1}\Z^n = \emptyset$ (\lean{isIntFreeEllipsoid_iff_isLatticeFreeBall}), forcing $1 \le \dist(A^{-1}c, A^{-1}\Z^n) \le \mu(A^{-1}\Z^n)$. Since $(A^{-1})^* = A^T$, we have $w_{\Z^n}(E) = 2\lambda_1(A^T\Z^n) = 2\lambda_1(\Lambda^*) \le 2\mu(\Lambda)\lambda_1(\Lambda^*)$ (\lean{ellipsoidLatticeWidth_eq}). Conversely, for any $\Lambda = B\Z^n$ and deep hole $t_0$, setting $A := \mu(\Lambda)B^{-1}$ and $c := B^{-1}t_0$ produces a $\Z^n$-free ellipsoid of width $2\mu(\Lambda)\lambda_1(\Lambda^*)$.
+\end{proof}
+
+\subsection{Obtuse Superbases and Connectedness of the Support Graph}
+
+Following Conway and Sloane~\cite{CS92}, an \emph{obtuse superbase} (\lean{ObtuseSuperbase}) of $\Lambda = B\Z^n$ is a tuple $(v_0, v_1, \dots, v_n)$ of vectors in $\R^n$ such that $(v_1, \dots, v_n)$ are the columns of $B$, $\sum_{i=0}^n v_i = 0$ (so $v_0 = -\sum_{j=1}^n v_j$), and
+\[
+  p_{ij} \;:=\; -\langle v_i, v_j\rangle \;\ge\; 0 \qquad \text{for all } 0 \le i \neq j \le n.
+\]
+A lattice $\Lambda = B\Z^n$ is of \emph{Voronoi's first kind} (or lies in \emph{Voronoi's first cone} $\Vcone(A_n)$, \lean{IsVoronoiFirstKind}) if some unimodular basis $BU$ ($U \in \GL_n(\Z)$) admits an obtuse superbase. From $\sum_{j=0}^n v_j = 0$, taking the inner product with $v_i$ gives the vertex-degree identity
+\begin{equation}\label{eq:sqnorm-conorm}
+  \|v_i\|_2^2 \;=\; \sum_{j \neq i} p_{ij},
+  \qquad\text{and summing over } i \text{ gives}\qquad
+  \sum_{i=0}^n \|v_i\|_2^2 \;=\; 2 S(\Lambda),
+\end{equation}
+where $S(\Lambda) := \sum_{0 \le i < j \le n} p_{ij}$ is the \emph{total conorm} (\lean{totalConorm}). The \emph{support graph} $H(\Lambda)$ (\lean{supportGraph}) has vertex set $\{0, 1, \dots, n\}$ and edge set $E(H) := \{\{i, j\} : i \neq j,\; p_{ij} > 0\}$.
+
+\begin{lemma}[Cut Positivity and Connectedness]\label{lem:support-connected}
+For every nonempty proper subset $U \subsetneq \{0, 1, \dots, n\}$,
+\[
+  \Bigl\|\sum_{i \in U} v_i\Bigr\|_2^2 \;=\; \sum_{i \in U} \sum_{j \notin U} p_{ij} \;>\; 0
+\]
+(\lean{sqNorm_subset_sum}, \lean{cut_conorm_pos}). In particular, $S(\Lambda) > 0$ and the support graph $H(\Lambda)$ is connected (\lean{supportGraph_connected}).
+\end{lemma}
+
+\begin{proof}
+Since $\sum_{i \in U} v_i = -\sum_{j \notin U} v_j$, we have $\|\sum_{i \in U} v_i\|_2^2 = -\langle \sum_{i \in U} v_i, \sum_{j \notin U} v_j\rangle = \sum_{i \in U}\sum_{j \notin U} p_{ij}$. Because $(v_1, \dots, v_n)$ is a basis and $U$ is nonempty and proper, $\sum_{i \in U} v_i \neq 0$ (replacing $U$ by its complement if $0 \in U$, it is a nonempty sum of distinct basis vectors). Hence every cut of $H(\Lambda)$ has strictly positive weight, so $H(\Lambda)$ is connected.
+\end{proof}
+
+\section{Primal Circular-Cut Rounding and Conway--Sloane's \texorpdfstring{$A_n^*$}{An*} Radius}\label{sec:circular-cut}
+
+Every point $t \in \R^n$ can be expressed in superbase coordinates as $t = \sum_{i=0}^n \varphi_i v_i$ (for instance $\varphi_0 = 0$ and $(\varphi_1, \dots, \varphi_n)^T = B^{-1}t$). Shifting $\varphi_i$ by a common constant leaves $\sum_{i=0}^n \varphi_i v_i$ unchanged because $\sum_{i=0}^n v_i = 0$, and subtracting $\lfloor \varphi_i \rfloor v_i \in \Lambda$ reduces any target modulo $\Lambda$ to a representative with $\varphi \in [0, 1)^{n+1}$ (\lean{exists_unit_rep}). The Euclidean norm in superbase coordinates is a graph Laplacian Dirichlet energy.
+
+\begin{lemma}[Laplacian Norm Expansion, \lean{sqNorm_sum_smul_v}]\label{lem:norm-expansion}
+For every $\varphi = (\varphi_0, \dots, \varphi_n) \in \R^{n+1}$,
+\begin{equation}\label{eq:norm-expansion}
+  \Bigl\|\sum_{i=0}^n \varphi_i v_i\Bigr\|_2^2
+  \;=\; \sum_{0 \le i < j \le n} p_{ij}(\varphi_i - \varphi_j)^2.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Expand the left-hand side using \eqref{eq:sqnorm-conorm}:
+\[
+  \sum_{i=0}^n \varphi_i^2 \|v_i\|_2^2 + 2\sum_{0 \le i < j \le n} \varphi_i \varphi_j \langle v_i, v_j\rangle
+  = \sum_{i=0}^n \varphi_i^2 \sum_{j \neq i} p_{ij} - 2\sum_{0 \le i < j \le n} p_{ij}\varphi_i\varphi_j
+  = \sum_{0 \le i < j \le n} p_{ij}(\varphi_i - \varphi_j)^2. \qedhere
+\]
+\end{proof}
+
+\subsection{The Circular-Cut Identity and Proof of Theorem~\ref{thm:A}(1)}
+
+Intuitively, to round a target $t = \sum_{i=0}^n \varphi_i v_i$ ($\varphi \in [0, 1)^{n+1}$) to a lattice vector in $\Lambda$, pick a uniform random threshold $\tau \sim \mathrm{Unif}[0, 1)$ and round every coordinate with $\varphi_i > \tau$ up to $1$ and every coordinate with $\varphi_i \le \tau$ down to $0$, setting $v(\tau) := \sum_{i : \varphi_i > \tau} v_i \in \Lambda$. For any pair $\{i, j\}$ with $\delta_{ij} := |\varphi_i - \varphi_j| \in [0, 1)$, the threshold $\tau$ separates $\varphi_i$ and $\varphi_j$ with probability $\delta_{ij}$---changing the difference $(\varphi_i - \mathbf{1}_{\varphi_i > \tau}) - (\varphi_j - \mathbf{1}_{\varphi_j > \tau})$ from $\pm\delta_{ij}$ to $\mp(1 - \delta_{ij})$---and leaves them on the same side with probability $1 - \delta_{ij}$. The expected squared edge error is therefore
+\[
+  (1 - \delta_{ij})\delta_{ij}^2 + \delta_{ij}(1 - \delta_{ij})^2 \;=\; \delta_{ij}(1 - \delta_{ij}) \;\le\; \frac{1}{4}.
+\]
+Because the step function $\tau \mapsto v(\tau)$ is piecewise constant on the $n + 1$ intervals of the circle $\R/\Z$ cut by the sorted phases, this probabilistic argument collapses to an exact \emph{finite} convex-combination identity requiring zero measure theory.
+
+Formally, let $\sigma$ be a permutation sorting $\varphi$ into non-decreasing order $0 \le y_0 \le y_1 \le \dots \le y_n < 1$ where $y_k := \varphi_{\sigma(k)}$. Define the $n + 1$ nonnegative \emph{circular gaps} (\lean{circularGap})
+\[
+  g_k := y_{k+1} - y_k \quad (0 \le k < n),
+  \qquad
+  g_n := 1 + y_0 - y_n,
+\]
+which satisfy $g_k \ge 0$ and $\sum_{k=0}^n g_k = 1$, and define the $n + 1$ \emph{circular-cut lattice vectors} (\lean{circularCutVec})
+\[
+  v^{(k)} := \sum_{r = k+1}^n v_{\sigma(r)} \in \Lambda \qquad (0 \le k \le n, \text{ with } v^{(n)} = 0).
+\]
+
+\begin{theorem}[Finite Circular-Cut Identity, \lean{circularCut_identity}, \lean{exists_circularCut_le}]\label{thm:circular-cut-id}
+For every $\varphi \in \R^{n+1}$ (with sorted values $y_k = \varphi_{\sigma(k)}$ and gaps $g_k$),
+\begin{equation}\label{eq:circular-cut-id}
+  \sum_{k=0}^n g_k \Bigl\|\sum_{i=0}^n \varphi_i v_i - v^{(k)}\Bigr\|_2^2
+  \;=\; \sum_{0 \le i < j \le n} p_{ij}\,|\varphi_i - \varphi_j|\bigl(1 - |\varphi_i - \varphi_j|\bigr).
+\end{equation}
+If $\varphi \in [0, 1)^{n+1}$, then there exists $k \in \{0, \dots, n\}$ such that $\|\sum_{i=0}^n \varphi_i v_i - v^{(k)}\|_2^2 \le S(\Lambda)/4$.
+\end{theorem}
+
+\begin{proof}
+For each $k$, the error vector is $\sum_{i=0}^n (\varphi_i - \mathbf{1}_{k < \sigma^{-1}(i)})v_i$. Applying Lemma~\ref{lem:norm-expansion} and exchanging the finite sums over $k$ and $(i, j)$ reduces \eqref{eq:circular-cut-id} to verifying, for each pair $a < b$ in sorted coordinates with $d := y_b - y_a$, that
+\[
+  \sum_{k=0}^n g_k \bigl((y_a - \mathbf{1}_{k < a}) - (y_b - \mathbf{1}_{k < b})\bigr)^2
+  \;=\; d(1 - d).
+\]
+For $k \in A := \{a, a+1, \dots, b-1\}$, we have $\mathbf{1}_{k < a} = 0$ and $\mathbf{1}_{k < b} = 1$, so the squared term equals $(1 - d)^2$, while $\sum_{k \in A} g_k = y_b - y_a = d$. For $k \notin A$, we have $\mathbf{1}_{k < a} = \mathbf{1}_{k < b}$, so the squared term equals $d^2$, while $\sum_{k \notin A} g_k = 1 - d$. Hence the sum equals $d(1 - d)^2 + (1 - d)d^2 = d(1 - d)$ (\lean{sum_circularGap_pair_sq}).
+
+When $\varphi \in [0, 1)^{n+1}$, we have $g_k \ge 0$, $\sum_k g_k = 1$, and $x(1 - x) = \frac{1}{4} - (x - \frac{1}{2})^2 \le \frac{1}{4}$ for every $x = |\varphi_i - \varphi_j|$. Thus the convex combination on the left-hand side of \eqref{eq:circular-cut-id} is at most $S(\Lambda)/4$, so at least one of the $n + 1$ lattice vectors $v^{(k)}$ attains squared distance at most $S(\Lambda)/4$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:A}(1)]
+The upper bound $\mu(\Lambda)^2 \le S/4$ (\lean{coveringRadiusSq_le_totalConorm_div_four}) follows immediately from Theorem~\ref{thm:circular-cut-id} after reducing any target $t \in \R^n$ modulo $\Lambda$ to $\varphi \in [0, 1)^{n+1}$.
+
+For the equality characterization (\lean{coveringRadiusSq_eq_iff_bipartite}), suppose first that $\mu(\Lambda)^2 = S/4$. Let $t_0$ be a deep hole (\lean{exists_deep_hole}) and write $t_0 \equiv \sum_{i=0}^n \varphi_i v_i \pmod{\Lambda}$ with $\varphi \in [0, 1)^{n+1}$. Since $\|t_0 - v\|_2^2 \ge S/4$ for every $v \in \Lambda$---in particular for all $v^{(k)}$---Theorem~\ref{thm:circular-cut-id} forces
+\[
+  \frac{S}{4}
+  \;\le\; \sum_{k=0}^n g_k \Bigl\|\sum_{i=0}^n \varphi_i v_i - v^{(k)}\Bigr\|_2^2
+  \;=\; \sum_{0 \le i < j \le n} p_{ij}\Bigl(\frac{1}{4} - \Bigl(|\varphi_i - \varphi_j| - \frac{1}{2}\Bigr)^2\Bigr)
+  \;\le\; \frac{S}{4}.
+\]
+Hence $|\varphi_i - \varphi_j| = 1/2$ for every edge $\{i, j\} \in E(H)$. Because $\varphi_i \in [0, 1)$, the indicator $c(i) := \mathbf{1}_{\varphi_i \ge 1/2} \in \{0, 1\}$ satisfies $c(i) \neq c(j)$ whenever $|\varphi_i - \varphi_j| = 1/2$: if $\varphi_i, \varphi_j < 1/2$ or $\varphi_i, \varphi_j \ge 1/2$, then $|\varphi_i - \varphi_j| < 1/2$. Thus $c$ is a proper $2$-coloring of $H(\Lambda)$.
+
+Conversely, suppose $H(\Lambda)$ admits a proper $2$-coloring $c : \{0, \dots, n\} \to \{0, 1\}$. Set $\varphi_i := \frac{1}{2} c(i)$ and $t := \sum_{i=0}^n \varphi_i v_i$. For any lattice vector $v = \sum_{i=0}^n z_i v_i \in \Lambda$ ($z_i \in \Z$), Lemma~\ref{lem:norm-expansion} gives
+\[
+  \|t - v\|_2^2 \;=\; \sum_{\{i,j\} \in E(H)} p_{ij}\Bigl(\bigl(z_i - z_j\bigr) - \frac{c(i) - c(j)}{2}\Bigr)^2.
+\]
+For every edge $\{i, j\} \in E(H)$, $c(i) - c(j) \in \{-1, 1\}$ while $z_i - z_j \in \Z$, so every squared factor is at least $(1/2)^2 = 1/4$. Therefore $\|t - v\|_2^2 \ge S/4$ for all $v \in \Lambda$, proving $\mu(\Lambda)^2 \ge S/4$ and hence $\mu(\Lambda)^2 = S/4$.
+\end{proof}
+
+\subsection{Deterministic \texorpdfstring{$O(n\log n + |E(H)|)$}{O(n log n + |E(H)|)} Sweep Algorithm}
+
+Theorem~\ref{thm:circular-cut-id} immediately yields a fast, purely deterministic CVP approximation algorithm for any lattice of Voronoi's first kind:
+\begin{enumerate}
+  \item Given $t \in \R^n$, compute superbase fractional coordinates $u_i \in [0, 1)$ ($u_0 = 0$, $u_j = (B^{-1}t)_j - \lfloor (B^{-1}t)_j\rfloor$) and sort the $n + 1$ vertices so $u_{\sigma(0)} \le \dots \le u_{\sigma(n)}$ in $O(n\log n)$ time.
+  \item Evaluate $D_n := \|t' - v^{(n)}\|_2^2 = \sum_{\{i,j\} \in E(H)} p_{ij}(u_i - u_j)^2$ in $O(|E(H)|)$ time.
+  \item Sweep $k = n - 1, n - 2, \dots, 0$: letting $w_i$ denote the current residual coordinate at vertex $i$ (initialized to $w_i = u_i$ at $k = n - 1$), transitioning from $v^{(k+1)}$ to $v^{(k)}$ decrements the single coordinate $w_r \leftarrow w_r - 1$ at vertex $r := \sigma(k+1)$, updating the squared distance in $O(\deg_H(r))$ operations via
+  \[
+    D_k - D_{k+1} \;=\; \sum_{j : \{r, j\} \in E(H)} p_{rj}\bigl(1 - 2(w_r - w_j)\bigr),
+  \]
+  where $w_r, w_j$ are evaluated immediately before the decrement.
+  \item Return the cut $v^{(k^*)}$ minimizing $D_k$.
+\end{enumerate}
+Since each edge is touched exactly twice during the sweep, the total runtime is $O(n\log n + |E(H)|)$, and the output is unconditionally certified to satisfy $\|t - v\|_2 \le \sqrt{S(\Lambda)}/2$ (and hence $\le \frac{\sqrt{n}}{2\lambda_1(\Lambda^*)}$ by Theorem~\ref{thm:A}(2)). Compare McKilliam, Grant, and Clarkson~\cite{MGC14}, whose exact CVP solver for $\Vcone(A_n)$ requires $O(n^3)$ time via min-cut iterations; our circular-cut sweep runs in near-linear time $O(n\log n + |E|)$ and achieves the exact covering radius on every bipartite support graph.
+
+\subsection{A One-Line Proof of Conway--Sloane's \texorpdfstring{$A_n^*$}{An*} Covering Radius}
+
+When $H(\Lambda) = K_{n+1}$ with uniform conorm $p_{ij} = c > 0$, Theorem~\ref{thm:circular-cut-id} reduces the covering radius of $\Lambda$ to maximizing the unweighted circular energy $\sum_{0 \le i < j \le n} |\varphi_i - \varphi_j|(1 - |\varphi_i - \varphi_j|)$, which collapses by a single square completion.
+
+\begin{proposition}[Complete-Graph Circular Energy and $\mu(A_n^*)$]\label{prop:An-dual}
+For every integer $m \ge 1$ and every $\varphi \in \R^m$,
+\begin{equation}\label{eq:complete-energy}
+  \sum_{0 \le i < j < m} |\varphi_i - \varphi_j|\bigl(1 - |\varphi_i - \varphi_j|\bigr)
+  \;\le\; \frac{m^2 - 1}{12}
+\end{equation}
+(\lean{completeGraph_circular_energy_le}), with equality for $\varphi_k = k/m$. In particular, for the uniform complete superbase with $m = n + 1$ and $p_{ij} = c$, $\mu(\Lambda)^2 = \frac{c\,n(n+2)}{12}$ (\lean{uniformComplete_coveringRadiusSq}); setting $c = \frac{1}{n+1}$ gives Conway and Sloane's exact formula~\cite{CS99}
+\[
+  \mu(A_n^*)^2 \;=\; \frac{n(n + 2)}{12(n + 1)} \qquad (n \ge 1)
+\]
+(\lean{AnDual_coveringRadiusSq}).
+\end{proposition}
+
+\begin{proof}
+Sort $\varphi$ into $y_0 \le y_1 \le \dots \le y_{m-1}$, set $\bar{y} := \frac{1}{m}\sum_{k=0}^{m-1} y_k$, and define the centered arithmetic progression $c_k := \frac{2k - (m - 1)}{2m}$. Two standard sums give
+\[
+  \sum_{0 \le i < j < m} (y_j - y_i) \;=\; \sum_{k=0}^{m-1} (2k - (m - 1))\,y_k \;=\; 2m\sum_{k=0}^{m-1} c_k (y_k - \bar{y})
+\]
+and
+\[
+  \sum_{0 \le i < j < m} (y_j - y_i)^2 \;=\; m\sum_{k=0}^{m-1} (y_k - \bar{y})^2.
+\]
+Subtracting and completing the square in $(y_k - \bar{y}) - c_k$ gives the exact identity
+\[
+  \sum_{0 \le i < j < m} (y_j - y_i)\bigl(1 - (y_j - y_i)\bigr)
+  \;=\; m\sum_{k=0}^{m-1} c_k^2 \;-\; m\sum_{k=0}^{m-1} \bigl((y_k - \bar{y}) - c_k\bigr)^2
+  \;\le\; m\sum_{k=0}^{m-1} c_k^2
+  \;=\; \frac{m^2 - 1}{12}.
+\]
+Applying this with $m = n + 1$ to Theorem~\ref{thm:circular-cut-id} yields $\mu(\Lambda)^2 \le c\,\frac{(n+1)^2 - 1}{12} = \frac{c\,n(n+2)}{12}$. For the lower bound, take the equally spaced target $t_0 := \sum_{k=0}^n \frac{k}{n+1} v_k$. For any $v = \sum_{k=1}^n z_k v_k \in \Lambda$ (setting $z_0 := 0$), the scaled coordinates $a_k := k - (n + 1)z_k \in \Z$ ($0 \le k \le n$) are pairwise distinct modulo $n + 1$, hence pairwise distinct integers. Sorting them as $a_{\tau(0)} < a_{\tau(1)} < \dots < a_{\tau(n)}$ forces $a_{\tau(j)} - a_{\tau(i)} \ge j - i$ for all $0 \le i < j \le n$, so Lemma~\ref{lem:norm-expansion} yields
+\[
+  \|t_0 - v\|_2^2
+  \;=\; \frac{c}{(n + 1)^2} \sum_{0 \le i < j \le n} \bigl(a_{\tau(j)} - a_{\tau(i)}\bigr)^2
+  \;\ge\; \frac{c}{(n + 1)^2} \sum_{0 \le i < j \le n} (j - i)^2
+  \;=\; \frac{c\,n(n + 2)}{12}.
+\]
+Finally, the Gram matrix of $A_n^*$ in its standard obtuse superbase has uniform conorm $c = \frac{1}{n+1}$ (diagonal entries $\frac{n}{n+1}$, off-diagonal entries $-\frac{1}{n+1}$, determinant $\frac{1}{n+1}$, matching $A_n^*$; \lean{gram_AnDualBasis}).
+\end{proof}
+
+\section{General Rank-1 Foster--Trace and Voronoi's Second Cone \texorpdfstring{$\Vcone(D_n)$}{V(Dn)}}\label{sec:foster-dn}
+
+We now prove the dual half of Theorem~\ref{thm:A} and the entirety of Theorem~\ref{thm:B}. Remarkably, the dual bound requires \emph{no} graph structure at all---only a nonnegative integral rank-$1$ decomposition of the Gram matrix.
+
+\begin{proof}[Proof of Theorem~\ref{thm:B}(1): General Rank-$1$ Foster--Trace]
+Suppose $G = B^T B = \sum_{r \in \mathcal{I}} w_r b_r b_r^T$ with $w_r \ge 0$ and $b_r \in \Z^n \setminus \{0\}$. Set $u_r := B^* b_r = B^{-T} b_r \in \Lambda^* \setminus \{0\}$. Then $\|u_r\|_2^2 = b_r^T G^{-1} b_r = \Tr(G^{-1} b_r b_r^T)$. Taking traces of $I_n = G^{-1} G$ yields
+\begin{equation}\label{eq:rank1-trace}
+  n \;=\; \Tr(G^{-1} G) \;=\; \sum_{r \in \mathcal{I}} w_r \Tr(G^{-1} b_r b_r^T) \;=\; \sum_{r \in \mathcal{I}} w_r \|u_r\|_2^2
+\end{equation}
+(\lean{rankOne_trace_identity}). Since $n \ge 1$ and $w_r \ge 0$, we must have $S := \sum_{r \in \mathcal{I}} w_r > 0$. Because every $b_r \in \Z^n \setminus \{0\}$ gives a nonzero dual vector $u_r \in \Lambda^* \setminus \{0\}$, we have $\|u_r\|_2^2 \ge \lambda_1(\Lambda^*)^2$ for every $r$, whence
+\[
+  n \;=\; \sum_{r \in \mathcal{I}} w_r \|u_r\|_2^2 \;\ge\; \lambda_1(\Lambda^*)^2 \sum_{r \in \mathcal{I}} w_r \;=\; S\,\lambda_1(\Lambda^*)^2,
+\]
+giving $\lambda_1(\Lambda^*)^2 \le n/S$ (\lean{rankOne_dualLambda1Sq_le}).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:A}(2)--(3): Foster--Trace in $\Vcone(A_n)$]
+For an obtuse superbase $(v_0, v_1, \dots, v_n)$ of $\Lambda = B\Z^n$, define for each pair $0 \le i < j \le n$ the \emph{reduced incidence vector} $b_{ij} \in \Z^n \setminus \{0\}$ (\lean{redIncInt}) by $b_{0j} := e_j$ ($1 \le j \le n$) and $b_{ij} := e_i - e_j$ ($1 \le i < j \le n$), where $e_1, \dots, e_n$ is the standard basis of $\Z^n$. By Lemma~\ref{lem:norm-expansion} evaluated at $\varphi = (0, x_1, \dots, x_n)$,
+\[
+  x^T G x \;=\; \|Bx\|_2^2 \;=\; \sum_{0 \le i < j \le n} p_{ij}(b_{ij}^T x)^2,
+\]
+so $G = \sum_{0 \le i < j \le n} p_{ij} b_{ij} b_{ij}^T$ (\lean{gram_eq_sum_conorm_vecMulVec}). Applying \eqref{eq:rank1-trace} gives Foster's classical electrical network theorem~\cite{Fos49} for weighted graphs:
+\[
+  \sum_{0 \le i < j \le n} p_{ij}\,\Reff(i, j) \;=\; n,
+  \qquad \Reff(i, j) \;:=\; b_{ij}^T G^{-1} b_{ij} \;=\; \|B^* b_{ij}\|_2^2
+\]
+(\lean{foster_trace_identity}), and hence $\lambda_1(\Lambda^*)^2 \le n/S$ (\lean{dualLambda1Sq_le_div_totalConorm}).
+
+Equality $\lambda_1(\Lambda^*)^2 = n/S$ holds if and only if the inequality $\sum_{i < j} p_{ij}(\Reff(i,j) - \lambda_1(\Lambda^*)^2) \ge 0$ is an equality, which---since $p_{ij} \ge 0$ and $\Reff(i,j) \ge \lambda_1(\Lambda^*)^2$ for all $i < j$---holds if and only if $\Reff(i, j) = \lambda_1(\Lambda^*)^2 = n/S$ for every edge $\{i, j\}$ with $p_{ij} > 0$ (\lean{dualLambda1Sq_eq_iff_equiResistant}).
+
+Finally, multiplying Theorem~\ref{thm:A}(1) ($\mu(\Lambda)^2 \le S/4$) and Theorem~\ref{thm:A}(2) ($\lambda_1(\Lambda^*)^2 \le n/S$) cancels $S$ to give $\mu(\Lambda)^2 \lambda_1(\Lambda^*)^2 \le n/4$, with equality if and only if both factors attain equality simultaneously (\lean{voronoiFirstKind_transference_le}, \lean{voronoiFirstKind_transference_eq_iff}).
+\end{proof}
+
+\subsection{Three-Line Two-Coset Rounding on \texorpdfstring{$D_n^*$}{Dn*} and Proof of Theorem~\ref{thm:B}(2)}
+
+To prove $\mu(\Lambda)^2 \le S/4$ for Voronoi's second cone $\Vcone(D_n)$ in \emph{every} dimension $n \ge 2$, we work in the $D_n^*$ coordinates $y = Mx$ of \eqref{eq:Dn-cone-form}. Because $D_n^* = \Z^n \cup (\Z + \tfrac{1}{2})^n$ is closed under integer shifts and coordinate sign flips, we reduce any target $y \in \R^n$ to $u \in [0, \frac{1}{2}]^n$ by setting $k_i := \lfloor y_i + \frac{1}{2}\rfloor \in \Z$, $e_i := y_i - k_i \in [-\frac{1}{2}, \frac{1}{2}]$, $\varepsilon_i := \mathbf{1}_{e_i \ge 0} - \mathbf{1}_{e_i < 0} \in \{\pm 1\}$, and $u_i := |e_i| \in [0, \frac{1}{2}]$ so that $y_i = k_i + \varepsilon_i u_i$. For any $W \in D_n^*$, the lifted vector $\widetilde{W} \in D_n^*$ with coordinates $\widetilde{W}_i := k_i + \varepsilon_i W_i$ satisfies $y_i - \widetilde{W}_i = \varepsilon_i(u_i - W_i)$, so $((y_i - \widetilde{W}_i) \pm (y_j - \widetilde{W}_j))^2 = ((u_i - W_i) \pm \varepsilon_i\varepsilon_j(u_j - W_j))^2$---which for every pair $i < j$ is still either $((u_i - W_i) + (u_j - W_j))^2$ or $((u_i - W_i) - (u_j - W_j))^2$ (this exact reduction is formalized in \lean{DnCone_coveringRadiusSq_le}).
+
+Thus it suffices to exhibit, for any $u \in [0, 1/2]^n$, a probability distribution over $W \in D_n^*$ satisfying $\E[((u_i - W_i) \pm (u_j - W_j))^2] \le 1/4$ for all $i \neq j$ and both signs $\pm$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:B}(2): Two-Coset Variance Identity]
+Fix $u \in [0, 1/2]^n$. Define the two-coset mixture distribution $W \in D_n^*$:
+\begin{itemize}
+  \item With probability $1/2$ (coset $\Z^n$): sample coordinates $W_i^{(0)} \in \{0, 1\}$ independently with $\Pr(W_i^{(0)} = 1) = a_i := \max(0, 2u_i - \tfrac{1}{2}) \in [0, 1]$.
+  \item With probability $1/2$ (coset $(\Z + \tfrac{1}{2})^n$): sample coordinates $W_i^{(1)} \in \{-\tfrac{1}{2}, \tfrac{1}{2}\}$ independently with $\Pr(W_i^{(1)} = \tfrac{1}{2}) = b_i := \min(1, 2u_i + \tfrac{1}{2}) \in [0, 1]$.
+\end{itemize}
+Let $\Delta_i := \min(2u_i, 1 - 2u_i) \in [0, 1/2]$ be the tent function at $u_i$, and let $R_i^{(c)} := u_i - W_i^{(c)}$ ($c \in \{0, 1\}$) be the coordinate residual in coset $c$. A direct one-line check on the two cases $u_i \le 1/4$ (where $a_i = 0$, $b_i = 2u_i + \frac{1}{2}$, $\Delta_i = 2u_i$) and $u_i \ge 1/4$ (where $a_i = 2u_i - \frac{1}{2}$, $b_i = 1$, $\Delta_i = 1 - 2u_i$) verifies the three single-coordinate moment identities:
+\begin{equation}\label{eq:dn-single-moments}
+  \E[R_i^{(0)}] = \frac{\Delta_i}{2}, \qquad
+  \E[R_i^{(1)}] = -\frac{\Delta_i}{2}, \qquad
+  \frac{1}{2}\E\bigl[(R_i^{(0)})^2\bigr] + \frac{1}{2}\E\bigl[(R_i^{(1)})^2\bigr] = \frac{1}{8} - \frac{\Delta_i^2}{4}.
+\end{equation}
+For any distinct indices $i \neq j$, conditional independence of $R_i^{(c)}$ and $R_j^{(c)}$ within each coset $c \in \{0, 1\}$ gives $\E[R_i^{(c)} R_j^{(c)}] = \E[R_i^{(c)}]\E[R_j^{(c)}] = \frac{\Delta_i \Delta_j}{4}$ for \emph{both} $c = 0$ and $c = 1$ (since $(-\frac{\Delta_i}{2})(-\frac{\Delta_j}{2}) = +\frac{\Delta_i\Delta_j}{4}$). Expanding $\E[(R_i \pm R_j)^2]$ across the $1/2$--$1/2$ coset mixture immediately yields
+\begin{align*}
+  \E\bigl[(R_i \pm R_j)^2\bigr]
+  &= \Bigl(\frac{1}{8} - \frac{\Delta_i^2}{4}\Bigr) + \Bigl(\frac{1}{8} - \frac{\Delta_j^2}{4}\Bigr) \pm 2\cdot\frac{\Delta_i \Delta_j}{4} \\
+  &= \frac{1}{4} - \frac{1}{4}(\Delta_i \mp \Delta_j)^2 \;\le\; \frac{1}{4}
+\end{align*}
+(\lean{twoCoset_variance_identity}).
+
+Now let $\Lambda = B\Z^n \in \Vcone(D_n)$ with representation \eqref{eq:Dn-cone-form} and total weight $S := \sum_{1 \le i < j \le n} (p_{ij}^+ + p_{ij}^-)$. For any target $t = Bx$, writing $y = Mx = k + \varepsilon \odot u$ ($k \in \Z^n$, $\varepsilon \in \{\pm 1\}^n$, $u \in [0, 1/2]^n$) and lifting $W$ to $\widetilde{W} := k + \varepsilon \odot W \in D_n^*$, linearity of expectation over the finite support $\{0, 1\}^n \cup \{-\frac{1}{2}, \frac{1}{2}\}^n \subset D_n^*$ yields
+\[
+  \dist(t, \Lambda)^2 \;\le\; \E\bigl[\|t - B M^{-1} \widetilde{W}\|_2^2\bigr]
+  \;\le\; \sum_{1 \le i < j \le n} \Bigl(\frac{p_{ij}^+}{4} + \frac{p_{ij}^-}{4}\Bigr) \;=\; \frac{S}{4},
+\]
+so $\mu(\Lambda)^2 \le S/4$ (\lean{DnCone_coveringRadiusSq_le}).
+
+For the dual bound (\lean{DnCone_dualLambda1Sq_le}), since $M(\Z^n) = D_n^*$, for every $z \in \Z^n$ and every $i < j$ the values $(Mz)_i \pm (Mz)_j$ are integers, so the row vectors $b_{ij}^\pm := M^T(e_i \pm e_j)$ lie in $\Z^n \setminus \{0\}$ (nonzero because $M$ is invertible). Equation~\eqref{eq:Dn-cone-form} states precisely that $G = \sum_{i < j} (p_{ij}^+ b_{ij}^+ (b_{ij}^+)^T + p_{ij}^- b_{ij}^- (b_{ij}^-)^T)$, so Theorem~\ref{thm:B}(1) gives $S > 0$ and $\lambda_1(\Lambda^*)^2 \le n/S$. Multiplying the two bounds yields $\mu(\Lambda)^2 \lambda_1(\Lambda^*)^2 \le n/4$, i.e., $\mu(\Lambda)\lambda_1(\Lambda^*) \le \sqrt{n}/2$ (\lean{DnCone_transference_le}, \lean{DnCone_transferenceProduct_le}).
+\end{proof}
+
+\begin{remark}[Why the two-coset mixture is essential]\label{rem:two-coset-magic}
+Rounding inside the integer coset $\Z^n$ alone cannot achieve expected squared edge error $\le 1/4$ on $y_i \pm y_j$ simultaneously: at $u = (1/4, 1/4, \dots, 1/4)$, any distribution supported on $\Z^n$ has $(u_i - W_i)^2 \ge 1/16$ and cannot cancel both $(u_i + u_j) = 1/2$ and $(u_i - u_j) = 0$ simultaneously, whereas the half-integer coset $(\Z + \tfrac{1}{2})^n$ places $(1/2, \dots, 1/2)$ at distance $1/4$ in every coordinate with \emph{opposite} mean $-\Delta_i/2$. Averaging the two cosets flips the bias sign while keeping the product $\E[R_i^{(c)}]\E[R_j^{(c)}] = +\Delta_i\Delta_j/4$ identical, turning the remainder into the exact negative squares $-\frac{1}{4}(\Delta_i \mp \Delta_j)^2 \le 0$.
+\end{remark}
+
+\section{Selling Reduction in Dimensions 2--3 and the Ten-Line 4D Decomposition}\label{sec:selling-4d}
+
+To turn Theorems~\ref{thm:A} and~\ref{thm:B} into unconditional theorems across \emph{all} lattices in dimensions $2$, $3$, and $4$, we minimize the \emph{Selling potential}
+\[
+  \Phi_n(B) \;:=\; \sum_{i=0}^n \|v_i\|_2^2
+\]
+over all unimodular basis changes $B \mapsto BU$ ($U \in \GL_n(\Z)$), where $(v_0, v_1, \dots, v_n)$ is the superbase associated to $B$ ($v_0 := -\sum_{j=1}^n b_j$, $v_j := b_j$).
+
+\begin{lemma}[Existence of a Global Selling-Potential Minimizer, \lean{exists_min_sellingPotential}]\label{lem:min-selling}
+For every $n \ge 1$ and every $B \in \GL_n(\R)$, there exists $U_0 \in \GL_n(\Z)$ minimizing $\Phi_n(BU)$ over all $U \in \GL_n(\Z)$. Moreover, any permutation $\sigma \in S_{n+1}$ of the superbase $(v_0, \dots, v_n)$ is induced by a unimodular matrix $P_\sigma \in \GL_n(\Z)$ preserving $\Phi_n$.
+\end{lemma}
+
+\begin{proof}
+Set $R_0 := \Phi_n(B)$. Any $U \in \GL_n(\Z)$ with $\Phi_n(BU) \le R_0$ has every column $z_j$ of $U$ satisfying $\|Bz_j\|_2^2 \le R_0$. By \lean{finite_lattice_points_in_ball}, only finitely many $z \in \Z^n$ satisfy $\|Bz\|_2^2 \le R_0$, so the set $\{U \in \GL_n(\Z) : \Phi_n(BU) \le R_0\}$ is finite and nonempty (containing $I_n$), hence attains its minimum at some $U_0$. Superbase permutations are realized by $P_\sigma$ whose $j$-th column expresses $v_{\sigma(j)}$ in the basis $(v_1, \dots, v_n)$ (using $v_0 = -\sum_{i=1}^n v_i$), with inverse $P_{\sigma^{-1}}$ (\lean{superbasePermMat_mul_symm}).
+\end{proof}
+
+\subsection{Selling Reduction in Dimensions 2 and 3}
+
+\begin{proposition}[2D and 3D Selling Reduction]\label{prop:selling-2d-3d}
+Every global minimizer $B_0 = BU_0$ of $\Phi_n$ for $n \in \{2, 3\}$ yields an obtuse superbase $(v_0, \dots, v_n)$. Hence every $2$- and $3$-dimensional lattice lies in $\Vcone(A_n)$ (\lean{exists_obtuseSuperbase_2D}, \lean{exists_obtuseSuperbase_3D}).
+\end{proposition}
+
+\begin{proof}
+Suppose for contradiction that $\langle v_i, v_j\rangle > 0$ for some $i \neq j$. By Lemma~\ref{lem:min-selling}, permute the superbase so that $(v_1, v_2) = (v_i, v_j)$ (preserving $\Phi_n$).
+\begin{itemize}
+  \item \emph{Case $n = 2$:} Replace $(v_1, v_2)$ by $(v_1, -v_2)$ (unimodular, $\det = -1$), changing $v_0 = -(v_1 + v_2)$ to $v_2 - v_1$. The potential changes by
+  \[
+    \Delta \Phi_2 \;=\; \|v_2 - v_1\|_2^2 - \|v_1 + v_2\|_2^2 \;=\; -4\langle v_1, v_2\rangle \;<\; 0,
+  \]
+  contradicting minimality of $\Phi_2(B_0)$.
+  \item \emph{Case $n = 3$:} Apply the Selling flip $(v_1, v_2, v_3) \mapsto (-v_1, v_2, v_3 + v_1)$ (unimodular, $\det = -1$), which changes $v_0 = -(v_1 + v_2 + v_3)$ to $v_0' = -(v_2 + v_3) = v_0 + v_1$. The potential changes by
+  \[
+    \Delta \Phi_3 \;=\; \|v_3 + v_1\|_2^2 - \|v_3\|_2^2 + \|v_0 + v_1\|_2^2 - \|v_0\|_2^2
+    \;=\; 2\|v_1\|_2^2 + 2\langle v_1, v_0 + v_3\rangle
+    \;=\; -2\langle v_1, v_2\rangle \;<\; 0,
+  \]
+  since $v_0 + v_3 = -(v_1 + v_2)$, contradicting minimality of $\Phi_3(B_0)$. \qedhere
+\end{itemize}
+\end{proof}
+
+\subsection{A Ten-Line Elementary Proof of the 4D Cone Classification}
+
+In dimension $4$, Selling's flip no longer eliminates every positive inner product---indeed $D_4$ does not belong to $\Vcone(A_4)$. Remarkably, the \emph{very same} Selling potential $\Phi_4$ still yields a ten-line completely elementary proof of Korkine--Zolotarev and Voronoi's classification $\Scone^4_{>0} = \GL_4(\Z)\cdot(\Vcone(A_4) \cup \Vcone(D_4))$, bypassing Voronoi's polyhedral face-enumeration machinery entirely.
+
+\begin{theorem}[Elementary 4D Voronoi Decomposition, \lean{exists_A4_or_D4_cone_4D}]\label{thm:4d-decomp}
+Every full-rank lattice $\Lambda = B\Z^4 \subset \R^4$ belongs either to $\Vcone(A_4)$ or to $\Vcone(D_4)$ (up to $\GL_4(\Z)$).
+\end{theorem}
+
+\begin{proof}
+Let $B_0 = BU_0$ be a global minimizer of $\Phi_4$ (Lemma~\ref{lem:min-selling}) with superbase $(v_0, v_1, v_2, v_3, v_4)$ and signed conorms $q_{ij} := -\langle v_i, v_j\rangle$ ($i \neq j$). Note that Lemma~\ref{lem:norm-expansion} holds \emph{without} assuming nonnegativity of $q_{ij}$ (\lean{sqNorm_mulVec_eq_sum_upperPairs_superbase}): for every $x = (x_1, x_2, x_3, x_4) \in \R^4$ with $X := (0, x_1, x_2, x_3, x_4)$,
+\begin{equation}\label{eq:4d-superbase-form}
+  \|B_0 x\|_2^2 \;=\; \sum_{0 \le i < j \le 4} q_{ij}(X_i - X_j)^2.
+\end{equation}
+
+\emph{Step 1 (Adjacent-pair inequality, \lean{sellingMin_4D_pair_sum_nonneg}).} For any three distinct indices $i, j, m \in \{0, 1, 2, 3, 4\}$, let $\{a, b\} = \{0, 1, 2, 3, 4\} \setminus \{i, j, m\}$. Permuting the superbase to $(v_j, v_i, v_a, v_b, v_m)$ and applying the unimodular 4D Selling flip
+\[
+  (v_i, v_a, v_b, v_m) \;\longmapsto\; (-v_i,\; v_a + v_i,\; v_b + v_i,\; v_m)
+\]
+(which leaves $v_j = -(v_i + v_a + v_b + v_m)$ invariant and has $\det = -1$) changes $\Phi_4$ by
+\[
+  \Delta \Phi_4
+  \;=\; \|v_a + v_i\|_2^2 - \|v_a\|_2^2 + \|v_b + v_i\|_2^2 - \|v_b\|_2^2
+  \;=\; 2\|v_i\|_2^2 + 2\langle v_i, v_a + v_b\rangle
+  \;=\; 2(q_{ij} + q_{im}),
+\]
+since $v_a + v_b = -(v_i + v_j + v_m)$. By minimality of $\Phi_4(B_0)$,
+\begin{equation}\label{eq:4d-adj-pair}
+  q_{ij} + q_{im} \;\ge\; 0 \qquad \text{for all distinct } i, j, m \in \{0, 1, 2, 3, 4\}.
+\end{equation}
+
+\emph{Step 2 (Matching structure and normalization).} By \eqref{eq:4d-adj-pair}, no two negative edges $q_{ij} < 0$ can share a vertex; hence the negative-conorm edges form a matching in $K_5$ of size $0$, $1$, or $2$. If all $q_{ij} \ge 0$ (size $0$), then $(v_0, \dots, v_4)$ is an obtuse superbase and $\Lambda \in \Vcone(A_4)$.
+
+Otherwise (size $1$ or $2$), apply a superbase permutation (Lemma~\ref{lem:min-selling}) to obtain a unimodularly equivalent basis $B_1$ whose signed conorms (still denoted $q_{ij}$) satisfy $q_{13} = \min_{i < j} q_{ij} < 0$ and $q_{02} = \min(q_{02}, q_{04}, q_{24})$ on the remaining triangle $\{0, 2, 4\}$. Set $c_2 := -q_{13} > 0$ and $c_1 := \max(0, -q_{02}) \in [0, c_2]$. Then \eqref{eq:4d-adj-pair} implies:
+\begin{itemize}
+  \item $q_{01}, q_{12}, q_{14}, q_{03}, q_{23}, q_{34} \ge c_2$ (every edge incident to $1$ or $3$ other than $\{1, 3\}$);
+  \item $q_{02} \ge -c_1$, while $q_{04} \ge 0$ and $q_{24} \ge 0$ (since $2q_{04} \ge q_{02} + q_{04} \ge 0$ and $2q_{24} \ge q_{02} + q_{24} \ge 0$).
+\end{itemize}
+
+\emph{Step 3 (Polarization into $\Vcone(D_4)$).} Define the three nonnegative auxiliary weights
+\[
+  w_{02} := \frac{2c_1 + c_2}{3} \;\ge\; 0, \qquad
+  w_{04} := \frac{c_2 - c_1}{3} \;\ge\; 0, \qquad
+  w_{24} := \frac{c_2 - c_1}{3} \;\ge\; 0.
+\]
+Observe that $w_{02} + w_{04} + w_{24} = c_2$, each pairwise sum satisfies $w_{02} + w_{04} = w_{02} + w_{24} = \frac{c_1 + 2c_2}{3} \le c_2$ and $w_{04} + w_{24} = \frac{2(c_2 - c_1)}{3} \le c_2$, and $q_{02} + w_{02} \ge \frac{c_2 - c_1}{3} \ge 0$. For any four real numbers $a, b, c, d$, direct expansion gives the polarization identity
+\begin{equation}\label{eq:polarization}
+  -(a - c)^2 \;=\; (a - b + c - d)^2 + (b - d)^2 - (a - b)^2 - (b - c)^2 - (c - d)^2 - (d - a)^2.
+\end{equation}
+Applying \eqref{eq:polarization} to $(a, c) = (X_1, X_3)$ with $(b, d) \in \{(X_0, X_2), (X_0, X_4), (X_2, X_4)\}$ weighted by $w_{02}, w_{04}, w_{24}$ (which sum to $c_2 = -q_{13}$) rewrites \eqref{eq:4d-superbase-form} identically as a sum of $12$ nonnegative squares:
+\begin{align}
+  \|B_1 x\|_2^2 &= (q_{01} - w_{02} - w_{04})(X_0 - X_1)^2
+                 + (q_{02} + w_{02})(X_0 - X_2)^2 \nonumber \\
+                &\quad + (q_{03} - w_{02} - w_{04})(X_0 - X_3)^2
+                 + (q_{04} + w_{04})(X_0 - X_4)^2 \nonumber \\
+                &\quad + (q_{12} - w_{02} - w_{24})(X_1 - X_2)^2
+                 + (q_{14} - w_{24} - w_{04})(X_1 - X_4)^2 \nonumber \\
+                &\quad + (q_{23} - w_{02} - w_{24})(X_2 - X_3)^2
+                 + (q_{24} + w_{24})(X_2 - X_4)^2 \nonumber \\
+                &\quad + (q_{34} - w_{24} - w_{04})(X_3 - X_4)^2
+                 + w_{02}(X_1 - X_0 + X_3 - X_2)^2 \nonumber \\
+                &\quad + w_{04}(X_1 - X_0 + X_3 - X_4)^2
+                 + w_{24}(X_1 - X_2 + X_3 - X_4)^2. \label{eq:4d-12-squares}
+\end{align}
+Now introduce the linear isomorphism $y = M_4 x$ with explicit inverse $M_4^{-1}$ (\lean{M4}, \lean{M4inv}):
+\[
+  M_4 := \begin{pmatrix}
+    0 & \phantom{-}\tfrac{1}{2} & -\tfrac{1}{2} & -\tfrac{1}{2} \\[2pt]
+    0 & \phantom{-}\tfrac{1}{2} & -\tfrac{1}{2} & \phantom{-}\tfrac{1}{2} \\[2pt]
+    0 & \phantom{-}\tfrac{1}{2} & \phantom{-}\tfrac{1}{2} & -\tfrac{1}{2} \\[2pt]
+    1 & -\tfrac{1}{2} & \phantom{-}\tfrac{1}{2} & -\tfrac{1}{2}
+  \end{pmatrix},
+  \qquad
+  M_4^{-1} := \begin{pmatrix}
+    0 & 1 & 0 & 1 \\
+    0 & 1 & 1 & 0 \\
+    -1 & 0 & 1 & 0 \\
+    -1 & 1 & 0 & 0
+  \end{pmatrix}.
+\]
+Direct multiplication checks $M_4 M_4^{-1} = I_4$ (\lean{M4_mul_M4inv}). For any $z = (z_1, z_2, z_3, z_4) \in \Z^4$, the four coordinates of $M_4 z$ have identical parity modulo $\Z$ (each differs from $(z_2 - z_3 - z_4)/2$ by an integer), so $M_4(\Z^4) \subseteq D_4^*$ (\lean{M4_mulVec_mem_DnDual}); conversely, for any $w \in D_4^*$ ($w = k$ or $w = k + \frac{1}{2}\mathbf{1}$ with $k \in \Z^4$), every row of $M_4^{-1}$ has even sum ($2, 2, 0, 0$), so $M_4^{-1} w \in \Z^4$ (\lean{exists_int_M4_mulVec_of_DnDual}). Thus $M_4(\Z^4) = D_4^*$. Finally, substituting $y = M_4 x$ maps the $12$ linear forms in \eqref{eq:4d-12-squares} bijectively onto the $12$ $D_4$ rays $\{y_i \pm y_j : 1 \le i < j \le 4\}$:
+\begin{align*}
+  y_1 + y_2 &= X_2 - X_3, & y_1 - y_2 &= X_0 - X_4, \\
+  y_1 + y_3 &= X_2 - X_4, & y_1 - y_3 &= X_0 - X_3, \\
+  y_1 + y_4 &= X_1 - X_4, & y_1 - y_4 &= -(X_1 - X_0 + X_3 - X_2), \\
+  y_2 + y_3 &= X_2 - X_0, & y_2 - y_3 &= X_4 - X_3, \\
+  y_2 + y_4 &= X_1 - X_0, & y_2 - y_4 &= -(X_1 - X_2 + X_3 - X_4), \\
+  y_3 + y_4 &= X_1 - X_0 + X_3 - X_4, & y_3 - y_4 &= X_2 - X_1.
+\end{align*}
+Every coefficient in \eqref{eq:4d-12-squares} is nonnegative, so $\Lambda \in \Vcone(D_4)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:C}(1) for $n \in \{1, 2, 3, 4\}$]
+For $n = 1$, every invertible $1 \times 1$ basis trivially admits an obtuse superbase (\lean{exists_obtuseSuperbase_1D}), giving $c_1 = 1/2$ and $\Flt(B_2^1) = 1$ (\lean{banaszczyk_1D}, \lean{ellipsoid_flatness_1D}). Cone coverage in dimensions $2$, $3$, and $4$ is Proposition~\ref{prop:selling-2d-3d} together with Theorem~\ref{thm:4d-decomp}. Combining this with Theorems~\ref{thm:A}(3) and~\ref{thm:B}(2) gives $\mu(\Lambda)\lambda_1(\Lambda^*) \le \frac{\sqrt{n}}{2}$ for every full-rank lattice $\Lambda \subset \R^n$ with $n \in \{2, 3, 4\}$ (\lean{banaszczyk_2D}, \lean{banaszczyk_3D}, \lean{banaszczyk_4D}), and Proposition~\ref{prop:flatness-equiv} immediately gives $\Flt(B_2^n) \le \sqrt{n}$ (\lean{ellipsoid_flatness_2D}, \lean{ellipsoid_flatness_3D}, \lean{ellipsoid_flatness_4D}).
+
+Sharpness is attained in every dimension $n$ by $\Z^n$, where $\mu(\Z^n)^2 = n/4$ and $\lambda_1(\Z^n)^2 = 1$ (\lean{Zn_extremal}), giving $c_n = \sqrt{n}/2$ and $\Flt(B_2^n) = \sqrt{n}$ for $n \in \{1, 2, 3, 4\}$.
+\end{proof}
+
+\section{The Third 5D Cone \texorpdfstring{$\Vcone(A_5^2)$}{V(A52)}, Self-Contained 5D Classification, and the Universal \texorpdfstring{$n \ge 6$}{n >= 6} Phase Transition}\label{sec:5d-phase-transition}
+
+We now prove Theorem~\ref{thm:B}(3), give a completely self-contained elementary proof of the 5D Korkine--Zolotareff--Voronoi perfect-cone classification (Theorem~\ref{thm:5d-perfect-cones}) completing Theorem~\ref{thm:C}(1) in dimension $5$, and establish the universal $n \ge 6$ strict lower bound and sharp all-dimension phase transition (Theorem~\ref{thm:C}(2)--(3)).
+
+\subsection{Symmetry Reduction to the Fundamental Polytope \texorpdfstring{$P_-$}{P-}}
+
+Recall $H_0 := \{y \in \R^6 : \sum_{k=0}^5 y_k = 0\}$ (\lean{IsInH0}) and the dual lattice $A_5^3 := H_0 \cap (\Z^6 \cup (\Z + \tfrac{1}{2})^6)$ (\lean{IsInA53}). Define the reduced polytope (\lean{IsInPminus})
+\[
+  P_- \;:=\; \Bigl\{y \in H_0 : y_0 \ge y_1 \ge y_2 \ge y_3 \ge y_4 \ge y_5,\;
+    y_0 - y_5 \le 1,\; y_0 + y_1 + y_2 \le \frac{3}{4},\; y_0 + y_5 \le 0\Bigr\}.
+\]
+
+\begin{lemma}[Symmetry Reduction to $P_-$, \lean{exists_A53_reduced_Pminus}]\label{lem:A53-Pminus}
+For every $y \in H_0$, there exist $W^* \in A_5^3$, a sign $s \in \{1, -1\}$, and a permutation $\tau \in S_6$ such that the reduced vector $y' \in H_0$ with coordinates $y'_i := s\bigl(y_{\tau(i)} - W^*_{\tau(i)}\bigr)$ lies in $P_-$. Moreover, every $y \in P_-$ satisfies
+\[
+  y_0 + y_1 \;\le\; 1, \qquad y_4 + y_5 \;\ge\; -1, \qquad 1 + y_5 \;\ge\; 0.
+\]
+\end{lemma}
+
+\begin{proof}
+Since $A_5^3 \subset \frac{1}{2}\Z^6$ is discrete, $y$ has a closest lattice point $W^* \in A_5^3$. Setting $r := y - W^* \in H_0$, Voronoi minimality gives $2\langle r, v\rangle \le \|v\|_2^2$ for every $v \in A_5^3$. Choose a permutation $\sigma \in S_6$ sorting $r$ into non-increasing order $r_1(i) := r_{\sigma(i)}$ ($r_1(0) \ge \dots \ge r_1(5)$). Because $A_5^3$ is $S_6$-invariant, $r_1$ still satisfies $2\langle r_1, v\rangle \le \|v\|_2^2$ for all $v \in A_5^3$. Testing $v_1 := (1, 0, 0, 0, 0, -1) \in A_5^3$ ($\|v_1\|_2^2 = 2$) yields $r_1(0) - r_1(5) \le 1$, and testing $v_2 := (\frac{1}{2}, \frac{1}{2}, \frac{1}{2}, -\frac{1}{2}, -\frac{1}{2}, -\frac{1}{2}) \in A_5^3$ ($\|v_2\|_2^2 = 3/2$) yields $r_1(0) + r_1(1) + r_1(2) \le 3/4$ (using $\sum_{k=0}^5 r_1(k) = 0$). If $r_1(0) + r_1(5) \le 0$, take $s = 1$ and $\tau = \sigma$; otherwise take $s = -1$ and reverse the indices ($i \mapsto 5 - i$), which preserves monotonicity, $H_0$, $y'_0 - y'_5 \le 1$, and $y'_0 + y'_1 + y'_2 = -(r_1(3) + r_1(4) + r_1(5)) = r_1(0) + r_1(1) + r_1(2) \le 3/4$, while flipping $y'_0 + y'_5 = -(r_1(0) + r_1(5)) < 0$.
+
+For any $y \in P_-$: adding $y_0 - y_5 \le 1$ and $y_0 + y_5 \le 0$ gives $y_0 \le 1/2$, so $y_0 + y_1 \le 2y_0 \le 1$; monotonicity and $\sum y_k = 0$ give $y_0 \ge 0$, so $y_5 \ge y_0 - 1 \ge -1$, i.e., $1 + y_5 \ge 0$; and $3y_3 \le y_0 + y_1 + y_2 \le 3/4$ gives $y_3 \le 1/4$, so $y_4 + y_5 = -(y_0 + y_1 + y_2) - y_3 \ge -3/4 - 1/4 = -1$.
+\end{proof}
+
+\subsection{Three-Case Simplex and Cross-Polytope Rounding on \texorpdfstring{$P_-$}{P-}}
+
+Because $A_5^3$ and the family of pair-sum squares $\{(y_i + y_j)^2 : 0 \le i < j \le 5\}$ are invariant under $A_5^3$-translations, permutations $S_6$, and negation, Lemma~\ref{lem:A53-Pminus} reduces Theorem~\ref{thm:B}(3) to constructing an explicit probability distribution over $A_5^3$ on $P_-$. Note first the one-line Popoviciu unit-step variance identity: any finite distribution supported on $\{a, a + 1\}$ with mean $\mu$ satisfies
+\begin{equation}\label{eq:popoviciu}
+  \E\bigl[(\mu - Z)^2\bigr] \;=\; \frac{1}{4} - \Bigl(\mu - a - \frac{1}{2}\Bigr)^2 \;\le\; \frac{1}{4}.
+\end{equation}
+
+\begin{theorem}[Three-Case $A_5^3$ Rounding]\label{thm:A53-rounding}
+For every $y \in P_-$ (and hence, by Lemma~\ref{lem:A53-Pminus}, for every $y \in H_0$; \lean{exists_A53_rounding_var_le_quarter}, \lean{exists_A53_rounding_H0}), there exist at most $10$ lattice points $W_m \in A_5^3$ and convex weights $\lambda_m \ge 0$ ($\sum_m \lambda_m = 1$) such that
+\[
+  \sum_m \lambda_m \bigl((y_i - (W_m)_i) + (y_j - (W_m)_j)\bigr)^2 \;\le\; \frac{1}{4}
+  \qquad \text{for all } 0 \le i < j \le 5.
+\]
+\end{theorem}
+
+\begin{proof}
+We partition $P_-$ into three exhaustive regions.
+
+\emph{Case 1: $y_4 \ge 0$ (5-simplex $D_1$).} Take the $6$ vertices $W_0 := 0$ and $W_k := e_{k-1} - e_5 \in A_5^3$ ($k = 1, \dots, 5$) with weights $\lambda_0 := 1 + y_5 \ge 0$ and $\lambda_k := y_{k-1} \ge 0$ ($k = 1, \dots, 5$). Using $\sum_{k=0}^5 y_k = 0$, the weights sum to $1$ and satisfy $\sum_{m=0}^5 \lambda_m W_m = y$. For every pair $0 \le i < j \le 5$, the values $(W_m)_i + (W_m)_j$ lie in $\{0, 1\}$ (when $j < 5$) or $\{-1, 0\}$ (when $j = 5$), so \eqref{eq:popoviciu} immediately yields variance $\le 1/4$.
+
+\emph{Case 2: $y_4 < 0$ and $y_2 + y_3 \le 0$ (5-simplex $D_7$).} Take the $6$ vertices in $A_5^3$
+\begin{align*}
+  W_0 &:= 0, & W_1 &:= e_0 - e_5, & W_2 &:= e_1 - e_5, \\
+  W_3 &:= \tfrac{1}{2}(1, 1, 1, -1, -1, -1), &
+  W_4 &:= \tfrac{1}{2}(1, 1, -1, 1, -1, -1), &
+  W_5 &:= \tfrac{1}{2}(1, 1, -1, -1, 1, -1),
+\end{align*}
+with weights $\lambda_0 := 1 - y_0 - y_1$, $\lambda_1 := -(y_1 + y_5)$, $\lambda_2 := -(y_0 + y_5)$, $\lambda_3 := -(y_3 + y_4)$, $\lambda_4 := -(y_2 + y_4)$, and $\lambda_5 := -(y_2 + y_3)$. All six weights are nonnegative by Lemma~\ref{lem:A53-Pminus}, monotonicity, $y_0 + y_5 \le 0$, and $y_2 + y_3 \le 0$; they sum to $1 - 2\sum_{k=0}^5 y_k = 1$ and satisfy $\sum_{m=0}^5 \lambda_m W_m = y$. Direct inspection checks that for every pair $0 \le i < j \le 5$, all six values $(W_m)_i + (W_m)_j$ lie in $\{0, 1\}$ (for $j \le 4$) or in $\{-1, 0\}$ (for $j = 5$), so \eqref{eq:popoviciu} again yields variance $\le 1/4$.
+
+\emph{Case 3: $y_4 < 0$ and $y_2 + y_3 > 0$ (5-cross-polytope $D_3$, $10$ vertices).} Set the center $c := \frac{1}{4}(1, 1, 1, 1, -1, -3) \in H_0$ and five axis vectors $u_0, \dots, u_4 \in H_0$ by
+\[
+  u_0 := \tfrac{1}{4}(-1, -1, -1, -1, 1, 3), \qquad
+  u_k := \tfrac{1}{4}\bigl(4e_{k-1} + (-1, -1, -1, -1, 1, -1)\bigr) \quad (k = 1, 2, 3, 4),
+\]
+so that all $10$ vertices $W_m^\pm := c \pm u_m$ ($m = 0, \dots, 4$) belong to $A_5^3$. Define the barycentric coordinates $t_0 := y_4 + y_5 + 1 \ge 0$ and $t_k := y_{k-1} + y_4$ ($k = 1, 2, 3, 4$). Direct evaluation verifies $y = c + \sum_{m=0}^4 t_m u_m$. Since $t_1 \ge t_2 \ge t_3 \ge t_4$, let $r \in \{0, 1, 2, 3, 4\}$ be the number of nonnegative entries among $t_1, \dots, t_4$; using $\sum_{k=0}^5 y_k = 0$, the $\ell_1$-norm $\|t\|_1 := \sum_{m=0}^4 |t_m|$ collapses in each case to
+\[
+  \|t\|_1 \;=\; \begin{cases}
+    1 + 4y_4 & (r = 4), \\
+    1 + 2(y_4 - y_3) & (r = 3), \\
+    1 - 2(y_2 + y_3) & (r = 2), \\
+    1 + 2(y_0 + y_5) & (r = 1), \\
+    1 + 2(y_5 - y_4) & (r = 0),
+  \end{cases}
+\]
+every one of which is at most $1$ on this region.
+
+Now define the slack $s := 1 - \sum_{m=0}^4 |t_m| \ge 0$ and denominator $D := \sum_{m=0}^4 (|t_m| - \frac{1}{2})^2$. Expanding the squares immediately gives the exact identity
+\begin{equation}\label{eq:D-minus-s}
+  D - s \;=\; \sum_{m=0}^4 \Bigl(t_m^2 - |t_m| + \frac{1}{4}\Bigr) - \Bigl(1 - \sum_{m=0}^4 |t_m|\Bigr)
+  \;=\; \frac{1}{4} + \sum_{m=0}^4 t_m^2 \;\ge\; \frac{1}{4} \;>\; 0,
+\end{equation}
+whence $0 \le s/D \le 1$. Set $\alpha_m := \frac{s}{D}(|t_m| - \frac{1}{2})^2 \in [0, (|t_m| - \frac{1}{2})^2]$ (so $\sum_{m=0}^4 \alpha_m = s$) and assign probability $p_m^+ := \max(t_m, 0) + \alpha_m/2 \ge 0$ to $c + u_m$ and $p_m^- := \max(-t_m, 0) + \alpha_m/2 \ge 0$ to $c - u_m$. Then $p_m^+ + p_m^- = |t_m| + \alpha_m$ (summing to $1$) and $p_m^+ - p_m^- = t_m$ (so the mean is $c + \sum_{m=0}^4 t_m u_m = y$).
+
+For any pair $0 \le i < j \le 5$, write $v_m := (u_m)_i + (u_m)_j$ and $\delta := (y_i - c_i) + (y_j - c_j) = \sum_{m=0}^4 t_m v_m$. Expanding the squared residual around the center gives
+\[
+  \sum_{m=0}^4 \Bigl(p_m^+ (\delta - v_m)^2 + p_m^- (\delta + v_m)^2\Bigr)
+  \;=\; \sum_{m=0}^4 (|t_m| + \alpha_m)\,v_m^2 - \delta^2.
+\]
+The $15$ pairs split cleanly into two classes:
+\begin{itemize}
+  \item \emph{$10$ pairs with $4 \notin \{i, j\}$:} every $v_m \in \{-\frac{1}{2}, \frac{1}{2}\}$, so $v_m^2 = 1/4$ for all $m$, giving variance $\frac{1}{4}\sum_{m=0}^4(|t_m| + \alpha_m) - \delta^2 = \frac{1}{4} - \delta^2 \le \frac{1}{4}$.
+  \item \emph{$5$ pairs with $4 \in \{i, j\}$:} $v_m = \mathbf{1}_{m = m_0}$ for a unique index $m_0 \in \{0, \dots, 4\}$ ($m_0 = 0$ for $\{4, 5\}$, and $m_0 = k$ for $\{k - 1, 4\}$), so $\delta = t_{m_0}$ and the variance satisfies
+  \[
+    |t_{m_0}| + \alpha_{m_0} - t_{m_0}^2
+    \;\le\; |t_{m_0}| + \Bigl(|t_{m_0}| - \frac{1}{2}\Bigr)^2 - t_{m_0}^2
+    \;=\; \frac{1}{4}. \qedhere
+  \]
+\end{itemize}
+\end{proof}
+
+\subsection{Elementary Six-Wall-Crossing Proof of 5D Perfect-Cone Coverage}
+
+To make dimension $5$ completely self-contained without invoking external polyhedral face-enumeration theorems~\cite{KZ77,Vor08a,Mar03,Sch09}, we prove the 5D Korkine--Zolotareff--Voronoi classification directly via a zero-Farkas trace-potential minimization argument formalized in \leanfile{Voronoi5D.lean}.
+
+\begin{theorem}[Self-Contained 5D Perfect-Cone Classification, \lean{exists_five_dim_perfect_cone}]\label{thm:5d-perfect-cones}
+Every full-rank $5$-dimensional lattice $\Lambda = B\Z^5 \subset \R^5$ belongs to $\Vcone(A_5) \cup \Vcone(D_5) \cup \Vcone(A_5^2)$ (up to $\GL_5(\Z)$).
+\end{theorem}
+
+\begin{proof}
+Fix three canonical normalized ($\lambda_1^2 = 1$) $5 \times 5$ perfect forms $P_0 := P_{A_5} = \frac{1}{2}(I_5 + J_5)$, $P_1 := P_{D_5} = \frac{1}{2} B_{D_5}^T B_{D_5}$, and $P_2 := P_{A_5^2} = \frac{3}{4} B_{A_5^2}^T B_{A_5^2}$ (\lean{P_canon}), where $B_{D_5}$ generates the checkerboard lattice $D_5$ (dual $M_{D_5}(\Z^5) = D_5^*$) and $B_{A_5^2} : \R^5 \to H_0$ generates $A_5^2$ (dual $M_{A_5^2}(\Z^5) = A_5^3$). Because each $P_k$ is strictly positive definite, there exists $c > 0$ such that $x^T P_k x \ge c\|x\|_2^2$ for all $k \in \{0, 1, 2\}$ and $x \in \R^5$. Writing $G := B^T B$, the trace potential
+\[
+  \Psi(k, U) \;:=\; \Tr\bigl(G\, U^T P_k U\bigr) \;=\; \Tr\bigl((B U^T)^T (B U^T) P_k\bigr)
+\]
+is bounded below by $c\sum_{r=1}^5 \|B U^T e_r\|_2^2$. By \lean{finite_lattice_points_in_ball}, only finitely many $U \in \GL_5(\Z)$ have $\Psi(k, U) \le \Psi(0, I_5)$, so $\Psi$ attains its global minimum at some $(k^*, U^*) \in \{0, 1, 2\} \times \GL_5(\Z)$. Replacing $B$ by $B(U^*)^T$, every unimodular wall-crossing identity of the form
+\[
+  P_{k^*} + \rho\, R \;=\; V^T P_\ell V \qquad (\ell \in \{0, 1, 2\},\; V \in \GL_5(\Z),\; \rho > 0)
+\]
+immediately yields $\Tr(G R) = \rho^{-1}(\Psi(\ell, V) - \Psi(k^*, I_5)) \ge 0$ by global minimality of $(k^*, I_5)$. We exhibit six explicit $\GL_5(\Z)$ wall-crossings covering all symmetry orbits of the facets of the three cones:
+\begin{enumerate}
+  \item \emph{Case $k^* = 0$ ($A_5$, $1$ orbit, $\rho = 1 \to D_5$):} A single explicit wall-crossing $P_0 + R_{\mathrm{sell}} = U_{\mathrm{sell}\to D_5}^T P_1 U_{\mathrm{sell}\to D_5}$ ($\rho = 1$) satisfies $\Tr(G R_{\mathrm{sell}}) = -\langle v_0, v_1\rangle$ (where $(v_0, \dots, v_5)$ is the superbase of $B$). Conjugating by the $S_6$ superbase automorphism group of $P_0$ yields $-\langle v_i, v_j\rangle \ge 0$ for all $i \neq j$, so the simplicial dual-basis identity immediately gives $\Lambda \in \Vcone(A_5)$.
+  \item \emph{Case $k^* = 2$ ($A_5^2$, $1$ orbit, $\rho = 1 \to D_5$):} Writing $G = M_{A_5^2}^T H M_{A_5^2}$ on $H_0$, a single explicit wall-crossing $P_2 + R_{A_5^2} = U_{A_5^2 \to D_5}^T P_1 U_{A_5^2 \to D_5}$ ($\rho = 1$) conjugated by the $S_6$ automorphism group of $A_5^2$ certifies nonnegativity of all $15$ simplicial ray weights $p_{ij} \ge 0$ ($0 \le i < j \le 5$) in the closed-form algebraic reconstruction $x^T G x = \sum_{0 \le i < j \le 5} p_{ij}((M_{A_5^2} x)_i + (M_{A_5^2} x)_j)^2$ on $H_0$, proving $\Lambda \in \Vcone(A_5^2)$.
+  \item \emph{Case $k^* = 1$ ($D_5$, $4$ $B_5$-orbits):} Set $H := B_{D_5} G B_{D_5}^T$ so that $G = M_{D_5}^T H M_{D_5}$. Four explicit $\GL_5(\Z)$ wall-crossings---to $D_5$ ($\rho = 1$), $A_5^2$ ($\rho = 1/4$), $D_5$ ($\rho = 1/2$), and $A_5$ ($\rho = 1/2$)---conjugated by the hyperoctahedral group $B_5$ of signed coordinate permutations certify that the diagonal slacks $s_i := H_{ii} - \sum_{j \neq i} |H_{ij}|$ satisfy
+  \[
+    s_i \;\ge\; 0 \quad (\forall i)
+    \qquad\text{and}\qquad
+    s_k \;\le\; \sum_{i \neq k} s_i \quad (\forall k).
+  \]
+  Sorting $s$ into non-increasing order $a_0 \ge a_1 \ge a_2 \ge a_3 \ge a_4 \ge 0$ with $E := a_1 + a_2 + a_3 + a_4 - a_0 \ge 0$, setting $c_{12} := \min(a_2, E/2)$, $E_1 := E/2 - c_{12}$, $c_{34} := \min(a_4, E_1)$, $c_{13} := E_1 - c_{34}$, and assigning the remaining row deficits to star edges from $0$ constructively realizes $s_i = \sum_{j \neq i} c_{ij}$ for a symmetric nonnegative zero-diagonal matrix $c$ (\lean{exists_nonneg_symm_rowSum_5}). Setting $p_{ij}^+ := \frac{1}{2}(c_{ij} + \max(H_{ij}, 0)) \ge 0$ and $p_{ij}^- := \frac{1}{2}(c_{ij} + \max(-H_{ij}, 0)) \ge 0$ reconstructs $y^T H y = \sum_{i < j}(p_{ij}^+(y_i + y_j)^2 + p_{ij}^-(y_i - y_j)^2)$ identically, proving $\Lambda \in \Vcone(D_5)$. \qedhere
+\end{enumerate}
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:B}(3) and Exact Dimension 5 (Theorem~\ref{thm:C}(1))}
+
+\begin{proof}[Proof of Theorem~\ref{thm:B}(3) and Theorem~\ref{thm:C}(1) for $n = 5$]
+Let $\Lambda = B\Z^5 \in \Vcone(A_5^2)$ with representation \eqref{eq:A52-cone-form} and total weight $S := \sum_{0 \le i < j \le 5} p_{ij}$. For any target $t = Bx$, set $y := Mx \in H_0$ and apply Theorem~\ref{thm:A53-rounding} to obtain $W_m \in A_5^3$ and convex weights $\lambda_m$. Since $M(\Z^5) = A_5^3$, each $W_m = M z_m$ for some $z_m \in \Z^5$, so averaging $\|t - B z_m\|_2^2$ with weights $\lambda_m$ yields $\dist(t, \Lambda)^2 \le \sum_{0 \le i < j \le 5} p_{ij}\cdot\frac{1}{4} = S/4$, proving $\mu(\Lambda)^2 \le S/4$ (\lean{A52Cone_coveringRadiusSq_le}).
+
+For the dual bound (\lean{A52Cone_dualLambda1Sq_le}), since $M(\Z^5) \subseteq A_5^3$, for every $k \in \{1, \dots, 5\}$ the $k$-th column of $M$ lies in $\Z^6 \cup (\Z + \tfrac{1}{2})^6$, so $M_{ik} + M_{jk} \in \Z$ for every pair $0 \le i < j \le 5$. Thus the ray vectors $b_{ij} := M^T(e_i + e_j)$ lie in $\Z^5$. Each $b_{ij}$ is nonzero: pick any $k \notin \{i, j\}$; since $e_i - e_k \in H_0 = M(\R^5)$, there exists $x \in \R^5$ with $Mx = e_i - e_k$, whence $b_{ij}^T x = (Mx)_i + (Mx)_j = 1 \neq 0$. Equation~\eqref{eq:A52-cone-form} states precisely that $G = \sum_{0 \le i < j \le 5} p_{ij} b_{ij} b_{ij}^T$, so Theorem~\ref{thm:B}(1) yields $S > 0$ and $\lambda_1(\Lambda^*)^2 \le 5/S$. Multiplying $\mu(\Lambda)^2 \le S/4$ and $\lambda_1(\Lambda^*)^2 \le 5/S$ cancels $S$ and gives $\mu(\Lambda)^2\lambda_1(\Lambda^*)^2 \le 5/4$, i.e., $\mu(\Lambda)\lambda_1(\Lambda^*) \le \sqrt{5}/2$ (\lean{A52Cone_transference_le}, \lean{A52Cone_transferenceProduct_le}).
+
+Combining this with Theorems~\ref{thm:A}(3) and~\ref{thm:B}(2) proves $\mu(\Lambda)\lambda_1(\Lambda^*) \le \sqrt{5}/2$ on all three 5D Voronoi perfect cones $\Vcone(A_5) \cup \Vcone(D_5) \cup \Vcone(A_5^2)$ (\lean{banaszczyk_5D_of_three_cones}). Applying Theorem~\ref{thm:5d-perfect-cones} (\lean{exists_five_dim_perfect_cone}) yields the unconditional 5D transference and ellipsoidal flatness bounds $\mu(\Lambda)\lambda_1(\Lambda^*) \le \sqrt{5}/2$ (\lean{banaszczyk_5D}, \lean{banaszczyk_transferenceProduct_5D}) and $\Flt(B_2^5) \le \sqrt{5}$ (\lean{ellipsoid_flatness_5D}); sharpness is attained by $\Z^5$, yielding $c_5 = \sqrt{5}/2$ and $\Flt(B_2^5) = \sqrt{5}$.
+\end{proof}
+
+\subsection{The 6D \texorpdfstring{$E_6$}{E6} Barrier and Universal \texorpdfstring{$n \ge 6$}{n >= 6} Phase Transition (Proof of Theorem~\ref{thm:C}(2)--(3))}
+
+\begin{proof}[Proof of Theorem~\ref{thm:C}(2)--(3)]
+We first establish the 6D $E_6$ barrier (\lean{E6_beats_sqrt_n_div_2}). Let $G_{E_6}$ be the $6 \times 6$ Cartan matrix of $E_6$ (diagonal entries $2$, off-diagonal $-1$ along the path $0$--$1$--$2$--$3$--$4$ and branch edge $2$--$5$). Completing squares shows $G_{E_6} \succ 0$ (\lean{exists_basis_of_posDef}), and $G_{E_6}^{-1} = \frac{1}{3} M_{E_6}$ where the symmetric integer matrix $M_{E_6}$ is
+\[
+  M_{E_6} \;=\; \begin{pmatrix}
+    4 & 5 & 6 & 4 & 2 & 3 \\
+    5 & 10 & 12 & 8 & 4 & 6 \\
+    6 & 12 & 18 & 12 & 6 & 9 \\
+    4 & 8 & 12 & 10 & 5 & 6 \\
+    2 & 4 & 6 & 5 & 4 & 3 \\
+    3 & 6 & 9 & 6 & 3 & 6
+  \end{pmatrix},
+\]
+satisfying $G_{E_6} M_{E_6} = 3 I_6$ and the exact identity
+\[
+  2\,w^T M_{E_6} w \;=\; S(w)^2 + 4A(w) + 4B(w) + 3w_5^2
+\]
+for $S(w) := 2w_0 + 4w_1 + 6w_2 + 4w_3 + 2w_4 + 3w_5$, $A(w) := w_0^2 + w_0 w_1 + w_1^2 \ge 0$, and $B(w) := w_3^2 + w_3 w_4 + w_4^2 \ge 0$. We verify $2\,w^T M_{E_6} w \ge 8$ for every $w \in \Z^6 \setminus \{0\}$:
+\begin{itemize}
+  \item If $|w_5| \ge 2$, then $3w_5^2 \ge 12 > 8$. If $|w_5| = 1$, then $S(w)$ is odd (hence $\neq 0$): if $A + B \ge 1$ we get $\ge 1 + 4 + 3 = 8$; if $A = B = 0$, then $w_0 = w_1 = w_3 = w_4 = 0$ and $S(w) = 3(2w_2 + w_5)$ is an odd multiple of $3$, giving $S(w)^2 + 3 \ge 9 + 3 = 12$.
+  \item If $w_5 = 0$, then $S(w)$ is even. If $A + B \ge 2$, then $4(A + B) \ge 8$. If $A = 1, B = 0$, then $S(w) = 0$ would force $3 \mid (w_0 + 2w_1)$, impossible because $(w_0 + 2w_1)^2 \equiv A(w) = 1 \pmod 3$; hence $S(w) \neq 0$ is even, giving $S(w)^2 + 4 \ge 4 + 4 = 8$. Symmetrically if $A = 0, B = 1$. Finally, if $A = B = 0$, then $w_2 \neq 0$ and $S(w) = 6w_2$, giving $36w_2^2 \ge 36$.
+\end{itemize}
+Thus $w^T G_{E_6}^{-1} w = \frac{1}{6}(2w^T M_{E_6} w) \ge \frac{4}{3}$ for all $w \in \Z^6 \setminus \{0\}$, proving $\lambda_1(E_6^*)^2 \ge \frac{4}{3}$. Taking $t := B_6 G_{E_6}^{-1} e_0 \in E_6^*$, every $z \in \Z^6$ gives $t - B_6 z = B_6 G_{E_6}^{-1} w$ with $w := e_0 - G_{E_6} z \in \Z^6$ satisfying $w_0 - w_1 + w_3 - w_4 = 1 - 3(z_0 - z_1 + z_3 - z_4) \equiv 1 \pmod 3$, so $w \neq 0$ and $\|t - B_6 z\|_2^2 \ge \frac{4}{3}$, proving $\mu(E_6)^2 \ge \frac{4}{3}$ as well.
+
+Now let $n \ge 6$ be arbitrary and form the orthogonal direct sum $\Lambda_n := E_6 \oplus (\frac{\sqrt{3}}{2}\Z)^{n-6}$ with block-diagonal basis $B := B_6 \oplus \frac{\sqrt{3}}{2} I_{n-6}$ (\lean{directSumDiag}, \lean{exists_lattice_beats_sqrt_n_div_2}). Its dual basis is $B^* = B_6^* \oplus \frac{2}{\sqrt{3}} I_{n-6}$. For any $z \in \Z^n \setminus \{0\}$, if its first $6$ coordinates $z_{[6]}$ are nonzero then $\|B^* z\|_2^2 \ge \|B_6^* z_{[6]}\|_2^2 \ge \lambda_1(E_6^*)^2 \ge \frac{4}{3}$, while if $z_{[6]} = 0$ then some coordinate $z_i$ ($i \ge 6$) is nonzero, giving $\|B^* z\|_2^2 \ge (\frac{2}{\sqrt{3}})^2 z_i^2 \ge \frac{4}{3}$; hence $\lambda_1(\Lambda_n^*)^2 \ge \frac{4}{3}$.
+
+For the covering radius, let $t_6$ be a deep hole of $E_6$ ($\dist(t_6, E_6)^2 = \mu(E_6)^2 \ge \frac{4}{3}$) and set $t := (t_6, \frac{\sqrt{3}}{4}, \dots, \frac{\sqrt{3}}{4}) \in \R^n$. For every $z \in \Z^n$, each trailing coordinate $i \ge 6$ satisfies $(\frac{\sqrt{3}}{4} - \frac{\sqrt{3}}{2} z_i)^2 = \frac{3}{16}(1 - 2z_i)^2 \ge \frac{3}{16}$, whence
+\[
+  \|t - Bz\|_2^2 \;\ge\; \frac{4}{3} + \frac{3}{16}(n - 6),
+  \qquad\text{so}\qquad
+  \mu(\Lambda_n)^2 \;\ge\; \frac{4}{3} + \frac{3}{16}(n - 6).
+\]
+Multiplying the two bounds yields
+\[
+  \mu(\Lambda_n)^2 \lambda_1(\Lambda_n^*)^2
+  \;\ge\; \Bigl(\frac{4}{3} + \frac{3}{16}(n - 6)\Bigr)\cdot\frac{4}{3}
+  \;=\; \frac{16}{9} + \frac{n - 6}{4}
+  \;=\; \frac{n}{4} + \frac{5}{18}
+  \;>\; \frac{n}{4}
+\]
+for every $n \ge 6$. By Theorems~\ref{thm:A}(3) and~\ref{thm:B}(2), $\Lambda_n \notin \Vcone(A_n) \cup \Vcone(D_n)$. Setting $A := \mu(\Lambda_n)B^{-1}$ and $c := B^{-1}t_0$ (for a deep hole $t_0$ of $\Lambda_n$) produces a $\Z^n$-free ellipsoid of lattice width $2\mu(\Lambda_n)\lambda_1(\Lambda_n^*) > \sqrt{n}$ (\lean{exists_ellipsoid_flatness_gt_sqrt_n}). Combined with Theorem~\ref{thm:C}(1), this proves the unconditional all-dimension equivalences $c_n = \frac{\sqrt{n}}{2} \iff \Flt(B_2^n) = \sqrt{n} \iff n \le 5$ (\lean{banaszczyk_phase_transition_iff}, \lean{ellipsoid_flatness_phase_transition_iff}).
+\end{proof}
+
+\section{Complete Rigidity in Dimensions 2, 3, and 4}\label{sec:rigidity}
+
+We now prove Theorem~\ref{thm:D}: complete rigidity of the Banaszczyk extremals in dimensions $2$, $3$, and $4$.
+
+\subsection{Complete Rigidity in Dimensions 2 and 3 (Proof of Theorem~\ref{thm:D}(1)--(2))}
+
+\begin{proof}[Proof of Theorem~\ref{thm:D}(1): 2D Rigidity, \lean{rigidity_2D}]
+Let $\Lambda \subset \R^2$ satisfy $\mu(\Lambda)^2 \lambda_1(\Lambda^*)^2 = 1/2$. By Proposition~\ref{prop:selling-2d-3d}, $\Lambda$ has an obtuse superbase $(v_0, v_1, v_2)$ whose support graph $H(\Lambda)$ on $3$ vertices is connected (Lemma~\ref{lem:support-connected}) and bipartite (Theorem~\ref{thm:A}(3)). The only connected bipartite graph on $3$ vertices is a $2$-edge path $K_{1,2}$ (since $K_3$ is a triangle). Permuting the degree-$2$ vertex to $0$, we have $p_{12} = 0$, $p_1 := p_{01} > 0$, $p_2 := p_{02} > 0$, so $G = \operatorname{diag}(p_1, p_2)$ and $G^{-1} = \operatorname{diag}(p_1^{-1}, p_2^{-1})$. The edge resistances are $\Reff(0, 1) = p_1^{-1}$ and $\Reff(0, 2) = p_2^{-1}$. By Theorem~\ref{thm:A}(3), equi-resistance forces $p_1^{-1} = p_2^{-1}$, hence $p_1 = p_2 =: a > 0$, so $G = a I_2$ and $\Lambda \sim \Z^2$. Conversely, $\Z^2$ achieves $1/2$ by \lean{Zn_extremal}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:D}(2): 3D Rigidity, \lean{rigidity_3D}]
+Let $\Lambda \subset \R^3$ satisfy $\mu(\Lambda)^2 \lambda_1(\Lambda^*)^2 = 3/4$. By Proposition~\ref{prop:selling-2d-3d} and Theorem~\ref{thm:A}(3), $\Lambda$ admits an obtuse superbase $(v_0, v_1, v_2, v_3)$ whose connected support graph $H(\Lambda)$ on $4$ vertices is bipartite and satisfies $\Reff(e) = 3/S$ for every edge $e \in E(H)$. Let $\{T, T^c\}$ be the bipartition of $\{0, 1, 2, 3\}$; connectedness forces $|T| \in \{1, 2, 3\}$.
+
+\emph{Case 1: $|T| \in \{1, 3\}$ (star $K_{1,3}$).} Permute the unique vertex in the singleton part to $0$. Then $p_{ij} = 0$ for all $1 \le i < j \le 3$, and connectedness forces $p_i := p_{0i} > 0$ ($i = 1, 2, 3$). Hence $G = \operatorname{diag}(p_1, p_2, p_3)$, $\Reff(0, i) = p_i^{-1}$, and equi-resistance gives $p_1 = p_2 = p_3 =: a > 0$, so $G = a I_3$ and $\Lambda \sim \Z^3$.
+
+\emph{Case 2: $|T| = 2$ (subgraph of $C_4$).} Permute the vertices so that $T = \{0, 2\}$ and $T^c = \{1, 3\}$, forcing $p_{02} = p_{13} = 0$. Denote the four cycle edge weights by $a := p_{01}$, $b := p_{12}$, $c := p_{23}$, $d := p_{30} \ge 0$.
+\begin{itemize}
+  \item \emph{Subcase 2a (one edge vanishes: path $P_4$).} Rotating the $4$-cycle so that $d = p_{30} = 0$, connectedness forces $a, b, c > 0$. Since $H$ is a tree (a path $0$--$1$--$2$--$3$), the effective resistance of every tree edge is simply the reciprocal of its weight: $\Reff(0,1) = a^{-1}$, $\Reff(1,2) = b^{-1}$, $\Reff(2,3) = c^{-1}$. Equi-resistance gives $a = b = c > 0$. The fundamental tree-cut vectors $w_1 := -v_0 = v_1 + v_2 + v_3$, $w_2 := -(v_0 + v_1) = v_2 + v_3$, and $w_3 := v_3$ form a unimodular basis of $\Lambda$ (with $U_{\mathrm{path}}^{-1} = \begin{psmallmatrix} 1 & 0 & 0 \\ 1 & 1 & 0 \\ 1 & 1 & 1 \end{psmallmatrix} \in \GL_3(\Z)$) whose Gram matrix is $a I_3$ (pairwise orthogonal of squared norm $a$), so $\Lambda \sim \Z^3$.
+  \item \emph{Subcase 2b (all four weights positive: weighted $4$-cycle $C_4$).} Write $r_1 := a^{-1}$, $r_2 := b^{-1}$, $r_3 := c^{-1}$, $r_4 := d^{-1} > 0$ for the four edge resistances and $R := r_1 + r_2 + r_3 + r_4 > 0$. Because the two paths between the endpoints of edge $k$ in a $4$-cycle have resistances $r_k$ and $R - r_k$ in parallel, the effective resistance across edge $k$ is
+  \[
+    \Reff(e_k) \;=\; \frac{r_k(R - r_k)}{R} \qquad (k = 1, 2, 3, 4).
+  \]
+  Equi-resistance $\Reff(e_1) = \Reff(e_2) = \Reff(e_3) = \Reff(e_4)$ gives, for every pair $k \neq \ell$,
+  \[
+    0 \;=\; r_k(R - r_k) - r_\ell(R - r_\ell) \;=\; (r_k - r_\ell)\bigl(R - r_k - r_\ell\bigr).
+  \]
+  Because $r_1, r_2, r_3, r_4 > 0$, the second factor $R - r_k - r_\ell$ is the sum of the two \emph{other} positive resistances and is therefore strictly positive (eliminating the second quadratic root immediately). Hence $r_1 = r_2 = r_3 = r_4$, i.e., $a = b = c = d > 0$. The resulting Gram matrix is
+  \[
+    G \;=\; a \begin{pmatrix} 2 & -1 & 0 \\ -1 & 2 & -1 \\ 0 & -1 & 2 \end{pmatrix},
+  \]
+  which is $a$ times the Cartan/Gram matrix of $A_3$ (\lean{gram_A3Basis}), so $\Lambda \sim A_3$.
+\end{itemize}
+Conversely, $\Z^3$ (\lean{Zn_extremal}) and $A_3$ (\lean{A3_extremal}, with $\mu(A_3)^2 = 1$ and $\lambda_1(A_3^*)^2 = 3/4$) both achieve $3/4$.
+\end{proof}
+
+\subsection{Complete 4D Rigidity: Part A (\texorpdfstring{$\Vcone(D_4)$}{V(D4)} Extremal Dichotomy)}
+
+By Theorem~\ref{thm:4d-decomp}, every full-rank $4$-dimensional lattice lies (up to $\GL_4(\Z)$) in $\Vcone(A_4) \cup \Vcone(D_4)$. We first show that every extremal lattice in $\Vcone(D_4)$ is either similar to $D_4$ or reduces back to $\Vcone(A_4)$.
+
+\begin{proposition}[$\Vcone(D_4)$ Extremal Dichotomy, \lean{DnCone_4D_extremal_dichotomy}]\label{prop:D4-dichotomy}
+Every full-rank $4$-dimensional lattice $\Lambda = B\Z^4 \in \Vcone(D_4)$ satisfying $\mu(\Lambda)^2 \lambda_1(\Lambda^*)^2 = 1$ is either similar to $D_4$ or belongs to Voronoi's first kind $\Vcone(A_4)$.
+\end{proposition}
+
+\begin{proof}
+Write $\|Bx\|_2^2 = \sum_{0 \le i < j \le 3} (p_{ij}^+(y_i + y_j)^2 + p_{ij}^-(y_i - y_j)^2)$ where $y = Mx$ ($M(\Z^4) = D_4^*$) and $S := \sum_{i < j}(p_{ij}^+ + p_{ij}^-) > 0$. By Theorem~\ref{thm:B}(2), $\mu^2 \le S/4$ and $\lambda_1^*{}^2 \le 4/S$, so equality $\mu^2\lambda_1^*{}^2 = 1$ forces $\mu^2 = S/4$ and $\lambda_1^*{}^2 = 4/S$. We establish two structural reductions first.
+
+\emph{Reduction 1 (Disjoint double-edges $\implies \Lambda \sim D_4$).} Define the symmetric matrix $H := \sum_{i < j} (p_{ij}^+(e_i + e_j)(e_i + e_j)^T + p_{ij}^-(e_i - e_j)(e_i - e_j)^T)$, so $G = M^T H M$ and $A := BM^{-1}$ satisfies $A^T A = H$. Every ray $e_a \pm e_b$ gives a nonzero dual vector $M^T(e_a \pm e_b) \in \Z^4 \setminus \{0\}$ of dual squared norm $(e_a \pm e_b)^T H^{-1}(e_a \pm e_b) \ge \lambda_1^*{}^2 = 4/S$, while $\sum_{a < b} (p_{ab}^+(e_a + e_b)^T H^{-1}(e_a + e_b) + p_{ab}^-(e_a - e_b)^T H^{-1}(e_a - e_b)) = \Tr(H^{-1}H) = 4$. Therefore every active ray ($p_{ab}^\pm > 0$) achieves equality $(e_a \pm e_b)^T H^{-1}(e_a \pm e_b) = 4/S$. Whenever a pair $\{a, b\}$ is a \emph{double edge} ($p_{ab}^+ > 0$ and $p_{ab}^- > 0$), averaging the plus and minus equalities cancels the cross term $2(H^{-1})_{ab}$ and gives $(H^{-1})_{aa} + (H^{-1})_{bb} = 4/S$. Consequently, if two disjoint pairs $\{i, j\}$ and $\{k, \ell\}$ partitioning $\{0, 1, 2, 3\}$ are both double edges, summing gives $\Tr(H^{-1}) = 8/S$, while $\Tr(H) = 2S$ directly from the ray sum. Setting $c := S/2$ and $Y := A - c(A^T)^{-1}$ yields the Frobenius square-completion identity
+\[
+  \Tr(Y^T Y) \;=\; \Tr\bigl(H - 2c I_4 + c^2 H^{-1}\bigr)
+  \;=\; 2S - 4S + \frac{S^2}{4}\cdot\frac{8}{S} \;=\; 0,
+\]
+forcing $Y = 0$, hence $H = \frac{S}{2} I_4$ and $G = \frac{S}{2} M^T M$. Since $M(\Z^4) = D_4^* = M_4(\Z^4)$, there exists $W \in \GL_4(\Z)$ with $M = M_4 W$, and direct multiplication verifies $M_4^T M_4 = \frac{1}{2} U_0^T G(D_4) U_0$ for a unimodular matrix $U_0 \in \GL_4(\Z)$. Thus $G = \frac{S}{4}(U_0 W)^T G(D_4)(U_0 W)$ and $\Lambda \sim D_4$.
+
+\emph{Reduction 2 (Explicit star and cross maps into $\Vcone(A_4)$).} Two explicit linear bijections $L_1, L_2 : D_4^* \to \Z^4$ with inverses $L_1^{-1}, L_2^{-1} : \Z^4 \to D_4^*$ transfer sparse ray supports directly into $\Vcone(A_4)$:
+\[
+  L_1 := \begin{pmatrix}
+    2 & 0 & 0 & 0 \\
+    1 & 1 & 0 & 0 \\
+    1 & 0 & 1 & 0 \\
+    1 & 0 & 0 & 1
+  \end{pmatrix},
+  \qquad
+  L_2 := \begin{pmatrix}
+    -1 &  0 & 1 & 0 \\
+    -1 &  0 & 0 & 1 \\
+    -2 &  0 & 0 & 0 \\
+    -1 & -1 & 0 & 0
+  \end{pmatrix}.
+\]
+Because $M(\Z^4) = D_4^* = L_r^{-1}(\Z^4)$, there exists $U_r \in \GL_4(\Z)$ with $M U_r = L_r^{-1}$ ($r \in \{1, 2\}$). Setting $X = (0, x_0, x_1, x_2, x_3)$ and $y = L_r^{-1}x$:
+\begin{itemize}
+  \item If only the $6$ \emph{star rays} $\{y_0 \pm y_j : j = 1, 2, 3\}$ are active, then $y = L_1^{-1}x$ maps $y_0 + y_j = x_j = X_{j+1} - X_0$ and $y_0 - y_j = x_0 - x_j = X_1 - X_{j+1}$, yielding nonnegative $K_{2,3}$ superbase weights and $\Lambda \in \Vcone(A_4)$.
+  \item If only the $6$ \emph{cross rays} $\{y_0 \pm y_2, y_0 \pm y_3, y_1 + y_2, y_1 + y_3\}$ are active, then $y = L_2^{-1}x$ maps them to $X_1 - X_3$, $X_1 - X_0$, $X_2 - X_3$, $X_2 - X_0$, $X_1 - X_4$, and $X_2 - X_4$, again yielding nonnegative superbase weights and $\Lambda \in \Vcone(A_4)$.
+\end{itemize}
+
+\emph{Deep-hole reduction and two-coset rigidity.} Pick a deep hole $t_0$ ($\dist(t_0, \Lambda)^2 = S/4$). Reduce $y_0 := M B^{-1} t_0$ modulo $\Z^4$ and coordinate sign flips (absorbed into $M$, swapping $p_{ij}^+ \leftrightarrow p_{ij}^-$) to $u \in [0, 1/2]^4$; then every $w \in D_4^*$ has energy $\ge S/4$ at $u$.
+\begin{itemize}
+  \item \emph{Branch I (all $p_{ij}^- = 0$).} Apply the Hadamard involution
+  \[
+    H_4 \;:=\; \frac{1}{2}\begin{pmatrix}
+      1 &  1 &  1 &  1 \\
+      1 &  1 & -1 & -1 \\
+      1 & -1 &  1 & -1 \\
+      1 & -1 & -1 &  1
+    \end{pmatrix},
+  \]
+  which satisfies $H_4^2 = I_4$ and preserves $D_4^*$. In coordinates $y' = H_4 y$, the $6$ plus rays $\{y_i + y_j\}$ become $\{y_0' + y_1', y_0' + y_2', y_0' + y_3', y_0' - y_3', y_0' - y_2', y_0' - y_1'\}$---pure star support---so Reduction~2 ($L_1$) yields $\Lambda \in \Vcone(A_4)$.
+  \item \emph{Branch II (some $p_{ij}^- > 0$).} Averaging the deep-hole inequality over the two-coset distribution \eqref{eq:two-coset-id} forces
+  \[
+    \sum_{0 \le a < b \le 3} \Bigl(p_{ab}^+ (\Delta_a - \Delta_b)^2 + p_{ab}^- (\Delta_a + \Delta_b)^2\Bigr) \;=\; 0.
+  \]
+  Hence $p_{ab}^+ > 0 \implies \Delta_a = \Delta_b$, and $p_{ab}^- > 0 \implies \Delta_a = \Delta_b = 0$ (since $\Delta_r \ge 0$). Because some $p_{ij}^- > 0$, at least two coordinates have $\Delta = 0$. If any coordinate had $\Delta_a > 0$, positive definiteness of $G$ would fail: if $a$ is unique, all rays incident to $a$ vanish so $M^{-1} e_a \neq 0$ lies in $\ker B$; if two coordinates $\{a, b\}$ have $\Delta > 0$, all rays between $\{a, b\}$ and the remaining zero-$\Delta$ pair vanish together with $p_{ab}^- = 0$, so $M^{-1}(e_a - e_b) \neq 0$ lies in $\ker B$. Thus $\Delta_r = 0$ for all $r$, i.e., $u \in \{0, 1/2\}^4$.
+
+  Let $k := |\{r : u_r = 1/2\}|$. Values $k \in \{0, 4\}$ are impossible since $u \in D_4^*$ would give zero distance $< S/4$. If $k = 1$ (resp.\ $k = 3$), testing the deep-hole inequality at $w = 0$ (resp.\ $w = (\frac{1}{2}, \frac{1}{2}, \frac{1}{2}, \frac{1}{2})$) leaves only the unique minority coordinate $r^*$ with residual $\pm 1/2$, forcing all rays avoiding $r^*$ to vanish; permuting $r^*$ to $0$ gives star support and $\Lambda \in \Vcone(A_4)$ by Reduction~2 ($L_1$).
+
+  Finally, if $k = 2$, permute coordinates so $u = (\frac{1}{2}, \frac{1}{2}, 0, 0)$. Evaluating the deep-hole inequality $\ge S/4$ at the four points $(0,0,0,0)$, $(1,0,0,0)$, $(\frac{1}{2},\frac{1}{2},\frac{1}{2},\frac{1}{2})$, and $(\frac{1}{2},\frac{1}{2},\frac{1}{2},-\frac{1}{2})$ in $D_4^*$ yields
+  \begin{align*}
+    p_{01}^+ &\ge p_{01}^- + p_{23}^+ + p_{23}^-, &
+    p_{01}^- &\ge p_{01}^+ + p_{23}^+ + p_{23}^-, \\
+    p_{23}^+ &\ge p_{01}^+ + p_{01}^- + p_{23}^-, &
+    p_{23}^- &\ge p_{01}^+ + p_{01}^- + p_{23}^+,
+  \end{align*}
+  whose linear combinations immediately force $p_{01}^+ = p_{01}^- = p_{23}^+ = p_{23}^-$. If this common weight is positive, $\{0, 1\}$ and $\{2, 3\}$ are disjoint double edges, so $\Lambda \sim D_4$ by Reduction~1. Otherwise $p_{01}^\pm = p_{23}^\pm = 0$. If either $\{0, 2\}, \{1, 3\}$ or $\{0, 3\}, \{1, 2\}$ are disjoint double edges, again $\Lambda \sim D_4$ by Reduction~1. Otherwise, among the four pairs $\{0, 1\} \times \{2, 3\}$, some vertex (permuted to $1$) has no incident double edge; flipping signs of coordinates $2$ and $3$ eliminates $p_{12}^-$ and $p_{13}^-$, yielding cross support and $\Lambda \in \Vcone(A_4)$ by Reduction~2 ($L_2$). \qedhere
+\end{itemize}
+\end{proof}
+
+\subsection{Complete 4D Rigidity: Part B (\texorpdfstring{$\Vcone(A_4)$}{V(A4)} Classification and Non-Similarity)}
+
+\begin{proposition}[$\Vcone(A_4)$ Rigidity, \lean{voronoiFirstKind_4D_rigidity}]\label{prop:A4-rigidity}
+Every full-rank $4$-dimensional lattice $\Lambda = B\Z^4 \in \Vcone(A_4)$ satisfying $\mu(\Lambda)^2 \lambda_1(\Lambda^*)^2 = 1$ is similar to $\Z^4$, $A_3 \oplus \frac{2}{\sqrt{3}}\Z$, or $\Lambda(K_{2,3})$.
+\end{proposition}
+
+\begin{proof}
+By Theorem~\ref{thm:A}(3), $\Lambda$ admits an obtuse superbase $(v_0, v_1, v_2, v_3, v_4)$ whose connected support graph $H(\Lambda)$ on $5$ vertices is bipartite and equi-resistant ($\Reff(e) = 4/S$ for all $e \in E(H)$). Let $\{T, T^c\}$ be the bipartition, normalized so $|T| \in \{1, 2\}$.
+
+\emph{Case 1: $|T| = 1$ (star $K_{1,4}$).} Permuting the singleton part to $0$ gives $G = \operatorname{diag}(p_1, p_2, p_3, p_4)$ with $\Reff(0, i) = p_i^{-1}$. Equi-resistance forces $p_1 = p_2 = p_3 = p_4 > 0$, so $\Lambda \sim \Z^4$.
+
+\emph{Case 2: $|T| = 2$ (connected subgraph of $K_{2,3}$).} Permute so $T = \{0, 1\}$ and $T^c = \{2, 3, 4\}$ ($p_{01} = p_{23} = p_{24} = p_{34} = 0$). Connectedness forces every vertex in $T^c$ to have degree $1$ or $2$ and at least one vertex in $T^c$ to have degree $2$ (connecting $0$ and $1$). Ordering $T^c$ by non-increasing degree yields four subcases:
+\begin{itemize}
+  \item \emph{Subcases 2a--2b (trees: $S_{2,3}$ or $P_5$, one degree-$2$ vertex in $T^c$).} Every edge of a tree has $\Reff(e) = w_e^{-1}$, so equi-resistance forces all four edge weights equal to a common constant $a > 0$. Applying the unimodular tree-cut basis change maps $G$ to $a I_4$, so $\Lambda \sim \Z^4$.
+  \item \emph{Subcase 2c ($C_4 + e$: two degree-$2$ vertices and one pendant vertex in $T^c$).} Relabeling the $4$-cycle as $0$--$1$--$2$--$3$--$0$ with positive weights $a, b, c', d$ and pendant edge $0$--$4$ of weight $e > 0$ gives the block-diagonal Gram matrix $G = G_{\mathrm{cycle}}(a, b, c', d) \oplus (e)$. As in the 3D $C_4$ proof, equating the four cycle resistances $r_k(R - r_k)/R$ forces $a = b = c' = d$ (common cycle resistance $\frac{3}{4}a^{-1}$). Equating this to the pendant resistance $\Reff(0, 4) = e^{-1}$ forces $e = \frac{4}{3}a$, so $G = a\,\operatorname{diag}(G_{A_3}, \frac{4}{3})$ (\lean{gram_A3PlusZBasis}) and $\Lambda \sim A_3 \oplus \frac{2}{\sqrt{3}}\Z$.
+  \item \emph{Subcase 2d ($K_{2,3}$: all six bipartite edges positive).} Write $a_k := p_{0k} > 0$, $b_k := p_{1k} > 0$, $s_k := a_k + b_k$, and $\alpha_k := b_k / s_k \in (0, 1)$ for $k \in \{2, 3, 4\}$, and set the Schur complement $C := \sum_{k=2}^4 a_k b_k / s_k > 0$. Grounding vertex $0$, the reduced Laplacian $G$ and its exact Schur-complement inverse are
+  \[
+    G = \begin{pmatrix}
+      b_2 + b_3 + b_4 & -b^T \\
+      -b & \operatorname{diag}(s_2, s_3, s_4)
+    \end{pmatrix},
+    \qquad
+    G^{-1} = \begin{pmatrix}
+      C^{-1} & \alpha^T / C \\
+      \alpha / C & \operatorname{diag}(s_2^{-1}, s_3^{-1}, s_4^{-1}) + \alpha \alpha^T / C
+    \end{pmatrix},
+  \]
+  where $b = (b_2, b_3, b_4)^T$ and $\alpha = (\alpha_2, \alpha_3, \alpha_4)^T$. Direct evaluation gives, for each $k \in \{2, 3, 4\}$,
+  \[
+    \Reff(0, k) \;=\; \frac{1}{s_k} + \frac{\alpha_k^2}{C}
+    \qquad\text{and}\qquad
+    \Reff(1, k) \;=\; \frac{1}{s_k} + \frac{(1 - \alpha_k)^2}{C}.
+  \]
+  Equating $\Reff(0, k) = \Reff(1, k)$ immediately forces $\alpha_k^2 = (1 - \alpha_k)^2$, hence $\alpha_k = 1/2$ and $a_k = b_k$ for all $k \in \{2, 3, 4\}$. Equating $\Reff(0, 2) = \Reff(0, 3) = \Reff(0, 4)$ then forces $s_2^{-1} = s_3^{-1} = s_4^{-1}$, i.e., $a_2 = a_3 = a_4 =: a > 0$. Thus $G = a\,G(K_{2,3})$ (\lean{gram_K23Basis}) and $\Lambda \sim \Lambda(K_{2,3})$. \qedhere
+\end{itemize}
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:D}(3)]
+Combining Theorem~\ref{thm:4d-decomp}, Proposition~\ref{prop:D4-dichotomy}, and Proposition~\ref{prop:A4-rigidity} proves the forward implication of \lean{rigidity_4D}. Conversely, we verify exact extremality and compute the similarity invariant $I_4(B) := (\lambda_1(\Lambda^*)^2)^4 (\det B)^2$ (\lean{simInv4}) on each of the four canonical bases:
+\begin{enumerate}
+  \item $\Z^4$: $\mu^2 = 1$, $\lambda_1^*{}^2 = 1$, $\det G = 1$ (\lean{Zn_extremal}), giving $I_4 = 1$.
+  \item $A_3 \oplus \frac{2}{\sqrt{3}}\Z$ (\lean{A3PlusZBasis}, $C_4 + e$ with $S = 16/3$): $G = \operatorname{diag}(G_{A_3}, \frac{4}{3})$ has $\det G = \frac{16}{3}$, $\mu^2 = \frac{4}{3}$, and $4 z^T G^{-1} z = (z_0 + 2z_1 + z_2)^2 + 2z_0^2 + 2z_2^2 + 3z_3^2 \ge 3$ for all $z \in \Z^4 \setminus \{0\}$ (where $G^{-1} = \frac{1}{4}\operatorname{diag}(4 G_{A_3}^{-1}, 3)$), so $\lambda_1^*{}^2 = \frac{3}{4}$ and $\mu^2\lambda_1^*{}^2 = 1$ (\lean{A3PlusZ_extremal}), giving $I_4 = (\frac{3}{4})^4\cdot\frac{16}{3} = \frac{27}{16}$.
+  \item $\Lambda(K_{2,3})$ (\lean{K23Basis}, $S = 6$): $G$ has $\det G = 12$, $\mu^2 = \frac{3}{2}$, and $6 z^T G^{-1} z = (2z_0 + z_1 + z_2 + z_3)^2 + 3(z_1^2 + z_2^2 + z_3^2) \ge 4$ for all $z \in \Z^4 \setminus \{0\}$, so $\lambda_1^*{}^2 = \frac{2}{3}$ and $\mu^2\lambda_1^*{}^2 = 1$ (\lean{K23_extremal}), giving $I_4 = (\frac{2}{3})^4\cdot 12 = \frac{64}{27}$.
+  \item $D_4$ (\lean{D4Basis}, basis $(M_4^{-1})^T$, dual basis $M_4$ generating $D_4^* = \Z^4 \cup (\Z + \tfrac{1}{2})^4$): $\det G = 4$, $\lambda_1(D_4^*)^2 = 1$ (every nonzero point of $\Z^4$ or $(\Z + \tfrac{1}{2})^4$ has squared norm $\ge 1$), and the deep hole $t = (1, 0, 0, 0) \notin D_4$ gives $\mu(D_4)^2 = 1$, hence $\mu^2\lambda_1^*{}^2 = 1$ (\lean{D4_extremal}), giving $I_4 = 1^4 \cdot 4 = 4$.
+\end{enumerate}
+Under any similarity $B_2 = c Q B_1 U$ ($c > 0$, $Q \in \OO(4)$, $U \in \GL_4(\Z)$), we have $\lambda_1(\Lambda_2^*)^2 = c^{-2}\lambda_1(\Lambda_1^*)^2$ and $(\det B_2)^2 = c^8 (\det B_1)^2$, so $I_4(B_2) = I_4(B_1)$ (\lean{Similar.simInv4_eq}). Because $1 < \frac{27}{16} < \frac{64}{27} < 4$ are pairwise distinct, all four extremal classes are pairwise non-similar (\lean{extremals_4D_pairwise_not_similar}).
+\end{proof}
+
+\section{Infinite Extremal Families, \texorpdfstring{$K_{a,b}$}{Ka,b}, Counterexamples, and Beating Babai}\label{sec:extremals-alg}
+
+We now prove Theorem~\ref{thm:E}, mapping the extremal landscape of $\Vcone(A_n)$ in arbitrary dimension and proving the algorithmic separation against Babai's nearest-plane rounding on $A_3$.
+
+\subsection{Regular Graph Dual-SVP and Infinite Extremal Families (Proof of Theorem~\ref{thm:E}(1))}
+
+A central subtlety of Theorem~\ref{thm:A}(3) is that certifying extremality requires ruling out \emph{all} non-edge integer dual vectors $w \in \Z^n \setminus \{0\}$, not merely checking edge resistances. Remarkably, for \emph{every} connected unit-weighted $d$-regular graph $H$, a two-line pure-algebra Cauchy--Schwarz argument rules out every non-edge dual vector uniformly.
+
+\begin{proof}[Proof of Theorem~\ref{thm:E}(1)]
+This proves \lean{regular_nonedge_dual_norm_ge}, \lean{regular_dualLambda1Sq_attained_on_edge}, and \lean{regular_bipartite_equiresistant_extremal}. Let $H = H(\Lambda)$ be a connected unit-weighted $d$-regular graph on $n + 1$ vertices ($p_{ij} \in \{0, 1\}$, $\sum_{j \neq i} p_{ij} = d \ge 1$). Then $S(\Lambda) = \frac{(n+1)d}{2}$, so $\frac{n}{S} = \frac{2n}{(n+1)d} < \frac{2}{d}$.
+
+Let $w \in \Z^n \setminus \{0\}$ be any dual coordinate vector that is \emph{not} $\pm b_{ab}$ for an edge $\{a, b\} \in E(H)$, and lift $w$ to the zero-sum integer current $z := (-\sum_{j=1}^n w_j, w_1, \dots, w_n) \in \Z^{n+1} \setminus \{0\}$ ($\sum_{i=0}^n z_i = 0$). Let $x := (0, (G^{-1}w)_1, \dots, (G^{-1}w)_n) \in \R^{n+1}$ be the associated voltage potential, and denote the graph Dirichlet form by $\mathcal{D}(\varphi, \psi) := \sum_{\{i,j\} \in E(H)} (\varphi_i - \varphi_j)(\psi_i - \psi_j)$. By the discrete Poisson identity (\lean{dirichlet_poisson}, \lean{dirichlet_poisson_self}),
+\[
+  \mathcal{D}(\varphi, x) \;=\; \sum_{i=0}^n \varphi_i z_i \quad (\forall \varphi \in \R^{n+1}),
+  \qquad
+  \mathcal{D}(x, x) \;=\; w^T G^{-1} w \;=\; \|B^* w\|_2^2.
+\]
+Since $\sum_{i=0}^n z_i = 0$, the sum of squares $\|z\|_2^2 = \sum_{i=0}^n z_i^2$ is a positive even integer.
+\begin{itemize}
+  \item \emph{Case 1: $\|z\|_2^2 \ge 4$.} Using $(z_i - z_j)^2 \le 2(z_i^2 + z_j^2)$ and $d$-regularity, $\mathcal{D}(z, z) \le 2d\|z\|_2^2$. Applying Cauchy--Schwarz to the positive semidefinite form $\mathcal{D}$ gives
+  \[
+    \|z\|_2^4 \;=\; \mathcal{D}(z, x)^2 \;\le\; \mathcal{D}(z, z)\,\mathcal{D}(x, x) \;\le\; 2d\|z\|_2^2\,\|B^* w\|_2^2,
+  \]
+  and dividing by $2d\|z\|_2^2$ yields $\|B^* w\|_2^2 \ge \frac{\|z\|_2^2}{2d} \ge \frac{4}{2d} = \frac{2}{d}$.
+  \item \emph{Case 2: $\|z\|_2^2 = 2$.} Then $z = e_b - e_a$ for some pair $a \neq b$; since $w$ is not an edge vector, $\{a, b\} \notin E(H)$. Consequently, the $d$ edges incident to $a$ and the $d$ edges incident to $b$ are \emph{edge-disjoint}. Applying Cauchy--Schwarz on these $2d$ disjoint edges gives
+  \begin{align*}
+    \|B^* w\|_2^2 \;=\; \mathcal{D}(x, x)
+    &\;\ge\; \sum_{j \sim a} (x_a - x_j)^2 + \sum_{k \sim b} (x_b - x_k)^2 \\
+    &\;\ge\; \frac{1}{d}\Bigl(\sum_{j \sim a}(x_a - x_j)\Bigr)^2 + \frac{1}{d}\Bigl(\sum_{k \sim b}(x_b - x_k)\Bigr)^2
+    \;=\; \frac{(-1)^2 + 1^2}{d} \;=\; \frac{2}{d},
+  \end{align*}
+  where the star sums equal $z_a = -1$ and $z_b = 1$ by the Poisson equation at vertices $a$ and $b$.
+\end{itemize}
+In both cases $\|B^* w\|_2^2 \ge \frac{2}{d} > \frac{n}{S} \ge \lambda_1(\Lambda^*)^2$. Therefore $\lambda_1(\Lambda^*)^2$ is strictly smaller than every non-edge dual norm and must be attained on an edge $e \in E(H)$.
+
+If in addition $H$ is bipartite and equi-resistant (for example, edge-transitive, since graph automorphisms preserve $\Reff$ by \lean{effRes_of_automorphism}), then Foster--trace forces $\Reff(e) = n/S$ on every edge, which is now certified to equal $\lambda_1(\Lambda^*)^2$, so Theorem~\ref{thm:A}(3) yields $\mu(\Lambda)\lambda_1(\Lambda^*) = \frac{\sqrt{n}}{2}$. Specializing to even cycles $C_{2k}$ ($d = 2$, $n = 2k - 1$, $k \ge 2$; \lean{evenCycle_extremal}) and $d$-dimensional hypercubes $Q_d$ ($n = 2^d - 1$, $d \ge 1$; \lean{hypercube_extremal}), both of which are connected, regular, bipartite, and edge-transitive, produces infinite families of exact extremals (realizable via \lean{exists_obtuseSuperbase_of_weightedGraph}).
+\end{proof}
+
+\subsection{Exact \texorpdfstring{$K_{a,b}$}{Ka,b} Classification, \texorpdfstring{$K_{2,4}$}{K2,4}, and \texorpdfstring{$\Theta(1,3,3)$}{Theta(1,3,3)} (Proof of Theorem~\ref{thm:E}(2))}
+
+\begin{proof}[Proof of Theorem~\ref{thm:E}(2)]
+Consider the unit-weighted complete bipartite graph $K_{a,b}$ ($a, b \ge 1$, $n = a + b - 1$, $S = ab$) with vertex bipartition $L \sqcup R$ ($|L| = a$, $|R| = b$; formalized in \lean{completeBipartite_extremal_iff}, \lean{K24_equiresistant_but_not_extremal}, and \lean{theta133_extremal}). Every edge is equivalent under $\mathrm{Aut}(K_{a,b})$, so every edge has effective resistance $\Reff(e) = \frac{n}{ab} = \frac{a + b - 1}{ab}$. Since $K_{a,b}$ is bipartite, $\mu^2 = ab/4$, and extremality holds iff $\lambda_1(\Lambda^*)^2 = \frac{a + b - 1}{ab}$.
+
+For any dual vector $w \in \Z^n \setminus \{0\}$ with zero-sum lift $z \in \Z^{a+b} \setminus \{0\}$, set $A := \sum_{i \in L} z_i = -\sum_{j \in R} z_j$. One checks directly that the potential $y_i := z_i / b$ ($i \in L$) and $y_j := (z_j + A/b)/a$ ($j \in R$) solves the Poisson equation $\mathcal{D}(\varphi, y) = \sum_v \varphi_v z_v$ for all $\varphi \in \R^{a+b}$. Hence
+\begin{equation}\label{eq:Kab-dual-norm}
+  \|B^* w\|_2^2 \;=\; \sum_{v} y_v z_v
+  \;=\; \frac{1}{b}\sum_{i \in L} z_i^2 + \frac{1}{a}\sum_{j \in R} z_j^2 - \frac{A^2}{ab}
+  \;=\; \frac{a P + b Q - m^2}{ab},
+\end{equation}
+where $P := \sum_{i \in L} z_i^2$, $Q := \sum_{j \in R} z_j^2$, and $m := |A| \in \N$.
+
+\emph{Necessity:} If $a \ge 2$ and $b \ge a + 2$ (symmetrically $b \ge 2$ and $a \ge b + 2$), choose two distinct vertices $i_1, i_2 \in L$ and take the non-edge vector $z = e_{i_1} - e_{i_2}$. Then $P = 2$, $Q = 0$, $m = 0$, so \eqref{eq:Kab-dual-norm} gives
+\[
+  \|B^* w\|_2^2 \;=\; \frac{2}{b} \;<\; \frac{a + b - 1}{ab}
+\]
+because $2a < a + b - 1 \iff a + 2 \le b$. Thus extremality fails whenever $\min(a,b) \ge 2$ and $|a - b| \ge 2$. In particular, for $K_{2,4}$ ($a = 2, b = 4, n = 5$), every edge has $\Reff(e) = 5/8$, yet $z = e_0 - e_1$ has squared norm $2/4 = 1/2 < 5/8$, proving \lean{K24_equiresistant_but_not_extremal}.
+
+\emph{Sufficiency:} We verify $aP + bQ - m^2 \ge a + b - 1$ whenever $a = 1$, $b = 1$, or $|a - b| \le 1$. By Cauchy--Schwarz, $m^2 \le aP$ and $m^2 \le bQ$, and since $z_i \in \Z$, $P \ge m$ and $Q \ge m$.
+\begin{itemize}
+  \item If $m = 0$, then $z$ has at least two nonzero entries (since $\sum z_v = 0$), so $P + Q \ge 2$; in fact $P = 0$ or $P \ge 2$ (and likewise $Q = 0$ or $Q \ge 2$). If $P \ge 2$, then $aP \ge 2a \ge a + b - 1$ whenever $b \le a + 1$ (and if $a = 1$, $P \ge 2$ cannot occur with $m = 0$ because $P = z_0^2 = m^2 = 0$; if $b = 1$, $Q = 0$ so $aP \ge 2a > a = a + b - 1$). Symmetrically when $Q \ge 2$.
+  \item If $m = 1$, then $P \ge 1$ and $Q \ge 1$, so $aP + bQ - 1 \ge a + b - 1$ unconditionally.
+  \item If $m \ge 2$, write $aP + bQ - m^2 = (aP - m^2) + bQ \ge bQ \ge bm \ge 2b \ge a + b - 1$ if $a \le b + 1$ (and symmetrically $(bQ - m^2) + aP \ge 2a \ge a + b - 1$ if $b \le a + 1$). If $a = 1$, then $P = m^2$, so $aP + bQ - m^2 = bQ \ge bm \ge 2b > b = a + b - 1$; symmetrically if $b = 1$.
+\end{itemize}
+Thus $\lambda_1(\Lambda^*)^2 = (a + b - 1)/(ab)$ and $\Lambda(K_{a,b})$ is extremal iff $\min(a,b) = 1$ or $|a - b| \le 1$.
+
+Finally, for the non-regular, non-uniformly-weighted $2$-connected graph $\Theta(1,3,3)$ on $6$ vertices ($n = 5$) with edge $\{0, 1\}$ of weight $2/3$ and two length-$3$ paths $0$--$2$--$3$--$1$ and $0$--$4$--$5$--$1$ of weight $1$, we have $S = 20/3$ and $\Theta(1,3,3)$ is bipartite (coloring $\{0, 3, 5\}$ vs.\ $\{1, 2, 4\}$), so $\mu^2 = S/4 = 5/3$. Grounding vertex $0$ and indexing the remaining vertices $(1, 2, 3, 4, 5)$ by $0$-based coordinates $v = (v_0, v_1, v_2, v_3, v_4) \in \Z^5$, the reduced Laplacian $G$ and its scaled inverse $M_{\Theta} := 12 G^{-1}$ are given explicitly by
+\[
+  3G \;=\; \begin{pmatrix}
+    8 & 0 & -3 & 0 & -3 \\
+    0 & 6 & -3 & 0 & 0 \\
+    -3 & -3 & 6 & 0 & 0 \\
+    0 & 0 & 0 & 6 & -3 \\
+    -3 & 0 & 0 & -3 & 6
+  \end{pmatrix},
+  \qquad
+  M_{\Theta} \;=\; \begin{pmatrix}
+    9 & 3 & 6 & 3 & 6 \\
+    3 & 9 & 6 & 1 & 2 \\
+    6 & 6 & 12 & 2 & 4 \\
+    3 & 1 & 2 & 9 & 6 \\
+    6 & 2 & 4 & 6 & 12
+  \end{pmatrix},
+\]
+satisfying $(3G)M_{\Theta} = 36 I_5$ and the exact integer sum-of-squares identity
+\[
+  v^T M_{\Theta} v
+  \;=\; (3v_0 + u + t)^2 + 2u^2 + 2t^2 + 6v_1^2 + 6v_3^2,
+  \qquad u := v_1 + 2v_2,\quad t := v_3 + 2v_4.
+\]
+An elementary parity and case check shows $v^T M_{\Theta} v \ge 9$ for every $v \in \Z^5 \setminus \{0\}$ (if $v_1 = v_3 = 0$, then $u = 2v_2$ and $t = 2v_4$ are even, and whenever $v_2 = \pm 1, v_4 = 0$ one has $3v_0 \pm 2 \neq 0$, giving $\ge 1 + 8 = 9$). Hence $\lambda_1(\Lambda^*)^2 \ge 9/12 = 3/4 = 5/S$, forcing $\lambda_1(\Lambda^*)^2 = 3/4$ and $\mu^2 \lambda_1^*{}^2 = (5/3)(3/4) = 5/4$ (\lean{theta133_extremal}).
+\end{proof}
+
+\subsection{Beating Babai on Every Basis of \texorpdfstring{$A_3$}{A3} (Proof of Theorem~\ref{thm:E}(3))}
+
+\begin{proof}[Proof of Theorem~\ref{thm:E}(3): Universal Babai Lower Bound on $A_3$, \lean{babai_A3_lower_bound}]
+For any basis $B = (b_1, b_2, b_3)$ of $A_3$ (normalized with $\det(G) = 4$, $\lambda_1(A_3)^2 = 2$, $\mu(A_3)^2 = 1$), let $(\tilde{b}_1, \tilde{b}_2, \tilde{b}_3)$ be its Gram--Schmidt orthogonalization. Babai's nearest-plane algorithm~\cite{Bab86} achieves worst-case squared distance $R_{\mathrm{Bab}}(B)^2 = \frac{1}{4}\sum_{i=1}^3 \|\tilde{b}_i\|_2^2$. Since $\tilde{b}_1 = b_1 \in A_3 \setminus \{0\}$, we have $s := \|\tilde{b}_1\|_2 \ge \sqrt{2}$, and $\prod_{i=1}^3 \|\tilde{b}_i\|_2^2 = \det(B)^2 = 4$ gives $\|\tilde{b}_2\|_2^2 \|\tilde{b}_3\|_2^2 = 4/s^2$. By AM--GM, $\|\tilde{b}_2\|_2^2 + \|\tilde{b}_3\|_2^2 \ge 4/s$, hence
+\[
+  4 R_{\mathrm{Bab}}(B)^2 \;\ge\; s^2 + \frac{4}{s}
+  \;=\; (2 + 2\sqrt{2}) + \frac{(s - \sqrt{2})(s^2 + \sqrt{2}\,s - 2\sqrt{2})}{s}
+  \;\ge\; 2 + 2\sqrt{2},
+\]
+because $s \ge \sqrt{2}$ implies $s^2 + \sqrt{2}\,s \ge 4 > 2\sqrt{2}$. Dividing by $4$ gives $R_{\mathrm{Bab}}(B)^2 \ge \frac{1 + \sqrt{2}}{2} \approx 1.2071 > 1 = \mu(A_3)^2$, i.e., $R_{\mathrm{Bab}}(B) \ge \frac{1}{2}\sqrt{2 + 2\sqrt{2}} \approx 1.0987$, whereas circular-cut rounding on the $C_4$ obtuse superbase of $A_3$ achieves worst-case radius $\sqrt{S}/2 = 1 = \mu(A_3)$ identically.
+\end{proof}
+
+\section{Lean~4 Formalization and Exact Python Verification \& Benchmarks}\label{sec:verification}
+
+\subsection{Machine-Checked Lean~4 Formalization}
+
+Every result in this paper---with \emph{zero} external theorems---is 100\% self-contained and machine-checked in Lean~4 (\texttt{leanprover/lean4:v4.36.0} with Mathlib \texttt{v4.36.0}) in the standalone repository \lean{BanaszczykTransference} (\url{https://github.com/michielkosters/lean/tree/main/banaszczyk_3d_voronoi_transference}), totaling $16{,}272$ lines across $10$ files ($5{,}560$ Lake build jobs, zero warnings, zero \texttt{sorry}s, zero \texttt{native\_decide}). Every one of the $100$ public \texttt{theorem} declarations (supported by $182$ public lemmas) has been audited via \texttt{\#print axioms} and depends solely on Lean's three standard axioms \nolinkurl{[propext, Classical.choice, Quot.sound]}. In particular, \leanfile{Voronoi5D.lean} formalizes our elementary six-wall-crossing trace-potential proof of Korkine--Zolotareff (1877) and Voronoi (1908) in dimension $5$ (\lean{exists_five_dim_perfect_cone}), yielding fully unconditional \lean{banaszczyk_5D}, \lean{ellipsoid_flatness_5D}, \lean{banaszczyk_phase_transition_iff}, and \lean{ellipsoid_flatness_phase_transition_iff}. Table~\ref{tab:lean-map} summarizes the module layout and theorem correspondence.
+
+\begin{table}[t]
+\centering
+\renewcommand{\UrlFont}{\normalfont\ttfamily\scriptsize}
+\caption{Module inventory and theorem correspondence in the Lean~4 library \lean{BanaszczykTransference} ($16{,}272$ lines, $10$ files, $100$ public theorems, $182$ public lemmas, $5{,}560$ Lake jobs, zero external theorems, zero \texttt{sorry}s, axioms \nolinkurl{[propext, Classical.choice, Quot.sound]} only).}
+\label{tab:lean-map}
+\scriptsize
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}lrr>{\raggedright\arraybackslash}X@{}}
+\toprule
+File & Lines & Thms & Key Formalized Results \\
+\midrule
+\leanfile{BanaszczykTransference.lean} & $14$ & --- & Root umbrella import \\
+\leanfile{Defs.lean} & $1{,}493$ & $17$ & \lean{transferenceProduct_lower_bound}, \lean{ellipsoid_flatness_eq_two_transference}, \lean{ellipsoidLatticeWidth_le_two_transference}, \lean{supportGraph_connected} \\
+\leanfile{CircularCut.lean} & $1{,}203$ & $8$ & \lean{circularCut_identity}, \lean{exists_circularCut_le}, \lean{coveringRadiusSq_eq_iff_bipartite}, \lean{coveringRadiusSq_le_totalConorm_div_four}, \lean{completeGraph_circular_energy_le}, \lean{AnDual_coveringRadiusSq} \\
+\leanfile{FosterTrace.lean} & $1{,}157$ & $13$ & \lean{foster_trace_identity}, \lean{dualLambda1Sq_le_div_totalConorm}, \lean{dualLambda1Sq_eq_iff_equiResistant}, \lean{voronoiFirstKind_transference_eq_iff}, \lean{regular_nonedge_dual_norm_ge}, \lean{regular_bipartite_equiresistant_extremal} \\
+\leanfile{Selling3D.lean} & $392$ & $9$ & \lean{exists_min_sellingPotential}, \lean{exists_obtuseSuperbase_2D}, \lean{exists_obtuseSuperbase_3D}, \lean{banaszczyk_2D}, \lean{banaszczyk_3D}, \lean{ellipsoid_flatness_2D}, \lean{ellipsoid_flatness_3D} \\
+\leanfile{RigidityAndExtremals.lean} & $3{,}325$ & $13$ & \lean{rigidity_2D}, \lean{rigidity_3D}, \lean{babai_A3_lower_bound}, \lean{evenCycle_extremal}, \lean{hypercube_extremal}, \lean{completeBipartite_extremal_iff}, \lean{K24_equiresistant_but_not_extremal}, \lean{theta133_extremal}, \lean{E6_beats_sqrt_n_div_2} \\
+\leanfile{SecondConeAnd4D.lean} & $1{,}436$ & $12$ & \lean{rankOne_trace_identity}, \lean{rankOne_dualLambda1Sq_le}, \lean{twoCoset_variance_identity}, \lean{DnCone_coveringRadiusSq_le}, \lean{DnCone_transference_le}, \lean{exists_A4_or_D4_cone_4D}, \lean{banaszczyk_4D}, \lean{ellipsoid_flatness_4D}, \lean{D4_extremal} \\
+\leanfile{Rigidity4D.lean} & $3{,}359$ & $6$ & \lean{A3PlusZ_extremal}, \lean{K23_extremal}, \lean{extremals_4D_pairwise_not_similar}, \lean{DnCone_4D_extremal_dichotomy}, \lean{voronoiFirstKind_4D_rigidity}, \lean{rigidity_4D} \\
+\leanfile{ThirdCone5D.lean} & $1{,}425$ & $12$ & \lean{exists_A53_reduced_Pminus}, \lean{exists_A53_rounding_var_le_quarter}, \lean{A52Cone_coveringRadiusSq_le}, \lean{A52Cone_dualLambda1Sq_le}, \lean{A52Cone_transference_le}, \lean{banaszczyk_5D_of_three_cones}, \lean{ellipsoid_flatness_5D_of_three_cones}, \lean{exists_lattice_beats_sqrt_n_div_2}, \lean{exists_ellipsoid_flatness_gt_sqrt_n} \\
+\leanfile{Voronoi5D.lean} & $2{,}468$ & $10$ & \lean{exists_five_dim_perfect_cone}, \lean{banaszczyk_5D}, \lean{banaszczyk_transferenceProduct_5D}, \lean{ellipsoid_flatness_5D}, \lean{banaszczyk_1D}, \lean{ellipsoid_flatness_1D}, \lean{banaszczyk_phase_transition_iff}, \lean{ellipsoid_flatness_phase_transition_iff} \\
+\midrule
+\textbf{Total} & $\mathbf{16{,}272}$ & $\mathbf{100}$ & \textbf{100\% self-contained; audited via \texttt{\#print axioms}; standard axioms only} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Exact-Rational Verification Suite and Empirical Benchmarks}
+
+Our deterministic, pure-Python (standard-library-only, seed \texttt{20261226}) script \leanfile{scripts/verify_banaszczyk_transference.py} executes ten independent exact-rational and numerical audit modules in $1.40\,\mathrm{s}$ with zero failures:
+\begin{enumerate}
+  \item \emph{Part~1 (Exact rational circular-cut and Foster--trace identities):} On $120$ exact rational connected weighted graphs across dimensions $1$--$8$ ($15$ per dimension) and $360$ targets (including ties, zeros, and lattice points), both Theorem~\ref{thm:circular-cut-id}, Foster--trace $\sum p_{ij}\Reff(i,j) = n$, and Proposition~\ref{prop:An-dual} hold with exact \texttt{Fraction} discrepancy $0$.
+  \item \emph{Part~2 (Exhaustive $K_3$/$K_4$ subgraph audit and exact 3D Selling descent):} Enumerating all $2^3 = 8$ subgraphs of $K_3$ ($3$ connected bipartite: $3\times K_{1,2}$) and all $2^6 = 64$ subgraphs of $K_4$ ($19$ connected bipartite: $4\times K_{1,3}$, $12\times P_4$, $3\times C_4$) confirms the rigidity classification; exact \texttt{Fraction} 3D Selling descent on $500$ bases ($250$ random, $250$ heavily sheared) preserves $\det(G)$ identically and terminates with all $p_{ij} \ge 0$ in median $13$ steps (mean $20.34$, max $115$).
+  \item \emph{Parts~3--4 (Exact invariants across dimensions $1$--$8$ and $24$, Table~\ref{tab:invariants}):} Exact rational SVP and CVP enumeration computes $\mu^2$, $\lambda_1^*{}^2$, dual kissing numbers, and the ratio $\mu\lambda_1^*/(\sqrt{n}/2)$ across $37$ lattices spanning $\Vcone(A_n)$ extremals, non-extremal $\Vcone(A_n)$ lattices ($A_n^*$, $K_{2,4}$, $K_{2,5}$), and non-$\Vcone(A_n)$ root and Leech lattices ($D_4, D_5, E_6, E_7, E_8, \Lambda_{24}$).
+  \item \emph{Part~5 (Circular-cut vs.\ LLL-Babai benchmark, Table~\ref{tab:cvp-bench}):} Across $9$ lattices in dimensions $3$--$8$, our $O(n\log n + |E|)$ circular-cut sweep achieves strictly smaller certified worst-case radius, empirical maximum distance, and empirical mean distance than LLL-reduced Babai nearest-plane rounding on every tested lattice, in $1.1$--$3.4\,\mu\mathrm{s}$ per query. On $A_3$, the explicit witness target achieves Babai distance $1.0970 > 1$ (with exact KZ minimum Babai radius $\sqrt{29/24} \approx 1.0992$ and analytical lower bound $\frac{1}{2}\sqrt{2+2\sqrt{2}} \approx 1.0987$) versus circular-cut distance $0.6131 \le 1$.
+  \item \emph{Part~6 (3D global stress sweep and 4D $D_4$ perturbation test):} Across $10{,}000$ 3D Selling $6$-tuples with exact circumradius and SVP, the maximum observed $\mu\lambda_1^*$ is $0.866019 \le \sqrt{3}/2 = 0.866025$ (zero violations, argmax near $C_4$); across $180$ SPD perturbations of $D_4$ evaluating all $144$ perturbed Voronoi vertices, $0/180$ exceed $1.0$ (max $0.999375$).
+  \item \emph{Part~7 (Hypercube $Q_4$, $n = 15$, $d = 4$, $S = 32$, exact dual spectrum):} Exact $15 \times 15$ \texttt{Fraction} inversion certifies $\Reff = 15/32 = 0.46875$ on all $32$ Hamming-distance-$1$ edges, versus $7/12$ ($48$ pairs at distance $2$), $61/96$ ($32$ pairs at distance $3$), and $2/3$ ($8$ antipodal pairs at distance $4$), while every non-pair dual vector ($\|c\|_2^2 \ge 4$) satisfies $c^T L^+ c \ge 4/8 = 16/32 > 15/32$, confirming $\mu(Q_4)\lambda_1(Q_4^*) = \sqrt{15}/2 \approx 1.9365$.
+  \item \emph{Part~8 ($\Vcone(D_n)$ two-coset identity and 4D $\Phi_4$-descent):} Exact \texttt{Fraction} verification of \eqref{eq:two-coset-id} across $1{,}260$ coordinate pairs in dimensions $2$--$8$ yields discrepancy $0$; $M_4 M_4^{-1} = I_4$ and $M_4(\Z^4) = D_4^*$ are verified exactly; and 4D $\Phi_4$-descent on $1{,}000$ random 4D lattices lands in $\Vcone(A_4) \cup \Vcone(D_4)$ with $0$ failures (matching sizes $0/1/2$: $266/577/157$, max reconstruction error $1.78 \times 10^{-15}$).
+  \item \emph{Part~9 (Complete 4D rigidity exhaustive audit):} Enumerating all $2^{10} = 1{,}024$ subgraphs of $K_5$ finds $728$ connected and $195$ connected bipartite graphs falling into exactly $5$ $S_5$-isomorphism classes ($5 \times K_{1,4}$, $60 \times S_{2,3}$, $60 \times P_5$, $60 \times (C_4 + e)$, $10 \times K_{2,3}$); exact \texttt{Fraction} computation certifies $I_4 \in \{1, \frac{27}{16}, \frac{64}{27}, 4\}$ (\lean{simInv4}); and exact \texttt{Fraction} algebra verifies the Hadamard involution $H_4^2 = I_4$, $L_1, L_2$ bijections, and the $K_{2,3}$ Schur-complement inverse across $20$ random rational $6$-tuples (discrepancy $0$).
+  \item \emph{Part~10 (Exact 5D $\Vcone(A_5^2)$ three-case rounding and universal $n \ge 6$ dichotomy):} Exact \texttt{Fraction} verification of Theorem~\ref{thm:A53-rounding} on $200$ points in $P_-$ (including $20$ boundary points) and $10{,}000$ random $H_0$ targets (via full $A_5^3$-reduction) yields $0$ violations (max variance $1/4$, max mean error $2.66 \times 10^{-15}$); the $15 \times 15$ perfection matrix of minimal-vector outer products of $A_5^2$ has exact \texttt{Fraction} determinant $-2 \neq 0$; and exact invariants for $\Lambda_n = E_6 \oplus (\frac{\sqrt{3}}{2}\Z)^{n-6}$ confirm $\mu^2\lambda_1^*{}^2 = \frac{n}{4} + \frac{5}{18}$ across $n \in \{6, 7, 8, 9, 10, 12, 24\}$.
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\caption{Exact rational transference invariants across dimensions $1$--$8$ and $24$ computed by \leanfile{scripts/verify_banaszczyk_transference.py} (Part~3; $\Lambda_{24}$ covering radius from~\cite{CPS82}).}
+\label{tab:invariants}
+\scriptsize
+\renewcommand{\arraystretch}{1.12}
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabular}{@{}llrrrrrrrrl@{}}
+\toprule
+Class & Lattice & $n$ & $\mu^2$ & $\lambda_1^*{}^2$ & $\mu^2\lambda_1^*{}^2$ & $\mu\lambda_1^*$ & $\sqrt{n}/2$ & Ratio & Dual Kiss & Status \\
+\midrule
+$\Vcone_1$-Ext & $\Z^n$ ($n=1\dots 8$) & $n$ & $n/4$ & $1$ & $n/4$ & $\sqrt{n}/2$ & $\sqrt{n}/2$ & $1.0000$ & $2n$ & Extremal ($=$) \\
+$\Vcone_1$-Ext & $C_4 \cong A_3$ & $3$ & $1$ & $3/4$ & $3/4$ & $0.8660$ & $0.8660$ & $1.0000$ & $8$ & Extremal ($=$) \\
+$\Vcone_1$-Ext & $C_6 \cong A_5$ & $5$ & $3/2$ & $5/6$ & $5/4$ & $1.1180$ & $1.1180$ & $1.0000$ & $12$ & Extremal ($=$) \\
+$\Vcone_1$-Ext & $C_8 \cong A_7$ & $7$ & $2$ & $7/8$ & $7/4$ & $1.3229$ & $1.3229$ & $1.0000$ & $16$ & Extremal ($=$) \\
+$\Vcone_1$-Ext & $A_3{\oplus}\frac{2}{\sqrt{3}}\Z$ & $4$ & $4/3$ & $3/4$ & $1$ & $1.0000$ & $1.0000$ & $1.0000$ & $10$ & Extremal ($=$) \\
+$\Vcone_1$-Ext & $K_{2,3}$ & $4$ & $3/2$ & $2/3$ & $1$ & $1.0000$ & $1.0000$ & $1.0000$ & $14$ & Extremal ($=$) \\
+$\Vcone_1$-Ext & $K_{3,3}$ & $5$ & $9/4$ & $5/9$ & $5/4$ & $1.1180$ & $1.1180$ & $1.0000$ & $18$ & Extremal ($=$) \\
+$\Vcone_1$-Ext & $K_{3,4}$ & $6$ & $3$ & $1/2$ & $3/2$ & $1.2247$ & $1.2247$ & $1.0000$ & $30$ & Extremal ($=$) \\
+$\Vcone_1$-Ext & $K_{4,4}$ & $7$ & $4$ & $7/16$ & $7/4$ & $1.3229$ & $1.3229$ & $1.0000$ & $32$ & Extremal ($=$) \\
+$\Vcone_1$-Ext & $Q_3$ ($d=3$) & $7$ & $3$ & $7/12$ & $7/4$ & $1.3229$ & $1.3229$ & $1.0000$ & $24$ & Extremal ($=$) \\
+$\Vcone_1$-Ext & $\Theta(1,3,3)$ & $5$ & $5/3$ & $3/4$ & $5/4$ & $1.1180$ & $1.1180$ & $1.0000$ & $14$ & Extremal ($=$) \\
+\midrule
+$\Vcone_1$-Non & $A_2$ ($C_3$) & $2$ & $2/3$ & $2/3$ & $4/9$ & $0.6667$ & $0.7071$ & $0.9428$ & $6$ & Strict ($<$) \\
+$\Vcone_1$-Non & $A_3^*$ (BCC, $K_4$) & $3$ & $5/16$ & $2$ & $5/8$ & $0.7906$ & $0.8660$ & $0.9129$ & $12$ & Strict ($<$) \\
+$\Vcone_1$-Non & $A_4^*$ ($K_5$) & $4$ & $2/5$ & $2$ & $4/5$ & $0.8944$ & $1.0000$ & $0.8944$ & $20$ & Strict ($<$) \\
+$\Vcone_1$-Non & $A_5^*$ ($K_6$) & $5$ & $35/72$ & $2$ & $35/36$ & $0.9860$ & $1.1180$ & $0.8819$ & $30$ & Strict ($<$) \\
+$\Vcone_1$-Non & $A_6^*$ ($K_7$) & $6$ & $4/7$ & $2$ & $8/7$ & $1.0690$ & $1.2247$ & $0.8729$ & $42$ & Strict ($<$) \\
+$\Vcone_1$-Non & $A_7^*$ ($K_8$) & $7$ & $21/32$ & $2$ & $21/16$ & $1.1456$ & $1.3229$ & $0.8660$ & $56$ & Strict ($<$) \\
+$\Vcone_1$-Non & $K_{2,4}$ (unbal.) & $5$ & $2$ & $1/2$ & $1$ & $1.0000$ & $1.1180$ & $0.8944$ & $2$ & Strict ($<$) \\
+$\Vcone_1$-Non & $K_{2,5}$ (unbal.) & $6$ & $5/2$ & $2/5$ & $1$ & $1.0000$ & $1.2247$ & $0.8165$ & $2$ & Strict ($<$) \\
+\midrule
+Non-$\Vcone_1$ & $D_4$ & $4$ & $1$ & $1$ & $1$ & $1.0000$ & $1.0000$ & $1.0000$ & $24$ & Matches ($=$) \\
+Non-$\Vcone_1$ & $D_5$ & $5$ & $5/4$ & $1$ & $5/4$ & $1.1180$ & $1.1180$ & $1.0000$ & $10$ & Matches ($=$) \\
+Non-$\Vcone_1$ & $D_5^*$ & $5$ & $9/16$ & $2$ & $9/8$ & $1.0607$ & $1.1180$ & $0.9487$ & $40$ & Below ($<$) \\
+Non-$\Vcone_1$ & $E_6$ & $6$ & $4/3$ & $4/3$ & $16/9$ & $1.3333$ & $1.2247$ & $1.0887$ & $54$ & \textbf{Exceeds ($>$)} \\
+Non-$\Vcone_1$ & $E_6^*$ & $6$ & $2/3$ & $2$ & $4/3$ & $1.1547$ & $1.2247$ & $0.9428$ & $72$ & Below ($<$) \\
+Non-$\Vcone_1$ & $E_7$ & $7$ & $3/2$ & $3/2$ & $9/4$ & $1.5000$ & $1.3229$ & $1.1339$ & $56$ & \textbf{Exceeds ($>$)} \\
+Non-$\Vcone_1$ & $E_7^*$ & $7$ & $7/8$ & $2$ & $7/4$ & $1.3229$ & $1.3229$ & $1.0000$ & $126$ & Matches ($=$) \\
+Non-$\Vcone_1$ & $E_8$ & $8$ & $1$ & $2$ & $2$ & $1.4142$ & $1.4142$ & $1.0000$ & $240$ & Matches ($=$) \\
+Non-$\Vcone_1$ & $E_6{\oplus}(\frac{\sqrt{3}}{2}\Z)^2$ & $8$ & $41/24$ & $4/3$ & $41/18$ & $1.5092$ & $1.4142$ & $1.0672$ & $58$ & \textbf{Exceeds ($>$)} \\
+Non-$\Vcone_1$ & $\Lambda_{24}$~\cite{CPS82} & $24$ & $2$ & $4$ & $8$ & $2.8284$ & $2.4495$ & $1.1547$ & $196{,}560$ & \textbf{Exceeds ($>$)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Circular-cut rounding ($O(n\log n + |E|)$) versus LLL-reduced Babai nearest-plane rounding across $9$ lattices (\leanfile{scripts/verify_banaszczyk_transference.py}, Part~5). Columns list certified worst-case radius, empirical max/mean distance, and mean query time in $\mu\mathrm{s}$.}
+\label{tab:cvp-bench}
+\scriptsize
+\renewcommand{\arraystretch}{1.14}
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+Lattice & $n$ & $|E|$ & CC Cert & CC Max & CC Mean & CC ($\mu\mathrm{s}$) & Bab Cert & Bab Max & Bab Mean & Bab ($\mu\mathrm{s}$) \\
+\midrule
+$A_3$ ($C_4$) & $3$ & $4$ & $1.0000$ & $0.9549$ & $0.5800$ & $1.1$ & $1.0992$ & $1.0151$ & $0.5965$ & $0.5$ \\
+$A_5$ ($C_6$) & $5$ & $6$ & $1.2247$ & $1.0895$ & $0.7319$ & $1.5$ & $1.3494$ & $1.1855$ & $0.7602$ & $0.8$ \\
+$A_7$ ($C_8$) & $7$ & $8$ & $1.4142$ & $1.2525$ & $0.8549$ & $1.9$ & $1.5486$ & $1.2964$ & $0.8785$ & $1.2$ \\
+$K_{3,3}$ & $5$ & $9$ & $1.5000$ & $1.3215$ & $0.9424$ & $1.7$ & $1.7489$ & $1.5407$ & $0.9846$ & $0.8$ \\
+$Q_3$ ($d=3$) & $7$ & $12$ & $1.7321$ & $1.5272$ & $1.0952$ & $2.2$ & $2.0400$ & $1.7272$ & $1.1502$ & $1.3$ \\
+$A_7^*$ ($K_8$) & $7$ & $28$ & $0.8101$ & $0.7894$ & $0.6193$ & $3.4$ & $1.1491$ & $0.9670$ & $0.6516$ & $1.2$ \\
+Rand-$\Vcone_1$ ($n=4$) & $4$ & $9$ & $1.8028$ & $1.6679$ & $1.1035$ & $1.6$ & $2.0258$ & $1.9032$ & $1.1284$ & $0.6$ \\
+Rand-$\Vcone_1$ ($n=6$) & $6$ & $14$ & $2.2079$ & $1.8975$ & $1.3938$ & $2.2$ & $2.5382$ & $2.0877$ & $1.4252$ & $1.0$ \\
+Rand-$\Vcone_1$ ($n=8$) & $8$ & $21$ & $2.8504$ & $2.4257$ & $1.8488$ & $3.0$ & $3.3195$ & $2.7713$ & $1.8908$ & $1.4$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Open Problems}\label{sec:open-problems}
+
+The Covering--Trace Method resolves $c_n$ and $\Flt(B_2^n)$ through dimension $5$, proves the sharp phase transition $c_n = \frac{\sqrt{n}}{2} \iff n \le 5$, and establishes complete rigidity through dimension $4$. Define the \emph{minimax rounding constant} of a rank-$1$ Voronoi cone $\Vcone(P) = \{\sum_r w_r b_r b_r^T : w_r \ge 0\}$ by
+\[
+  \kappa(\Vcone(P)) \;:=\; \sup_{x \in \R^n} \inf_{\nu \in \mathcal{P}(\Z^n)} \max_{r} \E_{W \sim \nu}\bigl[\langle b_r, x - W\rangle^2\bigr].
+\]
+By Theorem~\ref{thm:B}(1), every lattice in $\Vcone(P)$ satisfies $\mu(\Lambda)\lambda_1(\Lambda^*) \le \sqrt{\kappa(\Vcone(P))\,n}$. Theorems~\ref{thm:A} and~\ref{thm:B} prove $\kappa(\Vcone(A_n)) = \kappa(\Vcone(D_n)) = \kappa(\Vcone(A_5^2)) = 1/4$. Three natural problems remain open:
+
+\begin{enumerate}
+  \item \emph{Exact values of $c_6$ and $c_7$, and minimax constants of the $7$ perfect cones in 6D.} By Theorem~\ref{thm:C}(2), $c_6 \ge 4/3$ (attained by $E_6$) and $c_7 \ge 3/2$ (attained by $E_7$), forcing $\kappa(\Vcone(E_6)) \ge 8/27 > 1/4$. Is $c_6 = 4/3$ ($\Flt(B_2^6) = 8/3$), and is $c_7 = 3/2$ ($\Flt(B_2^7) = 3$)? Computing the exact minimax rounding constants $\kappa(\Vcone(P))$ across the $7$ Barnes--Voronoi perfect cones in dimension $6$~\cite{Mar03,Sch09} provides a direct finite-cone attack on $c_6$.
+  \item \emph{Complete rigidity in dimension $5$.} Theorem~\ref{thm:D} classifies all extremals in dimensions $2$, $3$, and $4$ (finitely many isolated classes, zero continuous families). In dimension $5$, we already exhibit eight distinct extremal lattices attaining $c_5 = \sqrt{5}/2$:
+  \[
+    \Z^5,\quad A_5,\quad \Lambda(K_{3,3}),\quad \Lambda(\Theta(1,3,3)),\quad D_5,\quad
+    A_3 \oplus \Bigl(\frac{2}{\sqrt{3}}\Z\Bigr)^2,\quad
+    \Lambda(K_{2,3}) \oplus \sqrt{\frac{3}{2}}\Z,\quad
+    D_4 \oplus \Z.
+  \]
+  Do these exhaust all $5$-dimensional extremals up to similarity, or do additional extremals arise inside $\Vcone(A_5)$, $\Vcone(D_5)$, or $\Vcone(A_5^2)$ (and are there still zero continuous families)?
+  \item \emph{Higher-dimensional sublinear cones and dicing lattices.} Does $\kappa(\Vcone) = 1/4$ hold for every \emph{dicing} or unimodular (regular-matroid) cone in arbitrary dimension $n$, which would imply $\mu(\Lambda)\lambda_1(\Lambda^*) \le \frac{\sqrt{n}}{2}$ for all totally unimodular lattices? More generally, which infinite families of Voronoi cones beyond $\Vcone(A_n)$ and $\Vcone(D_n)$ satisfy $\kappa(\Vcone) = 1/4$?
+\end{enumerate}
+
+\section*{AI Disclosure}
+
+This paper, the accompanying standalone Lean~4 formalization (\lean{BanaszczykTransference}, $16{,}272$ lines across nine submodules plus the root file, available at \url{https://github.com/michielkosters/lean/tree/main/banaszczyk_3d_voronoi_transference}), and the pure-Python verification and benchmark script (\leanfile{scripts/verify_banaszczyk_transference.py}) were developed collaboratively by Michiel Kosters and AI research assistants (Google's Gemini models, including Gemini Neon, used for proof discovery, adversarial auditing, Lean~4 formalization, benchmark scripting, and LaTeX drafting). Every result in this paper (Theorems~\ref{thm:A}--\ref{thm:E}, Theorems~\ref{thm:circular-cut-id}, \ref{thm:4d-decomp}, \ref{thm:A53-rounding}, and~\ref{thm:5d-perfect-cones}, Propositions~\ref{prop:lower-bound}--\ref{prop:selling-2d-3d}, \ref{prop:D4-dichotomy}, and~\ref{prop:A4-rigidity}, and Lemmas~\ref{lem:support-connected}, \ref{lem:norm-expansion}, \ref{lem:min-selling}, and~\ref{lem:A53-Pminus}) is 100\% self-contained and machine-checked by the Lean~4 kernel (\texttt{v4.36.0} with Mathlib \texttt{v4.36.0}) with zero external theorems, zero \texttt{sorry}s, zero compiler warnings, zero \texttt{native\_decide}, and zero custom axioms (\nolinkurl{[propext, Classical.choice, Quot.sound]} only across all $100$ audited public theorems). The deterministic pure-Python script passed all ten verification parts in $1.40\,\mathrm{s}$. The human author directed the research program, problem formulation, and verification standards, while not every line of prose has been manually verified word-for-word.
+
+\begin{thebibliography}{99}\raggedright
+\setlength{\itemsep}{1pt}
+
+\bibitem{ASD19}
+D.~Aggarwal and N.~Stephens-Davidowitz,
+\emph{An improved constant in Banaszczyk's transference theorem},
+Moscow J.\ Combin.\ Number Theory \textbf{8} (2019), no.~2, 163--177.\ (Also arXiv:1907.09020.)
+
+\bibitem{ACMS21}
+G.~Averkov, G.~Codenotti, A.~Macchia, and F.~Santos,
+\emph{A local maximizer for lattice width of $3$-dimensional hollow bodies},
+Discrete Appl.\ Math.\ \textbf{298} (2021), 129--142.
+
+\bibitem{Bab86}
+L.~Babai,
+\emph{On Lov\'asz' lattice reduction and the nearest lattice point problem},
+Combinatorica \textbf{6} (1986), no.~1, 1--13.
+
+\bibitem{Ban93}
+W.~Banaszczyk,
+\emph{New bounds in some transference theorems in the geometry of numbers},
+Math.\ Ann.\ \textbf{296} (1993), no.~4, 625--635.
+
+\bibitem{Ban95}
+W.~Banaszczyk,
+\emph{Inequalities for convex bodies and polar reciprocal lattices in $\R^n$},
+Discrete Comput.\ Geom.\ \textbf{13} (1995), no.~2, 217--231.
+
+\bibitem{Ban96}
+W.~Banaszczyk,
+\emph{Inequalities for convex bodies and polar reciprocal lattices in $\R^n$. II. Application of $K$-convexity},
+Discrete Comput.\ Geom.\ \textbf{16} (1996), no.~3, 305--311.
+
+\bibitem{CPS82}
+J.~H.~Conway, R.~A.~Parker, and N.~J.~A.~Sloane,
+\emph{The covering radius of the Leech lattice},
+Proc.\ Roy.\ Soc.\ London Ser.\ A \textbf{380} (1982), no.~1779, 261--290.
+
+\bibitem{CS92}
+J.~H.~Conway and N.~J.~A.~Sloane,
+\emph{Low-dimensional lattices. VI. Voronoi reduction of three-dimensional lattices},
+Proc.\ Roy.\ Soc.\ London Ser.\ A \textbf{436} (1992), no.~1896, 55--68.
+
+\bibitem{CS99}
+J.~H.~Conway and N.~J.~A.~Sloane,
+\emph{Sphere Packings, Lattices and Groups}, 3rd ed.,
+Grundlehren der mathematischen Wissenschaften, vol.~290, Springer-Verlag, New York, 1999.
+
+\bibitem{Fos49}
+R.~M.~Foster,
+\emph{The average impedance of an electrical network},
+in \emph{Contributions to Applied Mechanics (Reissner Anniversary Volume)},
+J.~W.~Edwards, Ann Arbor, MI, 1949, pp.~333--340.
+
+\bibitem{Hur90}
+C.~A.~J.~Hurkens,
+\emph{Blowing up convex sets in the plane},
+Linear Algebra Appl.\ \textbf{134} (1990), 121--128.
+
+\bibitem{KL88}
+R.~Kannan and L.~Lov\'asz,
+\emph{Covering minima and lattice-point-free convex bodies},
+Ann.\ of Math.\ (2) \textbf{128} (1988), no.~3, 577--602.
+
+\bibitem{KZ77}
+A.~Korkine and G.~Zolotareff,
+\emph{Sur les formes quadratiques positives},
+Math.\ Ann.\ \textbf{11} (1877), 242--292.
+
+\bibitem{LLS90}
+J.~C.~Lagarias, H.~W.~Lenstra, Jr., and C.~P.~Schnorr,
+\emph{Korkin--Zolotarev bases and successive minima of a lattice and its reciprocal lattice},
+Combinatorica \textbf{10} (1990), no.~4, 333--348.
+
+\bibitem{Mar03}
+J.~Martinet,
+\emph{Perfect Lattices in Euclidean Spaces},
+Grundlehren der mathematischen Wissenschaften, vol.~327, Springer-Verlag, Berlin, 2003.
+
+\bibitem{MGC14}
+R.~G.~McKilliam, A.~Grant, and I.~V.~L.~Clarkson,
+\emph{Finding a closest point in a lattice of Voronoi's first kind},
+SIAM J.\ Discrete Math.\ \textbf{28} (2014), no.~3, 1405--1422.
+
+\bibitem{RB76}
+S.~S.~Ryshkov and E.~P.~Baranovskii,
+\emph{$C$-types of $n$-dimensional lattices and $5$-dimensional primitive parallelohedra (with application to the theory of coverings)},
+Trudy Mat.\ Inst.\ Steklov.\ \textbf{137} (1976), 3--131.
+
+\bibitem{Sch09}
+A.~Sch\"urmann,
+\emph{Computational Geometry of Positive Definite Quadratic Forms: Polyhedral Reduction Theories, Algorithms, and Applications},
+University Lecture Series, vol.~48, American Mathematical Society, Providence, RI, 2009.
+
+\bibitem{Sel74}
+E.~Selling,
+\emph{Ueber die bin\"aren und tern\"aren quadratischen Formen},
+J.\ Reine Angew.\ Math.\ \textbf{77} (1874), 143--229.
+
+\bibitem{Vor08a}
+G.~Voronoi,
+\emph{Nouvelles applications des param\`etres continus \`a la th\'eorie des formes quadratiques. Premier m\'emoire. Sur quelques propri\'et\'es des formes quadratiques positives parfaites},
+J.\ Reine Angew.\ Math.\ \textbf{133} (1908), 97--178.
+
+\bibitem{Vor08b}
+G.~Voronoi,
+\emph{Nouvelles applications des param\`etres continus \`a la th\'eorie des formes quadratiques. Deuxi\`eme m\'emoire. Recherches sur les parall\'ello\`edres primitifs},
+J.\ Reine Angew.\ Math.\ \textbf{134} (1908), 198--287; \textbf{136} (1909), 67--182.
+
+\end{thebibliography}
+
+\end{document}
