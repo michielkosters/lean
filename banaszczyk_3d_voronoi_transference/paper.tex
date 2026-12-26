@@ -48,7 +48,7 @@
 
 \title[Exact Banaszczyk Transference Through Dimension 5]{Exact Banaszczyk Transference and Ellipsoidal\\ Flatness Through Dimension 5}
 \author{Michiel Kosters}
-\date{December 26, 2026}
+\date{December 25, 2026}
 
 \begin{document}
 
@@ -80,7 +80,7 @@ In 1993, Banaszczyk~\cite{Ban93} used harmonic analysis of discrete Gaussian mea
 \begin{equation}\label{eq:banaszczyk-1993}
   \frac{1}{2} \;\le\; \mu(\Lambda)\lambda_1(\Lambda^*) \;\le\; \frac{n}{2}
 \end{equation}
-for every $n$-dimensional lattice $\Lambda \subset \R^n$, improving the quadratic bound $\frac{1}{2}n^{3/2}$ of Lagarias, Lenstra, and Schnorr~\cite{LLS90} (and later improved asymptotically by Aggarwal and Stephens-Davidowitz~\cite{ASD19} to $(0.1275 + o(1))n$). Yet for over three decades, the \emph{exact} dimensional supremum
+for every $n$-dimensional lattice $\Lambda \subset \R^n$, improving the $O(n^{3/2})$ bound $\frac{1}{2}n^{3/2}$ of Lagarias, Lenstra, and Schnorr~\cite{LLS90} (and later improved asymptotically by Aggarwal and Stephens-Davidowitz~\cite{ASD19} to $(0.1275 + o(1))n$). Yet for over three decades, the \emph{exact} dimensional supremum
 \[
   c_n \;:=\; \sup_{\dim\Lambda = n} \mu(\Lambda)\lambda_1(\Lambda^*)
 \]
@@ -94,7 +94,7 @@ A central geometric reformulation of $c_n$ is the \emph{ellipsoidal flatness con
 It is essential to distinguish $\Flt(B_2^n)$ from the \emph{general convex-body flatness constant} $\Flt(n)$ over arbitrary hollow convex bodies $K \subset \R^n$ (where $\Flt(2) = 1 + 2/\sqrt{3} \approx 2.1547$ by Hurkens~\cite{Hur90} and $\Flt(3) \ge 2 + \sqrt{2} \approx 3.4142$ by Averkov, Codenotti, Macchia, and Santos~\cite{ACMS21}; see also Banaszczyk~\cite{Ban95,Ban96} for general symmetric bodies). Determining $c_n$ is identically equivalent to determining $\Flt(B_2^n)$.
 \end{remark}
 
-In this paper we determine $c_n$ and $\Flt(B_2^n)$ \emph{exactly} across dimensions $3$, $4$, and $5$---proving $c_3 = \sqrt{3}/2$ ($\Flt(B_2^3) = \sqrt{3}$), $c_4 = 1$ ($\Flt(B_2^4) = 2$), and $c_5 = \sqrt{5}/2$ ($\Flt(B_2^5) = \sqrt{5}$)---and prove that $c_n^2 \ge \frac{n}{4} + \frac{5}{18} > \frac{n}{4}$ for \emph{every} $n \ge 6$ via $\Lambda_n = E_6 \oplus (\frac{\sqrt{3}}{2}\Z)^{n-6}$, establishing the exact all-dimension phase transition $c_n = \frac{\sqrt{n}}{2} \iff \Flt(B_2^n) = \sqrt{n} \iff n \le 5$. We further establish \emph{complete rigidity} in dimensions $2$, $3$, and $4$: equality holds if and only if $\Lambda \sim \Z^2$ in 2D, $\Lambda \sim \Z^3$ or $A_3$ in 3D, and $\Lambda \sim \Z^4$, $A_3 \oplus \frac{2}{\sqrt{3}}\Z$, $\Lambda(K_{2,3})$, or $D_4$ in 4D (four pairwise non-similar isolated lattices and zero continuous families). Classical Delone--Voronoi $L$-type reduction~\cite{Vor08b,RB76,CS92,Sch09} classifies the combinatorial types of Delaunay cells in low dimensions ($5$ Voronoi types in 3D, $52$ in 4D, and over $10^5$ in 5D), yet computing $\mu(\Lambda)$ from Delaunay triangulations requires maximizing circumradii over non-convex simplex families while simultaneously controlling the discrete global minimum $\lambda_1(\Lambda^*)$, which never yielded sharp global bounds on $c_3$, $c_4$, or $c_5$. By contrast, our \emph{Covering--Trace Method} bypasses Delaunay cell geometry completely: it works directly on the far coarser Voronoi perfect cones $\Vcone(A_n)$, $\Vcone(D_n)$, and $\Vcone(A_5^2)$, decoupling $\mu(\Lambda)$ and $\lambda_1(\Lambda^*)$ through a two-line trace identity and explicit randomized rounding.
+In this paper we determine $c_n$ and $\Flt(B_2^n)$ \emph{exactly} across dimensions $3$, $4$, and $5$---proving $c_3 = \sqrt{3}/2$ ($\Flt(B_2^3) = \sqrt{3}$), $c_4 = 1$ ($\Flt(B_2^4) = 2$), and $c_5 = \sqrt{5}/2$ ($\Flt(B_2^5) = \sqrt{5}$)---and prove that $c_n^2 \ge \frac{n}{4} + \frac{5}{18} > \frac{n}{4}$ for \emph{every} $n \ge 6$ via $\Lambda_n = E_6 \oplus (\frac{\sqrt{3}}{2}\Z)^{n-6}$, establishing the exact all-dimension phase transition $c_n = \frac{\sqrt{n}}{2} \iff \Flt(B_2^n) = \sqrt{n} \iff n \le 5$. We further establish \emph{complete rigidity} in dimensions $2$, $3$, and $4$: equality holds if and only if $\Lambda \sim \Z^2$ in 2D, $\Lambda \sim \Z^3$ or $A_3$ in 3D, and $\Lambda \sim \Z^4$, $A_3 \oplus \frac{2}{\sqrt{3}}\Z$, $\Lambda(K_{2,3})$, or $D_4$ in 4D (four pairwise non-similar isolated lattices and zero continuous families). Classical Delone--Voronoi $L$-type reduction~\cite{Vor08b,RB76,CS92,Sch09} classifies the combinatorial types of Voronoi parallelohedra / Delaunay $L$-types in low dimensions ($5$ parallelohedron types in 3D, $52$ in 4D, and over $10^5$ $L$-types in 5D), yet computing $\mu(\Lambda)$ from Delaunay triangulations requires maximizing circumradii over non-convex simplex families while simultaneously controlling the discrete global minimum $\lambda_1(\Lambda^*)$, which never yielded sharp global bounds on $c_3$, $c_4$, or $c_5$. By contrast, our \emph{Covering--Trace Method} bypasses Delaunay cell geometry completely: it works directly on the far coarser Voronoi perfect cones $\Vcone(A_n)$, $\Vcone(D_n)$, and $\Vcone(A_5^2)$, decoupling $\mu(\Lambda)$ and $\lambda_1(\Lambda^*)$ through a two-line trace identity and explicit randomized rounding.
 
 \begin{table}[t]
 \centering
@@ -184,8 +184,8 @@ Similarly, a $5$-dimensional lattice $\Lambda = B\Z^5$ lies in $\Vcone(A_5^2)$ (
 \end{equation}
 Because every $y \in D_n^*$ has integer sums and differences $y_i \pm y_j$, and every $y \in A_5^3$ has integer sums $y_i + y_j$, both \eqref{eq:Dn-cone-form} and \eqref{eq:A52-cone-form} are nonnegative integral rank-$1$ Gram decompositions.
 
-\begin{remark}[Identification of \eqref{eq:A52-cone-form} with Korkine--Zolotareff's third 5D cone $\Vcone(A_5^2)$]\label{rem:A52-identification}
-Inside $H_0$, the dual lattice of $A_5^3$ is $(A_5^3)^* \cong A_5^2$ (up to scaling), whose $30$ minimal vectors are $\pm(e_i + e_j - \frac{1}{3}\mathbf{1})$ for $0 \le i < j \le 5$ (squared norm $4/3$). Because every $y \in H_0$ satisfies $\langle \mathbf{1}, y\rangle = 0$, the inner product of each minimal vector with $y$ is precisely $\pm(y_i + y_j)$, so the nonnegative cone generated by the $15$ rank-$1$ forms $(y_i + y_j)^2$ in \eqref{eq:A52-cone-form} is literally Voronoi's perfect domain $\Vcone(A_5^2)$.
+\begin{remark}[Identification of \eqref{eq:A52-cone-form} with Korkine--Zolotareff's third 5D cone $\Vcone(A_5^2)$ and notation convention]\label{rem:A52-identification}
+Inside $H_0$, the dual lattice of $A_5^3 = H_0 \cap (\Z^6 \cup (\Z + \tfrac{1}{2})^6)$ is $(A_5^3)^* \cong A_5^2$ (up to scaling), whose $30$ minimal vectors are $\pm(e_i + e_j - \frac{1}{3}\mathbf{1})$ for $0 \le i < j \le 5$ (squared norm $4/3$). Because every $y \in H_0$ satisfies $\langle \mathbf{1}, y\rangle = 0$, the inner product of each minimal vector with $y$ is precisely $\pm(y_i + y_j)$, so the nonnegative cone generated by the $15$ rank-$1$ forms $(y_i + y_j)^2$ in \eqref{eq:A52-cone-form} is literally Voronoi's perfect domain $\Vcone(A_5^2)$. (Note on superscript convention: we follow Coxeter--Martinet~\cite{Mar03}, where the superscript $r$ in $A_5^r$ denotes the glue-vector index $[r]$ in $A_5^*/A_5 \cong \Z/6\Z$, so $A_5^3$ has $2$ cosets of $A_5$ and its dual $A_5^2$ has $3$ cosets and $30$ minimal vectors; in Conway--Sloane's alternative coset-count convention, the superscripts $2$ and $3$ are swapped.)
 \end{remark}
 
 \begin{maintheorem}[General Rank-$1$ Foster--Trace, Voronoi's Second Cone $\Vcone(D_n)$, and the Third 5D Cone $\Vcone(A_5^2)$]\label{thm:B}
@@ -392,7 +392,7 @@ Two lattices $\Lambda_1 = B_1\Z^n$ and $\Lambda_2 = B_2\Z^n$ are \emph{similar} 
 Because $B$ is invertible, there exists $\alpha > 0$ such that $\|Bx\|_2^2 \ge \alpha \|x\|_2^2$ for all $x \in \R^n$, so every Euclidean ball contains only finitely many points of $\Lambda$ (\lean{finite_lattice_points_in_ball}). Consequently:
 \begin{itemize}
   \item $\lambda_1(\Lambda)^2 = \inf_{z \in \Z^n \setminus \{0\}} \|Bz\|_2^2 > 0$ is attained by a shortest nonzero vector (\lean{exists_shortest_nonzero}, \lean{lambda1Sq_pos});
-  \item $\dist(t, \Lambda)^2 = \inf_{z \in \Z^n} \|t - Bz\|_2^2$ is attained for every $t \in \R^n$ (\lean{exists_closest_latticePoint}), is $\Lambda$-periodic and continuous, and therefore attains its maximum $\mu(\Lambda)^2$ on the compact fundamental parallelepiped $B([0,1]^n)$ at a \emph{deep hole} $t_0 \in \R^n$ (\lean{exists_deep_hole}).
+  \item $\dist(t, \Lambda)^2 = \inf_{z \in \Z^n} \|t - Bz\|_2^2$ is attained for every $t \in \R^n$ (\lean{exists_closest_latticePoint}), is $\Lambda$-periodic and continuous, and therefore attains its maximum $\mu(\Lambda)^2$ on the compact fundamental parallelepiped $B([0,1]^n)$ at a \emph{deep hole} $t_0 \in \R^n$ (\lean{exists_deep_hole}); in our Lean~4 formalization, where \lean{coveringRadiusSq} is defined via Mathlib's real supremum \lean{sSup}, this boundedness and attainment theorem guarantees that all upper bounds on \lean{coveringRadiusSq} are non-vacuous.
 \end{itemize}
 
 \begin{proposition}[Universal Lower Bound]\label{prop:lower-bound}
@@ -657,7 +657,7 @@ For the dual bound (\lean{DnCone_dualLambda1Sq_le}), since $M(\Z^n) = D_n^*$, fo
 Rounding inside the integer coset $\Z^n$ alone cannot achieve expected squared edge error $\le 1/4$ on $y_i \pm y_j$ simultaneously: at $u = (1/4, 1/4, \dots, 1/4)$, any distribution supported on $\Z^n$ has $(u_i - W_i)^2 \ge 1/16$ and cannot cancel both $(u_i + u_j) = 1/2$ and $(u_i - u_j) = 0$ simultaneously, whereas the half-integer coset $(\Z + \tfrac{1}{2})^n$ places $(1/2, \dots, 1/2)$ at distance $1/4$ in every coordinate with \emph{opposite} mean $-\Delta_i/2$. Averaging the two cosets flips the bias sign while keeping the product $\E[R_i^{(c)}]\E[R_j^{(c)}] = +\Delta_i\Delta_j/4$ identical, turning the remainder into the exact negative squares $-\frac{1}{4}(\Delta_i \mp \Delta_j)^2 \le 0$.
 \end{remark}
 
-\section{Selling Reduction in Dimensions 2--3 and the Ten-Line 4D Decomposition}\label{sec:selling-4d}
+\section{Selling Reduction in Dimensions 2--3 and an Elementary 4D Decomposition}\label{sec:selling-4d}
 
 To turn Theorems~\ref{thm:A} and~\ref{thm:B} into unconditional theorems across \emph{all} lattices in dimensions $2$, $3$, and $4$, we minimize the \emph{Selling potential}
 \[
@@ -697,9 +697,9 @@ Suppose for contradiction that $\langle v_i, v_j\rangle > 0$ for some $i \neq j$
 \end{itemize}
 \end{proof}
 
-\subsection{A Ten-Line Elementary Proof of the 4D Cone Classification}
+\subsection{An Elementary Selling-Potential Proof of Voronoi's 4D Cone Classification}
 
-In dimension $4$, Selling's flip no longer eliminates every positive inner product---indeed $D_4$ does not belong to $\Vcone(A_4)$. Remarkably, the \emph{very same} Selling potential $\Phi_4$ still yields a ten-line completely elementary proof of Korkine--Zolotarev and Voronoi's classification $\Scone^4_{>0} = \GL_4(\Z)\cdot(\Vcone(A_4) \cup \Vcone(D_4))$, bypassing Voronoi's polyhedral face-enumeration machinery entirely.
+In dimension $4$, Selling's flip no longer eliminates every positive inner product---indeed $D_4$ does not belong to $\Vcone(A_4)$. Nevertheless, the \emph{very same} Selling potential $\Phi_4$ yields a short, self-contained proof of Voronoi's classical 4D cone classification $\Scone^4_{>0} = \GL_4(\Z)\cdot(\Vcone(A_4) \cup \Vcone(D_4))$~\cite{Vor08a}, bypassing polyhedral face-enumeration machinery entirely.
 
 \begin{theorem}[Elementary 4D Voronoi Decomposition, \lean{exists_A4_or_D4_cone_4D}]\label{thm:4d-decomp}
 Every full-rank lattice $\Lambda = B\Z^4 \subset \R^4$ belongs either to $\Vcone(A_4)$ or to $\Vcone(D_4)$ (up to $\GL_4(\Z)$).
@@ -846,7 +846,7 @@ We partition $P_-$ into three exhaustive regions.
   W_4 &:= \tfrac{1}{2}(1, 1, -1, 1, -1, -1), &
   W_5 &:= \tfrac{1}{2}(1, 1, -1, -1, 1, -1),
 \end{align*}
-with weights $\lambda_0 := 1 - y_0 - y_1$, $\lambda_1 := -(y_1 + y_5)$, $\lambda_2 := -(y_0 + y_5)$, $\lambda_3 := -(y_3 + y_4)$, $\lambda_4 := -(y_2 + y_4)$, and $\lambda_5 := -(y_2 + y_3)$. All six weights are nonnegative by Lemma~\ref{lem:A53-Pminus}, monotonicity, $y_0 + y_5 \le 0$, and $y_2 + y_3 \le 0$; they sum to $1 - 2\sum_{k=0}^5 y_k = 1$ and satisfy $\sum_{m=0}^5 \lambda_m W_m = y$. Direct inspection checks that for every pair $0 \le i < j \le 5$, all six values $(W_m)_i + (W_m)_j$ lie in $\{0, 1\}$ (for $j \le 4$) or in $\{-1, 0\}$ (for $j = 5$), so \eqref{eq:popoviciu} again yields variance $\le 1/4$.
+with weights $\lambda_0 := 1 - y_0 - y_1$, $\lambda_1 := -(y_1 + y_5)$, $\lambda_2 := -(y_0 + y_5)$, $\lambda_3 := -(y_3 + y_4)$, $\lambda_4 := -(y_2 + y_4)$, and $\lambda_5 := -(y_2 + y_3)$. All six weights are nonnegative by Lemma~\ref{lem:A53-Pminus}, monotonicity, $y_0 + y_5 \le 0$, and $y_2 + y_3 \le 0$; they sum to $1 - 2\sum_{k=0}^5 y_k = 1$ and satisfy $\sum_{m=0}^5 \lambda_m W_m = y$. Direct inspection checks that for every pair $0 \le i < j \le 5$, all six values $(W_m)_i + (W_m)_j$ lie in $\{0, 1\}$ (for $i \le 1$ and $j \le 4$) or in $\{-1, 0\}$ (for $\{i, j\} \subset \{2, 3, 4\}$ or $j = 5$), so \eqref{eq:popoviciu} again yields variance $\le 1/4$.
 
 \emph{Case 3: $y_4 < 0$ and $y_2 + y_3 > 0$ (5-cross-polytope $D_3$, $10$ vertices).} Set the center $c := \frac{1}{4}(1, 1, 1, 1, -1, -3) \in H_0$ and five axis vectors $u_0, \dots, u_4 \in H_0$ by
 \[
@@ -1069,14 +1069,14 @@ Because $M(\Z^4) = D_4^* = L_r^{-1}(\Z^4)$, there exists $U_r \in \GL_4(\Z)$ wit
 
   Let $k := |\{r : u_r = 1/2\}|$. Values $k \in \{0, 4\}$ are impossible since $u \in D_4^*$ would give zero distance $< S/4$. If $k = 1$ (resp.\ $k = 3$), testing the deep-hole inequality at $w = 0$ (resp.\ $w = (\frac{1}{2}, \frac{1}{2}, \frac{1}{2}, \frac{1}{2})$) leaves only the unique minority coordinate $r^*$ with residual $\pm 1/2$, forcing all rays avoiding $r^*$ to vanish; permuting $r^*$ to $0$ gives star support and $\Lambda \in \Vcone(A_4)$ by Reduction~2 ($L_1$).
 
-  Finally, if $k = 2$, permute coordinates so $u = (\frac{1}{2}, \frac{1}{2}, 0, 0)$. Evaluating the deep-hole inequality $\ge S/4$ at the four points $(0,0,0,0)$, $(1,0,0,0)$, $(\frac{1}{2},\frac{1}{2},\frac{1}{2},\frac{1}{2})$, and $(\frac{1}{2},\frac{1}{2},\frac{1}{2},-\frac{1}{2})$ in $D_4^*$ yields
+  Finally, if $k = 2$, permute coordinates so $u = (\frac{1}{2}, \frac{1}{2}, 0, 0)$. Evaluating the deep-hole inequality $E(w) \ge S/4$ at the four points $(0,0,0,0)$, $(1,0,0,0)$, $(\frac{1}{2},\frac{1}{2},\frac{1}{2},\frac{1}{2})$, and $(\frac{1}{2},\frac{1}{2},\frac{1}{2},-\frac{1}{2})$ in $D_4^*$ (where all eight cross terms $\{0,1\} \times \{2,3\}$ contribute $\frac{1}{4}$ and cancel identically) yields
   \begin{align*}
-    p_{01}^+ &\ge p_{01}^- + p_{23}^+ + p_{23}^-, &
-    p_{01}^- &\ge p_{01}^+ + p_{23}^+ + p_{23}^-, \\
-    p_{23}^+ &\ge p_{01}^+ + p_{01}^- + p_{23}^-, &
-    p_{23}^- &\ge p_{01}^+ + p_{01}^- + p_{23}^+,
+    3p_{01}^+ &\ge p_{01}^- + p_{23}^+ + p_{23}^-, &
+    3p_{01}^- &\ge p_{01}^+ + p_{23}^+ + p_{23}^-, \\
+    3p_{23}^+ &\ge p_{01}^+ + p_{01}^- + p_{23}^-, &
+    3p_{23}^- &\ge p_{01}^+ + p_{01}^- + p_{23}^+.
   \end{align*}
-  whose linear combinations immediately force $p_{01}^+ = p_{01}^- = p_{23}^+ = p_{23}^-$. If this common weight is positive, $\{0, 1\}$ and $\{2, 3\}$ are disjoint double edges, so $\Lambda \sim D_4$ by Reduction~1. Otherwise $p_{01}^\pm = p_{23}^\pm = 0$. If either $\{0, 2\}, \{1, 3\}$ or $\{0, 3\}, \{1, 2\}$ are disjoint double edges, again $\Lambda \sim D_4$ by Reduction~1. Otherwise, among the four pairs $\{0, 1\} \times \{2, 3\}$, some vertex (permuted to $1$) has no incident double edge; flipping signs of coordinates $2$ and $3$ eliminates $p_{12}^-$ and $p_{13}^-$, yielding cross support and $\Lambda \in \Vcone(A_4)$ by Reduction~2 ($L_2$). \qedhere
+  Summing all four inequalities gives $3\Sigma \ge 3\Sigma$ (where $\Sigma := p_{01}^+ + p_{01}^- + p_{23}^+ + p_{23}^-$), forcing equality in every line, i.e., $4p = \Sigma$, and hence $p_{01}^+ = p_{01}^- = p_{23}^+ = p_{23}^-$. If this common weight is positive, $\{0, 1\}$ and $\{2, 3\}$ are disjoint double edges, so $\Lambda \sim D_4$ by Reduction~1. Otherwise $p_{01}^\pm = p_{23}^\pm = 0$. If either $\{0, 2\}, \{1, 3\}$ or $\{0, 3\}, \{1, 2\}$ are disjoint double edges, again $\Lambda \sim D_4$ by Reduction~1. Otherwise, among the four pairs $\{0, 1\} \times \{2, 3\}$, some vertex (permuted to $1$) has no incident double edge; flipping signs of coordinates $2$ and $3$ eliminates $p_{12}^-$ and $p_{13}^-$, yielding cross support and $\Lambda \in \Vcone(A_4)$ by Reduction~2 ($L_2$). \qedhere
 \end{itemize}
 \end{proof}
 
