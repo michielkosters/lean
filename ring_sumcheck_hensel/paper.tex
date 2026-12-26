@@ -95,13 +95,13 @@ This paper provides a complete, exact mathematical theory of higher-degree adapt
 \setlength{\tabcolsep}{1.6pt}
 \begin{tabular}{@{}lcccccl@{}}
 \toprule
-Work & Ring Class & Degree & Model & Soundness / Root Characterization & Sharp? & Verified \\
+Work & Ring Class & Degree & Model & Soundness / Root Result & Sharp? & Verif. \\
 \midrule
 SZ~\cite{Zip79,Sch80}, LFKN~\cite{LFKN92} & Field $\F_q$ & Any $d$ & Adaptive & $\sum d_i / q$ & Exact ($m{=}1$) & --- \\
 BCPS~\cite{BCPS18} & Comm.\ ring grid & Static $d$ & Static & Alon--F\"uredi / grid SZ & Grid-tight & --- \\
-KRRZ~\cite{KRRZ20} & $\Z/p^k\Z$ & Fixed $f$ & $1$-var.\ alg. & Las Vegas $N_{p,k}(f)$ via Hensel tree & Exact (fixed $f$) & --- \\
-Rinocchio~\cite{GNSV23} & Exceptional set $A$ & QRP & Static & $d / |A|$ (requires $r \gg 1$) & Loose in $L$ & --- \\
-Sailor~\cite{Vil24}, WZD~\cite{WZD25} & $\GR(p^k, r)$ & $d \ge 1$ & SNARK / SC & Exceptional-set / Galois-ring bounds & Loose in $L$ & --- \\
+KRRZ~\cite{KRRZ20} & $\Z/p^k\Z$ & Fixed $f$ & $1$-var.\ alg. & Las Vegas $N_{p,k}(f)$ (Hensel) & Fixed $f$ & --- \\
+Rinocchio~\cite{GNSV23} & Except.\ set $A$ & QRP & Static & $d / |A|$ (requires $r \gg 1$) & Loose in $L$ & --- \\
+Sailor~\cite{Vil24}, WZD~\cite{WZD25} & $\GR(p^k, r)$ & $d \ge 1$ & SNARK / SC & Except.-set / Galois bounds & Loose in $L$ & --- \\
 \textbf{Thm.~\ref{thm:A}} (Hensel DP) & Any chain ring $R$ & Any $d \ge 1$ & $1$-round & Exact $\Phi_k, \PhiCap_k$ & \textbf{Exact} & \textbf{Lean~4} \\
 \textbf{Thm.~\ref{thm:B}} (Univ.\ MGF) & Any chain ring $R$ & Any $d \ge 1$ & Adaptive & Closed-form ($md \le t(q{-}1)$) & Exact ($d{=}1$) & \textbf{Lean~4} \\
 \textbf{Thm.~\ref{thm:C}} (All-Deg.\ \& CRT) & Chain / $\prod R_j$ & Any $d_i \ge 1$ & Adaptive & Exact $\Wexact$; CRT & \textbf{Exact} & \textbf{Lean~4} \\
