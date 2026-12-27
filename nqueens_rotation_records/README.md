@@ -9,16 +9,18 @@ Companion paper: **[paper/nqueens_rotation_records.pdf](paper/nqueens_rotation_r
 
 ---
 
-## Headline Result: New All-Time World Record ($n = 73$)
+## Headline Result: New Double All-Time World Record ($n = 73$ and $n = 77$)
 
-Computed on a single laptop (**Apple M5**, 10-core Metal GPU, 10 CPU threads, 24 GB Unified Memory) in **10 minutes 13.85 seconds** using **3.81 MB** peak hot-table memory:
+Computed on a single laptop (**Apple M5**, 10-core Metal GPU, 10 CPU threads, 24 GB Unified Memory) with our fully GPU-resident **Metal GPU v3** solver (`src/nq_c4_rowstream_metal_v3.mm`, **99.9% GPU saturation**, **3.79 MB** peak hot-table memory):
 
-| Sequence | $n$ | Exact Value | Runtime (Apple M5 Metal GPU) | Peak Table RAM |
+| Sequence | $n$ | Exact Value | Runtime (Apple M5 Metal v3) | Peak Table RAM |
 |---|---:|---:|---:|---:|
-| **A260189** (reduced $C_4$) | **73** | **`18,899,139,965,067`** | **613.854 s (10m 14s)** | **3.81 MB** |
+| **A260189** (reduced $C_4$) | **73** | **`18,899,139,965,067`** | **290.082 s (4m 50s)** | **3.81 MB** |
 | **A033148** (full $C_4$) | **73** | **`4,954,296,147,002,523,648`** | *(exact: $2^{18} \times \mathrm{A260189}(73)$)* | **3.81 MB** |
+| **A260189** (reduced $C_4$) | **77** | **`274,588,997,424,266`** | **2,586.104 s (43m 06s)** | **3.79 MB** |
+| **A033148** (full $C_4$) | **77** | **`143,963,716,281,573,572,608`** | *(exact: $2^{19} \times \mathrm{A260189}(77)$)* | **3.79 MB** |
 
-The previous OEIS record ($n = 69$) is reproduced by the exact same binary in **69.691 seconds**.
+The previous OEIS record ($n = 69$) is reproduced by Metal v3 in **34.267 seconds** (more than $2\times$ faster than v2), and $n = 73$ was independently verified bit-for-bit by both Metal v2 (613.854 s) and Metal v3 (290.082 s, **2.12×** speedup).
 
 ---
 
@@ -26,7 +28,8 @@ The previous OEIS record ($n = 69$) is reproduced by the exact same binary in **
 
 | File | Description |
 |---|---|
-| `src/nq_c4_rowstream_metal.mm` | Apple Metal GPU `RowStream-FC4/FC6` solver for `A260189(4m+1)` (computed $n = 73$ in 10m 14s, 3.81 MB peak table). |
+| `src/nq_c4_rowstream_metal_v3.mm` | **Apple Metal GPU v3** `RowStream-FC` solver for `A260189(4m+1)` — cascaded 2-level GPU MRV expanders, indirect dispatch, pure-register unrolled `EvenDFS<1..7>`, dual `r16`/`r32` ranking (**computed $n = 77$ in 43m 06s, 3.79 MB peak table, 99.9% GPU saturation**; $n = 73$ in 4m 50s). |
+| `src/nq_c4_rowstream_metal.mm` | Apple Metal GPU v2 `RowStream-FC4/FC6` solver for `A260189(4m+1)` (first computed $n = 73$ in 10m 14s, 3.81 MB peak table). |
 | `src/nq_c4_colorsplit_cpu.cpp` | Portable multi-threaded C++20 `ColorSplit` CPU solver for `A260189(4m+1)` ($2^B$-partitioned `uint8_t` tables + overflow hash map). |
 | `src/nq_c2_rowstream_metal.mm` | Apple Metal GPU `RowStream-FC` solver for `A032522(n)` (both even and odd $n$; verified exact through $n = 39$ in 16m 17s). |
 | `src/nq_c2_rowstream_cpu.cpp` | Portable multi-threaded C++20 `RowStream-FC` CPU solver for `A032522(n)`. |
@@ -42,11 +45,18 @@ The previous OEIS record ($n = 69$) is reproduced by the exact same binary in **
 The Metal shaders are compiled at runtime via `[MTLDevice newLibraryWithSource:]`, so only the standard macOS Command Line Tools (`clang++`) are needed:
 
 ```bash
-# 90-degree (C4) Metal GPU solver — args: [minM] [maxM] [verbose: 0|1]
+# 90-degree (C4) Metal GPU v3 solver (recommended) — args: [minM] [maxM] [verbose: 0|1]
+clang++ -O3 -std=c++20 -ObjC++ -framework Metal -framework Foundation \
+    src/nq_c4_rowstream_metal_v3.mm -o nq_c4_metal_v3
+./nq_c4_metal_v3 15 17 1 # Verify n = 61, 65, 69 (~40 s total on M5)
+./nq_c4_metal_v3 18 18 1 # Reproduce n = 73 (~4m 50s on M5)
+./nq_c4_metal_v3 19 19 1 # Reproduce n = 77 double world record (~43m 06s on M5)
+
+# 90-degree (C4) Metal GPU v2 solver — args: [minM] [maxM] [verbose: 0|1]
 clang++ -O3 -std=c++20 -ObjC++ -framework Metal -framework Foundation \
     src/nq_c4_rowstream_metal.mm -o nq_c4_metal
 ./nq_c4_metal 13 17 1    # Verify n = 53, 57, 61, 65, 69 (~80 s total on M5)
-./nq_c4_metal 18 18 1    # Reproduce n = 73 world record (~10m 14s on M5)
+./nq_c4_metal 18 18 1    # Independently reproduce n = 73 (~10m 14s on M5)
 
 # 180-degree (C2) Metal GPU solver — args: [nMin] [nMax] [threads] [verbose: 0|1]
 clang++ -O3 -std=c++20 -ObjC++ -framework Metal -framework Foundation \
@@ -75,16 +85,29 @@ clang++ -O3 -std=c++20 -pthread src/nq_c2_rowstream_cpu.cpp -o nq_c2_cpu
 
 ### 1. $90^\circ$-Rotation-Invariant $N$-Queens (`A260189` / `A033148`, $n = 4m + 1$)
 
-All known entries $n \le 69$ match OEIS **100% exactly** on the same Apple M5 Metal GPU binary (`nq_c4_rowstream_metal.mm`):
+All known entries $n \le 69$ match OEIS **100% exactly** on both Apple M5 Metal GPU solvers (`nq_c4_rowstream_metal.mm` and `nq_c4_rowstream_metal_v3.mm`), and $n = 73$ matches bit-for-bit across both solvers:
 
-| $n$ | $m$ | `A260189(n)` | `A033148(n) = 2^m * A260189(n)` | Growth Ratio | M5 Metal Time | Peak Table |
-|---:|---:|---:|---:|---:|---:|---:|
-| 53 | 13 | `79,595,269` | `652,044,443,648` | 9.31 | 0.058 s | < 1 MB |
-| 57 | 14 | `764,804,085` | `12,530,550,128,640` | 9.61 | 0.288 s | < 2 MB |
-| 61 | 15 | `8,905,825,760` | `291,826,098,503,680` | 11.64 | 1.239 s | 3.81 MB |
-| 65 | 16 | `112,166,089,619` | `7,350,916,849,270,784` | 12.59 | 8.768 s | 3.81 MB |
-| 69 | 17 | `1,423,772,212,734` | `186,616,671,467,470,848` | 12.69 | 69.691 s | 3.81 MB |
-| **73** | **18** | **`18,899,139,965,067`** | **`4,954,296,147,002,523,648`** | **13.27** | **613.854 s** | **3.81 MB** |
+| $n$ | $m$ | `A260189(n)` | `A033148(n) = 2^m * A260189(n)` | Growth Ratio | M5 Metal v2 | **M5 Metal v3** | Peak Table |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 53 | 13 | `79,595,269` | `652,044,443,648` | 9.31 | 0.058 s | — | < 1 MB |
+| 57 | 14 | `764,804,085` | `12,530,550,128,640` | 9.61 | 0.288 s | — | < 2 MB |
+| 61 | 15 | `8,905,825,760` | `291,826,098,503,680` | 11.64 | 1.239 s | **0.671 s** | 3.81 MB |
+| 65 | 16 | `112,166,089,619` | `7,350,916,849,270,784` | 12.59 | 8.768 s | **4.990 s** | 3.81 MB |
+| 69 | 17 | `1,423,772,212,734` | `186,616,671,467,470,848` | 12.69 | 69.691 s | **34.267 s** | 3.81 MB |
+| **73** | **18** | **`18,899,139,965,067`** | **`4,954,296,147,002,523,648`** | **13.27** | 613.854 s | **290.082 s** | **3.81 MB** |
+| **77** | **19** | **`274,588,997,424,266`** | **`143,963,716,281,573,572,608`** | **14.53** | — | **2,586.104 s** | **3.79 MB** |
+
+#### Per-$r$ Breakdown of `A260189(77)` ($m = 19$, Metal v3, `maxV = 1,386`, 99.9% GPU Saturation)
+
+| $r$ | $k$ | $\binom{19}{2r}$ | Rank | Even (GPU) | Odd (GPU) | Wall | Contribution to `A260189(77)` |
+|---:|---:|---:|:---:|---:|---:|---:|---:|
+| 2 | 15 | `3,876` | `r16` | 0.09 s | 78.38 s | 78.48 s | `34,159` |
+| 3 | 13 | `27,132` | `r16` | 2.13 s | 156.19 s | 158.39 s | `408,250,932,743` |
+| 4 | 11 | `75,582` | `r32` | 88.57 s | 798.13 s | 887.21 s | `86,963,209,133,037` |
+| 5 | 9 | `92,378` | `r32` | 411.38 s | 710.67 s | 1,122.93 s | `182,063,274,056,567` |
+| 6 | 7 | `50,388` | `r16` | 286.15 s | 35.66 s | 322.29 s | `5,154,069,229,437` |
+| 7 | 5 | `11,628` | `r16` | 16.16 s | 0.34 s | 16.81 s | `194,038,323` |
+| **Total** | | | *(CPU: 2.26 s)* | **804.48 s** | **1,779.37 s** | **2,586.10 s** | **`274,588,997,424,266`** |
 
 ### 2. $180^\circ$-Rotation-Invariant $N$-Queens (`A032522`)
 

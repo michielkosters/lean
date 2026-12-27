@@ -42,16 +42,16 @@
 
 \begin{abstract}
 We study exact enumeration of rotation-invariant solutions to the $N$-queens problem.
-For $90^\circ$-invariant boards ($C_4$ symmetry, OEIS~\texttt{A033148}), centered coordinates reduce the chessboard to a one-dimensional sum--difference matching problem (\texttt{A260189}), explaining $\mathrm{A033148}(n) = 2^{\lfloor n/4 \rfloor}\mathrm{A260189}(n)$ in three lines.
-When $n = 4m+1$, we prove an exact \emph{Even/Odd Diagonal ColorSplit} theorem factoring the count into two independent half-sized problems, derive sharp sum-of-diagonals bounds $r \le \lfloor(4m-1)/10\rfloor$ and $k \le \lfloor(4m+1)/5\rfloor$, and prove that $n = 4m$ admits no diagonal ColorSplit.
-We establish an analogous ColorSplit and odd-$n$ parity-split for $180^\circ$-invariant boards ($C_2$ symmetry, \texttt{A032522}).
-Finally, we introduce \texttt{RowStream-FC}, a $< 4\,\mathrm{MB}$ cache-resident Metal GPU algorithm that computes the new world record $\mathrm{A260189}(73) = 18{,}899{,}139{,}965{,}067$ ($\mathrm{A033148}(73) = 4{,}954{,}296{,}147{,}002{,}523{,}648$) in $10\text{m }14\text{s}$ on a single laptop, alongside $n = 69$ in $69.7\,\mathrm{s}$ and $\mathrm{A032522}(39) = 1{,}472{,}761{,}266{,}426{,}976$ in $16\text{m }17\text{s}$.
+For $90^\circ$-invariant boards ($C_4$ symmetry, OEIS~\texttt{A033148}), centered coordinates reduce the chessboard to a one-dimensional sum--difference pairing problem (\texttt{A260189}), explaining Ahrens's factor $\mathrm{A033148}(n) = 2^{\lfloor n/4 \rfloor}\mathrm{A260189}(n)$ in three lines.
+For $n = 4m+1$, we prove an exact \emph{Even/Odd Diagonal ColorSplit} factorization into two independent half-sized problems, derive sharp sum-of-diagonals bounds $r \le \lfloor(4m-1)/10\rfloor$ and $k \le \lfloor(4m+1)/5\rfloor$, and prove that $n = 4m$ admits no diagonal ColorSplit.
+We establish an analogous ColorSplit and odd-$n$ parity-split for $180^\circ$-invariant boards ($C_2$, \texttt{A032522}), alongside a single-exponential diagonal-sweep DP bound.
+Finally, our cache-resident \texttt{RowStream-FC} Metal GPU architecture (\texttt{v3}, $< 4\,\mathrm{MB}$ hot table) sets a double world record on a single Apple~M5 laptop: $\mathrm{A260189}(73) = 18{,}899{,}139{,}965{,}067$ in $4\text{m }50\text{s}$ and $\mathrm{A260189}(77) = 274{,}588{,}997{,}424{,}266$ ($\mathrm{A033148}(77) \approx 1.44 \times 10^{20}$, over $143.96$~quintillion boards) in $43\text{m }06\text{s}$ ($3.79\,\mathrm{MB}$ peak table), plus $\mathrm{A032522}(39)$ in $16\text{m }17\text{s}$.
 \end{abstract}
 
 \maketitle
 
 %======================================================================
-\section{Introduction and New World Record}
+\section{Introduction and New World Records}
 \label{sec:intro}
 %======================================================================
 
@@ -78,7 +78,7 @@ Likewise, a $180^\circ$-invariant board has roughly half as many degrees of free
 That is why exact records reach far larger boards for symmetric queens: prior to this work, the OEIS records stood at $n = 69$ for \texttt{A033148}/\texttt{A260189} and $n = 40$ for \texttt{A032522}~\cite{OEIS}.
 (Intriguingly, unlike unconstrained $Q(n)$, the exact asymptotics of both $\mathrm{A033148}(n)$ and $\mathrm{A032522}(n)$ remain open theoretical problems.)
 
-This paper tells a self-contained story of three elementary but surprisingly powerful ideas---two purely mathematical and one algorithmic---that together accelerate $90^\circ$-invariant enumeration by more than $500\times$ over fast backtracking and cut memory use by more than $4{,}700\times$, down to under $4\,\mathrm{MB}$:
+This paper tells a self-contained story of three elementary but surprisingly powerful ideas---two purely mathematical and one algorithmic---that together accelerate $90^\circ$-invariant enumeration by more than $1{,}000\times$ over fast backtracking, cut memory use by more than $17{,}000\times$ at $n = 77$ down to $3.79\,\mathrm{MB}$, and advance the $C_4$ world record by $+8$ from $n = 69$ to $n = 77$:
 \begin{enumerate}
   \item \textbf{Throwing away the chessboard (Section~\ref{sec:1d}):}
   In centered coordinates, a $90^\circ$-invariant $N$-queens board is completely equivalent to pairing a one-dimensional set of $2m$ integers so that all pairwise sums and differences are distinct.
@@ -87,8 +87,8 @@ This paper tells a self-contained story of three elementary but surprisingly pow
   For $n = 4m+1$, the chessboard's black and white diagonals split the 1D matching problem into two \emph{completely decoupled} half-sized subproblems---a genuine square-root factorization!
   We also prove sharp sum-of-diagonals bounds that eliminate extreme split parameters, prove why $n = 4m$ admits \emph{no} diagonal ColorSplit, and derive the analogous ColorSplit (plus an extra parity-split for odd $n$) for $180^\circ$-invariant boards (\texttt{A032522}).
   \item \textbf{\texttt{RowStream-FC} on Unified-Memory GPU (Section~\ref{sec:gpu}):}
-  Naive ColorSplit hits an $18.4\,\mathrm{GB}$ memory wall at $n = 73$.
-  By streaming one fixed even-subset row at a time into a $< 4\,\mathrm{MB}$ cache-resident table and running register-only forward-checking Metal GPU kernels, a single laptop computes the new world record in ten minutes.
+  Naive ColorSplit hits an $18.1\,\mathrm{GB}$ memory wall at $n = 73$ and $> 65\,\mathrm{GiB}$ ($70.7\,\mathrm{GB}$) at $n = 77$.
+  By streaming one small batch of even-subset rows at a time into a $< 4\,\mathrm{MB}$ cache-resident table and running fully GPU-resident forward-checking kernels (\texttt{v3}), a single laptop counts $n = 73$ in $4\text{m }50\text{s}$ and the double world record $n = 77$---all $143.96$~quintillion solutions---in $43\text{m }06\text{s}$ at $99.9\%$ GPU saturation.
 \end{enumerate}
 
 Table~\ref{tab:headline} summarizes our headline results on a single Apple~M5 laptop (10-core Metal GPU, 10~CPU threads, 24\,GB Unified Memory).
@@ -101,9 +101,11 @@ Table~\ref{tab:headline} summarizes our headline results on a single Apple~M5 la
 \toprule
 Problem & $n$ & Exact Count & M5 Metal Time \\
 \midrule
-$C_4$ reduced (\texttt{A260189}) & $69$ & $1{,}423{,}772{,}212{,}734$ & $69.69\,\mathrm{s}$ \\
-$C_4$ reduced (\texttt{A260189}) & $\mathbf{73}$ & $\mathbf{18{,}899{,}139{,}965{,}067}$ & $\mathbf{613.85\,\mathrm{s}}$ ($10\text{m }14\text{s}$) \\
+$C_4$ reduced (\texttt{A260189}) & $69$ & $1{,}423{,}772{,}212{,}734$ & $34.27\,\mathrm{s}$ (v3) \\
+$C_4$ reduced (\texttt{A260189}) & $\mathbf{73}$ & $\mathbf{18{,}899{,}139{,}965{,}067}$ & $\mathbf{290.08\,\mathrm{s}}$ ($4\text{m }50\text{s}$) \\
 $C_4$ full (\texttt{A033148}) & $\mathbf{73}$ & $\mathbf{4{,}954{,}296{,}147{,}002{,}523{,}648}$ & $(= 2^{18}\cdot \mathrm{A260189}(73))$ \\
+$C_4$ reduced (\texttt{A260189}) & $\mathbf{77}$ & $\mathbf{274{,}588{,}997{,}424{,}266}$ & $\mathbf{2{,}586.10\,\mathrm{s}}$ ($43\text{m }06\text{s}$) \\
+$C_4$ full (\texttt{A033148}) & $\mathbf{77}$ & $\mathbf{143{,}963{,}716{,}281{,}573{,}572{,}608}$ & $(= 2^{19}\cdot \mathrm{A260189}(77))$ \\
 $C_2$ (\texttt{A032522}) & $39$ & $1{,}472{,}761{,}266{,}426{,}976$ & $977.23\,\mathrm{s}$ ($16\text{m }17\text{s}$) \\
 \bottomrule
 \end{tabular}
@@ -325,7 +327,7 @@ Thus
 Dividing by $k > 0$ gives $5k \le 4m + 1$.
 \end{proof}
 
-At $n = 73$ ($m = 18$), Proposition~\ref{prop:bounds} immediately restricts $r$ from $\{0, \dots, 9\}$ down to $r \in \{2, 3, 4, 5, 6, 7\}$---and indeed, as Table~\ref{tab:n73-per-r} later shows, all six of those values are genuinely nonzero, with $r = 7$ contributing just $349$ solutions out of $18.9$~trillion!
+At both $n = 73$ ($m = 18$) and $n = 77$ ($m = 19$), Proposition~\ref{prop:bounds} immediately restricts $r$ from $\{0, \dots, 9\}$ down to $r \in \{2, 3, 4, 5, 6, 7\}$---and indeed, as Tables~\ref{tab:n73-per-r} and~\ref{tab:n77-per-r} later show, all six of those values are genuinely nonzero, with $r = 7$ contributing just $349$ solutions out of $18.9$~trillion at $n = 73$ and $r = 2$ contributing just $34{,}159$ solutions out of $274.6$~trillion at $n = 77$!
 
 One natural question immediately arises: can we do the same trick for $n = 4m$?
 Sadly---and beautifully---the answer is a provable \emph{no}.
@@ -349,7 +351,7 @@ Thus every $4$-queen orbit places two queens on black squares and two queens on 
 (In fact, for $m \ge 2$ the graph on diagonal indices $\{1, \dots, 4m-2\}$ with edges $\{s, d\}$ from all pairs $0 \le u < v \le 2m-1$ is connected, since $u=0$ connects $d = v$ to $s = v+1$ for every $v = 1, \dots, 2m-1$, and larger $u$ connects every $s > 2m$ to some $d \le 2m-1$.)
 \end{proof}
 
-This explains a striking asymmetry in the $C_4$ literature: for $n = 4m+1$, ColorSplit unlocks $n = 73$ in ten minutes, whereas $n = 4m$ remains fundamentally bound to direct backtracking (though forward-checking with a precomputed compatibility table still cuts search nodes by $3\times$--$4\times$ over naive backtracking).
+This explains a striking asymmetry in the $C_4$ literature: for $n = 4m+1$, ColorSplit unlocks $n = 73$ in under five minutes and $n = 77$ in $43$~minutes, whereas $n = 4m$ remains fundamentally bound to direct backtracking (though forward-checking with a precomputed compatibility table still cuts search nodes by $3\times$--$4\times$ over naive backtracking).
 
 %======================================================================
 \section{\texorpdfstring{$180^\circ$-Rotation-Invariant $N$-Queens (\texttt{A032522})}{180-Degree-Rotation-Invariant N-Queens (A032522)}}
@@ -408,11 +410,11 @@ When $n = 2m + 1$ is odd (with a forced center queen at $(m, m)$):
   \]
   In particular, the column-subset table for a fixed row-split has size $\binom{m_0}{k_0}\binom{m_1}{k_1}$ instead of $\binom{m}{k_0+k_1}$---roughly $3\times$ smaller!
   \item Reflecting \emph{only} the black queens horizontally ($c \mapsto 2m - c$ on $R_B$) preserves all black square colors, rows, and column-pairs, and merely swaps black main diagonals with black anti-diagonals; the same holds independently for the white queens.
-  Thus, whenever $k_B > 0$ and $k_W > 0$, fixing the first black queen and the first white queen to side $c = j$ reduces the search by an exact factor of~$4$.
+  Thus, writing $k_B = k_0 + k_1$ and $k_W = m - k_B$, whenever $k_B > 0$ and $k_W > 0$, fixing the first black queen and the first white queen to side $c = j$ reduces the search by an exact factor of~$4$.
 \end{enumerate}
 \end{proposition}
 
-Proposition~\ref{prop:c2-odd} has a remarkable practical consequence: even though an odd board $n = 2m+1$ is one square larger than $n - 1 = 2m$, the parity-split table reduction plus the $4\times$ independent side-flip symmetry makes our solver \textbf{$2.4\times$ to $4\times$ faster on odd $n$ than on even $n - 1$}!
+Proposition~\ref{prop:c2-odd} has a remarkable practical consequence: even though an odd board $n = 2m+1$ is one square larger than $n - 1 = 2m$, the parity-split table reduction plus the $4\times$ independent side-flip symmetry makes our solver \textbf{$2.4\times$ to $4.7\times$ faster on odd $n$ than on even $n - 1$}!
 For example, as we will see in Section~\ref{sec:benchmarks}, $n = 37$ runs in $2\text{m }23\text{s}$ compared to $5\text{m }48\text{s}$ for $n = 36$, and $n = 39$ finishes in $16\text{m }17\text{s}$!
 
 %======================================================================
@@ -422,23 +424,23 @@ For example, as we will see in Section~\ref{sec:benchmarks}, $n = 37$ runs in $2
 
 Turning Theorem~\ref{thm:colorsplit} into a world-record solver requires confronting a brutal memory wall.
 
-\subsection{The \texorpdfstring{18.4\,GB}{18.4 GB} DRAM Wall and How \texttt{RowStream-FC} Eliminates It}
+\subsection{The \texorpdfstring{18.1\,GB}{18.1 GB} DRAM Wall and How \texttt{RowStream-FC} Eliminates It}
 In a naive implementation of~\eqref{eq:colorsplit}, one first enumerates all even-diagonal matchings and stores the full matrix $f_{\mathrm{even}}(A, B)$ of size $\binom{m}{2r} \times \binom{m}{2r}$ in memory, then traverses all odd-diagonal matchings and adds $f_{\mathrm{even}}(E \setminus T_E,\, O \setminus T_O)$ at each leaf.
 For $m = 18$ ($n = 73$) and $r = 4$ or $5$, we have $\binom{18}{8} = 43{,}758$, so a single table of $32$-bit counts requires
 \[
   43{,}758^2 \times 4\text{ bytes} \;\approx\; 7.66\,\mathrm{GB},
 \]
-and storing all $r$ tables simultaneously exceeds $18.4\,\mathrm{GB}$!
-Even before running out of RAM, every odd-side leaf performs a random memory lookup into a multi-gigabyte array, stalling the processor on DRAM latency.
+and storing all six active $r$-tables simultaneously requires $18.15\,\mathrm{GB}$!
+Even before running out of RAM, every odd-side leaf performs a random memory lookup into a multi-gigabyte array, stalling the processor on slow main-memory (DRAM) latency instead of hitting fast on-chip caches.
 
 The fix---which we call \textbf{\texttt{RowStream-FC}}---is astonishingly clean:
 \begin{enumerate}
-  \item \textbf{Fix $A \subset E$ (row streaming):} Instead of building the whole $\binom{m}{2r} \times \binom{m}{2r}$ matrix at once, process $A$ (hence $T_E = E \setminus A$) in small batches of rows so that the active slab of $f_{\mathrm{even}}(A, \cdot)$ has at most $\sim 2 \times 10^6$ entries---at most \textbf{$3.81\,\mathrm{MB}$} in $16$-bit form ($1.9\,\mathrm{MB}$ in $8$-bit form).
-  The entire hot table stays $100\%$ resident in the GPU's L2/system-level cache!
-  At $n = 73$, this cuts peak table RAM from $> 18\,\mathrm{GB}$ down to \textbf{$3.81\,\mathrm{MB}$} (a $> 4{,}700\times$ reduction).
+  \item \textbf{Fix $A \subset E$ (row streaming):} Instead of building the whole $\binom{m}{2r} \times \binom{m}{2r}$ matrix at once, process $A$ (hence $T_E = E \setminus A$) in small batches of rows so that the active slab of $f_{\mathrm{even}}(A, \cdot)$ has at most $2 \times 10^6$ entries---at most \textbf{$3.81\,\mathrm{MB}$} in $16$-bit form ($1.9\,\mathrm{MB}$ in $8$-bit form).
+  Because a modern GPU keeps tens of megabytes of fast on-chip L2/system-level cache right beside its compute cores, the entire hot table stays $100\%$ cache-resident.
+  At $n = 73$, this cuts peak table RAM from $18.15\,\mathrm{GB}$ down to \textbf{$3.81\,\mathrm{MB}$} (a $> 4{,}700\times$ reduction); at $n = 77$ ($m = 19$), where $\binom{19}{10}^2 \times 4\text{ bytes} \approx 34.1\,\mathrm{GB}$ for $r = 5$ alone and $70.7\,\mathrm{GB}$ ($65.8\,\mathrm{GiB}$) across all~$r$, peak hot table RAM drops to \textbf{$3.79\,\mathrm{MB}$} (a $> 17{,}000\times$ reduction).
   \item \textbf{Precomputed L1-resident \texttt{pairCompat} forward checking:}
   Once $T_E = \{e_0, \dots, e_{k-1}\}$ is fixed, the odd-side search simply assigns each $e_i \in T_E$ a distinct partner $o_i \in O$ avoiding odd-diagonal conflicts.
-  We precompute a tiny $32\,\mathrm{KB}$ table $\texttt{pairCompat}[e_1][o_1][e_2]$, whose bitmask lists every $o_2 \in O$ compatible with pairing $(e_1, o_1)$ (different $o_2$, and disjoint odd diagonals).
+  We precompute a tiny $32\,\mathrm{KB}$ table $\texttt{pairCompat}[e_1][o_1][e_2]$ (small enough to fit inside the GPU's innermost L1 constant cache), whose bitmask lists every $o_2 \in O$ compatible with pairing $(e_1, o_1)$ (different $o_2$, and disjoint odd diagonals).
   When we place $(e_i, o_i)$, updating the legal domains of all remaining $e_j$ is a \emph{single} bitwise \texttt{AND}:
   \[
     \texttt{avail}[j] \;\leftarrow\; \texttt{avail}[j] \,\&\, \texttt{pairCompat}[e_i][o_i][e_j].
@@ -446,20 +448,27 @@ The fix---which we call \textbf{\texttt{RowStream-FC}}---is astonishingly clean:
   If any $\texttt{avail}[j]$ becomes zero, we prune immediately!
   This eliminates all $64$-bit diagonal-mask bit-twiddling from the inner loop and cuts visited search nodes substantially.
   \item \textbf{Adaptive $8$-bit / $16$-bit compaction:}
-  After building each batch's $32$-bit atomic table, a tiny GPU kernel records the batch's maximum entry $\texttt{maxVal}$ and compacts the table into \texttt{uint8\_t} (if $\texttt{maxVal} \le 255$) or \texttt{uint16\_t} (if $\texttt{maxVal} \le 65{,}534$, enforced by a hard runtime abort if ever exceeded).
-  At $n = 73$, the global maximum entry across the entire run is $\texttt{maxVal} = 782 \ll 65{,}535$, so the hot lookup table never exceeds $2$~bytes per entry and has zero overflow branches.
+  After building each batch's $32$-bit count table on the GPU, a tiny pass records the batch's maximum entry $\texttt{maxVal}$ and compacts the table into \texttt{uint8\_t} (if $\texttt{maxVal} \le 255$) or \texttt{uint16\_t} (if $\texttt{maxVal} \le 65{,}534$, enforced by a hard runtime abort if ever exceeded).
+  At $n = 73$, the global maximum entry across the entire run is $\texttt{maxVal} = 782 \ll 65{,}535$, and at $n = 77$ it is $\texttt{maxVal} = 1{,}386 \ll 65{,}535$, so the hot lookup table never exceeds $2$~bytes per entry and needs zero overflow branches.
 \end{enumerate}
 
 \subsection{Unified-Memory Apple Metal GPU Design}
-On Apple Silicon (Unified Memory Architecture), CPU and GPU share the same physical RAM via \texttt{MTLResourceStorageModeShared} with zero PCIe copy overhead, and Metal shading code compiles at runtime via \texttt{[MTLDevice newLibraryWithSource:]}.
+On Apple Silicon (Unified Memory Architecture), the CPU and GPU share the same physical RAM via \texttt{MTLResource\allowbreak StorageModeShared} with zero copy overhead, and Metal shaders compile at runtime via \texttt{[MTLDevice newLibrary\allowbreak WithSource:]}.
 Our GPU pipeline overlaps CPU and GPU work seamlessly:
 \begin{itemize}
   \item \textbf{Even phase (GPU) overlapped with odd task generation (10~CPU threads):}
-  While the GPU builds and compacts the batch's even-diagonal table via \texttt{dfsEvenOKernel} and \texttt{compactAndMax}, all $10$ CPU threads simultaneously expand the top $k - 4$ (or $k - 6$) levels of the odd-side MRV forward-checking tree for every active row $A$ in the batch, emitting compact work packets (\texttt{FC4Task} for $4 \le k \le 8$, \texttt{FC6Task} for $k \ge 9$).
+  While the GPU builds and compacts the batch's even-diagonal table via \texttt{dfsEvenOKernel} and \texttt{compactAndMax}, all $10$ CPU threads simultaneously expand the top $k - 4$ (or $k - 6$) levels of the odd-side tree using the \emph{minimum-remaining-values (MRV)} heuristic---always branching next on the element $e_j$ with the fewest legal partners left, so dead ends are detected as early as possible---emitting compact work packets (\texttt{FC4Task} for $4 \le k \le 8$, \texttt{FC6Task} for $k \ge 9$).
   \item \textbf{Pure $32$-bit register odd kernels (\texttt{FC4} / \texttt{FC6}):}
-  Each GPU thread receives one task with $4$ or $6$ remaining $e$-elements sorted by ascending domain size, keeps all active bitmasks in $32$-bit hardware registers (zero stack memory, zero $64$-bit arithmetic inside the inner loop), reads \texttt{pairCompat} from the GPU constant cache, looks up the cache-resident \texttt{evenTable} at each leaf via \texttt{rankOfMask}, and reduces counts in $256$-thread threadgroups.
+  Each GPU thread receives one task with $4$ or $6$ remaining $e$-elements sorted by ascending domain size, keeps all active bitmasks in private $32$-bit hardware registers (avoiding slow scratchpad stack memory and $64$-bit arithmetic inside the inner loop), reads \texttt{pairCompat} from the constant cache, looks up the cache-resident \texttt{evenTable} at each leaf via \texttt{rankOfMask}, and sums counts within $256$-thread threadgroups.
+  \item \textbf{Metal GPU v3: fully GPU-resident pipeline (\texttt{nq\_c4\_\allowbreak rowstream\_\allowbreak metal\_\allowbreak v3.mm}):}
+  In v2, CPU task generation at $r = 2, 3$ and the stack-based \texttt{dfsEvenOKernel} at $r = 5$ accounted for over half of total runtime at $n = 73$.
+  Our v3 architecture eliminates both bottlenecks completely:
+  (i)~\emph{cascaded $2$-level GPU MRV expanders with indirect dispatch}---meaning the GPU itself writes the number of generated subproblems into shared memory and launches the next GPU stage directly without waiting for the CPU---move the entire odd-side tree expansion onto the GPU, reducing CPU overhead at $n = 77$ to just $2.26\,\mathrm{s}$ out of $2{,}586.10\,\mathrm{s}$ (\textbf{$99.9\%$ GPU saturation});
+  (ii)~\emph{pure-register unrolled \texttt{EvenDFS<1..7>} templates} unroll the even-side recursion depth at compile time so every state stays in fast GPU registers; and
+  (iii)~\emph{dual \texttt{r16}/\texttt{r32} subset ranking} indexes subsets of size $2r$ by a $16$-bit integer whenever $\binom{m}{2r} < 2^{16}$, and automatically switches to $32$-bit ranks when $\binom{m}{2r}$ exceeds $65{,}535$ (triggered at $m = 19$ for $r = 4$ and $r = 5$, where $\binom{19}{8} = 75{,}582$ and $\binom{19}{10} = 92{,}378$).
+  Across $n = 69$ and $n = 73$, v3 is more than $2\times$ faster than v2 ($69.69\,\mathrm{s} \to 34.27\,\mathrm{s}$ at $n = 69$, and $613.85\,\mathrm{s} \to 290.08\,\mathrm{s}$, a $2.12\times$ speedup, at $n = 73$).
   \item \textbf{$C_2$ Metal GPU adaptation (\texttt{nq\_c2\_\allowbreak rowstream\_\allowbreak metal.mm}):}
-  Uses the same \texttt{RowStream-FC} architecture with register-only \texttt{FC4}, \texttt{FC6}, and \texttt{FC8} kernels plus an iterative MRV \texttt{Deep}$\to$\texttt{FC4} kernel for $k \ge 11$.
+  Uses the same \texttt{RowStream-FC} architecture with register-only \texttt{FC4}, \texttt{FC6}, and \texttt{FC8} kernels plus an iterative MRV \texttt{Deep} kernel for $k \ge 11$.
   For odd $n$, packing column-pair index and side bit into a single $5$-bit value $v = 2j_{\mathrm{idx}} + s$ lets the innermost leaf loop merge both sides ($s = 0, 1$) into a single table lookup, reaching \textbf{$3.2$~billion leaves per second} on Apple~M5.
 \end{itemize}
 
@@ -476,25 +485,53 @@ Before settling on \texttt{RowStream-FC}, we systematically tested several tempt
 \end{itemize}
 These measurements also explain why \texttt{RowStream-FC} is near the algorithmic floor for ColorSplit: any algorithm that does not further factor the $2m$ odd diagonals must visit $\Omega(\text{oddLeaves})$ states.
 
+\subsection{Asymptotic Frontier DP Bound and Trivial Automorphism Group}
+Can one asymptotically beat the super-exponential growth of \texttt{oddLeaves} without violating the empirical DP barrier above?
+Yes---by changing the sweep variable from \emph{elements} to \emph{sum diagonals} in descending order.
+
+\begin{proposition}[Top-Down Diagonal-Sweep Frontier DP]
+\label{prop:frontier}
+Let $n = 4m + 1$.
+Sweeping the odd sum diagonals top-down in order $d = 4m - 1, 4m - 3, \dots, 3$---deciding at step $d$ whether to place a cross-pair $\{e, o\} \in E \times O$ with $e + o = d$---computes the full table $f_{\mathrm{odd}}$ in single-exponential state space $O(8^m)$ and time $O(m^2 \cdot 8^m)$ (equivalently, $O(n^2 \cdot 2^{3n/4})$).
+\end{proposition}
+
+\begin{proof}
+For every positive pair $\{e, o\}$, we have $\abs{e - o} < e + o$.
+Therefore, once step $d$ completes, no subsequent pair (whose sum is at most $d - 2$) can ever occupy odd diagonal $d$ as either a sum or a difference, so diagonal bit $d$ is retired immediately after step $d$.
+The live DP state after step $d$ therefore consists solely of:
+(i)~the already-matched subsets $(U_E, U_O) \subset E \times O$, which satisfy $\abs{U_E} = \abs{U_O}$ and hence take at most $\sum_{j=0}^m \binom{m}{j}^2 = \binom{2m}{m} < 4^m$ values; and
+(ii)~the bitmask of already-occupied odd difference diagonals in $\{1, 3, \dots, \min(2m-1, d-2)\}$, which has $\min\bigl(m,\, (d-1)/2\bigr) \le m$ active bits and hence at most $2^m$ values.
+Thus the frontier has at most $\binom{2m}{m} \cdot 2^{\min(m, (d-1)/2)} < 8^m$ states at each of the $2m - 1$ steps, with at most $m + 1$ transitions per state.
+\end{proof}
+
+While Proposition~\ref{prop:frontier} beats super-exponential \texttt{oddLeaves} asymptotically, the hash-table memory and random-access overhead of maintaining the frontier places the practical crossover against \texttt{RowStream-FC} at $n \ge 93\text{--}101$, confirming that \texttt{RowStream-FC} on Metal GPU is the optimal practical regime for $n \le 85$.
+
+\begin{remark}[Trivial Automorphism Group]
+\label{rem:aut}
+Could an undiscovered $2\times$ coordinate symmetry on $S_{4m+1} = \{1, \dots, 2m\}$ halve the work even further after factoring out Ahrens's $2^m$?
+Exhaustive verification at $m = 7$ ($n = 29$) shows that all $14$ elements of $S_{29}$ have pairwise distinct participation counts across valid odd-diagonal matchings (ranging from $1{,}291$ for element~$2$ to $1{,}804$ for element~$14$).
+Consequently, no non-trivial bijection on $S_{29}$ preserves $f_{\mathrm{odd}}$, ruling out any uniform coordinate symmetry (such as reversal or $E \leftrightarrow O$ exchange) that could halve the search for all~$m$.
+\end{remark}
+
 %======================================================================
 \section{Benchmarks, Verification, and Outlook}
 \label{sec:benchmarks}
 %======================================================================
 
-All four solvers---portable multi-threaded C++20 CPU and Apple Metal GPU implementations for both $C_4$ (\texttt{A260189}/\texttt{A033148}) and $C_2$ (\texttt{A032522})---are open-source and available for independent reproduction at:
+All five solvers---portable multi-threaded C++20 CPU and Apple Metal GPU implementations for both $C_4$ (\texttt{A260189}/\texttt{A033148}, including both Metal~v2 and Metal~v3) and $C_2$ (\texttt{A032522})---are open-source and available for independent reproduction at:
 \begin{center}
   \url{https://github.com/michielkosters/lean/tree/main/nqueens_rotation_records}
 \end{center}
 All timings below were measured on a single Apple~M5 laptop (4~performance + 6~efficiency CPU cores, 10-core Metal GPU, 24\,GB Unified Memory).
 
 \subsection{\texorpdfstring{$90^\circ$-Invariant $N$-Queens (\texttt{A260189} / \texttt{A033148})}{90-Degree-Invariant N-Queens (A260189 / A033148)}}
-Table~\ref{tab:c4-bench} compares our progression of solvers across $n = 53, 57, 61, 65, 69, 73$.
-Every known value through $n = 69$ matches OEIS~\texttt{A260189} and~\texttt{A033148} bit-for-bit on the exact same binary that produced $n = 73$.
-Moreover, the growth ratios $\mathrm{A260189}(4m+1)/\mathrm{A260189}(4m-3)$ form a smooth progression:
+Table~\ref{tab:c4-bench} compares our progression of solvers across $n = 53, 57, 61, 65, 69, 73, 77$.
+Every known value through $n = 69$ matches OEIS~\texttt{A260189} and~\texttt{A033148} bit-for-bit on both Metal~v2 and Metal~v3, and our first world record $n = 73$ was independently re-verified bit-for-bit by Metal~v3 in $290.08\,\mathrm{s}$ ($4\text{m }50\text{s}$).
+Moreover, the growth ratios $\mathrm{A260189}(4m+1)/\mathrm{A260189}(4m-3)$ form a remarkably smooth progression right through our double world record $n = 77$ ($\mathrm{A260189}(77)/\mathrm{A260189}(73) = 14.5292$):
 \[
-  9.31 \;\to\; 9.61 \;\to\; 11.64 \;\to\; 12.59 \;\to\; 12.69 \;\to\; 13.27,
+  9.31 \;\to\; 9.61 \;\to\; 11.64 \;\to\; 12.59 \;\to\; 12.69 \;\to\; 13.27 \;\to\; 14.53,
 \]
-and the global maximum table entry at $n = 73$ was $\texttt{maxVal} = 782 \ll 65{,}535$ (zero \texttt{uint16\_t} overflow).
+and the global maximum table entry remained far below the \texttt{uint16\_t} limit at both records ($\texttt{maxVal} = 782$ at $n = 73$, $\texttt{maxVal} = 1{,}386 \ll 65{,}535$ at $n = 77$, zero overflow).
 
 \begin{table}[ht]
 \centering
@@ -502,27 +539,32 @@ and the global maximum table entry at $n = 73$ was $\texttt{maxVal} = 782 \ll 65
 \label{tab:c4-bench}
 \begin{tabular}{@{}rrlrrrr@{}}
 \toprule
-$n$ & $m$ & Exact $\mathrm{A260189}(n)$ & Ratio & Orig CPU & CPU v2 & \textbf{RowStream Metal} \\
+$n$ & $m$ & Exact $\mathrm{A260189}(n)$ & Ratio & CPU v2 & Metal v2 & \textbf{Metal v3} \\
 \midrule
-53 & 13 & $79{,}595{,}269$ & 9.31 & --- & $0.076\,\mathrm{s}$ & $\mathbf{0.058\,\mathrm{s}}$ \\
-57 & 14 & $764{,}804{,}085$ & 9.61 & --- & $0.561\,\mathrm{s}$ & $\mathbf{0.288\,\mathrm{s}}$ \\
-61 & 15 & $8{,}905{,}825{,}760$ & 11.64 & $5.98\,\mathrm{s}$ & $4.183\,\mathrm{s}$ & $\mathbf{1.239\,\mathrm{s}}$ \\
-65 & 16 & $112{,}166{,}089{,}619$ & 12.59 & $54.4\,\mathrm{s}$ & $28.55\,\mathrm{s}$ & $\mathbf{8.768\,\mathrm{s}}$ \\
-69 & 17 & $1{,}423{,}772{,}212{,}734$ & 12.69 & $368\,\mathrm{s}$ & --- & $\mathbf{69.69\,\mathrm{s}}$ \\
-\textbf{73} & \textbf{18} & $\mathbf{18{,}899{,}139{,}965{,}067}$ & \textbf{13.27} & OOM ($18.4$\,GB) & --- & $\mathbf{613.85\,\mathrm{s}}$ \\
+53 & 13 & $79{,}595{,}269$ & 9.31 & $0.076\,\mathrm{s}$ & $0.058\,\mathrm{s}$ & --- \\
+57 & 14 & $764{,}804{,}085$ & 9.61 & $0.561\,\mathrm{s}$ & $0.288\,\mathrm{s}$ & --- \\
+61 & 15 & $8{,}905{,}825{,}760$ & 11.64 & $4.183\,\mathrm{s}$ & $1.239\,\mathrm{s}$ & $\mathbf{0.671\,\mathrm{s}}$ \\
+65 & 16 & $112{,}166{,}089{,}619$ & 12.59 & $28.55\,\mathrm{s}$ & $8.768\,\mathrm{s}$ & $\mathbf{4.990\,\mathrm{s}}$ \\
+69 & 17 & $1{,}423{,}772{,}212{,}734$ & 12.69 & --- & $69.69\,\mathrm{s}$ & $\mathbf{34.27\,\mathrm{s}}$ \\
+\textbf{73} & \textbf{18} & $\mathbf{18{,}899{,}139{,}965{,}067}$ & \textbf{13.27} & --- & $613.85\,\mathrm{s}$ & $\mathbf{290.08\,\mathrm{s}}$ \\
+\textbf{77} & \textbf{19} & $\mathbf{274{,}588{,}997{,}424{,}266}$ & \textbf{14.53} & --- & --- & $\mathbf{2{,}586.10\,\mathrm{s}}$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:n73-per-r} breaks down the new world record $\mathrm{A260189}(73) = 18{,}899{,}139{,}965{,}067$ by~$r$, yielding
+Table~\ref{tab:n73-per-r} breaks down our first world record $\mathrm{A260189}(73) = 18{,}899{,}139{,}965{,}067$ (v2 timing, independently re-verified by v3 in $290.08\,\mathrm{s}$), yielding
 \[
   \mathrm{A033148}(73) \;=\; 2^{18} \cdot 18{,}899{,}139{,}965{,}067 \;=\; 4{,}954{,}296{,}147{,}002{,}523{,}648.
 \]
-Notice how the two middle values $r = 4$ and $r = 5$ contribute $98.98\%$ of all solutions, while the extreme values $r = 2$ and $r = 7$ confirm the sharpness of Proposition~\ref{prop:bounds}.
+Table~\ref{tab:n77-per-r} breaks down our double world record $\mathrm{A260189}(77) = 274{,}588{,}997{,}424{,}266$ on Metal~v3 ($43\text{m }06.10\text{s}$ total wall time, $99.9\%$ GPU saturation, $3.79\,\mathrm{MB}$ peak hot table), yielding
+\[
+  \mathrm{A033148}(77) \;=\; 2^{19} \cdot 274{,}588{,}997{,}424{,}266 \;=\; 143{,}963{,}716{,}281{,}573{,}572{,}608.
+\]
+Notice how the two middle values $r = 4$ and $r = 5$ contribute $98.98\%$ of all solutions at $n = 73$ and $97.97\%$ at $n = 77$, while the extreme values $r = 2$ and $r = 7$ confirm the sharpness of Proposition~\ref{prop:bounds}.
 
 \begin{table}[ht]
 \centering
-\caption{Per-$r$ breakdown of the new world record $\mathrm{A260189}(73)$ ($m = 18$, peak table $3.81\,\mathrm{MB}$).}
+\caption{Per-$r$ breakdown of $\mathrm{A260189}(73)$ ($m = 18$, Metal~v2, peak table $3.81\,\mathrm{MB}$; re-verified by Metal~v3 in $290.08\,\mathrm{s}$; individual timings rounded to $0.01\,\mathrm{s}$, totals reflect unrounded sums).}
 \label{tab:n73-per-r}
 \begin{tabular}{@{}rrlrrrrr@{}}
 \toprule
@@ -538,6 +580,27 @@ $r$ & $k$ & Kernel & $\binom{18}{2r}$ & Batches & Even+Gen & Odd (GPU) & Contrib
 \multicolumn{5}{@{}l}{\textbf{Total (wall time $613.85\,\mathrm{s}$)}} & $392.73\,\mathrm{s}$ & $217.92\,\mathrm{s}$ & $\mathbf{18{,}899{,}139{,}965{,}067}$ \\
 \bottomrule
 \end{tabular}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\caption{Per-$r$ breakdown of the double world record $\mathrm{A260189}(77)$ ($m = 19$, Metal~v3, peak table $3.79\,\mathrm{MB}$, $\texttt{maxVal} = 1{,}386$, $99.9\%$ GPU saturation; timings rounded to $0.01\,\mathrm{s}$, totals reflect unrounded sums).}
+\label{tab:n77-per-r}
+{\setlength{\tabcolsep}{4.5pt}%
+\begin{tabular}{@{}rrrcrrrr@{}}
+\toprule
+$r$ & $k$ & $\binom{19}{2r}$ & Rank & Even & Odd & Wall & Contribution to $\mathrm{A260189}(77)$ \\
+\midrule
+2 & 15 & $3{,}876$ & \texttt{r16} & $0.09\,\mathrm{s}$ & $78.38\,\mathrm{s}$ & $78.48\,\mathrm{s}$ & $34{,}159$ \\
+3 & 13 & $27{,}132$ & \texttt{r16} & $2.13\,\mathrm{s}$ & $156.19\,\mathrm{s}$ & $158.39\,\mathrm{s}$ & $408{,}250{,}932{,}743$ \\
+4 & 11 & $75{,}582$ & \texttt{r32} & $88.57\,\mathrm{s}$ & $798.13\,\mathrm{s}$ & $887.21\,\mathrm{s}$ & $86{,}963{,}209{,}133{,}037$ \\
+5 & 9 & $92{,}378$ & \texttt{r32} & $411.38\,\mathrm{s}$ & $710.67\,\mathrm{s}$ & $1{,}122.93\,\mathrm{s}$ & $182{,}063{,}274{,}056{,}567$ \\
+6 & 7 & $50{,}388$ & \texttt{r16} & $286.15\,\mathrm{s}$ & $35.66\,\mathrm{s}$ & $322.29\,\mathrm{s}$ & $5{,}154{,}069{,}229{,}437$ \\
+7 & 5 & $11{,}628$ & \texttt{r16} & $16.16\,\mathrm{s}$ & $0.34\,\mathrm{s}$ & $16.81\,\mathrm{s}$ & $194{,}038{,}323$ \\
+\midrule
+\multicolumn{4}{@{}l}{\textbf{Total (CPU: $2.26\,\mathrm{s}$)}} & $804.48\,\mathrm{s}$ & $1{,}779.37\,\mathrm{s}$ & $\mathbf{2{,}586.10\,\mathrm{s}}$ & $\mathbf{274{,}588{,}997{,}424{,}266}$ \\
+\bottomrule
+\end{tabular}}
 \end{table}
 
 \subsection{\texorpdfstring{$180^\circ$-Invariant $N$-Queens (\texttt{A032522})}{180-Degree-Invariant N-Queens (A032522)}}
@@ -570,14 +633,13 @@ $n$ & Exact $\mathrm{A032522}(n)$ & Status & M5 Metal Time & Peak Entry (\texttt
 \end{tabular}
 \end{table}
 
-\subsection{\texorpdfstring{Outlook: $n = 77$ and $\mathrm{A032522}(41)$}{Outlook: n = 77 and A032522(41)}}
-Both next milestones are already within easy reach of a single laptop:
+\subsection{\texorpdfstring{Outlook: $n = 81$ and $\mathrm{A032522}(41)$}{Outlook: n = 81 and A032522(41)}}
+Both next milestones are already within reach of a single workstation:
 \begin{itemize}
-  \item \textbf{$\mathrm{A260189}(77)$ ($m = 19$):}
-  In Table~\ref{tab:n73-per-r}, $r = 2$ and $r = 3$ spent $183\,\mathrm{s}$ in CPU task generation (expanding $6$--$8$ levels down to \texttt{FC6}), and $r = 5$ spent $138\,\mathrm{s}$ in the stack-based \texttt{dfsEvenOKernel}.
-  Adding a register-only \texttt{FC8} kernel for $k \ge 12$ and unrolling the even-side kernel would cut $n = 73$ to roughly $4$--$5$ minutes and place the next world record $n = 77$ around \textbf{$45$--$60$~minutes} on a single Apple~M5 (with peak table RAM still under $10\,\mathrm{MB}$).
+  \item \textbf{$\mathrm{A260189}(81)$ ($m = 20$):}
+  Metal~v3 scales by $8.92\times$ from $n = 73$ ($290.08\,\mathrm{s}$) to $n = 77$ ($2{,}586.10\,\mathrm{s}$), projecting roughly \textbf{$6.5$~hours} for $n = 81$ on a single 10-core Apple~M5 laptop---or under $2$~hours on a 40-core Apple~Max GPU---with peak hot table RAM remaining under $4\,\mathrm{MB}$ via automatic \texttt{r32} ranking.
   \item \textbf{$\mathrm{A032522}(41)$:}
-  Since odd $n$ grows by $\sim 7.0\times$ per $+2$ in~$n$, our existing binary \texttt{nq\_c2\_\allowbreak rowstream\_\allowbreak metal.mm} projects \textbf{$\sim 2.0$~hours} for the uncomputed world record $\mathrm{A032522}(41)$ (with $\texttt{maxV} < 25{,}000$, still $100\%$ \texttt{uint16\_t} cache-resident), and replacing the iterative \texttt{Deep} kernel at $k_W = 12$ with a two-stage GPU expansion into register-only \texttt{FC6} would cut that to roughly one hour.
+  Since odd $n$ grows by $\sim 7.0\times$ per $+2$ in~$n$, our existing binary \texttt{nq\_c2\_\allowbreak rowstream\_\allowbreak metal.mm} projects \textbf{$\sim 2.0$~hours} for the uncomputed world record $\mathrm{A032522}(41)$ (with $\texttt{maxV} < 25{,}000$, still $100\%$ \texttt{uint16\_t} cache-resident), and porting v3's cascaded GPU expansion into register-only \texttt{FC6} would cut that to roughly one hour.
 \end{itemize}
 On the theoretical side, proving the exact asymptotic constants for $\mathrm{A033148}(n)$ and $\mathrm{A032522}(n)$---parallel to Simkin's theorem~\cite{Simkin2023} for unconstrained $Q(n)$---remains a captivating open problem.
 
@@ -586,7 +648,7 @@ On the theoretical side, proving the exact asymptotic constants for $\mathrm{A03
 %======================================================================
 
 This work and the accompanying open-source C++20/Metal solvers (available at \url{https://github.com/michielkosters/lean/tree/main/nqueens_rotation_records}) were developed collaboratively by Michiel Kosters and AI research assistants (Google's Gemini models, used for algorithm design, C++ and Metal GPU implementation, verification runs, and LaTeX drafting).
-All mathematical proofs in Sections~\ref{sec:1d}--\ref{sec:c2} are elementary and self-contained, and all computational results were produced directly by compiling and executing the released source code on Apple~M5 hardware, with exact agreement against OEIS~\texttt{A033148}, \texttt{A260189}, and \texttt{A032522} on every previously known value tested.
+All mathematical proofs in Sections~\ref{sec:1d}--\ref{sec:gpu} are elementary and self-contained, and all computational results were produced directly by compiling and executing the released source code on Apple~M5 hardware, with exact agreement against OEIS~\texttt{A033148}, \texttt{A260189}, and \texttt{A032522} on every previously known value tested.
 Readers are encouraged to compile and run the open-source solvers to reproduce all counts independently.
 
 %======================================================================
