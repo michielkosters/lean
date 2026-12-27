@@ -1,0 +1,734 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[margin=1.08in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\cL}{\mathcal{L}}
+\newcommand{\cS}{\mathcal{S}}
+\newcommand{\SL}{\mathrm{SL}}
+\newcommand{\GL}{\mathrm{GL}}
+\newcommand{\On}{\mathrm{O}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\intS}{\operatorname{int}(\cS_n)}
+
+\title[On the Stable-Lattice Theta Conjecture Through Dimension 24]{On the Stable-Lattice Theta Conjecture Through Dimension~24}
+
+\author{Michiel Kosters}
+\thanks{Research exploration, certificate synthesis, and Lean~4 formalization were carried out with AI assistance; all formal proofs are independently checked by the Lean~4 kernel using only standard axioms.}
+
+\date{\today}
+
+\begin{document}
+
+\begin{abstract}
+The stable-lattice theta conjecture of Dadush--Regev and Regev--Stephens-Davidowitz (\emph{Annals of Math.}\ 2024) asserts that among unit-covolume stable lattices $\cL \in \cS_n$, $\Theta_{\cL}(t) = \sum_{v \in \cL} e^{-\pi t \|v\|^2}$ is maximized by $\Z^n$ for all $t > 0$. First, we prove $\Theta_{\cL}(t) \le \theta_3(it)^n$ with equality iff $\cL \cong \Z^n$ for $1 \le n \le 7$ and $t > 0$ (Theorem~1.1: five-line elementary proof for $n = 5, 6$; finite box check for $n = 7$). Second, we prove $\Theta_{\cL}(1) \le \theta_3(i)^n$ with equality iff $\cL \cong \Z^n$ for $1 \le n \le 24$ (Theorem~1.2: elementary $M_2$ cutoff and $75$ exact rational 1D-verified certificates for $8 \le n \le 24$). Third, we prove a universal dual shortest-vector bound $\lambda_1(\cL_0^*)^2 \ge \frac{\pi}{3}t$ for interior local maximizers ($n \ge 2, t > 0$) and two all-$n$ barriers: extremal $32$-dimensional even unimodular lattices are strict interior local maximizers of $\Theta_{\cL}(1)$, and fixed-genus-$k$ Siegel relaxations fail for every $k$ (Theorem~1.3). Theorems~1.1, 1.2, 1.3(a) (for global maximizers), and the core $q$-series Hessian inequality of Theorem~1.3(b) are machine-verified end-to-end in Lean~4 ($12{,}543$ lines across $7$ modules, zero \texttt{sorry}, standard axioms only).
+\end{abstract}
+
+\maketitle
+
+%======================================================================
+\section{Introduction}
+\label{sec:intro}
+%======================================================================
+
+A full-rank lattice $\cL \subset \R^n$ of covolume $\det(\cL) = 1$ is called \emph{stable} if every nonzero sublattice $\cL' \subseteq \cL$ satisfies $\det(\cL') \ge 1$ (where $\det(\cL')$ denotes the covolume of $\cL'$ in $\operatorname{span}_\R(\cL')$), and \emph{strictly stable} if $\det(\cL') > 1$ for every proper nonzero sublattice $0 \subsetneq \cL' \subsetneq \cL$. We denote by $\cS_n$ the space of unit-covolume stable lattices of rank $n$ (modulo $\On(n)$) and by $\intS$ its interior of strictly stable lattices; by a theorem of Shapira and Weiss~\cite{ShapiraWeiss2016} (following Stuhler~\cite{Stuhler1976} and Grayson~\cite{Grayson1984}), $\cS_n$ is compact.
+
+For $t > 0$, the lattice theta function is
+\[
+\Theta_{\cL}(t) \;:=\; \sum_{v \in \cL} e^{-\pi t \|v\|^2},
+\qquad
+\Theta_{\Z^n}(t) \;=\; \theta_3(it)^n,
+\qquad
+\theta_3(it) \;:=\; \sum_{k \in \Z} e^{-\pi t k^2}.
+\]
+Motivated by reverse Minkowski inequalities and discrete Gaussian measures on lattices, Dadush--Regev~\cite{DadushRegev2016} and Regev--Stephens-Davidowitz~\cite{RegevSD2017,RegevSD2024} formulated the following conjecture.
+
+\medskip
+\noindent\textbf{Stable-Lattice Theta Conjecture.}
+\emph{For every $n \ge 1$, every $\cL \in \cS_n$, and every $t > 0$,
+\begin{equation}
+\label{eq:conj}
+\Theta_{\cL}(t) \;\le\; \Theta_{\Z^n}(t) \;=\; \theta_3(it)^n,
+\end{equation}
+with equality if and only if $\cL \cong \Z^n$ (i.e., $\cL$ is $\On(n)$-equivalent to $\Z^n$).}
+\medskip
+
+By Poisson summation, $\Theta_{\cL}(t) = t^{-n/2}\Theta_{\cL^*}(1/t)$, and $\cL \in \cS_n \iff \cL^* \in \cS_n$, so~\eqref{eq:conj} at $t$ is equivalent to~\eqref{eq:conj} at $1/t$; thus one may assume $t \ge 1$. On the boundary $\partial \cS_n = \cS_n \setminus \intS$, any lattice admits a proper sublattice $\cL_1$ of covolume $1$, and the standard coset-splitting inequality $\Theta_{\cL}(t) \le \Theta_{\cL_1}(t)\Theta_{\cL/\cL_1}(t)$ reduces~\eqref{eq:conj} by induction on $n$ to ruling out strictly stable global maximizers $\cL_0 \in \intS$ (see Proposition~\ref{prop:induction}). At any such interior maximizer, the Laplacian of $\Theta_{\cL}(t)$ along $\SL_n(\R)/\mathrm{SO}(n)$ is nonpositive~\cite{RegevSD2017,RegevSD2024} (see also Eisenberg--Regev--Stephens-Davidowitz~\cite{ERSD2022}, hereafter ERSD, for the related Epstein zeta case), which forces
+\begin{equation}
+\label{eq:ersd-bound}
+\lambda_1(\cL_0)^2 \;\le\; \frac{n+2}{2\pi t}
+\qquad\text{and hence}\qquad
+t \;\le\; \frac{n+2}{2\pi}
+\end{equation}
+since $\lambda_1(\cL_0) \ge 1$. For $n \le 4$, $\frac{n+2}{2\pi} \le \frac{3}{\pi} < 1$, so~\eqref{eq:ersd-bound} immediately rules out all interior maximizers and proves~\eqref{eq:conj} for $n \le 4$ and all $t > 0$. Starting at $n = 5$, the interval $1 \le t \le \frac{n+2}{2\pi}$ is nonempty; while recent work has established~\eqref{eq:conj} for restricted discrete classes of integral and unimodular lattices~\cite{Kominers2026,ShiDaiSole2026}, the full conjecture over $\cS_n$ has remained open.
+
+\subsection{Main results}
+
+Our first theorem settles the conjecture for $n \le 7$ and all $t > 0$ (as well as $n = 8$ at $t = 1$) by an elementary argument requiring no linear programming or special functions.
+
+\begin{theorem}[Elementary proof for $n \le 7$, all $t > 0$]
+\label{thm:small-n}
+For every $1 \le n \le 7$, every $\cL \in \cS_n$, and every $t > 0$,
+\[
+\Theta_{\cL}(t) \;\le\; \theta_3(it)^n,
+\]
+with equality if and only if $\cL \cong \Z^n$. Moreover, for $n = 5, 6$, no strictly stable local maximizer of $\Theta_{\cL}(t)$ exists at any $t > 0$ (without assuming $\Theta_{\cL}(t) \ge \theta_3(it)^n$). The same elementary method also proves $\Theta_{\cL}(1) \le \theta_3(i)^8$ for all $\cL \in \cS_8$ with uniqueness of $\Z^8$.
+\end{theorem}
+
+At the self-dual point $t = 1$, combining the second-moment Poisson identity with a compact axisymmetric $(2,1)$ Poisson--Hermite--Laguerre auxiliary function extends the conjecture all the way through the Leech lattice dimension.
+
+\begin{theorem}[$t = 1$ through dimension $24$]
+\label{thm:n24}
+For every $1 \le n \le 24$ and every $\cL \in \cS_n$,
+\[
+\Theta_{\cL}(1) \;\le\; \theta_3(i)^n,
+\]
+with equality if and only if $\cL \cong \Z^n$.
+\end{theorem}
+
+A striking feature of the proof of Theorem~\ref{thm:n24} is its simplicity: instead of a high-degree 2D linear program over $\R^2$, a $6$-term axisymmetric $(2,1)$ basis with one exact cancellation constraint reduces primal positivity to a 1D quadratic-in-$\rho^2$ test and dual positivity to four elementary 1D tests on the quantized dual slices $z^* \in \frac{1}{L}\Z$. In dimensions $8 \le n \le 12$, a \emph{single} rational certificate covers the entire range of shortest-vector lengths; across $8 \le n \le 24$, $75$ exact rational certificates suffice.
+
+Our third theorem explains why neither purely local/variational methods nor fixed-genus Siegel relaxations can extend these arguments unconditionally to all dimensions.
+
+\begin{theorem}[Barriers to all-$n$ proofs]
+\label{thm:barriers}
+\leavevmode
+\begin{enumerate}
+\item[(a)] \emph{(Universal dual packing bound.)} Every strictly stable local maximizer $\cL_0 \in \intS$ of $\Theta_{\cL}(t)$ ($n \ge 2$, $t > 0$) satisfies
+\begin{equation}
+\label{eq:dual-packing}
+\lambda_1(\cL_0^*)^2 \;\ge\; \frac{\pi t}{\left(\sqrt{\frac{n-1}{n}} + \sqrt{\frac{n+2}{2n}}\right)^2}
+\;\ge\; \frac{\pi}{3}\,t \;>\; 1.047\,t,
+\end{equation}
+with the constant exceeding $1.048$ for $n \ge 5$, exceeding $1.05$ for $n \ge 6$, and converging to $\frac{\pi}{(1 + 1/\sqrt{2})^2} \approx 1.0780$ as $n \to \infty$.
+
+\item[(b)] \emph{(Strict interior local maximizers at $n = 32$.)} Every extremal even unimodular lattice $\cL_{32}$ of rank $32$ (such as the Barnes--Wall lattice $BW_{32}$ or the quadratic-residue code lattice $L(QR_{32})$) lies in $\operatorname{int}(\cS_{32})$ with $\det(\cL') \ge 2$ for every proper nonzero sublattice $\cL'$, is a critical point of $\Theta_{\cL}(1)$, and has strictly negative-definite full Hessian on $T_{\cL_{32}}(\SL_{32}(\R)/\mathrm{SO}(32))$: for $W := \pi\|X\|^2$ with $X \sim D_{\cL_{32}, 1}$ drawn from the discrete Gaussian on $\cL_{32}$ at $t = 1$,
+\[
+\frac{2}{34}\,\frac{\E[W^2]}{\E[W]} \;\approx\; 0.998882 \;<\; 1.
+\]
+Hence $\cL_{32}$ is a strict interior local maximizer of $\Theta_{\cL}(1)$ on $\operatorname{int}(\cS_{32})$ with
+\[
+\Theta_{\cL_{32}}(1) \;=\; \frac{9}{64}\,\theta_3(i)^{32} \;\approx\; 1.99609 \;\ll\; 14.19442 \;\approx\; \theta_3(i)^{32}.
+\]
+In particular, no purely local, Hessian, or subharmonicity argument can prove~\eqref{eq:conj} for all $n$.
+
+\item[(c)] \emph{(Fixed-genus-$k$ Siegel obstruction.)} Fix any integer $k \ge 1$ and any integral self-dual lattice $\Lambda$ of rank $m > k$ whose minimal rank-$j$ sublattice Gram determinants satisfy $d_j(\Lambda) > 1$ for $1 \le j \le k$. Setting $c_k := \max_{1 \le j \le k} d_j(\Lambda)^{-1/(2j)} < 1$ (which equals $d_k(\Lambda)^{-1/(2k)}$ whenever $j \mapsto d_j(\Lambda)^{1/j}$ is nonincreasing on $1 \le j \le k$), the self-dual unstable lattice $\cL := c_k\Lambda \oplus c_k^{-1}\Lambda$ of rank $2m$ satisfies $\det(\cL') \ge 1$ for every sublattice $\cL'$ of rank $\le k$ or $\ge 2m - k$ in both $\cL$ and $\cL^*$, yet violates $\Theta_{\cL}(1) \le \theta_3(i)^{2m}$ whenever $\Lambda$ is chosen with sufficiently large $m$ (for instance, by a factor of $2.41$ for $k=2, \Lambda=E_8$, and $55{,}836$ for $k=2, \Lambda=\Lambda_{24}$). Thus no standalone fixed-genus-$k$ Siegel Poisson relaxation can prove~\eqref{eq:conj} for all $n$.
+\end{enumerate}
+\end{theorem}
+
+\subsection*{Organization}
+Section~\ref{sec:variational} recalls the compactness/boundary induction, moment Poisson identities, and first- and second-variation formulas. Section~\ref{sec:elementary} proves Theorem~\ref{thm:small-n}. Section~\ref{sec:cylindrical} develops the axisymmetric $(2,1)$ method and proves Theorem~\ref{thm:n24}, including explicit certificates for $n = 8, \dots, 12$ and the summary table for $n = 8, \dots, 24$. Section~\ref{sec:barriers} proves Theorem~\ref{thm:barriers}. Section~\ref{sec:lean} documents the Lean~4 formalization in \texttt{StableTheta}.
+
+%======================================================================
+\section{Variational Reduction and Moment Identities}
+\label{sec:variational}
+%======================================================================
+
+Represent a rank-$n$ lattice $\cL = B\Z^n$ by a basis matrix $B \in \GL_n(\R)$ with $|\det B| = 1$, and write $\cL^* = (B^{-1})^T \Z^n$ for its dual lattice and $\lambda_1(\cL) := \min_{v \in \cL \setminus \{0\}} \|v\|$ for its shortest nonzero vector length.
+
+\begin{proposition}[Master induction principle]
+\label{prop:induction}
+Fix $n \ge 1$ and $t > 0$. Suppose that for every $2 \le m \le n$, there is no strictly stable global maximizer $\cL_0 \in \operatorname{int}(\cS_m)$ of $\Theta_{\cL}(t)$ on $\cS_m$ with $\Theta_{\cL_0}(t) \ge \theta_3(it)^m$. Then every $\cL \in \cS_n$ satisfies $\Theta_{\cL}(t) \le \theta_3(it)^n$, with equality if and only if $\cL \cong \Z^n$.
+\end{proposition}
+
+\begin{proof}
+We induct on $n$. The base case $n = 1$ is immediate since $|\det B| = 1$ forces $\cL \cong \Z$. For $n \ge 2$, compactness of $\cS_n$ and continuity of $\Theta_{\cL}(t)$ ensure the existence of a global maximizer $\cL_0 \in \cS_n$, which satisfies $\Theta_{\cL_0}(t) \ge \Theta_{\Z^n}(t) = \theta_3(it)^n$. By hypothesis, $\cL_0 \notin \intS$, so $\cL_0$ contains a proper primitive sublattice $\cL_1$ of rank $1 \le k < n$ with $\det(\cL_1) = 1$. Both $\cL_1$ and the projected quotient $\cL_2 := \pi_{\cL_1^\perp}(\cL_0)$ are stable of ranks $k$ and $n - k$. Writing each coset of $\cL_1$ in $\cL_0$ as $u + \cL_1$ and applying the shifted-theta inequality $\sum_{w \in \cL_1} e^{-\pi t \|w + x\|^2} \le \Theta_{\cL_1}(t)$ (a direct consequence of Poisson summation, with equality if and only if $x \in \cL_1$) yields
+\begin{equation}
+\label{eq:boundary-split}
+\Theta_{\cL_0}(t) \;\le\; \Theta_{\cL_1}(t)\,\Theta_{\cL_2}(t),
+\end{equation}
+with equality if and only if $\cL_0 = \cL_1 \perp \cL_2$. By the induction hypothesis, $\Theta_{\cL_1}(t) \le \theta_3(it)^k$ and $\Theta_{\cL_2}(t) \le \theta_3(it)^{n-k}$, giving $\Theta_{\cL_0}(t) \le \theta_3(it)^n$. If any $\cL \in \cS_n$ attains equality, then $\cL$ itself is a global maximizer, hence lies on $\partial\cS_n$; equality must hold throughout~\eqref{eq:boundary-split} and in both factors, so $\cL = \cL_1 \perp \cL_2 \cong \Z^k \perp \Z^{n-k} = \Z^n$.
+\end{proof}
+
+\subsection{The \texorpdfstring{$M_2$}{M2}-Poisson identity}
+Define the radial second moment
+\[
+M_2(\cL, t) \;:=\; \sum_{v \in \cL} \pi t \|v\|^2 e^{-\pi t \|v\|^2}
+\;=\; -t\,\frac{\partial}{\partial t}\Theta_{\cL}(t).
+\]
+Differentiating the Poisson summation formula $\Theta_{\cL}(t) = t^{-n/2}\Theta_{\cL^*}(1/t)$ with respect to $t$ gives the exact second-moment Poisson identity:
+\begin{equation}
+\label{eq:M2-poisson}
+M_2(\cL, t) + t^{-n/2} M_2(\cL^*, 1/t) \;=\; \frac{n}{2}\,\Theta_{\cL}(t).
+\end{equation}
+Setting $S := \Theta_{\cL}(t) - 1$ and $S^* := \Theta_{\cL^*}(1/t) - 1 = t^{n/2}(1+S) - 1$, every nonzero $v \in \cL$ has $\|v\| \ge L := \lambda_1(\cL)$ and every nonzero $y \in \cL^*$ has $\|y\| \ge L^* := \lambda_1(\cL^*)$, yielding the trivial lower bounds
+\begin{equation}
+\label{eq:M2-triv}
+M_2(\cL, t) \;\ge\; \pi t L^2 S,
+\qquad
+M_2(\cL^*, 1/t) \;\ge\; \frac{\pi (L^*)^2}{t}\, S^*.
+\end{equation}
+
+\subsection{First and second variations on \texorpdfstring{$\intS$}{int(Sn)}}
+Suppose $\cL_0 \in \intS$ is a local maximizer of $\Theta_{\cL}(t)$. Since $\intS$ is open in $\SL_n(\R)/\mathrm{SO}(n)$, the smooth curve $s \mapsto e^{sX}\cL_0$ remains in $\intS$ for $|s|$ small whenever $X \in \mathfrak{sl}_n(\R)$ is symmetric and traceless. Differentiating $\Theta_{e^{sX}\cL_0}(t)$ at $s = 0$ gives the criticality (eutaxy) condition
+\begin{equation}
+\label{eq:eutaxy}
+\sum_{v \in \cL_0} \langle v, X v \rangle\, e^{-\pi t \|v\|^2} \;=\; 0
+\qquad (\forall\, X = X^T,\; \operatorname{tr} X = 0),
+\end{equation}
+and the negative-semidefinite Hessian condition $H_{\cL_0}(X, X; t) := \left.\frac{d^2}{ds^2}\right|_{s=0} \Theta_{e^{sX}\cL_0}(t) \le 0$, where
+\begin{equation}
+\label{eq:hessian}
+H_{\cL_0}(X, X; t) \;=\; 4\pi t \sum_{v \in \cL_0} \Bigl(\pi t \langle v, X v \rangle^2 - \|X v\|^2\Bigr) e^{-\pi t \|v\|^2} \;\le\; 0.
+\end{equation}
+Here we used $\|e^{sX}v\|^2 = \|v\|^2 + 2s\langle v, Xv\rangle + 2s^2\|Xv\|^2 + O(s^3)$.
+
+Two specializations of~\eqref{eq:eutaxy}--\eqref{eq:hessian} are central:
+\begin{enumerate}
+\item \emph{Axisymmetric stretch.} Given any unit vector $e \in S^{n-1}$ (in particular $e = v_0/\|v_0\|$ for a shortest vector $v_0 \in \cL_0$), let $X_e := \frac{n-1}{n} e e^T - \frac{1}{n}(I - e e^T)$, which is symmetric and traceless. Writing $v = z e + v_\perp$ with $z = \langle v, e\rangle$ and $\rho = \|v_\perp\|$, we have $\langle v, X_e v\rangle = \frac{n-1}{n} z^2 - \frac{1}{n}\rho^2$ and $\|X_e v\|^2 = (\frac{n-1}{n})^2 z^2 + \frac{1}{n^2}\rho^2$. Defining the random variables $W := \pi t \|v\|^2$ and $Z^2 := \pi t z^2$ under the unnormalized weights $p(v) := e^{-\pi t \|v\|^2}$,~\eqref{eq:eutaxy} and~\eqref{eq:hessian} become
+\begin{align}
+\label{eq:axis-eutaxy}
+\sum_{v \in \cL_0} \Bigl(Z^2 - \frac{W}{n}\Bigr) p(v) &\;=\; 0, \\
+\label{eq:axis-hessian}
+\sum_{v \in \cL_0} \Bigl(Z^2 - \frac{W}{n}\Bigr)^2 p(v) &\;\le\; \frac{n-1}{n^2}\, M_2(\cL_0, t).
+\end{align}
+Indeed, using $\sum Z^2 p(v) = \frac{1}{n}\sum W p(v) = \frac{1}{n} M_2(\cL_0, t)$, the linear term in~\eqref{eq:hessian} simplifies to
+\[
+\sum_{v \in \cL_0} \pi t \|X_e v\|^2 p(v)
+\;=\; \Bigl(\frac{(n-1)^2}{n^2}\cdot\frac{1}{n} + \frac{1}{n^2}\cdot\frac{n-1}{n}\Bigr) M_2(\cL_0, t)
+\;=\; \frac{n-1}{n^2}\, M_2(\cL_0, t).
+\]
+
+\item \emph{Laplacian.} Averaging~\eqref{eq:hessian} over an orthonormal basis of symmetric traceless matrices (equivalently, averaging~\eqref{eq:axis-hessian} over $e \in S^{n-1}$) yields the Regev--Stephens-Davidowitz Laplacian inequality~\cite{RegevSD2017,RegevSD2024}:
+\begin{equation}
+\label{eq:laplacian}
+\sum_{v \in \cL_0} W\Bigl(W - \frac{n+2}{2}\Bigr) p(v) \;\le\; 0,
+\end{equation}
+which immediately implies $\pi t L^2 \le \frac{n+2}{2}$, i.e.,~\eqref{eq:ersd-bound}.
+\end{enumerate}
+
+%======================================================================
+\section{Elementary Proof for \texorpdfstring{$n \le 7$}{n <= 7} (All \texorpdfstring{$t > 0$}{t > 0}) and \texorpdfstring{$n = 8$}{n = 8} (\texorpdfstring{$t = 1$}{t = 1})}
+\label{sec:elementary}
+%======================================================================
+
+The heart of Theorem~\ref{thm:small-n} is a five-line Cauchy--Schwarz lower bound on $M_2(\cL_0, t)$ extracted directly from the axisymmetric eutaxy and Hessian inequalities~\eqref{eq:axis-eutaxy}--\eqref{eq:axis-hessian}.
+
+\begin{lemma}[One-line Cauchy--Schwarz $M_2$ lower bound]
+\label{lem:cs-M2}
+Let $\cL_0 \in \intS$ ($n \ge 2$) be a local maximizer of $\Theta_{\cL}(t)$ for $t > 0$, with $L := \lambda_1(\cL_0)$, $S := \Theta_{\cL_0}(t) - 1$, and $a_0 := 2 e^{-\pi t L^2}$. Then $S > a_0$ and
+\begin{equation}
+\label{eq:cs-M2}
+M_2(\cL_0, t) \;\ge\; (n-1)\,(\pi t L^2)^2 \left(a_0 + \frac{a_0^2}{S - a_0}\right).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Let $v_0 \in \cL_0$ satisfy $\|v_0\| = L$, and apply~\eqref{eq:axis-eutaxy}--\eqref{eq:axis-hessian} with $e = v_0/L$. Define $u(v) := Z(v)^2 - W(v)/n$. For $v = 0$, $u(0) = 0$. For $v = \pm v_0$, we have $z = \pm L$ and $\rho = 0$, so $u(\pm v_0) = u_0 := \frac{n-1}{n}\,\pi t L^2 > 0$, with combined weight $p(v_0) + p(-v_0) = a_0$. Let $R := \cL_0 \setminus \{0, \pm v_0\}$. Since $\cL_0$ has rank $n \ge 2$, $R$ is nonempty and $\sum_{v \in R} p(v) = S - a_0 > 0$. By~\eqref{eq:axis-eutaxy}, $\sum_{v \in R} p(v) u(v) = -a_0 u_0$. Applying Cauchy--Schwarz to the sum over $R$ gives
+\[
+\sum_{v \in R} p(v) u(v)^2
+\;\ge\; \frac{\bigl(\sum_{v \in R} p(v) u(v)\bigr)^2}{\sum_{v \in R} p(v)}
+\;=\; \frac{a_0^2 u_0^2}{S - a_0}.
+\]
+Substituting this into~\eqref{eq:axis-hessian} yields
+\[
+\frac{n-1}{n^2}\, M_2(\cL_0, t)
+\;\ge\; a_0 u_0^2 + \frac{a_0^2 u_0^2}{S - a_0}
+\;=\; \frac{(n-1)^2}{n^2}\,(\pi t L^2)^2\left(a_0 + \frac{a_0^2}{S - a_0}\right).
+\]
+Dividing both sides by $\frac{n-1}{n^2} > 0$ gives~\eqref{eq:cs-M2}.
+\end{proof}
+
+By Proposition~\ref{prop:induction} and duality ($t \leftrightarrow 1/t$), to prove Theorem~\ref{thm:small-n} it suffices to rule out any strictly stable maximizer $\cL_0 \in \intS$ for $t \ge 1$. Throughout the proofs below we write $M_2 := M_2(\cL_0, t)$ and $M_2^* := M_2(\cL_0^*, 1/t)$. By~\eqref{eq:ersd-bound}, we may assume $1 \le t \le \frac{n+2}{2\pi}$ and $1 \le L^2 \le \frac{n+2}{2\pi t}$, so $x := \pi t L^2$ satisfies
+\[
+\pi t \;\le\; x \;\le\; \frac{n+2}{2}.
+\]
+Notice that $x \mapsto x^2 e^{-x}$ is strictly decreasing on $[2, \infty)$, and $a_0 = 2 e^{-x}$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:small-n} for $n = 5$ (all $t > 0$)]
+Here $1 \le t \le \frac{7}{2\pi}$ and $\pi \le x \le \frac{7}{2}$. Since $L^* \ge 1$, the dual bound~\eqref{eq:M2-triv} gives $M_2^* \ge \frac{\pi}{t}(t^{5/2}(1+S) - 1)$, and substituting into~\eqref{eq:M2-poisson} yields
+\[
+M_2 \;\le\; \left(\frac{5}{2} - \frac{\pi}{t}\right) S + \frac{5}{2} - \frac{\pi}{t}\bigl(1 - t^{-5/2}\bigr).
+\]
+Because $t \le \frac{7}{2\pi}$, we have $\frac{\pi}{t} \ge \frac{2\pi^2}{7} > 2.819 > \frac{5}{2}$, while $1 - t^{-5/2} \ge 0$ and $S > 0$. Hence $M_2 \le \frac{5}{2}$. On the other hand, dropping the second term in~\eqref{eq:cs-M2} and using monotonicity of $x^2 e^{-x}$ on $[2, \frac{7}{2}]$ gives
+\[
+M_2 \;\ge\; 4 x^2 \cdot 2 e^{-x} \;\ge\; 8\left(\frac{7}{2}\right)^2 e^{-7/2} \;=\; 98 e^{-7/2} \;>\; 2.95 \;>\; \frac{5}{2},
+\]
+a contradiction. Notice that the hypothesis $\Theta_{\cL_0}(t) \ge \theta_3(it)^5$ was never used.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:small-n} for $n = 6$ (all $t > 0$)]
+Here $1 \le t \le \frac{4}{\pi} \approx 1.2732$ and $\pi t \le x \le 4$. From~\eqref{eq:M2-poisson} and~\eqref{eq:M2-triv} with $L^* \ge 1$,
+\begin{equation}
+\label{eq:n6-M2ub}
+M_2 \;\le\; \left(3 - \frac{\pi}{t}\right) S + 3 - \frac{\pi}{t}\bigl(1 - t^{-3}\bigr).
+\end{equation}
+Meanwhile, $M_2 \ge x S \ge \pi t S$, so combining with~\eqref{eq:n6-M2ub} gives
+\[
+\left(\pi t + \frac{\pi}{t} - 3\right) S \;\le\; 3 - \frac{\pi}{t}\bigl(1 - t^{-3}\bigr).
+\]
+Since $\pi(t + t^{-1}) - 3 \ge 2\pi - 3 > 3.28$, this yields an explicit upper bound $S \le S_{\max}(t)$ (which is at most $0.914$ at $t=1$, and decreases as $t$ increases). We split into two elementary subcases:
+\begin{itemize}
+\item If $t \le \frac{\pi}{3} \approx 1.0472$, then $3 - \frac{\pi}{t} \le 0$, so~\eqref{eq:n6-M2ub} gives $M_2 \le 3$. Yet~\eqref{eq:cs-M2} with $x \le 4$ gives $M_2 \ge 5 x^2 \cdot 2 e^{-x} \ge 160 e^{-4} > 2.930$, and including the positive term $\frac{a_0^2}{S - a_0}$ with $S \le \frac{3}{2\pi - 3} < 0.914$ gives
+\[
+M_2 \;\ge\; 160 e^{-4}\left(1 + \frac{2 e^{-4}}{0.914 - 2 e^{-4}}\right) \;>\; 3.05 \;>\; 3,
+\]
+contradiction.
+\item If $\frac{\pi}{3} \le t \le \frac{4}{\pi}$, then $3 - \frac{\pi}{t} \ge 0$ and $x \ge \pi t \ge \frac{\pi^2}{3} > 3.289$. Substituting $S \le \frac{3 - \frac{\pi}{t}(1-t^{-3})}{\pi t + \frac{\pi}{t} - 3}$ into~\eqref{eq:n6-M2ub} shows $M_2 \le \frac{\pi t}{\pi t + \frac{\pi}{t} - 3}\bigl(3 - \frac{\pi}{t}(1 - t^{-3})\bigr) < 2.92$ across $[\frac{\pi}{3}, \frac{4}{\pi}]$, which contradicts $M_2 \ge 160 e^{-4} > 2.930$.
+\end{itemize}
+Again, $\Theta_{\cL_0}(t) \ge \theta_3(it)^6$ was never used; no interior local maximizer exists at all.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:small-n} for $n = 7$ (all $t > 0$)]
+Here $1 \le t \le \frac{9}{2\pi} \approx 1.4324$, so $u := \sqrt{t} \le \sqrt{9/(2\pi)} < 1.197$; we also have $x := \pi t L^2 \in [\pi t, \frac{9}{2}]$ and $x^* := \pi (L^*)^2 / t \ge \pi / t$. Now we also use the global-maximizer hypothesis $1 + S = \Theta_{\cL_0}(t) \ge \theta_3(it)^7 > (1 + 2 e^{-\pi t})^7$, together with the dual Cauchy--Schwarz bound obtained by applying Lemma~\ref{lem:cs-M2} to $\cL_0^*$ at $1/t$:
+\[
+M_2^* \;\ge\; 6 (x^*)^2\left(a_0^* + \frac{(a_0^*)^2}{S^* - a_0^*}\right),
+\qquad a_0^* := 2 e^{-x^*},
+\qquad S^* = t^{7/2}(1+S) - 1.
+\]
+Note that for $x^* \ge 2$, the dual Cauchy--Schwarz lower bound beats the trivial bound $x^* S^*$ when $x^*$ is small, whereas $x^* S^*$ dominates when $x^*$ is large; combined with the primal bounds $M_2 \ge \max\bigl(x S,\, 6 x^2(a_0 + \frac{a_0^2}{S - a_0})\bigr)$ and $M_2 + t^{-7/2} M_2^* = \frac{7}{2}(1+S)$, the system is strictly overdetermined throughout the domain $u \in [1, 1.197]$, $x \in [\pi u^2, \frac{9}{2}]$, $x^* \ge \pi / u^2$ (with $x^* \ge 7$ handled in one step by the trivial bound $M_2^* \ge x^* S^*$). Dividing the remaining compact 3-variable box into a $78$-leaf binary subdivision tree of rational subboxes and checking the algebraic contradiction on each leaf (in Lean~4 via \texttt{contradiction\_n7}, verified over $\mathbb{Q}$ by kernel \texttt{decide} in $< 0.1$ seconds) closes $n = 7$ for all $t > 0$.
+\end{proof}
+
+\begin{proof}[Clean five-line proof for $n = 8$ at $t = 1$]
+At $t = 1$, by duality we may assume $L^* \ge L \ge 1$. Set $x := \pi L^2 \in [\pi, 5]$ (by~\eqref{eq:ersd-bound}) and $1 + S \ge (1 + 2e^{-\pi})^8 > 1.9408$, so $S > 0.9408$. Since $L^* \ge L$,~\eqref{eq:M2-triv} gives $M_2^* \ge x S$ and $M_2 \ge x S$, so~\eqref{eq:M2-poisson} ($M_2 + M_2^* = 4(1+S)$) yields both
+\[
+2 x S \;\le\; 4(1+S) \implies S \;\le\; \frac{2}{x - 2}
+\qquad\text{and}\qquad
+M_2 \;\le\; 4 + (4 - x) S.
+\]
+Combining $0.9408 < S \le \frac{2}{x - 2}$ (for $x > 2$) immediately restricts $x \le 2 + \frac{2}{0.9408} < 4.1259$. For $x \ge 4$, $M_2 \le 4 + (4-x)(0.9408)$; for $x \le 4$, $M_2 \le 4 + (4-x)\frac{2}{x-2} = \frac{2x}{x-2}$. On the other hand, Lemma~\ref{lem:cs-M2} gives $M_2 \ge 7 x^2\bigl(a_0 + \frac{a_0^2}{S - a_0}\bigr)$ with $a_0 = 2 e^{-x}$ and $S \le \frac{2}{x-2}$. Splitting $[\pi, 4.1259]$ into the $7$ subintervals at $x = 3.3, 3.5, 3.7, 3.9, 4.0, 4.06$ yields a strict interval contradiction on every subinterval (formalized in \texttt{contradiction\_n8\_t1}).
+\end{proof}
+
+%======================================================================
+\section{The Axisymmetric \texorpdfstring{$(2,1)$}{(2,1)} Method and Proof Through Dimension~24}
+\label{sec:cylindrical}
+%======================================================================
+
+We now fix $t = 1$ and prove Theorem~\ref{thm:n24}. By Theorem~\ref{thm:small-n} and Proposition~\ref{prop:induction}, it suffices to rule out any strictly stable global maximizer $\cL_0 \in \intS$ of $\Theta_{\cL}(1)$ for $8 \le n \le 24$. By duality ($\cL_0 \leftrightarrow \cL_0^*$), we assume without loss of generality that
+\[
+1 \;\le\; L := \lambda_1(\cL_0) \;\le\; \lambda_1(\cL_0^*) =: L^*,
+\qquad
+\Theta_{\cL_0}(1) \;\ge\; \theta_3(i)^n.
+\]
+Our proof rests on two elementary lemmas.
+
+\subsection{The three-line \texorpdfstring{$M_2$}{M2} cutoff}
+
+\begin{lemma}[Three-line $M_2$ bound]
+\label{lem:L1}
+Let $n \ge 1$ and $\cL \in \cS_n$ with $\lambda_1(\cL), \lambda_1(\cL^*) \ge L$. Define
+\begin{equation}
+\label{eq:L1-def}
+L_1(n) \;:=\; \sqrt{\frac{n}{4\pi}\left(1 + \frac{1}{\theta_3(i)^n - 1}\right)}.
+\end{equation}
+If $L > L_1(n)$, then $\Theta_{\cL}(1) < \theta_3(i)^n$.
+\end{lemma}
+
+\begin{proof}
+Set $\Theta := \Theta_{\cL}(1)$. By~\eqref{eq:M2-poisson} and~\eqref{eq:M2-triv} at $t = 1$,
+\[
+2\pi L^2 (\Theta - 1) \;\le\; M_2(\cL, 1) + M_2(\cL^*, 1) \;=\; \frac{n}{2}\,\Theta.
+\]
+Rearranging gives $\bigl(\frac{4\pi}{n} L^2 - 1\bigr)(\Theta - 1) \le 1$. Since $L > L_1(n)$ implies $\frac{4\pi}{n} L^2 - 1 > \frac{1}{\theta_3(i)^n - 1} > 0$, dividing yields $\Theta - 1 < \theta_3(i)^n - 1$.
+\end{proof}
+
+Lemma~\ref{lem:L1} immediately restricts $L$ to the short interval $[1, L_1(n)]$ (for instance, $L_1(8) \approx 1.1459$ and $L_1(24) \approx 1.4874$, far tighter than the Laplacian bound $\sqrt{\frac{n+2}{2\pi}}$).
+
+\subsection{The six-term \texorpdfstring{$(2,1)$}{(2,1)} axisymmetric Poisson--Hermite--Laguerre identity}
+
+Fix a shortest vector $v_0 \in \cL_0$ with $\|v_0\| = L$ and unit direction $e := v_0 / L$. Decompose every primal vector $v \in \cL_0$ and dual vector $y \in \cL_0^*$ into axial and transverse components:
+\[
+v = z e + v_\perp, \quad s := z^2,\; u := \|v_\perp\|^2;
+\qquad
+y = z^* e + y_\perp, \quad s^* := (z^*)^2,\; u^* := \|y_\perp\|^2.
+\]
+Crucially, because $v_0 = L e \in \cL_0$, every dual vector $y \in \cL_0^*$ satisfies $\langle y, v_0 \rangle \in \Z$, hence the \emph{dual axial quantization}
+\begin{equation}
+\label{eq:dual-quant}
+z^* \;\in\; \frac{1}{L}\,\Z,
+\qquad\text{i.e.,}\qquad
+s^* \;=\; \frac{k^2}{L^2} \quad (k \in \Z_{\ge 0}).
+\end{equation}
+
+We introduce the $6$-term $(2,1)$ cylindrical Laguerre basis on $\R_{\ge 0}^2$:
+\[
+\ell_0(s) := 1,
+\qquad
+\ell_1(s) := 1 - 4\pi s,
+\qquad
+\ell_2(s) := 1 - 8\pi s + \frac{16}{3}\pi^2 s^2,
+\]
+\[
+m_0(u) := 1,
+\qquad
+m_1(u) := 1 - \frac{4\pi}{n-1}\,u,
+\]
+and set $P_{a,b}(s, u) := \ell_a(s)\, m_b(u)$ for $a \in \{0, 1, 2\}$, $b \in \{0, 1\}$. Up to normalization, $\ell_a(s) = L_a^{(-1/2)}(2\pi s) / L_a^{(-1/2)}(0)$ are the even Hermite--Laguerre polynomials in $z \in \R^1$, and $m_b(u) = L_b^{((n-3)/2)}(2\pi u) / L_b^{((n-3)/2)}(0)$ are the radial Laguerre polynomials in $v_\perp \in \R^{n-1}$. Consequently, the Schwartz function $f_{a,b}(v) := P_{a,b}(s, u)\, e^{-\pi(s+u)}$ is an exact eigenfunction of the $n$-dimensional Fourier transform $\widehat{f}(y) = \int_{\R^n} f(x) e^{-2\pi i \langle x, y\rangle}\,dx$ with eigenvalue $(-1)^{a+b}$:
+\begin{equation}
+\label{eq:fourier-eigen}
+\widehat{f_{a,b}}(y) \;=\; (-1)^{a+b}\, P_{a,b}(s^*, u^*)\, e^{-\pi(s^* + u^*)}.
+\end{equation}
+In particular, $(a, b) = (2, 0)$ encodes the 1D $z$-marginal fourth-moment identity
+\[
+2 M_{4,z} - 3 M_{2,z} \;=\; \sum_{y \in \cL_0^*} \pi (z^*)^2\bigl(2\pi (z^*)^2 - 3\bigr)\, e^{-\pi \|y\|^2},
+\]
+which couples the axial fourth moment directly to the quantized dual slices $z^* \in \frac{1}{L}\Z$.
+
+Define the primal Hessian and eutaxy kernels from~\eqref{eq:eutaxy}--\eqref{eq:hessian}:
+\[
+K_H(s, u) \;:=\; 4\pi\left(\pi\left(\frac{n-1}{n} s - \frac{1}{n} u\right)^2 - \left(\frac{n-1}{n}\right)^2 s - \frac{1}{n^2} u\right),
+\qquad
+K_E(s, u) \;:=\; \frac{n-1}{n} s - \frac{1}{n} u.
+\]
+For real parameters $\mu, \gamma$ and $c = (c_{a,b})_{0 \le a \le 2,\, 0 \le b \le 1}$, set
+\[
+P(s, u) := \sum_{a=0}^2 \sum_{b=0}^1 c_{a,b}\, P_{a,b}(s, u),
+\qquad
+\widehat{P}(s, u) := \sum_{a=0}^2 \sum_{b=0}^1 (-1)^{a+b} c_{a,b}\, P_{a,b}(s, u),
+\]
+and define the primal and dual test polynomials
+\begin{equation}
+\label{eq:Qp-Qd}
+Q_p(s, u) \;:=\; K_H(s, u) + \mu\, K_E(s, u) + P(s, u) - \gamma,
+\qquad
+Q_d(s^*, u^*) \;:=\; -\widehat{P}(s^*, u^*).
+\end{equation}
+
+\begin{lemma}[$(2,1)$ Cylindrical certificate soundness]
+\label{lem:cert21}
+Suppose $c, \mu, \gamma$ satisfy $\gamma \ge 0$, the exact cancellation condition
+\begin{equation}
+\label{eq:cancel}
+c_{2,0} + c_{2,1} \;=\; -\frac{3}{4}\left(\frac{n-1}{n}\right)^2,
+\end{equation}
+and, for a given $L \in [1, L_1(n)]$, the three inequalities:
+\begin{enumerate}
+\item[(i)] \emph{(Primal positivity)} $Q_p(s, u) \ge 0$ for all $s, u \ge 0$ with $s + u \ge L^2$;
+\item[(ii)] \emph{(Dual positivity)} $Q_d(k^2/L^2, u^*) \ge 0$ for every $k \in \Z_{\ge 0}$ and every $u^* \ge \max(0, L^2 - k^2/L^2)$;
+\item[(iii)] \emph{(Strict objective)}
+\begin{equation}
+\label{eq:obj}
+2\, Q_p(L^2, 0)\, e^{-\pi L^2} + \gamma\bigl(\theta_0^n - 1\bigr) + 2(c_{0,1} + c_{1,0} + c_{2,1}) \;>\; 0,
+\end{equation}
+where $\theta_0 := 1.0864348 < \theta_3(i)$.
+\end{enumerate}
+Then no strictly stable maximizer $\cL_0 \in \intS$ of $\Theta_{\cL}(1)$ can have $\lambda_1(\cL_0) = L \le \lambda_1(\cL_0^*)$ and $\Theta_{\cL_0}(1) \ge \theta_0^n$.
+\end{lemma}
+
+\begin{proof}
+By Poisson summation~\eqref{eq:fourier-eigen}, $\sum_{v \in \cL_0} P(s, u) e^{-\pi\|v\|^2} = \sum_{y \in \cL_0^*} \widehat{P}(s^*, u^*) e^{-\pi\|y\|^2}$. Separating the origin $v = 0$, $y = 0$, where $P(0,0) - \widehat{P}(0,0) = 2(c_{0,1} + c_{1,0} + c_{2,1})$, and combining with $H_{\cL_0}(X_e, X_e; 1) \le 0$ and $\sum_{v \in \cL_0} K_E(s, u) e^{-\pi\|v\|^2} = 0$, we obtain
+\begin{align*}
+0 &\;\ge\; H_{\cL_0}(X_e, X_e; 1) + \mu \sum_{v \in \cL_0} K_E(s, u) e^{-\pi\|v\|^2} \\
+  &\;=\; \sum_{v \in \cL_0 \setminus \{0\}} Q_p(s, u) e^{-\pi\|v\|^2}
+       + \sum_{y \in \cL_0^* \setminus \{0\}} Q_d(s^*, u^*) e^{-\pi\|y\|^2} \\
+  &\qquad {} + \gamma\bigl(\Theta_{\cL_0}(1) - 1\bigr) + 2(c_{0,1} + c_{1,0} + c_{2,1}).
+\end{align*}
+Since $\pm v_0 \in \cL_0 \setminus \{0\}$ contribute $2 Q_p(L^2, 0) e^{-\pi L^2}$, while every other $v \in \cL_0 \setminus \{0\}$ satisfies $s + u \ge L^2$ (hence $Q_p \ge 0$ by~(i)) and every $y \in \cL_0^* \setminus \{0\}$ satisfies $s^* = k^2/L^2$ and $s^* + u^* \ge (L^*)^2 \ge L^2$ (hence $Q_d \ge 0$ by~(ii)), and $\gamma \ge 0$ with $\Theta_{\cL_0}(1) \ge \theta_0^n$, the right-hand side is at least the left-hand side of~\eqref{eq:obj}, contradicting~(iii).
+\end{proof}
+
+\subsection{Why \texorpdfstring{$(2,1)$}{(2,1)} eliminates 2D grids}
+The cancellation~\eqref{eq:cancel} is the key algebraic miracle of the $(2,1)$ basis. In $Q_p(s, u)$, the $s^2$ coefficient from $K_H$ is $4\pi^2(\frac{n-1}{n})^2$, while the $s^2$ coefficient from $P$ is $(c_{2,0} + c_{2,1})\frac{16}{3}\pi^2$; under~\eqref{eq:cancel}, they cancel identically! Thus
+\begin{equation}
+\label{eq:Qp-quad}
+Q_p(s, u) \;=\; A\, u^2 + B(s)\, u + C_p(s),
+\qquad
+A \;=\; \frac{4\pi^2}{n^2} \;>\; 0,
+\end{equation}
+is a \emph{convex quadratic} in $u$ (with $\deg B \le 2$ and $\deg C_p \le 1$ in $s$), while
+\begin{equation}
+\label{eq:Qd-aff}
+Q_d(s^*, u^*) \;=\; D(s^*)\, u^* + E(s^*)
+\end{equation}
+is \emph{affine} in $u^*$ (with $\deg D, \deg E \le 2$ in $s^*$). Consequently, both 2D positivity conditions~(i) and~(ii) reduce to elementary 1D checks on an interval $L \in [L_a, L_b]$:
+\begin{itemize}
+\item \emph{Primal reduction:} For $s \in [0, L_a^2]$, we have $u \ge L_a^2 - s$, so writing $Q_p(s, u) = A(u - u_0)^2 + (B(s) + 2A u_0)(u - u_0) + Q_p(s, u_0)$ with $u_0 := L_a^2 - s$, it suffices to check $Q_p(s, L_a^2 - s) \ge 0$ and either $B(s) + 2A(L_a^2 - s) \ge 0$ or $4 A C_p(s) - B(s)^2 \ge 0$ on $s \in [0, L_a^2]$ (polynomials of degree $\le 4$ in $s$, certified by centered Taylor bounds with adaptive bisection). For $s \ge L_a^2$, $u \ge 0$ is unconstrained, so it suffices that $C_p(s) \ge 0$ and either $B(s) \ge 0$ or $4 A C_p(s) - B(s)^2 \ge 0$ for all $s \ge L_a^2$.
+\item \emph{Dual reduction:} Since $Q_d(s^*, u^*)$ is affine in $u^*$, condition~(ii) reduces to four 1D checks:
+\begin{enumerate}
+\item $D(s^*) \ge 0$ for all $s^* \ge 0$ (a single quadratic check in $s^*$);
+\item $k = 0$: $Q_d(0, L_a^2) = D(0) L_a^2 + E(0) \ge 0$;
+\item $k = 1$: $Q_d(1/L^2, L^2 - 1/L^2) \ge 0$ for all $L \in [L_a, L_b]$ (since $L \ge 1 \implies \max(0, L^2 - 1/L^2) = L^2 - 1/L^2$);
+\item $k \ge 2$: $E(s^*) \ge 0$ for all $s^* \ge 4/L_b^2$ (a single quadratic check on $[4/L_b^2, \infty)$, since $k^2/L^2 \ge 4/L_b^2$ and $D(s^*) \ge 0$).
+\end{enumerate}
+\end{itemize}
+Every certificate is thus verified over an entire interval $[L_a, L_b]$ simultaneously in pure fixed-point integer interval arithmetic (scale $10^{12}$), with zero 2D grid discretizations.
+
+\subsection{Explicit certificates and proof of Theorem~\ref{thm:n24}}
+
+Table~\ref{tab:certs-8-12} displays the five \emph{single} exact rational certificates closing $n = 8, 9, 10, 11, 12$ on the entire interval $[1, L_{\mathrm{end}}(n)]$. Table~\ref{tab:summary-8-24} summarizes all $75$ kernel-verified certificates covering $8 \le n \le 24$.
+
+\begin{table}[ht]
+\centering
+\caption{Single exact rational $(2,1)$ certificates closing $n = 8, \dots, 12$ on $[1, L_{\mathrm{end}}(n)]$ (from \texttt{CylindricalCert.lean}). In every row, $c_{2,0} = -\frac{3}{4}(\frac{n-1}{n})^2 - c_{2,1}$ is fixed by~\eqref{eq:cancel}.}
+\label{tab:certs-8-12}
+\small
+\begin{tabular}{@{}rrrrrrrrr@{}}
+\toprule
+$n$ & $L_{\mathrm{end}}$ & $\mu$ & $\gamma$ & $c_{0,0}$ & $c_{0,1}$ & $c_{1,0}$ & $c_{1,1}$ & $c_{2,1}$ \\
+\midrule
+$8$  & $1.1460$ & $12.53700$ & $1.3848$ & $1.93460$ & $-0.87700$ & $0.5424$ & $0.16380$ & $-0.04260$ \\
+$9$  & $1.1672$ & $11.44540$ & $1.1372$ & $1.68420$ & $-0.87400$ & $0.5172$ & $0.17040$ & $-0.04840$ \\
+$10$ & $1.1884$ & $10.49986$ & $0.9180$ & $1.47501$ & $-0.86862$ & $0.4872$ & $0.17384$ & $-0.05264$ \\
+$11$ & $1.2097$ & $9.62680$  & $0.7092$ & $1.28700$ & $-0.84360$ & $0.4506$ & $0.17740$ & $-0.05980$ \\
+$12$ & $1.2310$ & $8.60480$  & $0.5556$ & $1.13620$ & $-0.84640$ & $0.4150$ & $0.17920$ & $-0.06280$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\caption{Summary of all $75$ kernel-verified $(2,1)$ certificates covering $[1, L_{\mathrm{end}}(n)]$ for $8 \le n \le 24$, with $L_{\mathrm{end}}(n) > L_1(n)$ proven in \texttt{L\_end\_gt\_L1}. Here \texttt{max denom} is the maximum reduced denominator among the $7$ free certificate parameters $(\mu, \gamma, c_{0,0}, c_{0,1}, c_{1,0}, c_{1,1}, c_{2,1})$, with $c_{2,0}$ determined by~\eqref{eq:cancel}.}
+\label{tab:summary-8-24}
+\small
+\begin{tabular}{@{}rrrrr@{\hspace{2em}}rrrrr@{}}
+\toprule
+$n$ & $L_1(n)$ & $L_{\mathrm{end}}(n)$ & \#\,certs & max denom &
+$n$ & $L_1(n)$ & $L_{\mathrm{end}}(n)$ & \#\,certs & max denom \\
+\midrule
+$8$  & $1.145924$ & $1.146000$ & $1$ & $5{,}000$   & $17$ & $1.337972$ & $1.338000$ & $3$  & $100{,}000$ \\
+$9$  & $1.167101$ & $1.167200$ & $1$ & $5{,}000$   & $18$ & $1.359391$ & $1.359400$ & $3$  & $5{,}000$   \\
+$10$ & $1.188338$ & $1.188400$ & $1$ & $100{,}000$ & $19$ & $1.380798$ & $1.380800$ & $3$  & $5{,}000$   \\
+$11$ & $1.209627$ & $1.209700$ & $1$ & $5{,}000$   & $20$ & $1.402185$ & $1.402200$ & $4$  & $5{,}000$   \\
+$12$ & $1.230958$ & $1.231000$ & $1$ & $5{,}000$   & $21$ & $1.423547$ & $1.423600$ & $5$  & $10{,}000$  \\
+$13$ & $1.252324$ & $1.252400$ & $2$ & $10{,}000$  & $22$ & $1.444876$ & $1.444900$ & $7$  & $10{,}000$  \\
+$14$ & $1.273717$ & $1.273800$ & $2$ & $5{,}000$   & $23$ & $1.466166$ & $1.466200$ & $10$ & $100{,}000$ \\
+$15$ & $1.295128$ & $1.295200$ & $2$ & $10{,}000$  & $24$ & $1.487412$ & $1.487420$ & $27$ & $100{,}000$ \\
+$16$ & $1.316549$ & $1.316600$ & $2$ & $5{,}000$   & \multicolumn{5}{c}{\textbf{Total: $75$ certificates}} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proof}[Proof of Theorem~\ref{thm:n24}]
+For $1 \le n \le 7$, Theorem~\ref{thm:small-n} already establishes the result. For $8 \le n \le 24$, suppose for contradiction that $\cL_0 \in \intS$ is a strictly stable global maximizer of $\Theta_{\cL}(1)$ with $\Theta_{\cL_0}(1) \ge \theta_3(i)^n > \theta_0^n$ and (by duality) $1 \le L \le L^*$. Since $L_{\mathrm{end}}(n) > L_1(n)$ (Table~\ref{tab:summary-8-24}), Lemma~\ref{lem:L1} forces $L \in [1, L_{\mathrm{end}}(n)]$. The $75$ certificates cover $[1, L_{\mathrm{end}}(n)]$ for every $8 \le n \le 24$ and satisfy hypotheses~(i)--(iii) of Lemma~\ref{lem:cert21}, yielding a contradiction. Proposition~\ref{prop:induction} concludes the proof and establishes uniqueness of $\Z^n$.
+\end{proof}
+
+\begin{remark}[Feasibility boundary of $(2,1)$ and numerical horizon beyond $n = 24$]
+\label{rem:horizon}
+The jump from $10$ certificates at $n = 23$ to $27$ certificates at $n = 24$ reflects the feasibility boundary of the $6$-term $(2,1)$ basis: $L_1(24) \approx 1.4874$ approaches the Hermite root $\sqrt{4\pi/(3+\sqrt{6})} \approx 1.5186$ where the $k = 1$ dual slice $z^* = 1/L$ enters the negative trough of $\ell_2$, shrinking the objective margin near $L \approx 1.48$; at $n = 25$, $(2,1)$ becomes infeasible and higher transverse degree ($b_{\max} \ge 2$) is required. We distinguish sharply between the Lean-verified bound $n \le 24$ above and numerical exploration: in floating-point experiments, raising the cylindrical Laguerre degree from $(2,1)$ to $(10,9)$ extends feasible certificates to $n \le 30$, before hitting a sharp infeasibility trough around the dual slice $z^* = 1/L$ at $n = 31, 32$. As Theorem~\ref{thm:barriers}(b) shows, this is not merely a numerical artifact: at $n = 32$, genuine strict interior local maximizers appear.
+\end{remark}
+
+%======================================================================
+\section{Sharp Barriers to All-\texorpdfstring{$n$}{n} Proofs}
+\label{sec:barriers}
+%======================================================================
+
+We now prove the three parts of Theorem~\ref{thm:barriers}.
+
+\subsection{Part (a): Universal all-\texorpdfstring{$n$}{n} dual packing bound}
+
+\begin{proof}[Proof of Theorem~\ref{thm:barriers}(a)]
+Let $\cL_0 \in \intS$ ($n \ge 2$) be a strictly stable local maximizer of $\Theta_{\cL}(t)$ for $t > 0$, and let $y_0 \in \cL_0^*$ be a shortest nonzero dual vector, with $\|y_0\| = \lambda_1(\cL_0^*) =: L^*$. Set $e := y_0 / L^*$. For every $v \in \cL_0$, we have $\langle v, y_0 \rangle \in \Z$, so $z := \langle v, e\rangle \in \frac{1}{L^*}\Z$. Thus $Z^2 := \pi t z^2$ satisfies the quantization alternative
+\[
+Z^2 = 0 \qquad\text{or}\qquad Z^2 \;\ge\; K \;:=\; \frac{\pi t}{(L^*)^2}.
+\]
+Under the discrete Gaussian probability measure $D_{\cL_0, t}$, write $\E[f] := \Theta_{\cL_0}(t)^{-1}\sum_{v \in \cL_0} f(v) e^{-\pi t \|v\|^2}$. Quantization gives $\E[Z^4] \ge K\,\E[Z^2]$. On the other hand, writing $Z^2 = (Z^2 - W/n) + W/n$ and applying the $L^2$ triangle inequality yields
+\[
+\sqrt{K\,\E[Z^2]}
+\;\le\; \sqrt{\E[Z^4]}
+\;\le\; \sqrt{\E\bigl[(Z^2 - W/n)^2\bigr]} + \sqrt{\E\bigl[(W/n)^2\bigr]}.
+\]
+By~\eqref{eq:axis-eutaxy}, $\E[W] = n\,\E[Z^2] > 0$. By~\eqref{eq:axis-hessian}, $\E[(Z^2 - W/n)^2] \le \frac{n-1}{n^2}\E[W] = \frac{n-1}{n}\E[Z^2]$. By the Laplacian bound~\eqref{eq:laplacian}, $\E[(W/n)^2] = \frac{1}{n^2}\E[W^2] \le \frac{n+2}{2n^2}\E[W] = \frac{n+2}{2n}\E[Z^2]$. Substituting these two bounds and dividing by $\sqrt{\E[Z^2]} > 0$ yields
+\[
+\sqrt{K} \;\le\; \sqrt{\frac{n-1}{n}} + \sqrt{\frac{n+2}{2n}},
+\]
+which rearranges directly to the first inequality in~\eqref{eq:dual-packing}. Finally, for every $n \ge 2$,
+\[
+\left(\sqrt{\frac{n-1}{n}} + \sqrt{\frac{n+2}{2n}}\right)^2 \;\le\; 3,
+\]
+with equality at $n = 4$ (as is easily checked by squaring $\sqrt{2(n-1)(n+2)} \le \frac{3n}{2}$: $8(n^2+n-2) \le 9n^2 \iff (n-4)^2 \ge 0$). Hence $(L^*)^2 \ge \frac{\pi}{3} t > 1.047\, t$ for all $n \ge 2$. Checking $n = 5$ and $n = 6$ (and monotonicity for $n \ge 4$) gives the stated refinements $> 1.048\,t$ ($n \ge 5$), $> 1.05\,t$ ($n \ge 6$), and the limit $\frac{\pi}{(1+1/\sqrt{2})^2} t \approx 1.0780\,t$ as $n \to \infty$.
+\end{proof}
+
+\subsection{Part (b): The \texorpdfstring{$n = 32$}{n = 32} strict interior local maximizer barrier}
+
+Let $\cL_{32}$ be any extremal even unimodular lattice of rank $32$ (such lattices exist; famous examples include the Barnes--Wall lattice $BW_{32}$ and the quadratic-residue code lattice $L(QR_{32})$~\cite{ConwaySloane1999}). Every extremal even unimodular lattice of rank $32$ has minimum squared norm $\lambda_1(\cL_{32})^2 = 4$, and its theta series is the unique modular form of weight $16$ for $\SL_2(\Z)$ with $a_0 = 1$, $a_1 = 0$:
+\begin{equation}
+\label{eq:theta32}
+\Theta_{\cL_{32}}(t) \;=\; \sum_{m=0}^\infty a_m\, e^{-2\pi m t},
+\qquad
+\sum_{m=0}^\infty a_m q^m \;=\; E_4(q)^4 - 960\, E_4(q)\,\Delta(q),
+\end{equation}
+where $E_4(q) = 1 + 240\sum_{m \ge 1} \sigma_3(m) q^m$ and $\Delta(q) = q \prod_{m \ge 1}(1-q^m)^{24}$. The first coefficients are $a_0 = 1$, $a_1 = 0$, $a_2 = 146{,}880$, $a_3 = 64{,}757{,}760$, $a_4 = 4{,}844{,}836{,}800$, $a_5 = 137{,}695{,}887{,}360$, $a_6 = 2{,}121{,}555{,}283{,}200$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:barriers}(b)]
+We establish four properties of $\cL_{32}$:
+\begin{enumerate}
+\item \emph{Strict interior stability.} Let $\cL' \subsetneq \cL_{32}$ be a proper nonzero primitive sublattice of rank $k \in \{1, \dots, 31\}$. Since $\cL_{32}$ is unimodular, $\det(\cL') = \det((\cL')^\perp)$, so we may assume $1 \le k \le 16$. Every nonzero vector of $\cL'$ has squared norm at least $4$, so by Blichfeldt's upper bound on Hermite's constant $\gamma_k \le \frac{2}{\pi}\Gamma(\frac{k}{2}+2)^{2/k}$, which satisfies $\gamma_k \le 3.154 < 4$ for all $1 \le k \le 16$, we obtain
+\[
+\det(\cL') \;\ge\; \left(\frac{4}{\gamma_k}\right)^{k/2} \;>\; 1.88 \;>\; 1.
+\]
+(Since $\cL_{32}$ is integral, $\det(\cL')^2 \in \Z$, so $\det(\cL')^2 > 1.88^2 > 3$ forces $\det(\cL')^2 \ge 4$, i.e., $\det(\cL') \ge 2$; non-primitive sublattices only have larger covolume.) Thus $\cL_{32} \in \operatorname{int}(\cS_{32})$.
+
+\item \emph{Exact value at $t = 1$.} At $t = 1$ (corresponding to $q = e^{-2\pi}$), the Jacobi theta constants $\theta_2(i) := \sum_{k \in \Z} e^{-\pi(k+1/2)^2}$ and $\theta_4(i) := \sum_{k \in \Z} (-1)^k e^{-\pi k^2}$ satisfy $\theta_2(i) = \theta_4(i) = 2^{-1/4}\theta_3(i)$, so $E_4(e^{-2\pi}) = \frac{1}{2}(\theta_3(i)^8 + \theta_2(i)^8 + \theta_4(i)^8) = \frac{3}{4}\theta_3(i)^8$ and $\Delta(e^{-2\pi}) = \frac{1}{256}\theta_2(i)^8\theta_3(i)^8\theta_4(i)^8 = \frac{1}{4096}\theta_3(i)^{24}$. Substituting into~\eqref{eq:theta32} gives
+\[
+\Theta_{\cL_{32}}(1) \;=\; \left(\frac{81}{256} - 960\cdot\frac{3}{4}\cdot\frac{1}{4096}\right)\theta_3(i)^{32} \;=\; \frac{9}{64}\,\theta_3(i)^{32} \;\approx\; 1.99609.
+\]
+
+\item \emph{Criticality and diagonalized full Hessian via spherical $7$-designs.} By Venkov's theorem~\cite{Venkov1984,Venkov2001}, every shell $\{v \in \cL_{32} : \|v\|^2 = 2m\}$ of an extremal even unimodular $32$-dimensional lattice is a spherical $7$-design (in particular, a $4$-design). For any spherical $4$-design on a sphere of radius $r$ in $\R^n$ and any symmetric traceless matrix $X$,
+\[
+\frac{1}{|S_r|}\sum_{v \in S_r} \langle v, X v \rangle = 0,
+\quad
+\frac{1}{|S_r|}\sum_{v \in S_r} \|Xv\|^2 = \frac{r^2}{n}\operatorname{tr}(X^2),
+\quad
+\frac{1}{|S_r|}\sum_{v \in S_r} \langle v, X v \rangle^2 = \frac{2 r^4}{n(n+2)}\operatorname{tr}(X^2).
+\]
+Substituting into~\eqref{eq:eutaxy}--\eqref{eq:hessian} at $n = 32$, $t = 1$ shows that $\cL_{32}$ is a critical point and that its full Hessian is a scalar multiple of the Killing form $\operatorname{tr}(X^2)$:
+\[
+H_{\cL_{32}}(X, X; 1)
+\;=\; \frac{4}{32}\,\Theta_{\cL_{32}}(1)\,\operatorname{tr}(X^2) \left(\frac{2}{34}\,\E[W^2] - \E[W]\right),
+\]
+where $\E[W^k] := \Theta_{\cL_{32}}(1)^{-1}\sum_{m \ge 0} (2\pi m)^k a_m e^{-2\pi m}$ is the $k$-th moment of $W := \pi\|X\|^2$ under $D_{\cL_{32}, 1}$.
+
+\item \emph{Strict negative-definiteness.} Using the exact coefficients $a_0, \dots, a_6$ together with an explicit elementary growth bound $|a_m| \le 1.4 \times 10^7 \cdot 10^m$ (via elementary submultiplicative $\ell^1$ power-series norm bounds on $E_4$ and $\Delta$ at radius $r = 1/10$) and $q = e^{-2\pi} \in [0.001867, 0.001868]$, the tail $m \ge 7$ is bounded by $< 3 \times 10^{-4}$, whereas the partial sum through $m = 6$ satisfies
+\[
+\sum_{m=0}^6 m\left(1 - \frac{2\pi}{17} m\right) a_m q^m \;>\; 0.0024 \;>\; 0.
+\]
+Hence $\frac{2}{34}\E[W^2] < \E[W]$ (numerically $\frac{2}{34}\frac{\E[W^2]}{\E[W]} \approx 0.99888208 < 1$), so $H_{\cL_{32}}(X, X; 1) < 0$ for every nonzero symmetric traceless $X$. This inequality is formally proved in Lean~4 as \texttt{extremal\_32\_strict\_local\_max\_hessian}. By continuity of $t \mapsto H_{\cL_{32}}(\cdot; t)$, $\cL_{32}$ remains a strict interior local maximizer on an open interval around $t = 1$ (numerically $t \in [0.922, 1.085]$), while for larger $t$ (or smaller $t$ by self-duality) the Hessian eventually becomes positive-definite.
+\end{enumerate}
+\end{proof}
+
+\subsection{Part (c): Fixed-genus-\texorpdfstring{$k$}{k} Siegel obstruction}
+
+Recall that a genus-$k$ Siegel theta relaxation only sees the sublattice determinants of rank $\le k$ (and, via duality on $\cL^*$, rank $\ge n - k$). We show that no such fixed-$k$ relaxation can prove~\eqref{eq:conj} in all dimensions.
+
+\begin{proof}[Proof of Theorem~\ref{thm:barriers}(c)]
+Let $k \ge 1$ and let $\Lambda$ be an integral self-dual lattice of rank $m > k$ whose minimal rank-$j$ sublattice Gram determinants satisfy $d_j(\Lambda) := \min_{\operatorname{rk}(M)=j} \det(M)^2 > 1$ for all $1 \le j \le k$. Set $c_k := \max_{1 \le j \le k} d_j(\Lambda)^{-1/(2j)} < 1$ (which equals $d_k(\Lambda)^{-1/(2k)}$ whenever $j \mapsto d_j(\Lambda)^{1/j}$ is nonincreasing on $1 \le j \le k$, as holds for $E_8$ and $\Lambda_{24}$ at $k = 2$), and form the rank-$2m$ self-dual lattice
+\[
+\cL \;:=\; c_k\,\Lambda \;\oplus\; c_k^{-1}\,\Lambda.
+\]
+Clearly $\cL^* = c_k^{-1}\Lambda \oplus c_k\Lambda \cong \cL$ (via swapping the two summands) and $\det(\cL) = c_k^m c_k^{-m} \det(\Lambda)^2 = 1$, while $\cL$ is unstable because its rank-$m$ sublattice $c_k \Lambda$ has covolume $c_k^m < 1$.
+
+Now let $\cL' \subseteq \cL$ be any nonzero sublattice of rank $r \le k$, and let $\pi_1 : \cL \to c_k \Lambda$ be the orthogonal projection onto the first summand. Set $K_2 := \cL' \cap (0 \oplus c_k^{-1}\Lambda)$ of rank $r_2$, and $I_1 := \pi_1(\cL') \subseteq c_k \Lambda$ of rank $r_1 = r - r_2$. Since $K_2 = \ker(\pi_1|_{\cL'})$ is primitive in $\cL'$ and $\pi_1$ restricts to an orthogonal projection on $\operatorname{span}_\R(K_2)^\perp$ (which does not increase $r_1$-dimensional volume),
+\[
+\det(\cL') \;=\; \det(K_2)\,\det(\pi_{K_2^\perp}(\cL')) \;\ge\; \det(K_2)\,\det(I_1) \;\ge\; c_k^{-r_2} \cdot c_k^{r_1} \det(\tilde{I}_1)
+\;\ge\; c_k^{r_1}\, d_{r_1}(\Lambda)^{1/2} \;\ge\; 1,
+\]
+where $\tilde{I}_1 := c_k^{-1} I_1 \subseteq \Lambda$ has rank $r_1 \le k$ and we used $c_k^{-1} > 1$, $\det(c_k K_2) \ge 1$ (since $\Lambda$ is integral), and the definition of $c_k$ (with $d_0(\Lambda) := 1$). By self-duality $\cL^* \cong \cL$, every primitive sublattice of rank $2m - r \ge 2m - k$ has the same covolume as its rank-$r$ orthogonal complement in $\cL^*$, hence has covolume $\ge 1$ (and non-primitive sublattices only have larger covolume).
+
+On the other hand, at $t = 1$,
+\[
+\Theta_{\cL}(1) \;=\; \Theta_{\Lambda}(c_k^2)\,\Theta_{\Lambda}(c_k^{-2}) \;=\; c_k^{-m}\,\Theta_{\Lambda}(c_k^{-2})^2 \;>\; c_k^{-m},
+\]
+where the second equality uses Poisson summation $\Theta_{\Lambda}(c_k^2) = c_k^{-m}\Theta_{\Lambda}(c_k^{-2})$ and the inequality uses $\Theta_{\Lambda}(c_k^{-2}) > 1$. For concrete examples at $k = 2$:
+\begin{itemize}
+\item For $\Lambda = E_8$ ($m = 8$), $d_1(E_8) = 2$ and $d_2(E_8) = 3$ (attained by two roots at angle $\pi/3$, Gram determinant $2\cdot 2 - 1^2 = 3$), so $c_2 = 3^{-1/4}$ satisfies $c_2^2 d_1(E_8) = 2/\sqrt{3} > 1$ and $c_2^4 d_2(E_8) = 1$, while
+\[
+\frac{\Theta_{c_2 E_8 \oplus c_2^{-1} E_8}(1)}{\theta_3(i)^{16}} \;\approx\; 2.4104 \;>\; 1.
+\]
+\item For $\Lambda = \Lambda_{24}$ ($m = 24$), $d_1(\Lambda_{24}) = 4$ and $d_2(\Lambda_{24}) = 12$ (Gram determinant $4\cdot 4 - 2^2 = 12$), so $c_2 = 12^{-1/4}$ satisfies $c_2^2 d_1(\Lambda_{24}) = 4/\sqrt{12} > 1$ and $c_2^4 d_2(\Lambda_{24}) = 1$, while
+\[
+\frac{\Theta_{c_2 \Lambda_{24} \oplus c_2^{-1} \Lambda_{24}}(1)}{\theta_3(i)^{48}} \;\approx\; 55{,}835.6 \;\gg\; 1.
+\]
+\end{itemize}
+More generally, taking even unimodular lattices $\Lambda$ of rank $m \to \infty$ with $\lambda_1(\Lambda)^2 \asymp m$ (which exist by the Minkowski--Hlawka theorem~\cite{ConwaySloane1999}) gives $d_r(\Lambda)^{1/(2r)} \ge \Omega(\sqrt{m/k})$ for all $1 \le r \le k$, so $c_k^{-m} = \Omega((m/k)^{m/2})$ grows super-exponentially compared to $\theta_3(i)^{2m}$.
+\end{proof}
+
+%======================================================================
+\section{Lean~4 Formalization}
+\label{sec:lean}
+%======================================================================
+
+The main results of this paper have been formalized in Lean~4 (\texttt{leanprover/lean4:v4.36.0}, with Mathlib \texttt{v4.36.0}) in the package \texttt{StableTheta}, comprising seven modules totaling $12{,}543$ lines of Lean code (plus a $9$-line root file \texttt{StableTheta.lean}, for $12{,}552$ lines total; Table~\ref{tab:lean}). The complete source code, all $75$ exact rational certificates for $8 \le n \le 24$, and the $78$-leaf $n = 7$ tree are publicly archived at \url{https://github.com/michielkosters/lean/tree/main/stable_lattice_theta}. All modules compile cleanly via \texttt{lake build StableTheta} with zero \texttt{sorry}, zero \texttt{admit}, and zero \texttt{native\_decide}, depending exclusively on the three standard Lean axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
+
+\begin{table}[ht]
+\centering
+\caption{Modules of the Lean~4 formalization \texttt{StableTheta} ($12{,}543$ lines across $7$ modules, plus $9$-line \texttt{StableTheta.lean}; zero \texttt{sorry}, zero \texttt{native\_decide}).}
+\label{tab:lean}
+\footnotesize
+\begin{tabular}{@{}lr>{\raggedright\arraybackslash}p{0.62\textwidth}@{}}
+\toprule
+Module & Lines & Principal formalized theorems \\
+\midrule
+\texttt{LatticeDefs.lean} & $777$ & Stability, strict stability, duality (\texttt{isStable\_dualBasis}), $\Theta_{\Z^n}$ \\
+\texttt{Poisson.lean} & $938$ & Shifted and standard Poisson (\texttt{theta\_poisson}), \texttt{M2\_poisson}, \texttt{M2\_ge\_pi\_mul\_Lsq} \\
+\texttt{Variational.lean} & $3{,}884$ & Compactness (\texttt{exists\_global\_maximizer\_theta}), boundary split, Laplacian (\texttt{ersd\_t\_le\_of\_strictlyStable\_max}), eutaxy, axis Hessian, master induction (\texttt{stable\_theta\_of\_no\_strictlyStable\_max}) \\
+\texttt{ElementaryProof.lean} & $1{,}498$ & \texttt{M2\_lower\_of\_critical\_hessian}, \texttt{contradiction\_n5}, \texttt{contradiction\_n6}, \texttt{contradiction\_n7}, \texttt{contradiction\_n8\_t1} \\
+\texttt{CylindricalCert.lean} & $2{,}011$ & \texttt{theta\_lt\_thetaZn\_of\_L\_gt\_L1}, fixed-point interval arithmetic (scale $10^{12}$), \texttt{cert21\_sound}, $75$ kernel-\texttt{decide} certificates, \texttt{no\_interior\_global\_max\_8\_to\_24} \\
+\texttt{Barrier32.lean} & $1{,}173$ & \texttt{universal\_dual\_packing\_bound}, \texttt{dual\_packing\_const\_le\_three}, \texttt{extremal\_32\_strict\_local\_max\_hessian} \\
+\texttt{Main.lean} & $2{,}262$ & End-to-end theorems: \texttt{stable\_theta\_le\_all\_t}, \texttt{cylindrical\_poisson\_21}, \texttt{dual\_quantization}, \texttt{stable\_theta\_le\_t1\_le\_24}, \texttt{universal\_dual\_shortest\_vector\_of\_strictlyStable\_max}, re-export of \texttt{extremal\_32\_strict\_local\_max\_hessian} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Verification scope.}
+For full transparency, we delineate the exact boundaries of the Lean~4 formalization:
+\begin{itemize}
+\item \emph{Fully Lean-verified end-to-end:} Theorem~\ref{thm:small-n} (\texttt{stable\_\allowbreak theta\_\allowbreak le\_\allowbreak all\_t}), Theorem~\ref{thm:n24} (\texttt{stable\_\allowbreak theta\_\allowbreak le\_\allowbreak t1\_\allowbreak le\_24}, including the $(2,1)$ cylindrical Poisson identity \texttt{cylindrical\_\allowbreak poisson\_21} proved directly from \texttt{theta\_\allowbreak shifted\_\allowbreak poisson} and \texttt{dual\_\allowbreak quantization}), and Theorem~\ref{thm:barriers}(a) (\texttt{universal\_\allowbreak dual\_\allowbreak shortest\_\allowbreak vector\_\allowbreak of\_\allowbreak strictlyStable\_max} together with \texttt{dual\_\allowbreak packing\_\allowbreak const\_\allowbreak le\_three}; note that \texttt{Main.lean} states the maximizer hypothesis for global maximizers on $\cS_n$ to reuse the variational lemmas in \texttt{Variational.lean}, while the analytic proof in Section~\ref{sec:barriers} applies to any interior local maximizer).
+\item \emph{Partially Lean-verified:} Theorem~\ref{thm:barriers}(b)---\texttt{extremal\_\allowbreak 32\_\allowbreak strict\_\allowbreak local\_\allowbreak max\_\allowbreak hessian} formally proves the exact $q$-series inequality for $E_4^4 - 960 E_4 \Delta$, while the identification with extremal $32$-dimensional even unimodular lattices, strict stability via Blichfeldt's bound, and Venkov's spherical $7$-design diagonalization follow the classical literature and Section~\ref{sec:barriers}.
+\item \emph{Analytic / non-formalized:} Theorem~\ref{thm:barriers}(c) (analytic construction in Section~\ref{sec:barriers}) and Remark~\ref{rem:horizon} (floating-point LP exploration for $n \le 30$).
+\end{itemize}
+
+%======================================================================
+\begin{thebibliography}{12}
+
+\bibitem{ConwaySloane1999}
+J.~H.~Conway and N.~J.~A.~Sloane,
+\emph{Sphere Packings, Lattices and Groups}, 3rd ed.,
+Grundlehren der mathematischen Wissenschaften, Vol.~290, Springer, New York, 1999.
+
+\bibitem{DadushRegev2016}
+D.~Dadush and O.~Regev,
+\emph{Towards strong reverse Minkowski-type inequalities for lattices},
+Proc.\ 57th Annual IEEE Symposium on Foundations of Computer Science (FOCS 2016), pp.~447--456, 2016.
+
+\bibitem{ERSD2022}
+Y.~Eisenberg, O.~Regev, and N.~Stephens-Davidowitz,
+\emph{A tight reverse Minkowski inequality for the Epstein zeta function},
+Proc.\ Amer.\ Math.\ Soc.\ \textbf{150} (2022), arXiv:2201.05201.
+
+\bibitem{Grayson1984}
+D.~R.~Grayson,
+\emph{Reduction theory using semistability},
+Comment.\ Math.\ Helv.\ \textbf{59} (1984), no.~4, 600--634.
+
+\bibitem{Kominers2026}
+S.~D.~Kominers,
+\emph{A sharp reverse Minkowski inequality for the Gaussian mass of integral unimodular lattices through rank $32$},
+preprint, arXiv:2606.01347, 2026.
+
+\bibitem{RegevSD2017}
+O.~Regev and N.~Stephens-Davidowitz,
+\emph{A reverse Minkowski theorem},
+Proc.\ 49th Annual ACM SIGACT Symposium on Theory of Computing (STOC 2017), pp.~941--953, 2017.
+
+\bibitem{RegevSD2024}
+O.~Regev and N.~Stephens-Davidowitz,
+\emph{A reverse Minkowski theorem},
+Ann.\ of Math.\ (2) \textbf{199} (2024), no.~1, 1--49.
+
+\bibitem{ShapiraWeiss2016}
+U.~Shapira and B.~Weiss,
+\emph{Stable lattices and the diagonal group},
+J.\ Eur.\ Math.\ Soc.\ (JEMS) \textbf{18} (2016), no.~8, 1753--1767.
+
+\bibitem{ShiDaiSole2026}
+M.~Shi, X.~Dai, and P.~Sol\'e,
+\emph{Gaussian mass inequalities for lattices},
+preprint, arXiv:2611.19749, 2026.
+
+\bibitem{Stuhler1976}
+U.~Stuhler,
+\emph{Eine Bemerkung zur Reduktionstheorie quadratischer Formen},
+Arch.\ Math.\ (Basel) \textbf{27} (1976), no.~6, 604--610.
+
+\bibitem{Venkov1984}
+B.~B.~Venkov,
+\emph{Even unimodular extremal lattices} (Russian),
+Trudy Mat.\ Inst.\ Steklov.\ \textbf{165} (1984), 43--48;
+English transl.\ in Proc.\ Steklov Inst.\ Math.\ (1985), no.~3, 47--52.
+
+\bibitem{Venkov2001}
+B.~Venkov,
+\emph{R\'eseaux et designs sph\'eriques},
+in \emph{R\'eseaux euclidiens, designs sph\'eriques et formes modulaires},
+Monogr.\ Enseign.\ Math., Vol.~37, L'Enseignement Math\'ematique, Geneva, 2001, pp.~10--86.
+
+\end{thebibliography}
+
+\end{document}
