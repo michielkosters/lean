@@ -4,21 +4,25 @@ import StableTheta.Variational
 import StableTheta.ElementaryProof
 import StableTheta.Barrier32
 import StableTheta.CylindricalCert
+import StableTheta.AllTCert
+import StableTheta.HigherCert25_26
 
 /-!
 # End-to-End Formalization of the Exact Regev–Stephens-Davidowitz Stable-Lattice Theta Conjecture
 
-This module wires together all six verified components (`LatticeDefs`, `Poisson`,
-`Variational`, `ElementaryProof`, `Barrier32`, `CylindricalCert`) to establish the
-unconditional top-level theorems:
+This module wires together all seven verified components (`LatticeDefs`, `Poisson`,
+`Variational`, `ElementaryProof`, `Barrier32`, `CylindricalCert`, `AllTCert`) to establish
+the unconditional top-level theorems:
 
 1. **Theorem A (`stable_theta_le_all_t`)**: For all dimensions `1 ≤ n ≤ 7`, every
    stable lattice `B`, and every `t > 0`,
    `theta B t ≤ thetaZn n t ∧ (theta B t = thetaZn n t ↔ IsOrthEquiv B 1)`.
-2. **Cylindrical `(2, 1)` Fourier–Poisson Identity (`cylindrical_poisson_21`)**:
-   Exact Poisson summation identity for all 6 `(2, 1)` Laguerre basis polynomials
+2. **Cylindrical `(2, 1)` Fourier–Poisson Identities (`cylindrical_poisson_21`,
+   `cylindrical_poisson_21_all_t`)**:
+   Exact Poisson summation identities for all 6 `(2, 1)` Laguerre basis polynomials
    obtained by differentiating `theta_shifted_poisson` along the 2-parameter
-   anisotropic scaling family `A(α, β) * B`.
+   anisotropic scaling family `A(α, β) * B` for any invertible `B`, and specializing
+   to `√t • B` for all `t > 0`.
 3. **Theorem B (`stable_theta_le_t1_le_24`)**: For all dimensions `1 ≤ n ≤ 24` and
    every stable lattice `B`,
    `theta B 1 ≤ thetaZn n 1 ∧ (theta B 1 = thetaZn n 1 ↔ IsOrthEquiv B 1)`.
@@ -26,7 +30,14 @@ unconditional top-level theorems:
    For ANY dimension `n ≥ 2`, `t > 0`, and strictly stable local maximizer `B₀`,
    every nonzero dual lattice vector has squared length at least
    `π t / (√((n - 1)/n) + √((n + 2)/(2n)))²`.
-5. **Re-export of Theorem D (`Barrier32.extremal_32_strict_local_max_hessian`)**.
+5. **Theorem 1.1 (`stable_theta_le_all_t_le_10`)**: For all dimensions `1 ≤ n ≤ 10`,
+   every stable lattice `B`, and every `t > 0`,
+   `theta B t ≤ thetaZn n t ∧ (theta B t = thetaZn n t ↔ IsOrthEquiv B 1)`.
+6. **Cylindrical `(3, 2)` Fourier–Poisson Identities (`cylindrical_poisson_32`)** and
+   **Theorem 1.2 (`stable_theta_le_t1_le_26`)**: For all dimensions `1 ≤ n ≤ 26` and
+   every stable lattice `B`,
+   `theta B 1 ≤ thetaZn n 1 ∧ (theta B 1 = thetaZn n 1 ↔ IsOrthEquiv B 1)`.
+7. **Re-export of Theorem D (`Barrier32.extremal_32_strict_local_max_hessian`)**.
 -/
 
 open scoped BigOperators Matrix Real Topology
@@ -671,30 +682,30 @@ lemma dualBasis_anisoMat_mul {n : ℕ} (hn : 1 ≤ n) {e : Fin n → ℝ} (he : 
     _ = anisoMat e α⁻¹ β⁻¹ * dualBasis B := by
           rw [← Matrix.mul_assoc, Matrix.nonsing_inv_mul _ hunit, Matrix.one_mul]
 
-/-- 2-parameter anisotropic Gaussian Poisson summation identity for unimodular `B` and unit `e`. -/
-lemma anisotropic_poisson {n : ℕ} (hn : 1 ≤ n) {B : Matrix (Fin n) (Fin n) ℝ} (hB : |B.det| = 1)
+/-- 2-parameter anisotropic Gaussian Poisson summation identity for any invertible `B` and unit `e`. -/
+lemma anisotropic_poisson {n : ℕ} (hn : 1 ≤ n) {B : Matrix (Fin n) (Fin n) ℝ} (hB : B.det ≠ 0)
     {e : Fin n → ℝ} (he : sqNorm e = 1) {α β : ℝ} (hα : 0 < α) (hβ : 0 < β) :
     (∑' z : Fin n → ℤ,
       let v := B.mulVec (fun i => (z i : ℝ))
       Real.exp (-Real.pi * (α * (dot v e) ^ 2 + β * (sqNorm v - (dot v e) ^ 2)))) =
-    α ^ (-(1 : ℝ) / 2) * β ^ (-((n : ℝ) - 1) / 2) *
+    |B.det|⁻¹ * α ^ (-(1 : ℝ) / 2) * β ^ (-((n : ℝ) - 1) / 2) *
       ∑' w : Fin n → ℤ,
         let u := (dualBasis B).mulVec (fun i => (w i : ℝ))
         Real.exp (-Real.pi * (α⁻¹ * (dot u e) ^ 2 + β⁻¹ * (sqNorm u - (dot u e) ^ 2))) := by
-  have hBne : B.det ≠ 0 := by intro h0; rw [h0, abs_zero] at hB; exact zero_ne_one hB
-  have hAB_det : |(anisoMat e α β * B).det| = α ^ ((1 : ℝ) / 2) * β ^ (((n : ℝ) - 1) / 2) := by
-    rw [Matrix.det_mul, abs_mul, hB, mul_one, anisoMat_det hn he hα hβ,
+  have hBabs_pos : 0 < |B.det| := abs_pos.mpr hB
+  have hAB_det : |(anisoMat e α β * B).det| = α ^ ((1 : ℝ) / 2) * β ^ (((n : ℝ) - 1) / 2) * |B.det| := by
+    rw [Matrix.det_mul, abs_mul, anisoMat_det hn he hα hβ,
       abs_of_pos (mul_pos (Real.rpow_pos_of_pos hα _) (Real.rpow_pos_of_pos hβ _))]
   have hAB_ne : (anisoMat e α β * B).det ≠ 0 := by
     intro h0; rw [h0, abs_zero] at hAB_det
-    exact ne_of_gt (mul_pos (Real.rpow_pos_of_pos hα _) (Real.rpow_pos_of_pos hβ _)) hAB_det.symm
+    exact ne_of_gt (mul_pos (mul_pos (Real.rpow_pos_of_pos hα _) (Real.rpow_pos_of_pos hβ _)) hBabs_pos) hAB_det.symm
   have hp := theta_shifted_poisson hAB_ne 0 zero_lt_one
   simp only [add_zero, dot_zero_right, mul_zero, Real.cos_zero, mul_one, Real.one_rpow,
     div_one] at hp
-  rw [hAB_det, dualBasis_anisoMat_mul hn he hBne hα hβ] at hp
-  have hinv : (α ^ ((1 : ℝ) / 2) * β ^ (((n : ℝ) - 1) / 2))⁻¹ =
-      α ^ (-(1 : ℝ) / 2) * β ^ (-((n : ℝ) - 1) / 2) := by
-    rw [mul_inv, ← Real.rpow_neg hα.le, ← Real.rpow_neg hβ.le, neg_div, neg_div]
+  rw [hAB_det, dualBasis_anisoMat_mul hn he hB hα hβ] at hp
+  have hinv : (α ^ ((1 : ℝ) / 2) * β ^ (((n : ℝ) - 1) / 2) * |B.det|)⁻¹ =
+      |B.det|⁻¹ * α ^ (-(1 : ℝ) / 2) * β ^ (-((n : ℝ) - 1) / 2) := by
+    rw [mul_inv, mul_inv, ← Real.rpow_neg hα.le, ← Real.rpow_neg hβ.le, neg_div, neg_div]; ring
   rw [hinv] at hp
   have hL : (∑' z : Fin n → ℤ,
       Real.exp (-Real.pi * sqNorm ((anisoMat e α β * B).mulVec (fun i => (z i : ℝ))))) =
@@ -942,19 +953,19 @@ private lemma hasDerivAt_tsum_transverse_direct {n : ℕ} {B : Matrix (Fin n) (F
   rw [hval] at hd
   exact hd
 
-/-- Axial Laguerre Poisson identity for all `a : Fin 3` and any `β > 0`. -/
-lemma axial_laguerre_poisson {n : ℕ} (hn : 1 ≤ n) {B : Matrix (Fin n) (Fin n) ℝ} (hB : |B.det| = 1)
+/-- Axial Laguerre Poisson identity for all `a : Fin 3`, any invertible `B`, and any `β > 0`. -/
+lemma axial_laguerre_poisson {n : ℕ} (hn : 1 ≤ n) {B : Matrix (Fin n) (Fin n) ℝ} (hB : B.det ≠ 0)
     {e : Fin n → ℝ} (he : sqNorm e = 1) {β : ℝ} (hβ : 0 < β) (a : Fin 3) :
     (∑' z : Fin n → ℤ,
       let v := B.mulVec (fun i => (z i : ℝ))
       CylindricalCert.lagZ a ((dot v e) ^ 2) *
         Real.exp (-Real.pi * ((dot v e) ^ 2 + β * (sqNorm v - (dot v e) ^ 2)))) =
-    (-1 : ℝ) ^ a.val * β ^ (-((n : ℝ) - 1) / 2) *
+    (-1 : ℝ) ^ a.val * (|B.det|⁻¹ * β ^ (-((n : ℝ) - 1) / 2)) *
       ∑' w : Fin n → ℤ,
         let u := (dualBasis B).mulVec (fun i => (w i : ℝ))
         CylindricalCert.lagZ a ((dot u e) ^ 2) *
           Real.exp (-Real.pi * ((dot u e) ^ 2 + β⁻¹ * (sqNorm u - (dot u e) ^ 2))) := by
-  have hBne : B.det ≠ 0 := by intro h0; rw [h0, abs_zero] at hB; exact zero_ne_one hB
+  have hBne : B.det ≠ 0 := hB
   have hBdne : (dualBasis B).det ≠ 0 := dualBasis_det_ne_zero hBne
   -- Define F(α) and G(α) agreeing on (0, ∞).
   let F : ℝ → ℝ := fun α => ∑' z : Fin n → ℤ,
@@ -963,11 +974,11 @@ lemma axial_laguerre_poisson {n : ℕ} (hn : 1 ≤ n) {B : Matrix (Fin n) (Fin n
   let H : ℝ → ℝ := fun α => ∑' w : Fin n → ℤ,
     let u := (dualBasis B).mulVec (fun i => (w i : ℝ))
     Real.exp (-Real.pi * (α⁻¹ * (dot u e) ^ 2 + β⁻¹ * (sqNorm u - (dot u e) ^ 2)))
-  let cβ : ℝ := β ^ (-((n : ℝ) - 1) / 2)
+  let cβ : ℝ := |B.det|⁻¹ * β ^ (-((n : ℝ) - 1) / 2)
   have hFG : ∀ α : ℝ, 0 < α → F α = cβ * (α ^ (-(1 : ℝ) / 2) * H α) := by
     intro α hα
     have hp := anisotropic_poisson hn hB he hα hβ
-    dsimp only [F, H, cβ]; linarith
+    dsimp only [F, H, cβ]; rw [hp]; ring
   -- Order 0 at α = 1:
   have h0 : F 1 = cβ * H 1 := by
     have := hFG 1 zero_lt_one; simpa using this
@@ -1423,22 +1434,22 @@ private lemma abs_lagZ_le {n : ℕ} {e : Fin n → ℝ} (he : sqNorm e = 1) (a :
     nlinarith [sq_nonneg (sqNorm v)]
 
 /-- **6-Term `(2, 1)` Cylindrical Fourier–Poisson Identity (`cylindrical_poisson_21`)**:
-For any `n ≥ 2`, unimodular `B`, unit vector `e`, and any `a : Fin 3`, `b : Fin 2`,
+For any `n ≥ 2`, invertible `B`, unit vector `e`, and any `a : Fin 3`, `b : Fin 2`,
 the exact `(2, 1)` Laguerre basis function is a Fourier eigenfunction with eigenvalue
-`basisSign a b = (-1)^(a + b)`. -/
+`basisSign a b = (-1)^(a + b)` and covolume factor `|B.det|⁻¹`. -/
 theorem cylindrical_poisson_21 {n : ℕ} (hn : 2 ≤ n)
-    {B : Matrix (Fin n) (Fin n) ℝ} (hB : |B.det| = 1)
+    {B : Matrix (Fin n) (Fin n) ℝ} (hB : B.det ≠ 0)
     {e : Fin n → ℝ} (he : sqNorm e = 1) (a : Fin 3) (b : Fin 2) :
     (∑' z : Fin n → ℤ,
       let v := B.mulVec (fun i => (z i : ℝ))
       CylindricalCert.basisPoly n a b ((dot v e) ^ 2) (sqNorm v - (dot v e) ^ 2) *
         Real.exp (-Real.pi * sqNorm v)) =
-    CylindricalCert.basisSign a b *
+    |B.det|⁻¹ * CylindricalCert.basisSign a b *
       ∑' w : Fin n → ℤ,
         let u := (dualBasis B).mulVec (fun i => (w i : ℝ))
         CylindricalCert.basisPoly n a b ((dot u e) ^ 2) (sqNorm u - (dot u e) ^ 2) *
           Real.exp (-Real.pi * sqNorm u) := by
-  have hBne : B.det ≠ 0 := by intro h0; rw [h0, abs_zero] at hB; exact zero_ne_one hB
+  have hBne : B.det ≠ 0 := hB
   have hBdne : (dualBasis B).det ≠ 0 := dualBasis_det_ne_zero hBne
   have hnm1 : (n : ℝ) - 1 ≠ 0 := by
     have : (2 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
@@ -1451,11 +1462,12 @@ theorem cylindrical_poisson_21 {n : ℕ} (hn : 2 ≤ n)
     let u := (dualBasis B).mulVec (fun i => (w i : ℝ))
     CylindricalCert.lagZ a ((dot u e) ^ 2) *
       Real.exp (-Real.pi * ((dot u e) ^ 2 + β * (sqNorm u - (dot u e) ^ 2)))
-  have hFG : ∀ β : ℝ, 0 < β → F β = (-1 : ℝ) ^ a.val * (β ^ (-((n : ℝ) - 1) / 2) * H β⁻¹) := by
+  let c0 : ℝ := |B.det|⁻¹ * (-1 : ℝ) ^ a.val
+  have hFG : ∀ β : ℝ, 0 < β → F β = c0 * (β ^ (-((n : ℝ) - 1) / 2) * H β⁻¹) := by
     intro β hβ
     have hp := axial_laguerre_poisson (by omega) hB he hβ a
-    dsimp only [F, H]; linarith
-  have h0 : F 1 = (-1 : ℝ) ^ a.val * H 1 := by
+    dsimp only [F, H, c0]; rw [hp]; ring
+  have h0 : F 1 = c0 * H 1 := by
     have := hFG 1 zero_lt_one; simpa using this
   fin_cases b
   · -- b = 0: lagRho n 0 t = 1
@@ -1473,7 +1485,7 @@ theorem cylindrical_poisson_21 {n : ℕ} (hn : 2 ≤ n)
       dsimp only [H]; refine tsum_congr fun w => ?_
       simp only [CylindricalCert.basisPoly, CylindricalCert.lagRho, mul_one, one_mul,
         add_sub_cancel]
-    change _ = CylindricalCert.basisSign a ⟨0, by omega⟩ * _
+    change _ = |B.det|⁻¹ * CylindricalCert.basisSign a ⟨0, by omega⟩ * _
     simp only [CylindricalCert.basisSign, add_zero]
     rw [← hLHS, ← hRHS, h0]
   · -- b = 1: differentiate F(β) = (-1)^a * β^(-(n-1)/2) * H(β⁻¹) at β = 1!
@@ -1510,8 +1522,8 @@ theorem cylindrical_poisson_21 {n : ℕ} (hn : 2 ≤ n)
     have hdPow : HasDerivAt (fun β : ℝ => β ^ (-((n : ℝ) - 1) / 2)) (-((n : ℝ) - 1) / 2) 1 := by
       simpa using Real.hasDerivAt_rpow_const (x := (1 : ℝ)) (p := -((n : ℝ) - 1) / 2)
         (Or.inl one_ne_zero)
-    have hdR := (hdPow.mul hdH_inv).const_mul ((-1 : ℝ) ^ a.val)
-    have hev : F =ᶠ[𝓝 1] (fun β : ℝ => (-1 : ℝ) ^ a.val * (β ^ (-((n : ℝ) - 1) / 2) * H β⁻¹)) := by
+    have hdR := (hdPow.mul hdH_inv).const_mul c0
+    have hev : F =ᶠ[𝓝 1] (fun β : ℝ => c0 * (β ^ (-((n : ℝ) - 1) / 2) * H β⁻¹)) := by
       filter_upwards [Ioi_mem_nhds zero_lt_one] with β hβ using hFG β hβ
     have h1 := hdF.unique (hdR.congr_of_eventuallyEq hev)
     simp only [Real.one_rpow, inv_one, one_mul] at h1
@@ -1622,15 +1634,99 @@ theorem cylindrical_poisson_21 {n : ℕ} (hn : 2 ≤ n)
             (-Real.pi * (sqNorm u - (dot u e) ^ 2)) * Real.exp (-Real.pi * sqNorm u)) := by
         intro w; simp only [CylindricalCert.basisPoly, CylindricalCert.lagRho]; ring
       simp_rw [hrew, hsH0.tsum_add (hsH1.mul_left _), tsum_mul_left, hH1_rew]
-    change _ = CylindricalCert.basisSign a ⟨1, by omega⟩ * _
+    change _ = |B.det|⁻¹ * CylindricalCert.basisSign a ⟨1, by omega⟩ * _
     set S_dual := ∑' w : Fin n → ℤ,
       let u := (dualBasis B).mulVec (fun i => (w i : ℝ))
       CylindricalCert.lagZ a ((dot u e) ^ 2) * (-Real.pi * (sqNorm u - (dot u e) ^ 2)) *
         Real.exp (-Real.pi * sqNorm u)
     rw [hLHS, hRHS, h0, h1]
+    dsimp only [c0]
     simp only [CylindricalCert.basisSign, pow_add, pow_one]
     field_simp [hnm1]
     ring
+
+/-- Scaling law for the dual basis: `(c • B)⁻¹ᵀ = c⁻¹ • B⁻¹ᵀ`. -/
+lemma dualBasis_smul {n : ℕ} {c : ℝ} (hc : c ≠ 0) {B : Matrix (Fin n) (Fin n) ℝ} (hB : B.det ≠ 0) :
+    dualBasis (c • B) = c⁻¹ • dualBasis B := by
+  have hunit : IsUnit (c • B)ᵀ.det := by
+    rw [Matrix.det_transpose, Matrix.det_smul, Fintype.card_fin]
+    exact isUnit_iff_ne_zero.mpr (mul_ne_zero (pow_ne_zero n hc) hB)
+  have hprod : (c • B)ᵀ * (c⁻¹ • dualBasis B) = 1 := by
+    rw [Matrix.transpose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
+      mul_inv_cancel₀ hc, one_smul, transpose_mul_dualBasis hB]
+  calc dualBasis (c • B)
+      = (c • B)ᵀ⁻¹ * 1 := by simp [dualBasis, Matrix.transpose_nonsing_inv]
+    _ = (c • B)ᵀ⁻¹ * ((c • B)ᵀ * (c⁻¹ • dualBasis B)) := by rw [hprod]
+    _ = c⁻¹ • dualBasis B := by
+          rw [← Matrix.mul_assoc, Matrix.nonsing_inv_mul _ hunit, Matrix.one_mul]
+
+/-- **`t`-Rescaled 6-Term `(2, 1)` Cylindrical Fourier–Poisson Identity (`cylindrical_poisson_21_all_t`)**:
+Obtained in one stroke by applying `cylindrical_poisson_21` to the rescaled basis `B' = √t • B`,
+with zero duplicated differentiation. -/
+theorem cylindrical_poisson_21_all_t {n : ℕ} (hn : 2 ≤ n)
+    {B : Matrix (Fin n) (Fin n) ℝ} (hB : |B.det| = 1)
+    {e : Fin n → ℝ} (he : sqNorm e = 1) {t : ℝ} (ht : 0 < t) (a : Fin 3) (b : Fin 2) :
+    (∑' z : Fin n → ℤ,
+      let v := B.mulVec (fun i => (z i : ℝ))
+      CylindricalCert.basisPoly n a b (t * (dot v e) ^ 2) (t * (sqNorm v - (dot v e) ^ 2)) *
+        Real.exp (-Real.pi * t * sqNorm v)) =
+    t ^ (-(n : ℝ) / 2) * CylindricalCert.basisSign a b *
+      ∑' w : Fin n → ℤ,
+        let u := (dualBasis B).mulVec (fun i => (w i : ℝ))
+        CylindricalCert.basisPoly n a b ((dot u e) ^ 2 / t) ((sqNorm u - (dot u e) ^ 2) / t) *
+          Real.exp (-Real.pi * sqNorm u / t) := by
+  have hBne : B.det ≠ 0 := by intro h0; rw [h0, abs_zero] at hB; exact zero_ne_one hB
+  have hsq_pos : 0 < Real.sqrt t := Real.sqrt_pos.mpr ht
+  let B' : Matrix (Fin n) (Fin n) ℝ := Real.sqrt t • B
+  have hB'det : |B'.det| = t ^ ((n : ℝ) / 2) := by
+    rw [Matrix.det_smul, Fintype.card_fin, abs_mul, hB, mul_one,
+      abs_of_pos (pow_pos hsq_pos n), Real.sqrt_eq_rpow, ← Real.rpow_natCast,
+      ← Real.rpow_mul ht.le]; ring_nf
+  have hB'ne : B'.det ≠ 0 := by
+    intro h0; rw [h0, abs_zero] at hB'det
+    exact ne_of_gt (Real.rpow_pos_of_pos ht _) hB'det.symm
+  have hp := cylindrical_poisson_21 hn hB'ne he a b
+  have hinv : |B'.det|⁻¹ = t ^ (-(n : ℝ) / 2) := by
+    rw [hB'det, ← Real.rpow_neg ht.le, neg_div]
+  rw [hinv, dualBasis_smul (ne_of_gt hsq_pos) hBne] at hp
+  have hL : (∑' z : Fin n → ℤ,
+      let v := B'.mulVec (fun i => (z i : ℝ))
+      CylindricalCert.basisPoly n a b ((dot v e) ^ 2) (sqNorm v - (dot v e) ^ 2) *
+        Real.exp (-Real.pi * sqNorm v)) =
+      ∑' z : Fin n → ℤ,
+        let v := B.mulVec (fun i => (z i : ℝ))
+        CylindricalCert.basisPoly n a b (t * (dot v e) ^ 2) (t * (sqNorm v - (dot v e) ^ 2)) *
+          Real.exp (-Real.pi * t * sqNorm v) := by
+    refine tsum_congr fun z => ?_
+    set v := B.mulVec (fun i => (z i : ℝ))
+    have hv : B'.mulVec (fun i => (z i : ℝ)) = Real.sqrt t • v := by simp [B', v, Matrix.smul_mulVec]
+    have hdot : (dot (Real.sqrt t • v) e) ^ 2 = t * (dot v e) ^ 2 := by
+      rw [dot_smul_left, mul_pow, Real.sq_sqrt ht.le]
+    have hsq : sqNorm (Real.sqrt t • v) = t * sqNorm v := by
+      simp [sqNorm, dot_smul_left, dot_smul_right, ← mul_assoc, Real.mul_self_sqrt ht.le]
+    dsimp only
+    rw [hv, hdot, hsq, ← mul_sub, mul_assoc]
+  have hR : (∑' w : Fin n → ℤ,
+      let u := ((Real.sqrt t)⁻¹ • dualBasis B).mulVec (fun i => (w i : ℝ))
+      CylindricalCert.basisPoly n a b ((dot u e) ^ 2) (sqNorm u - (dot u e) ^ 2) *
+        Real.exp (-Real.pi * sqNorm u)) =
+      ∑' w : Fin n → ℤ,
+        let u := (dualBasis B).mulVec (fun i => (w i : ℝ))
+        CylindricalCert.basisPoly n a b ((dot u e) ^ 2 / t) ((sqNorm u - (dot u e) ^ 2) / t) *
+          Real.exp (-Real.pi * sqNorm u / t) := by
+    refine tsum_congr fun w => ?_
+    set u := (dualBasis B).mulVec (fun i => (w i : ℝ))
+    have hu : ((Real.sqrt t)⁻¹ • dualBasis B).mulVec (fun i => (w i : ℝ)) = (Real.sqrt t)⁻¹ • u := by
+      simp [u, Matrix.smul_mulVec]
+    have hdot : (dot ((Real.sqrt t)⁻¹ • u) e) ^ 2 = (dot u e) ^ 2 / t := by
+      rw [dot_smul_left, mul_pow, inv_pow, Real.sq_sqrt ht.le, div_eq_inv_mul]
+    have hsq : sqNorm ((Real.sqrt t)⁻¹ • u) = sqNorm u / t := by
+      simp only [sqNorm, dot_smul_left, dot_smul_right, ← mul_assoc, ← mul_inv,
+        Real.mul_self_sqrt ht.le, div_eq_inv_mul]
+    dsimp only
+    rw [hu, hdot, hsq, ← sub_div, mul_div_assoc]
+  rw [hL, hR] at hp
+  exact hp
 
 /-- **1-Line Dual Quantization**: for any lattice vector `v = B z₀` of length `L > 0`
 with unit direction `e = L⁻¹ • v`, every dual lattice vector `u = B⁻¹ᵀ w` has
@@ -1786,7 +1882,8 @@ lemma no_strictlyStable_max_8_to_24 {m : ℕ} (hm8 : 8 ≤ m) (hm24 : m ≤ 24) 
     have hPoisson : ∀ a : Fin 3, ∀ b : Fin 2,
         1 + P_basis_sum a b = CylindricalCert.basisSign a b * (1 + Phat_basis_sum a b) := by
       intro a b
-      have hp := cylindrical_poisson_21 (by omega) hB₀.1 he a b
+      have hp := cylindrical_poisson_21 (by omega) hB₀ne he a b
+      rw [hB₀.1, inv_one, one_mul] at hp
       have hsP := (hsum_basis hB₀ne a b).tsum_eq_add_tsum_ite (0 : Fin m → ℤ)
       have hsD := (hsum_basis hB₀dne a b).tsum_eq_add_tsum_ite (0 : Fin m → ℤ)
       have hz0P : CylindricalCert.basisPoly m a b ((dot (B₀.mulVec (fun i => ((0 : Fin m → ℤ) i : ℝ))) e) ^ 2)
@@ -2249,6 +2346,1827 @@ theorem universal_dual_shortest_vector_of_strictlyStable_max
     linarith
   exact (Barrier32.universal_dual_packing_bound n hn t lambda1_star ht hlam p W Z
     (fun _ => Real.exp_nonneg _) hW2 hZ2 hZ4 hVar h_quant h_pos h_eutaxy h_lap h_var).2
+
+/-! ### Section 7: Theorem 1.1 (`stable_theta_le_all_t_le_10`) for `1 ≤ n ≤ 10`, all `t > 0` -/
+
+/-- Summability of the `(2, 1)` Laguerre basis function against the standard Gaussian on any
+invertible lattice `M`. -/
+private lemma summable_basisPoly_exp {m : ℕ} (hm2 : 2 ≤ m) {M : Matrix (Fin m) (Fin m) ℝ}
+    (hM : M.det ≠ 0) {e : Fin m → ℝ} (he : sqNorm e = 1) (a : Fin 3) (b : Fin 2) :
+    Summable (fun z : Fin m → ℤ =>
+      let v := M.mulVec (fun i => (z i : ℝ))
+      CylindricalCert.basisPoly m a b ((dot v e) ^ 2) (sqNorm v - (dot v e) ^ 2) *
+        Real.exp (-Real.pi * sqNorm v)) := by
+  have hm1 : (0 : ℝ) < (m : ℝ) - 1 := by
+    have : (2 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm2
+    linarith
+  have hdom := ((summable_exp_theta hM zero_lt_one).add
+    (summable_sqNorm_pow_mul_exp hM zero_lt_one 3)).mul_left
+    (200 * (1 + 4 * Real.pi / ((m : ℝ) - 1)))
+  refine Summable.of_norm_bounded hdom fun z => ?_
+  set v := M.mulVec (fun i => (z i : ℝ))
+  have hlagZ := abs_lagZ_le he a v
+  have hrho_nn : 0 ≤ sqNorm v - (dot v e) ^ 2 := sub_nonneg.mpr (dot_sq_le_sqNorm he v)
+  have hrho_le : sqNorm v - (dot v e) ^ 2 ≤ sqNorm v := by linarith [sq_nonneg (dot v e)]
+  have hlagRho : |CylindricalCert.lagRho m b (sqNorm v - (dot v e) ^ 2)| ≤
+      (1 + 4 * Real.pi / ((m : ℝ) - 1)) * (1 + sqNorm v) := by
+    fin_cases b
+    · simp only [CylindricalCert.lagRho, abs_one]
+      have : 0 ≤ 4 * Real.pi / ((m : ℝ) - 1) := by positivity
+      nlinarith [sqNorm_nonneg v]
+    · simp only [CylindricalCert.lagRho]
+      have h1 : |1 - 4 * Real.pi / ((m : ℝ) - 1) * (sqNorm v - (dot v e) ^ 2)| ≤
+          1 + 4 * Real.pi / ((m : ℝ) - 1) * (sqNorm v - (dot v e) ^ 2) := by
+        rw [abs_le]; constructor <;> nlinarith [div_nonneg (by positivity : (0 : ℝ) ≤ 4 * Real.pi) hm1.le]
+      have h2 : 4 * Real.pi / ((m : ℝ) - 1) * (sqNorm v - (dot v e) ^ 2) ≤
+          4 * Real.pi / ((m : ℝ) - 1) * sqNorm v :=
+        mul_le_mul_of_nonneg_left hrho_le (by positivity)
+      nlinarith [div_nonneg (by positivity : (0 : ℝ) ≤ 4 * Real.pi) hm1.le, sqNorm_nonneg v]
+  rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _),
+    CylindricalCert.basisPoly, abs_mul]
+  have hpoly : (1 + sqNorm v ^ 2) * (1 + sqNorm v) ≤ 2 * (1 + sqNorm v ^ 3) := by
+    nlinarith [sq_nonneg (sqNorm v - 1), sqNorm_nonneg v]
+  have hprod : |CylindricalCert.lagZ a ((dot v e) ^ 2)| *
+      |CylindricalCert.lagRho m b (sqNorm v - (dot v e) ^ 2)| ≤
+      200 * (1 + 4 * Real.pi / ((m : ℝ) - 1)) * (1 + sqNorm v ^ 3) := by
+    have h1 := mul_le_mul hlagZ hlagRho (abs_nonneg _) (by positivity)
+    have hc : 0 ≤ 1 + 4 * Real.pi / ((m : ℝ) - 1) := by positivity
+    nlinarith
+  have hmul := mul_le_mul_of_nonneg_right hprod (Real.exp_nonneg (-Real.pi * sqNorm v))
+  convert hmul using 1
+  ring_nf
+
+set_option maxHeartbeats 400000 in
+/-- No strictly stable global maximizer exists in dimensions `8 ≤ m ≤ 10` for any `t ≥ 1`. -/
+lemma no_strictlyStable_max_all_t_8_to_10 {m : ℕ} (hm8 : 8 ≤ m) (hm10 : m ≤ 10)
+    {t : ℝ} (ht1 : 1 ≤ t) :
+    ¬ ∃ B₀ : Matrix (Fin m) (Fin m) ℝ,
+        IsStrictlyStable m B₀ ∧
+        (∀ B : Matrix (Fin m) (Fin m) ℝ, IsStable m B → theta B t ≤ theta B₀ t) ∧
+        thetaZn m t ≤ theta B₀ t := by
+  rintro ⟨B₀, hB₀, hmax, hge⟩
+  have ht : 0 < t := by linarith
+  have hsq_pos : 0 < Real.sqrt t := Real.sqrt_pos.mpr ht
+  have hB₀ne : B₀.det ≠ 0 := hB₀.isStable.det_ne_zero
+  have hB₀dne : (dualBasis B₀).det ≠ 0 := dualBasis_det_ne_zero hB₀ne
+  -- Extract primal and dual shortest vectors of B₀.
+  obtain ⟨z₀, L₀, hz₀_ne, hL₀_pos, hL₀_eq, hL₀_min⟩ :=
+    exists_shortest_vector_length (by omega) hB₀ne
+  obtain ⟨w₀, L_star, hw₀_ne, hLs_pos, hLs_eq, hLs_min⟩ :=
+    exists_shortest_vector_length (by omega) hB₀dne
+  have hL₀_ge1 : 1 ≤ L₀ := by
+    have h1 : 1 ≤ L₀ ^ 2 := by rw [← hL₀_eq]; exact sqNorm_ge_one_of_isStable hB₀.isStable hz₀_ne
+    nlinarith
+  -- Rescale by √t: B' = √t • B₀ and L = √t * L₀.
+  let B' : Matrix (Fin m) (Fin m) ℝ := Real.sqrt t • B₀
+  let L : ℝ := Real.sqrt t * L₀
+  have hL_pos : 0 < L := mul_pos hsq_pos hL₀_pos
+  have hL_sq : L ^ 2 = t * L₀ ^ 2 := by simp only [L, mul_pow, Real.sq_sqrt ht.le]
+  have hL1 : 1 ≤ L := by
+    have hsq1 : 1 ≤ Real.sqrt t := by rw [← Real.sqrt_one]; exact Real.sqrt_le_sqrt ht1
+    nlinarith
+  have htL : t ≤ L ^ 2 := by rw [hL_sq]; nlinarith [sq_nonneg (L₀ - 1)]
+  have hL_ersd : L ^ 2 ≤ ((m : ℝ) + 2) / (2 * Real.pi) := by
+    have hersd := ersd_Lsq_le_of_strictlyStable_max (by omega) hB₀ ht hmax hL₀_min
+    calc L ^ 2 = t * L₀ ^ 2 := hL_sq
+      _ ≤ t * (((m : ℝ) + 2) / (2 * Real.pi * t)) := mul_le_mul_of_nonneg_left hersd ht.le
+      _ = ((m : ℝ) + 2) / (2 * Real.pi) := by field_simp [ne_of_gt ht]
+  have hB'det : |B'.det| = t ^ ((m : ℝ) / 2) := by
+    rw [Matrix.det_smul, Fintype.card_fin, abs_mul, hB₀.1, mul_one,
+      abs_of_pos (pow_pos hsq_pos m), Real.sqrt_eq_rpow, ← Real.rpow_natCast,
+      ← Real.rpow_mul ht.le]; ring_nf
+  have hB'ne : B'.det ≠ 0 := by
+    intro h0; rw [h0, abs_zero] at hB'det
+    exact ne_of_gt (Real.rpow_pos_of_pos ht _) hB'det.symm
+  have hB'dne : (dualBasis B').det ≠ 0 := dualBasis_det_ne_zero hB'ne
+  have hB'dual : dualBasis B' = (Real.sqrt t)⁻¹ • dualBasis B₀ :=
+    dualBasis_smul (ne_of_gt hsq_pos) hB₀ne
+  have hB'det_inv : |B'.det|⁻¹ = t ^ (-(m : ℝ) / 2) := by
+    rw [hB'det, ← Real.rpow_neg ht.le, neg_div]
+  have hB'_vec : ∀ z : Fin m → ℤ,
+      B'.mulVec (fun i => (z i : ℝ)) = Real.sqrt t • B₀.mulVec (fun i => (z i : ℝ)) := by
+    intro z; simp [B', Matrix.smul_mulVec]
+  have hB'_sqNorm : ∀ z : Fin m → ℤ,
+      sqNorm (B'.mulVec (fun i => (z i : ℝ))) = t * sqNorm (B₀.mulVec (fun i => (z i : ℝ))) := by
+    intro z; rw [hB'_vec]
+    simp only [sqNorm, dot_smul_left, dot_smul_right, ← mul_assoc, Real.mul_self_sqrt ht.le]
+  let v₀ : Fin m → ℝ := B'.mulVec (fun i => (z₀ i : ℝ))
+  let e : Fin m → ℝ := L⁻¹ • v₀
+  have hv₀_sq : sqNorm v₀ = L ^ 2 := by rw [hB'_sqNorm, hL₀_eq, hL_sq]
+  have he : sqNorm e = 1 := by
+    simp only [e, sqNorm, dot_smul_left, dot_smul_right]
+    change L⁻¹ * (L⁻¹ * sqNorm v₀) = 1
+    rw [hv₀_sq]; field_simp [ne_of_gt hL_pos]
+  have hL'_min : ∀ z : Fin m → ℤ, z ≠ 0 → L ^ 2 ≤ sqNorm (B'.mulVec (fun i => (z i : ℝ))) := by
+    intro z hz; rw [hB'_sqNorm, hL_sq]; exact mul_le_mul_of_nonneg_left (hL₀_min z hz) ht.le
+  -- Universal dual packing bound for B' = √t • B₀.
+  have hdual_lb : AllTCert.dualPackingConst m * t ≤ L_star ^ 2 := by
+    have hu := universal_dual_shortest_vector_of_strictlyStable_max (by omega) hB₀ ht hLs_pos hmax
+      ⟨w₀, hw₀_ne, hLs_eq⟩
+    simpa [AllTCert.dualPackingConst, div_mul_eq_mul_div] using hu
+  have hLd'_min : ∀ w : Fin m → ℤ, w ≠ 0 →
+      (AllTCert.Rd2_n m).toReal ≤ sqNorm ((dualBasis B').mulVec (fun i => (w i : ℝ))) := by
+    intro w hw
+    have h1 : L_star ^ 2 ≤ sqNorm ((dualBasis B₀).mulVec (fun i => (w i : ℝ))) := hLs_min w hw
+    have h2 : sqNorm ((dualBasis B').mulVec (fun i => (w i : ℝ))) =
+        sqNorm ((dualBasis B₀).mulVec (fun i => (w i : ℝ))) / t := by
+      rw [hB'dual, Matrix.smul_mulVec]
+      simp only [sqNorm, dot_smul_left, dot_smul_right, ← mul_assoc, ← mul_inv,
+        Real.mul_self_sqrt ht.le, div_eq_inv_mul]
+    rw [h2, le_div_iff₀ ht]
+    have hRd := AllTCert.Rd2_n_le_dualPackingConst hm8 hm10
+    nlinarith
+  -- Define the lattice sums on B' and dualBasis B'.
+  let P_basis_sum : Fin 3 → Fin 2 → ℝ := fun a b =>
+    ∑' z : Fin m → ℤ, if z = 0 then 0 else
+      let v := B'.mulVec (fun i => (z i : ℝ))
+      CylindricalCert.basisPoly m a b ((dot v e) ^ 2) (sqNorm v - (dot v e) ^ 2) *
+        Real.exp (-Real.pi * sqNorm v)
+  let Phat_basis_sum : Fin 3 → Fin 2 → ℝ := fun a b =>
+    ∑' w : Fin m → ℤ, if w = 0 then 0 else
+      let u := (dualBasis B').mulVec (fun i => (w i : ℝ))
+      CylindricalCert.basisPoly m a b ((dot u e) ^ 2) (sqNorm u - (dot u e) ^ 2) *
+        Real.exp (-Real.pi * sqNorm u)
+  let KE_sum : ℝ := ∑' z : Fin m → ℤ,
+    let v := B'.mulVec (fun i => (z i : ℝ))
+    CylindricalCert.KE m ((dot v e) ^ 2) (sqNorm v - (dot v e) ^ 2) *
+      Real.exp (-Real.pi * sqNorm v)
+  let KH_sum : ℝ := ∑' z : Fin m → ℤ,
+    let v := B'.mulVec (fun i => (z i : ℝ))
+    CylindricalCert.KH m ((dot v e) ^ 2) (sqNorm v - (dot v e) ^ 2) *
+      Real.exp (-Real.pi * sqNorm v)
+  -- Summability of basisPoly * exp(-π * sqNorm) for any invertible M.
+  have hsum_basis : ∀ {M : Matrix (Fin m) (Fin m) ℝ}, M.det ≠ 0 →
+      ∀ (a : Fin 3) (b : Fin 2), Summable (fun z : Fin m → ℤ =>
+        let v := M.mulVec (fun i => (z i : ℝ))
+        CylindricalCert.basisPoly m a b ((dot v e) ^ 2) (sqNorm v - (dot v e) ^ 2) *
+          Real.exp (-Real.pi * sqNorm v)) :=
+    fun hM a b => summable_basisPoly_exp (by omega) hM he a b
+  have hbasis0 : ∀ (a : Fin 3) (b : Fin 2), CylindricalCert.basisPoly m a b 0 0 = 1 := by
+    intro a b; fin_cases a <;> fin_cases b <;> simp [CylindricalCert.basisPoly, CylindricalCert.lagZ, CylindricalCert.lagRho]
+  -- 1. hPoisson: 1 + P_basis_sum a b = t^(-m/2) * basisSign a b * (1 + Phat_basis_sum a b).
+  have hPoisson : ∀ a : Fin 3, ∀ b : Fin 2,
+      1 + P_basis_sum a b = t ^ (-(m : ℝ) / 2) * CylindricalCert.basisSign a b * (1 + Phat_basis_sum a b) := by
+    intro a b
+    have hp := cylindrical_poisson_21 (by omega) hB'ne he a b
+    rw [hB'det_inv] at hp
+    have hsP := (hsum_basis hB'ne a b).tsum_eq_add_tsum_ite (0 : Fin m → ℤ)
+    have hsD := (hsum_basis hB'dne a b).tsum_eq_add_tsum_ite (0 : Fin m → ℤ)
+    have hz0P : CylindricalCert.basisPoly m a b ((dot (B'.mulVec (fun i => ((0 : Fin m → ℤ) i : ℝ))) e) ^ 2)
+        (sqNorm (B'.mulVec (fun i => ((0 : Fin m → ℤ) i : ℝ))) -
+          (dot (B'.mulVec (fun i => ((0 : Fin m → ℤ) i : ℝ))) e) ^ 2) *
+        Real.exp (-Real.pi * sqNorm (B'.mulVec (fun i => ((0 : Fin m → ℤ) i : ℝ)))) = 1 := by
+      have h0 : (fun i : Fin m => ((0 : Fin m → ℤ) i : ℝ)) = 0 := by ext i; simp
+      rw [h0, Matrix.mulVec_zero, dot_zero_left, sqNorm, dot_zero_left]; simp [hbasis0]
+    have hz0D : CylindricalCert.basisPoly m a b ((dot ((dualBasis B').mulVec (fun i => ((0 : Fin m → ℤ) i : ℝ))) e) ^ 2)
+        (sqNorm ((dualBasis B').mulVec (fun i => ((0 : Fin m → ℤ) i : ℝ))) -
+          (dot ((dualBasis B').mulVec (fun i => ((0 : Fin m → ℤ) i : ℝ))) e) ^ 2) *
+        Real.exp (-Real.pi * sqNorm ((dualBasis B').mulVec (fun i => ((0 : Fin m → ℤ) i : ℝ)))) = 1 := by
+      have h0 : (fun i : Fin m => ((0 : Fin m → ℤ) i : ℝ)) = 0 := by ext i; simp
+      rw [h0, Matrix.mulVec_zero, dot_zero_left, sqNorm, dot_zero_left]; simp [hbasis0]
+    rw [hz0P] at hsP
+    rw [hz0D] at hsD
+    rw [← hsP, ← hsD]; exact hp
+  -- 2. hKE: KE_sum = 0.
+  have hB'_dot : ∀ z : Fin m → ℤ,
+      (dot (B'.mulVec (fun i => (z i : ℝ))) e) ^ 2 =
+        t * (dot (B₀.mulVec (fun i => (z i : ℝ))) e) ^ 2 := by
+    intro z; rw [hB'_vec, dot_smul_left, mul_pow, Real.sq_sqrt ht.le]
+  have hKE : KE_sum = 0 := by
+    have heut := eutaxy_of_strictlyStable_max (by omega) hB₀ ht hmax he
+    have hrew : KE_sum = t * ∑' z : Fin m → ℤ,
+        let v := B₀.mulVec (fun i => (z i : ℝ))
+        ((((m : ℝ) - 1) / (m : ℝ)) * (dot v e) ^ 2 -
+          (1 / (m : ℝ)) * (sqNorm v - (dot v e) ^ 2)) *
+          Real.exp (-Real.pi * t * sqNorm v) := by
+      dsimp only [KE_sum, CylindricalCert.KE]
+      rw [← tsum_mul_left]
+      refine tsum_congr fun z => ?_
+      rw [hB'_dot, hB'_sqNorm]; ring_nf
+    rw [hrew, heut, mul_zero]
+  -- 3. hKH: KH_sum ≤ 0.
+  have hsum_KE : Summable (fun z : Fin m → ℤ =>
+      let v := B'.mulVec (fun i => (z i : ℝ))
+      CylindricalCert.KE m ((dot v e) ^ 2) (sqNorm v - (dot v e) ^ 2) *
+        Real.exp (-Real.pi * sqNorm v)) := by
+    have h1 := (summable_cylindrical_monomial hB'ne he zero_lt_one 1 0).mul_left (((m : ℝ) - 1) / (m : ℝ))
+    have h2 := (summable_cylindrical_monomial hB'ne he zero_lt_one 0 1).mul_left (1 / (m : ℝ))
+    refine (h1.sub h2).congr fun z => ?_
+    simp only [CylindricalCert.KE, pow_zero, pow_one, mul_one, one_mul, mul_zero]; ring_nf
+  have hsum_ax : Summable (fun z : Fin m → ℤ =>
+      let v := B'.mulVec (fun i => (z i : ℝ))
+      (Real.pi * ((((m : ℝ) - 1) / (m : ℝ)) * (dot v e) ^ 2 -
+        (1 / (m : ℝ)) * (sqNorm v - (dot v e) ^ 2))) ^ 2 *
+        Real.exp (-Real.pi * sqNorm v)) := by
+    have h1 := (summable_cylindrical_monomial hB'ne he zero_lt_one 2 0).mul_left
+      (Real.pi ^ 2 * (((m : ℝ) - 1) / (m : ℝ)) ^ 2)
+    have h2 := (summable_cylindrical_monomial hB'ne he zero_lt_one 1 1).mul_left
+      (2 * Real.pi ^ 2 * (((m : ℝ) - 1) / (m : ℝ)) * (1 / (m : ℝ)))
+    have h3 := (summable_cylindrical_monomial hB'ne he zero_lt_one 0 2).mul_left
+      (Real.pi ^ 2 * (1 / (m : ℝ)) ^ 2)
+    refine ((h1.sub h2).add h3).congr fun z => ?_
+    simp only [pow_zero, pow_one, mul_one, one_mul, mul_zero]; ring_nf
+  have hsum_KH : Summable (fun z : Fin m → ℤ =>
+      let v := B'.mulVec (fun i => (z i : ℝ))
+      CylindricalCert.KH m ((dot v e) ^ 2) (sqNorm v - (dot v e) ^ 2) *
+        Real.exp (-Real.pi * sqNorm v)) := by
+    have hm_ne : (m : ℝ) ≠ 0 := by positivity
+    have hM2s : Summable (fun z : Fin m → ℤ =>
+        let v := B'.mulVec (fun i => (z i : ℝ))
+        (Real.pi * sqNorm v) * Real.exp (-Real.pi * sqNorm v)) := by
+      simpa [mul_one] using summable_M2 hB'ne zero_lt_one
+    have hcomb := ((hsum_ax.sub (hM2s.mul_left (((m : ℝ) - 1) / (m : ℝ) ^ 2))).sub
+      (hsum_KE.mul_left (Real.pi * (((m : ℝ) - 2) / (m : ℝ))))).mul_left 4
+    refine hcomb.congr fun z => ?_
+    simp only [CylindricalCert.KH, CylindricalCert.KE]
+    field_simp [hm_ne]; ring
+  have hKH : KH_sum ≤ 0 := by
+    have hm_ne : (m : ℝ) ≠ 0 := by positivity
+    have hax := axis_hessian_le_zero_of_strictlyStable_max (by omega) hB₀ ht hmax he
+    have hM2s : Summable (fun z : Fin m → ℤ =>
+        let v := B'.mulVec (fun i => (z i : ℝ))
+        (Real.pi * sqNorm v) * Real.exp (-Real.pi * sqNorm v)) := by
+      simpa [mul_one] using summable_M2 hB'ne zero_lt_one
+    have hrew : ∀ z : Fin m → ℤ,
+        let v := B'.mulVec (fun i => (z i : ℝ))
+        CylindricalCert.KH m ((dot v e) ^ 2) (sqNorm v - (dot v e) ^ 2) *
+          Real.exp (-Real.pi * sqNorm v) =
+        4 * (((Real.pi * ((((m : ℝ) - 1) / (m : ℝ)) * (dot v e) ^ 2 -
+            (1 / (m : ℝ)) * (sqNorm v - (dot v e) ^ 2))) ^ 2 *
+            Real.exp (-Real.pi * sqNorm v) -
+          (((m : ℝ) - 1) / (m : ℝ) ^ 2) * ((Real.pi * sqNorm v) * Real.exp (-Real.pi * sqNorm v))) -
+          (Real.pi * (((m : ℝ) - 2) / (m : ℝ))) *
+            (CylindricalCert.KE m ((dot v e) ^ 2) (sqNorm v - (dot v e) ^ 2) *
+              Real.exp (-Real.pi * sqNorm v))) := by
+      intro z; simp only [CylindricalCert.KH, CylindricalCert.KE]; field_simp [hm_ne]; ring
+    dsimp only [KH_sum]
+    simp_rw [hrew, tsum_mul_left,
+      (hsum_ax.sub (hM2s.mul_left _)).tsum_sub (hsum_KE.mul_left _),
+      hsum_ax.tsum_sub (hM2s.mul_left _), tsum_mul_left]
+    have hM2_eq : (∑' z : Fin m → ℤ,
+        (Real.pi * sqNorm (B'.mulVec (fun i => (z i : ℝ)))) *
+          Real.exp (-Real.pi * sqNorm (B'.mulVec (fun i => (z i : ℝ))))) = M2 B₀ t := by
+      unfold M2; refine tsum_congr fun z => by rw [hB'_sqNorm]; ring_nf
+    have hax' : (∑' z : Fin m → ℤ,
+        (Real.pi * ((((m : ℝ) - 1) / (m : ℝ)) * (dot (B'.mulVec (fun i => (z i : ℝ))) e) ^ 2 -
+          (1 / (m : ℝ)) * (sqNorm (B'.mulVec (fun i => (z i : ℝ))) -
+            (dot (B'.mulVec (fun i => (z i : ℝ))) e) ^ 2))) ^ 2 *
+          Real.exp (-Real.pi * sqNorm (B'.mulVec (fun i => (z i : ℝ))))) ≤
+        ((m : ℝ) - 1) / (m : ℝ) ^ 2 * M2 B₀ t := by
+      convert hax using 2; ext z; rw [hB'_dot, hB'_sqNorm]; ring_nf
+    rw [hM2_eq]
+    change 4 * ((_ - _) - _ * KE_sum) ≤ 0
+    rw [hKE, mul_zero, sub_zero]
+    linarith
+  -- 4. hΘ: (1 + 2 e^{-π t})^m ≤ theta B₀ t.
+  have hΘ : (1 + 2 * Real.exp (-Real.pi * t)) ^ m ≤ theta B₀ t :=
+    le_trans (thetaZn_ge_one_add_two_exp_pow m ht) hge
+  -- 5. hPrimal and hDual from AllTCert.certAllT_primal_nonneg / certAllT_dual_nonneg.
+  have hPrimal : ∀ cert : AllTCert.CertAllT, cert.c.n = m → AllTCert.checkCertAllT cert = true →
+      cert.ta.toReal ≤ t → t ≤ cert.tb.toReal →
+      cert.c.La.toReal ≤ L → L ≤ cert.c.Lb.toReal →
+      2 * cert.c.Qp (L ^ 2) 0 * Real.exp (-Real.pi * L ^ 2) ≤
+        KH_sum + cert.c.mu.toReal * KE_sum +
+          (∑ a : Fin 3, ∑ b : Fin 2, (cert.c.coeff a b).toReal * P_basis_sum a b) -
+          cert.c.gamma.toReal * (theta B₀ t - 1) := by
+    intro cert hcn hchk _hta _htb hLa _hLb
+    have hQp_nn := AllTCert.certAllT_primal_nonneg cert hchk hLa
+    let f : (Fin m → ℤ) → ℝ := fun z => if z = 0 then 0 else
+      let v := B'.mulVec (fun i => (z i : ℝ))
+      cert.c.Qp ((dot v e) ^ 2) (sqNorm v - (dot v e) ^ 2) * Real.exp (-Real.pi * sqNorm v)
+    have hf_nn : ∀ z : Fin m → ℤ, 0 ≤ f z := by
+      intro z
+      dsimp only [f]
+      split_ifs with hz
+      · exact le_rfl
+      · set v := B'.mulVec (fun i => (z i : ℝ))
+        have hrho_ge : max 0 (L ^ 2 - (dot v e) ^ 2) ≤ sqNorm v - (dot v e) ^ 2 :=
+          max_le (sub_nonneg.mpr (dot_sq_le_sqNorm he v)) (by linarith [hL'_min z hz])
+        exact mul_nonneg (hQp_nn ((dot v e) ^ 2) (sq_nonneg _) _ hrho_ge) (Real.exp_nonneg _)
+    have hsum_th0 : Summable (fun z : Fin m → ℤ =>
+        if z = 0 then (0 : ℝ) else Real.exp (-Real.pi * sqNorm (B'.mulVec (fun i => (z i : ℝ))))) := by
+      have h1 : Summable (fun z : Fin m → ℤ => Real.exp (-Real.pi * sqNorm (B'.mulVec (fun i => (z i : ℝ))))) := by
+        simpa [mul_one] using summable_exp_theta hB'ne zero_lt_one
+      exact h1.of_nonneg_of_le (fun z => by split_ifs <;> positivity)
+        (fun z => by split_ifs; exact Real.exp_nonneg _; exact le_rfl)
+    have hsum_P0 : ∀ (a : Fin 3) (b : Fin 2), Summable (fun z : Fin m → ℤ =>
+        if z = 0 then (0 : ℝ) else
+          let v := B'.mulVec (fun i => (z i : ℝ))
+          CylindricalCert.basisPoly m a b ((dot v e) ^ 2) (sqNorm v - (dot v e) ^ 2) *
+            Real.exp (-Real.pi * sqNorm v)) := by
+      intro a b
+      have h1 := hsum_basis hB'ne a b
+      refine Summable.of_norm_bounded h1.norm fun z => ?_
+      split_ifs
+      · simp only [norm_zero, norm_mul, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
+        exact mul_nonneg (abs_nonneg _) (Real.exp_nonneg _)
+      · exact le_rfl
+    have hsum_Psum : Summable (fun z : Fin m → ℤ =>
+        ∑ a : Fin 3, ∑ b : Fin 2, (cert.c.coeff a b).toReal *
+          (if z = 0 then (0 : ℝ) else
+            let v := B'.mulVec (fun i => (z i : ℝ))
+            CylindricalCert.basisPoly m a b ((dot v e) ^ 2) (sqNorm v - (dot v e) ^ 2) *
+              Real.exp (-Real.pi * sqNorm v))) :=
+      summable_sum fun a _ => summable_sum fun b _ => (hsum_P0 a b).mul_left _
+    have hf_eq : ∀ z : Fin m → ℤ, f z =
+        (CylindricalCert.KH m ((dot (B'.mulVec (fun i => (z i : ℝ))) e) ^ 2)
+            (sqNorm (B'.mulVec (fun i => (z i : ℝ))) - (dot (B'.mulVec (fun i => (z i : ℝ))) e) ^ 2) *
+          Real.exp (-Real.pi * sqNorm (B'.mulVec (fun i => (z i : ℝ)))) +
+        cert.c.mu.toReal * (CylindricalCert.KE m ((dot (B'.mulVec (fun i => (z i : ℝ))) e) ^ 2)
+            (sqNorm (B'.mulVec (fun i => (z i : ℝ))) - (dot (B'.mulVec (fun i => (z i : ℝ))) e) ^ 2) *
+          Real.exp (-Real.pi * sqNorm (B'.mulVec (fun i => (z i : ℝ))))) +
+        ∑ a : Fin 3, ∑ b : Fin 2, (cert.c.coeff a b).toReal *
+          (if z = 0 then (0 : ℝ) else
+            CylindricalCert.basisPoly m a b ((dot (B'.mulVec (fun i => (z i : ℝ))) e) ^ 2)
+              (sqNorm (B'.mulVec (fun i => (z i : ℝ))) - (dot (B'.mulVec (fun i => (z i : ℝ))) e) ^ 2) *
+            Real.exp (-Real.pi * sqNorm (B'.mulVec (fun i => (z i : ℝ)))))) -
+        cert.c.gamma.toReal * (if z = 0 then (0 : ℝ) else
+          Real.exp (-Real.pi * sqNorm (B'.mulVec (fun i => (z i : ℝ))))) := by
+      intro z
+      dsimp only [f]
+      split_ifs with hz
+      · subst hz
+        have h0 : (fun i : Fin m => ((0 : Fin m → ℤ) i : ℝ)) = 0 := by ext i; simp
+        rw [h0, Matrix.mulVec_zero, dot_zero_left, sqNorm, dot_zero_left]
+        simp [CylindricalCert.KH, CylindricalCert.KE]
+      · simp only [CylindricalCert.Cert21.Qp, CylindricalCert.Cert21.P, hcn, sub_mul, add_mul,
+          Finset.sum_mul, mul_assoc]
+    have hf_sum : Summable f :=
+      (((hsum_KH.add (hsum_KE.mul_left _)).add hsum_Psum).sub (hsum_th0.mul_left _)).congr
+        fun z => (hf_eq z).symm
+    have htsum_f : ∑' z : Fin m → ℤ, f z =
+        KH_sum + cert.c.mu.toReal * KE_sum +
+          (∑ a : Fin 3, ∑ b : Fin 2, (cert.c.coeff a b).toReal * P_basis_sum a b) -
+          cert.c.gamma.toReal * (theta B₀ t - 1) := by
+      simp_rw [hf_eq]
+      rw [((hsum_KH.add (hsum_KE.mul_left _)).add hsum_Psum).tsum_sub (hsum_th0.mul_left _),
+        (hsum_KH.add (hsum_KE.mul_left _)).tsum_add hsum_Psum,
+        hsum_KH.tsum_add (hsum_KE.mul_left _), tsum_mul_left, tsum_mul_left]
+      have hP_tsum : (∑' z : Fin m → ℤ, ∑ a : Fin 3, ∑ b : Fin 2, (cert.c.coeff a b).toReal *
+          (if z = 0 then (0 : ℝ) else
+            CylindricalCert.basisPoly m a b ((dot (B'.mulVec (fun i => (z i : ℝ))) e) ^ 2)
+              (sqNorm (B'.mulVec (fun i => (z i : ℝ))) - (dot (B'.mulVec (fun i => (z i : ℝ))) e) ^ 2) *
+            Real.exp (-Real.pi * sqNorm (B'.mulVec (fun i => (z i : ℝ)))))) =
+          ∑ a : Fin 3, ∑ b : Fin 2, (cert.c.coeff a b).toReal * P_basis_sum a b := by
+        rw [Summable.tsum_finsetSum fun a _ => summable_sum fun b _ => (hsum_P0 a b).mul_left _]
+        refine Finset.sum_congr rfl fun a _ => ?_
+        rw [Summable.tsum_finsetSum fun b _ => (hsum_P0 a b).mul_left _]
+        refine Finset.sum_congr rfl fun b _ => ?_
+        rw [tsum_mul_left]
+      have hth_sub : (∑' z : Fin m → ℤ,
+          if z = 0 then (0 : ℝ) else Real.exp (-Real.pi * sqNorm (B'.mulVec (fun i => (z i : ℝ))))) =
+          theta B₀ t - 1 := by
+        have hs1 : Summable (fun z : Fin m → ℤ =>
+            Real.exp (-Real.pi * sqNorm (B'.mulVec (fun i => (z i : ℝ))))) := by
+          simpa [mul_one] using summable_exp_theta hB'ne zero_lt_one
+        have h0 := hs1.tsum_eq_add_tsum_ite (0 : Fin m → ℤ)
+        have ht0 : Real.exp (-Real.pi * sqNorm (B'.mulVec (fun i => ((0 : Fin m → ℤ) i : ℝ)))) = 1 := by
+          have : (fun i : Fin m => ((0 : Fin m → ℤ) i : ℝ)) = 0 := by ext i; simp
+          rw [this, Matrix.mulVec_zero, sqNorm, dot_zero_left, mul_zero, Real.exp_zero]
+        have hth_eq : theta B₀ t = ∑' z : Fin m → ℤ,
+            Real.exp (-Real.pi * sqNorm (B'.mulVec (fun i => (z i : ℝ)))) := by
+          unfold theta; refine tsum_congr fun z => by rw [hB'_sqNorm]; ring_nf
+        linarith
+      rw [hP_tsum, hth_sub]
+    rw [← htsum_f]
+    have hneg_ne : z₀ ≠ -z₀ := by
+      intro h; apply hz₀_ne; funext i
+      have hi := congr_fun h i; simp only [Pi.neg_apply, Pi.zero_apply] at hi ⊢; omega
+    have hneg0 : -z₀ ≠ 0 := neg_ne_zero.mpr hz₀_ne
+    have hle := hf_sum.sum_le_tsum ({z₀, -z₀} : Finset (Fin m → ℤ)) (fun z _ => hf_nn z)
+    rw [Finset.sum_pair hneg_ne] at hle
+    have hdot_v0 : dot v₀ e = L := by
+      simp only [e, dot_smul_right]; change L⁻¹ * sqNorm v₀ = L; rw [hv₀_sq]; field_simp [ne_of_gt hL_pos]
+    have hfz0 : f z₀ = cert.c.Qp (L ^ 2) 0 * Real.exp (-Real.pi * L ^ 2) := by
+      simp only [f, hz₀_ne, ↓reduceIte]
+      change cert.c.Qp ((dot v₀ e) ^ 2) (sqNorm v₀ - (dot v₀ e) ^ 2) * Real.exp (-Real.pi * sqNorm v₀) = _
+      rw [hdot_v0, hv₀_sq, sub_self]
+    have hfneg : f (-z₀) = cert.c.Qp (L ^ 2) 0 * Real.exp (-Real.pi * L ^ 2) := by
+      simp only [f, hneg0, ↓reduceIte]
+      have hv_neg : B'.mulVec (fun i => ((-z₀) i : ℝ)) = -v₀ := by
+        have : (fun i : Fin m => ((-z₀) i : ℝ)) = -(fun i : Fin m => (z₀ i : ℝ)) := by ext i; simp
+        rw [this, Matrix.mulVec_neg]
+      rw [hv_neg, dot_neg_left, sqNorm_neg, neg_sq, hdot_v0, hv₀_sq, sub_self]
+    linarith
+  have hDual : ∀ cert : AllTCert.CertAllT, cert.c.n = m → cert.Rd2 = AllTCert.Rd2_n m →
+      AllTCert.checkCertAllT cert = true →
+      cert.ta.toReal ≤ t → t ≤ cert.tb.toReal →
+      cert.c.La.toReal ≤ L → L ≤ cert.c.Lb.toReal →
+      0 ≤ -(∑ a : Fin 3, ∑ b : Fin 2,
+          CylindricalCert.basisSign a b * (cert.c.coeff a b).toReal * Phat_basis_sum a b) := by
+    intro cert hcn hRd hchk _hta _htb hLa hLb
+    have hQd_nn := AllTCert.certAllT_dual_nonneg cert hchk hLa hLb
+    let g : (Fin m → ℤ) → ℝ := fun w => if w = 0 then 0 else
+      let u := (dualBasis B').mulVec (fun i => (w i : ℝ))
+      cert.c.Qd ((dot u e) ^ 2) (sqNorm u - (dot u e) ^ 2) * Real.exp (-Real.pi * sqNorm u)
+    have hg_nn : ∀ w : Fin m → ℤ, 0 ≤ g w := by
+      intro w
+      dsimp only [g]
+      split_ifs with hw
+      · exact le_rfl
+      · set u := (dualBasis B').mulVec (fun i => (w i : ℝ))
+        have hquant := dual_quantization hB'ne z₀ hL_pos w
+        set k : ℕ := Int.natAbs (∑ i : Fin m, z₀ i * w i)
+        have hdot_eq : (dot u e) ^ 2 = (k : ℝ) ^ 2 / L ^ 2 := hquant
+        have hrho_ge : max 0 (cert.Rd2.toReal - (k : ℝ) ^ 2 / L ^ 2) ≤ sqNorm u - (k : ℝ) ^ 2 / L ^ 2 :=
+          max_le (by rw [← hdot_eq]; exact sub_nonneg.mpr (dot_sq_le_sqNorm he u))
+            (by rw [hRd]; linarith [hLd'_min w hw])
+        rw [hdot_eq]
+        exact mul_nonneg (hQd_nn k _ hrho_ge) (Real.exp_nonneg _)
+    have hsum_D0 : ∀ (a : Fin 3) (b : Fin 2), Summable (fun w : Fin m → ℤ =>
+        if w = 0 then (0 : ℝ) else
+          let u := (dualBasis B').mulVec (fun i => (w i : ℝ))
+          CylindricalCert.basisPoly m a b ((dot u e) ^ 2) (sqNorm u - (dot u e) ^ 2) *
+            Real.exp (-Real.pi * sqNorm u)) := by
+      intro a b
+      have h1 := hsum_basis hB'dne a b
+      refine Summable.of_norm_bounded h1.norm fun w => ?_
+      split_ifs
+      · simp only [norm_zero, norm_mul, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
+        exact mul_nonneg (abs_nonneg _) (Real.exp_nonneg _)
+      · exact le_rfl
+    have hg_eq : ∀ w : Fin m → ℤ, g w =
+        -(∑ a : Fin 3, ∑ b : Fin 2,
+          (CylindricalCert.basisSign a b * (cert.c.coeff a b).toReal) *
+            (if w = 0 then (0 : ℝ) else
+              let u := (dualBasis B').mulVec (fun i => (w i : ℝ))
+              CylindricalCert.basisPoly m a b ((dot u e) ^ 2) (sqNorm u - (dot u e) ^ 2) *
+                Real.exp (-Real.pi * sqNorm u))) := by
+      intro w
+      dsimp only [g]
+      split_ifs with hw
+      · simp
+      · simp only [CylindricalCert.Cert21.Qd, CylindricalCert.Cert21.Phat, hcn, neg_mul]
+        congr 1
+        simp_rw [Finset.sum_mul, mul_assoc]
+    have htsum_g : ∑' w : Fin m → ℤ, g w =
+        -(∑ a : Fin 3, ∑ b : Fin 2,
+          CylindricalCert.basisSign a b * (cert.c.coeff a b).toReal * Phat_basis_sum a b) := by
+      simp_rw [hg_eq, tsum_neg]
+      congr 1
+      rw [Summable.tsum_finsetSum fun a _ => summable_sum fun b _ => (hsum_D0 a b).mul_left _]
+      refine Finset.sum_congr rfl fun a _ => ?_
+      rw [Summable.tsum_finsetSum fun b _ => (hsum_D0 a b).mul_left _]
+      refine Finset.sum_congr rfl fun b _ => ?_
+      rw [tsum_mul_left]
+    rw [← htsum_g]
+    exact tsum_nonneg hg_nn
+  exact AllTCert.no_interior_global_max_all_t_8_to_10 hm8 hm10 ht1 hL1 htL hL_ersd
+    hPoisson hKH hKE hΘ hPrimal hDual
+
+/-- **End-to-End Theorem 1.1 (`stable_theta_le_all_t_le_10`)**:
+For every dimension `1 ≤ n ≤ 10`, every stable lattice `B`, and every `t > 0`,
+`theta B t ≤ thetaZn n t`, with equality if and only if `B` is orthogonal-unimodular
+equivalent to `ℤⁿ`. -/
+theorem stable_theta_le_all_t_le_10 {n : ℕ} (_hn1 : 1 ≤ n) (hn2 : n ≤ 10)
+    {B : Matrix (Fin n) (Fin n) ℝ} (hB : IsStable n B) {t : ℝ} (ht : 0 < t) :
+    theta B t ≤ thetaZn n t ∧ (theta B t = thetaZn n t ↔ IsOrthEquiv B 1) := by
+  have hno : ∀ {s : ℝ}, 1 ≤ s → ∀ m : ℕ, 2 ≤ m → m ≤ n →
+      ¬ ∃ B₀ : Matrix (Fin m) (Fin m) ℝ,
+          IsStrictlyStable m B₀ ∧
+          (∀ M : Matrix (Fin m) (Fin m) ℝ, IsStable m M → theta M s ≤ theta B₀ s) ∧
+          thetaZn m s ≤ theta B₀ s := by
+    intro s hs m hm2 hmn
+    by_cases hm7 : m ≤ 7
+    · exact no_strictlyStable_max_le_7 hm2 hm7 hs
+    · exact no_strictlyStable_max_all_t_8_to_10 (by omega) (le_trans hmn hn2) hs
+  by_cases ht1 : 1 ≤ t
+  · exact stable_theta_of_no_strictlyStable_max n ht (hno ht1) B hB
+  · push Not at ht1
+    have hinv_ge : 1 ≤ 1 / t := (one_le_div ht).mpr ht1.le
+    have hinv_pos : 0 < 1 / t := one_div_pos.mpr ht
+    have hdual := stable_theta_of_no_strictlyStable_max n hinv_pos (hno hinv_ge)
+      (dualBasis B) (isStable_dualBasis hB)
+    have hpow_pos : 0 < t ^ (-(n : ℝ) / 2) := Real.rpow_pos_of_pos ht _
+    rw [theta_poisson hB.1 ht, thetaZn_poisson n ht]
+    refine ⟨mul_le_mul_of_nonneg_left hdual.1 hpow_pos.le, ?_⟩
+    rw [mul_right_inj' (ne_of_gt hpow_pos), hdual.2, isOrthEquiv_dualBasis_one_iff hB.det_ne_zero]
+
+/-! ### Section 8: Cylindrical `(3, 2)` Poisson Identities & Theorem 1.2 (`stable_theta_le_t1_le_26`) -/
+
+/-- Axial Laguerre Poisson identity extended to `a : Fin 4` (`HigherCert25_26.lagZ3`),
+for any `n ≥ 1`, invertible `B`, unit vector `e`, and `β > 0`.
+Obtained by applying `axial_laguerre_poisson (a = 2)` to `anisoMat e α 1 * B` and
+differentiating once at `α = 1`. -/
+lemma axial_laguerre_poisson_3 {n : ℕ} (hn : 1 ≤ n) {B : Matrix (Fin n) (Fin n) ℝ} (hB : B.det ≠ 0)
+    {e : Fin n → ℝ} (he : sqNorm e = 1) {β : ℝ} (hβ : 0 < β) (a : Fin 4) :
+    (∑' z : Fin n → ℤ,
+      let v := B.mulVec (fun i => (z i : ℝ))
+      HigherCert25_26.lagZ3 a ((dot v e) ^ 2) *
+        Real.exp (-Real.pi * ((dot v e) ^ 2 + β * (sqNorm v - (dot v e) ^ 2)))) =
+    (-1 : ℝ) ^ a.val * (|B.det|⁻¹ * β ^ (-((n : ℝ) - 1) / 2)) *
+      ∑' w : Fin n → ℤ,
+        let u := (dualBasis B).mulVec (fun i => (w i : ℝ))
+        HigherCert25_26.lagZ3 a ((dot u e) ^ 2) *
+          Real.exp (-Real.pi * ((dot u e) ^ 2 + β⁻¹ * (sqNorm u - (dot u e) ^ 2))) := by
+  fin_cases a
+  · simpa [HigherCert25_26.lagZ3, CylindricalCert.lagZ] using
+      axial_laguerre_poisson hn hB he hβ ⟨0, by omega⟩
+  · simpa [HigherCert25_26.lagZ3, CylindricalCert.lagZ] using
+      axial_laguerre_poisson hn hB he hβ ⟨1, by omega⟩
+  · simpa [HigherCert25_26.lagZ3, CylindricalCert.lagZ] using
+      axial_laguerre_poisson hn hB he hβ ⟨2, by omega⟩
+  · -- a = 3: lift a = 2 along B' = anisoMat e α 1 * B and differentiate once at α = 1!
+    have hBne : B.det ≠ 0 := hB
+    have hBdne : (dualBasis B).det ≠ 0 := dualBasis_det_ne_zero hBne
+    let cβ : ℝ := |B.det|⁻¹ * β ^ (-((n : ℝ) - 1) / 2)
+    let F : ℕ → ℝ → ℝ := fun k α => ∑' z : Fin n → ℤ,
+      let v := B.mulVec (fun i => (z i : ℝ))
+      (Real.pi * (dot v e) ^ 2) ^ k *
+        Real.exp (-Real.pi * (α * (dot v e) ^ 2 + β * (sqNorm v - (dot v e) ^ 2)))
+    let H : ℕ → ℝ → ℝ := fun k α => ∑' w : Fin n → ℤ,
+      let u := (dualBasis B).mulVec (fun i => (w i : ℝ))
+      (Real.pi * (dot u e) ^ 2) ^ k *
+        Real.exp (-Real.pi * (α⁻¹ * (dot u e) ^ 2 + β⁻¹ * (sqNorm u - (dot u e) ^ 2)))
+    -- Summability of F k α and H k α for α > 0:
+    have hsF : ∀ (k : ℕ) {α : ℝ}, 0 < α → Summable (fun z : Fin n → ℤ =>
+        let v := B.mulVec (fun i => (z i : ℝ))
+        (Real.pi * (dot v e) ^ 2) ^ k *
+          Real.exp (-Real.pi * (α * (dot v e) ^ 2 + β * (sqNorm v - (dot v e) ^ 2)))) := by
+      intro k α hα
+      have ht0 : 0 < min α β := lt_min hα hβ
+      refine Summable.of_nonneg_of_le (fun _ => by positivity) (fun z => ?_)
+        ((summable_sqNorm_pow_mul_exp hBne ht0 k).mul_left (Real.pi ^ k))
+      set v := B.mulVec (fun i => (z i : ℝ))
+      have hexp : Real.exp (-Real.pi * (α * (dot v e) ^ 2 + β * (sqNorm v - (dot v e) ^ 2))) ≤
+          Real.exp (-Real.pi * min α β * sqNorm v) := by
+        apply Real.exp_le_exp.mpr
+        have : min α β * sqNorm v ≤ α * (dot v e) ^ 2 + β * (sqNorm v - (dot v e) ^ 2) := by
+          nlinarith [min_le_left α β, min_le_right α β,
+            sq_nonneg (dot v e), sub_nonneg.mpr (dot_sq_le_sqNorm he v)]
+        nlinarith [Real.pi_pos]
+      have hp : (Real.pi * (dot v e) ^ 2) ^ k ≤ Real.pi ^ k * sqNorm v ^ k := by
+        rw [mul_pow]; exact mul_le_mul_of_nonneg_left
+          (pow_le_pow_left₀ (sq_nonneg _) (dot_sq_le_sqNorm he v) k) (by positivity)
+      calc (Real.pi * (dot v e) ^ 2) ^ k *
+            Real.exp (-Real.pi * (α * (dot v e) ^ 2 + β * (sqNorm v - (dot v e) ^ 2)))
+          ≤ (Real.pi ^ k * sqNorm v ^ k) * Real.exp (-Real.pi * min α β * sqNorm v) :=
+            mul_le_mul hp hexp (Real.exp_nonneg _)
+              (mul_nonneg (pow_nonneg Real.pi_pos.le k) (pow_nonneg (sqNorm_nonneg v) k))
+        _ = Real.pi ^ k * (sqNorm v ^ k * Real.exp (-Real.pi * min α β * sqNorm v)) := by ring
+    have hsH : ∀ (k : ℕ) {α : ℝ}, 0 < α → Summable (fun w : Fin n → ℤ =>
+        let u := (dualBasis B).mulVec (fun i => (w i : ℝ))
+        (Real.pi * (dot u e) ^ 2) ^ k *
+          Real.exp (-Real.pi * (α⁻¹ * (dot u e) ^ 2 + β⁻¹ * (sqNorm u - (dot u e) ^ 2)))) := by
+      intro k α hα
+      have ht1 : 0 < min α⁻¹ β⁻¹ := lt_min (inv_pos.mpr hα) (inv_pos.mpr hβ)
+      refine Summable.of_nonneg_of_le (fun _ => by positivity) (fun w => ?_)
+        ((summable_sqNorm_pow_mul_exp hBdne ht1 k).mul_left (Real.pi ^ k))
+      set u := (dualBasis B).mulVec (fun i => (w i : ℝ))
+      have hexp : Real.exp (-Real.pi * (α⁻¹ * (dot u e) ^ 2 + β⁻¹ * (sqNorm u - (dot u e) ^ 2))) ≤
+          Real.exp (-Real.pi * min α⁻¹ β⁻¹ * sqNorm u) := by
+        apply Real.exp_le_exp.mpr
+        have : min α⁻¹ β⁻¹ * sqNorm u ≤ α⁻¹ * (dot u e) ^ 2 + β⁻¹ * (sqNorm u - (dot u e) ^ 2) := by
+          nlinarith [min_le_left α⁻¹ β⁻¹, min_le_right α⁻¹ β⁻¹,
+            sq_nonneg (dot u e), sub_nonneg.mpr (dot_sq_le_sqNorm he u)]
+        nlinarith [Real.pi_pos]
+      have hp : (Real.pi * (dot u e) ^ 2) ^ k ≤ Real.pi ^ k * sqNorm u ^ k := by
+        rw [mul_pow]; exact mul_le_mul_of_nonneg_left
+          (pow_le_pow_left₀ (sq_nonneg _) (dot_sq_le_sqNorm he u) k) (by positivity)
+      calc (Real.pi * (dot u e) ^ 2) ^ k *
+            Real.exp (-Real.pi * (α⁻¹ * (dot u e) ^ 2 + β⁻¹ * (sqNorm u - (dot u e) ^ 2)))
+          ≤ (Real.pi ^ k * sqNorm u ^ k) * Real.exp (-Real.pi * min α⁻¹ β⁻¹ * sqNorm u) :=
+            mul_le_mul hp hexp (Real.exp_nonneg _)
+              (mul_nonneg (pow_nonneg Real.pi_pos.le k) (pow_nonneg (sqNorm_nonneg u) k))
+        _ = Real.pi ^ k * (sqNorm u ^ k * Real.exp (-Real.pi * min α⁻¹ β⁻¹ * sqNorm u)) := by ring
+    -- Apply axial_laguerre_poisson (a = 2) to B' = anisoMat e α 1 * B for all α > 0!
+    have hL2_α : ∀ α : ℝ, 0 < α →
+        F 0 α - 8 * α * F 1 α + (16 / 3 : ℝ) * α ^ 2 * F 2 α =
+        cβ * (α ^ (-(1 : ℝ) / 2) * H 0 α - 8 * α ^ (-(3 : ℝ) / 2) * H 1 α +
+          (16 / 3 : ℝ) * α ^ (-(5 : ℝ) / 2) * H 2 α) := by
+      intro α hα
+      have hα_pos : 0 < α := hα
+      have hAB_det : |(anisoMat e α 1 * B).det| = α ^ ((1 : ℝ) / 2) * |B.det| := by
+        rw [Matrix.det_mul, abs_mul, anisoMat_det hn he hα zero_lt_one, Real.one_rpow, mul_one,
+          abs_of_pos (Real.rpow_pos_of_pos hα _)]
+      have hAB_ne : (anisoMat e α 1 * B).det ≠ 0 := by
+        intro h0; rw [h0, abs_zero] at hAB_det
+        exact ne_of_gt (mul_pos (Real.rpow_pos_of_pos hα _) (abs_pos.mpr hBne)) hAB_det.symm
+      have hp := axial_laguerre_poisson hn hAB_ne he hβ ⟨2, by omega⟩
+      rw [hAB_det, dualBasis_anisoMat_mul hn he hBne hα zero_lt_one, inv_one] at hp
+      have hLHS_α : (∑' z : Fin n → ℤ,
+          let v := (anisoMat e α 1 * B).mulVec (fun i => (z i : ℝ))
+          CylindricalCert.lagZ ⟨2, by omega⟩ ((dot v e) ^ 2) *
+            Real.exp (-Real.pi * ((dot v e) ^ 2 + β * (sqNorm v - (dot v e) ^ 2)))) =
+          F 0 α - 8 * α * F 1 α + (16 / 3 : ℝ) * α ^ 2 * F 2 α := by
+        have hrew : ∀ z : Fin n → ℤ,
+            let v := (anisoMat e α 1 * B).mulVec (fun i => (z i : ℝ))
+            CylindricalCert.lagZ ⟨2, by omega⟩ ((dot v e) ^ 2) *
+              Real.exp (-Real.pi * ((dot v e) ^ 2 + β * (sqNorm v - (dot v e) ^ 2))) =
+            let v0 := B.mulVec (fun i => (z i : ℝ))
+            ((Real.pi * (dot v0 e) ^ 2) ^ 0 *
+                Real.exp (-Real.pi * (α * (dot v0 e) ^ 2 + β * (sqNorm v0 - (dot v0 e) ^ 2))) -
+              (8 * α) * ((Real.pi * (dot v0 e) ^ 2) ^ 1 *
+                Real.exp (-Real.pi * (α * (dot v0 e) ^ 2 + β * (sqNorm v0 - (dot v0 e) ^ 2))))) +
+            ((16 / 3 : ℝ) * α ^ 2) * ((Real.pi * (dot v0 e) ^ 2) ^ 2 *
+              Real.exp (-Real.pi * (α * (dot v0 e) ^ 2 + β * (sqNorm v0 - (dot v0 e) ^ 2)))) := by
+          intro z
+          dsimp only
+          rw [← Matrix.mulVec_mulVec]
+          set v0 := B.mulVec (fun i => (z i : ℝ))
+          have hdot : dot ((anisoMat e α 1).mulVec v0) e = Real.sqrt α * dot v0 e := by
+            rw [anisoMat_mulVec, dot_add_left, dot_smul_left, dot_smul_left, show dot e e = 1 from he]
+            ring
+          have hsq := sqNorm_anisoMat_mulVec he hα zero_lt_one v0
+          rw [hsq, hdot, mul_pow, Real.sq_sqrt hα.le]
+          simp only [CylindricalCert.lagZ, one_mul, add_sub_cancel_left]
+          ring
+        simp_rw [hrew,
+          ((hsF 0 hα).sub ((hsF 1 hα).mul_left (8 * α))).tsum_add ((hsF 2 hα).mul_left ((16 / 3) * α ^ 2)),
+          (hsF 0 hα).tsum_sub ((hsF 1 hα).mul_left (8 * α)), tsum_mul_left]
+        dsimp only [F]
+      have hRHS_α : (∑' w : Fin n → ℤ,
+          let u := (anisoMat e α⁻¹ 1 * dualBasis B).mulVec (fun i => (w i : ℝ))
+          CylindricalCert.lagZ ⟨2, by omega⟩ ((dot u e) ^ 2) *
+            Real.exp (-Real.pi * ((dot u e) ^ 2 + β⁻¹ * (sqNorm u - (dot u e) ^ 2)))) =
+          H 0 α - 8 * α⁻¹ * H 1 α + (16 / 3 : ℝ) * (α⁻¹) ^ 2 * H 2 α := by
+        have hrew : ∀ w : Fin n → ℤ,
+            let u := (anisoMat e α⁻¹ 1 * dualBasis B).mulVec (fun i => (w i : ℝ))
+            CylindricalCert.lagZ ⟨2, by omega⟩ ((dot u e) ^ 2) *
+              Real.exp (-Real.pi * ((dot u e) ^ 2 + β⁻¹ * (sqNorm u - (dot u e) ^ 2))) =
+            let u0 := (dualBasis B).mulVec (fun i => (w i : ℝ))
+            ((Real.pi * (dot u0 e) ^ 2) ^ 0 *
+                Real.exp (-Real.pi * (α⁻¹ * (dot u0 e) ^ 2 + β⁻¹ * (sqNorm u0 - (dot u0 e) ^ 2))) -
+              (8 * α⁻¹) * ((Real.pi * (dot u0 e) ^ 2) ^ 1 *
+                Real.exp (-Real.pi * (α⁻¹ * (dot u0 e) ^ 2 + β⁻¹ * (sqNorm u0 - (dot u0 e) ^ 2))))) +
+            ((16 / 3 : ℝ) * (α⁻¹) ^ 2) * ((Real.pi * (dot u0 e) ^ 2) ^ 2 *
+              Real.exp (-Real.pi * (α⁻¹ * (dot u0 e) ^ 2 + β⁻¹ * (sqNorm u0 - (dot u0 e) ^ 2)))) := by
+          intro w
+          dsimp only
+          rw [← Matrix.mulVec_mulVec]
+          set u0 := (dualBasis B).mulVec (fun i => (w i : ℝ))
+          have hdot : dot ((anisoMat e α⁻¹ 1).mulVec u0) e = Real.sqrt α⁻¹ * dot u0 e := by
+            rw [anisoMat_mulVec, dot_add_left, dot_smul_left, dot_smul_left, show dot e e = 1 from he]
+            ring
+          have hsq := sqNorm_anisoMat_mulVec he (inv_pos.mpr hα) zero_lt_one u0
+          rw [hsq, hdot, mul_pow, Real.sq_sqrt (inv_pos.mpr hα).le]
+          simp only [CylindricalCert.lagZ, one_mul, add_sub_cancel_left]
+          ring
+        simp_rw [hrew,
+          ((hsH 0 hα).sub ((hsH 1 hα).mul_left (8 * α⁻¹))).tsum_add ((hsH 2 hα).mul_left ((16 / 3) * (α⁻¹) ^ 2)),
+          (hsH 0 hα).tsum_sub ((hsH 1 hα).mul_left (8 * α⁻¹)), tsum_mul_left]
+        dsimp only [H]
+      rw [hLHS_α, hRHS_α] at hp
+      have h12 : (α ^ ((1 : ℝ) / 2))⁻¹ = α ^ (-(1 : ℝ) / 2) := by
+        rw [← Real.rpow_neg hα.le, neg_div]
+      have h32 : α ^ (-(1 : ℝ) / 2) * α⁻¹ = α ^ (-(3 : ℝ) / 2) := by
+        rw [← Real.rpow_neg_one α, ← Real.rpow_add hα]; congr 1; ring
+      have h52 : α ^ (-(1 : ℝ) / 2) * (α⁻¹) ^ 2 = α ^ (-(5 : ℝ) / 2) := by
+        rw [sq, ← mul_assoc, h32, ← Real.rpow_neg_one α, ← Real.rpow_add hα]; congr 1; ring
+      have hcoef : (-1 : ℝ) ^ (2 : ℕ) * ((α ^ ((1 : ℝ) / 2) * |B.det|)⁻¹ * β ^ (-((n : ℝ) - 1) / 2)) =
+          cβ * α ^ (-(1 : ℝ) / 2) := by
+        rw [mul_inv, h12]; dsimp only [cβ]; ring
+      rw [hcoef] at hp
+      calc F 0 α - 8 * α * F 1 α + (16 / 3 : ℝ) * α ^ 2 * F 2 α
+          = cβ * α ^ (-(1 : ℝ) / 2) * (H 0 α - 8 * α⁻¹ * H 1 α + (16 / 3 : ℝ) * (α⁻¹) ^ 2 * H 2 α) := hp
+        _ = cβ * (α ^ (-(1 : ℝ) / 2) * H 0 α - 8 * (α ^ (-(1 : ℝ) / 2) * α⁻¹) * H 1 α +
+              (16 / 3 : ℝ) * (α ^ (-(1 : ℝ) / 2) * (α⁻¹) ^ 2) * H 2 α) := by ring
+        _ = cβ * (α ^ (-(1 : ℝ) / 2) * H 0 α - 8 * α ^ (-(3 : ℝ) / 2) * H 1 α +
+              (16 / 3 : ℝ) * α ^ (-(5 : ℝ) / 2) * H 2 α) := by rw [h32, h52]
+    -- Differentiate F k and H k once at α = 1!
+    have hdF : ∀ k : ℕ, HasDerivAt (F k) (-(F (k + 1) 1)) 1 := by
+      intro k
+      have h1 := hasDerivAt_tsum_aniso_direct hBne he hβ
+        (fun z => (Real.pi * (dot (B.mulVec (fun i => (z i : ℝ))) e) ^ 2) ^ k) k (Real.pi ^ k) (by positivity)
+        (fun z => by
+          rw [abs_of_nonneg (by positivity), mul_pow]
+          exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (sq_nonneg _) (dot_sq_le_sqNorm he _) k) (by positivity))
+      convert h1 using 1
+      dsimp only [F]; rw [← tsum_neg]; refine tsum_congr fun z => by rw [pow_succ]; ring
+    have hdH : ∀ k : ℕ, HasDerivAt (H k) (H (k + 1) 1) 1 := by
+      intro k
+      have h1 := hasDerivAt_tsum_aniso_inv hBdne he (inv_pos.mpr hβ)
+        (fun w => (Real.pi * (dot ((dualBasis B).mulVec (fun i => (w i : ℝ))) e) ^ 2) ^ k) k (Real.pi ^ k) (by positivity)
+        (fun w => by
+          rw [abs_of_nonneg (by positivity), mul_pow]
+          exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (sq_nonneg _) (dot_sq_le_sqNorm he _) k) (by positivity))
+      convert h1 using 1
+      dsimp only [H]; refine tsum_congr fun w => by rw [pow_succ, inv_one]
+    have hdP12 : HasDerivAt (fun α : ℝ => α ^ (-(1 : ℝ) / 2)) (-(1 : ℝ) / 2) 1 := by
+      simpa using Real.hasDerivAt_rpow_const (x := (1 : ℝ)) (p := -(1 : ℝ) / 2) (Or.inl one_ne_zero)
+    have hdP32 : HasDerivAt (fun α : ℝ => α ^ (-(3 : ℝ) / 2)) (-(3 : ℝ) / 2) 1 := by
+      simpa using Real.hasDerivAt_rpow_const (x := (1 : ℝ)) (p := -(3 : ℝ) / 2) (Or.inl one_ne_zero)
+    have hdP52 : HasDerivAt (fun α : ℝ => α ^ (-(5 : ℝ) / 2)) (-(5 : ℝ) / 2) 1 := by
+      simpa using Real.hasDerivAt_rpow_const (x := (1 : ℝ)) (p := -(5 : ℝ) / 2) (Or.inl one_ne_zero)
+    have hd_id : HasDerivAt (fun α : ℝ => α) 1 1 := hasDerivAt_id 1
+    have hd_sq : HasDerivAt (fun α : ℝ => α ^ 2) 2 1 := by simpa using hasDerivAt_pow 2 (1 : ℝ)
+    have hdLHS := ((hdF 0).sub (((hd_id.const_mul 8).mul (hdF 1)))).add
+      ((hd_sq.const_mul (16 / 3 : ℝ)).mul (hdF 2))
+    have hdRHS := (((hdP12.mul (hdH 0)).sub ((hdP32.const_mul 8).mul (hdH 1))).add
+      ((hdP52.const_mul (16 / 3 : ℝ)).mul (hdH 2))).const_mul cβ
+    have hev : (fun α : ℝ => F 0 α - 8 * α * F 1 α + (16 / 3 : ℝ) * α ^ 2 * F 2 α) =ᶠ[𝓝 1]
+        (fun α : ℝ => cβ * (α ^ (-(1 : ℝ) / 2) * H 0 α - 8 * α ^ (-(3 : ℝ) / 2) * H 1 α +
+          (16 / 3 : ℝ) * α ^ (-(5 : ℝ) / 2) * H 2 α)) := by
+      filter_upwards [Ioi_mem_nhds zero_lt_one] with α hα using hL2_α α hα
+    have hderiv := hdLHS.unique (hdRHS.congr_of_eventuallyEq hev)
+    simp only [Real.one_rpow, one_pow, one_mul, mul_one] at hderiv
+    -- Also recall a = 1 and a = 2 at α = 1:
+    have hL1_1 : F 0 1 - 4 * F 1 1 = -cβ * (H 0 1 - 4 * H 1 1) := by
+      have hp := axial_laguerre_poisson hn hBne he hβ ⟨1, by omega⟩
+      have hL : (∑' z : Fin n → ℤ,
+          let v := B.mulVec (fun i => (z i : ℝ))
+          CylindricalCert.lagZ ⟨1, by omega⟩ ((dot v e) ^ 2) *
+            Real.exp (-Real.pi * ((dot v e) ^ 2 + β * (sqNorm v - (dot v e) ^ 2)))) = F 0 1 - 4 * F 1 1 := by
+        have hrew : ∀ z : Fin n → ℤ,
+            let v := B.mulVec (fun i => (z i : ℝ))
+            CylindricalCert.lagZ ⟨1, by omega⟩ ((dot v e) ^ 2) *
+              Real.exp (-Real.pi * ((dot v e) ^ 2 + β * (sqNorm v - (dot v e) ^ 2))) =
+            (Real.pi * (dot v e) ^ 2) ^ 0 *
+                Real.exp (-Real.pi * (1 * (dot v e) ^ 2 + β * (sqNorm v - (dot v e) ^ 2))) -
+              4 * ((Real.pi * (dot v e) ^ 2) ^ 1 *
+                Real.exp (-Real.pi * (1 * (dot v e) ^ 2 + β * (sqNorm v - (dot v e) ^ 2)))) := by
+          intro z; simp only [CylindricalCert.lagZ, one_mul]; ring
+        simp_rw [hrew, (hsF 0 zero_lt_one).tsum_sub ((hsF 1 zero_lt_one).mul_left 4), tsum_mul_left]
+        dsimp only [F]
+      have hR : (∑' w : Fin n → ℤ,
+          let u := (dualBasis B).mulVec (fun i => (w i : ℝ))
+          CylindricalCert.lagZ ⟨1, by omega⟩ ((dot u e) ^ 2) *
+            Real.exp (-Real.pi * ((dot u e) ^ 2 + β⁻¹ * (sqNorm u - (dot u e) ^ 2)))) = H 0 1 - 4 * H 1 1 := by
+        have hrew : ∀ w : Fin n → ℤ,
+            let u := (dualBasis B).mulVec (fun i => (w i : ℝ))
+            CylindricalCert.lagZ ⟨1, by omega⟩ ((dot u e) ^ 2) *
+              Real.exp (-Real.pi * ((dot u e) ^ 2 + β⁻¹ * (sqNorm u - (dot u e) ^ 2))) =
+            (Real.pi * (dot u e) ^ 2) ^ 0 *
+                Real.exp (-Real.pi * ((1 : ℝ)⁻¹ * (dot u e) ^ 2 + β⁻¹ * (sqNorm u - (dot u e) ^ 2))) -
+              4 * ((Real.pi * (dot u e) ^ 2) ^ 1 *
+                Real.exp (-Real.pi * ((1 : ℝ)⁻¹ * (dot u e) ^ 2 + β⁻¹ * (sqNorm u - (dot u e) ^ 2)))) := by
+          intro w; simp only [CylindricalCert.lagZ, inv_one, one_mul]; ring
+        simp_rw [hrew, (hsH 0 zero_lt_one).tsum_sub ((hsH 1 zero_lt_one).mul_left 4), tsum_mul_left]
+        dsimp only [H]
+      rw [hL, hR] at hp; dsimp only [cβ]; linarith
+    have hL2_1 : F 0 1 - 8 * F 1 1 + (16 / 3 : ℝ) * F 2 1 =
+        cβ * (H 0 1 - 8 * H 1 1 + (16 / 3 : ℝ) * H 2 1) := by
+      simpa using hL2_α 1 zero_lt_one
+    -- Expand LHS and RHS of lagZ3 3 in terms of F k 1 and H k 1:
+    have hLHS3 : (∑' z : Fin n → ℤ,
+        let v := B.mulVec (fun i => (z i : ℝ))
+        HigherCert25_26.lagZ3 ⟨3, by omega⟩ ((dot v e) ^ 2) *
+          Real.exp (-Real.pi * ((dot v e) ^ 2 + β * (sqNorm v - (dot v e) ^ 2)))) =
+        F 0 1 - 12 * F 1 1 + 16 * F 2 1 - (64 / 15 : ℝ) * F 3 1 := by
+      have hrew : ∀ z : Fin n → ℤ,
+          let v := B.mulVec (fun i => (z i : ℝ))
+          HigherCert25_26.lagZ3 ⟨3, by omega⟩ ((dot v e) ^ 2) *
+            Real.exp (-Real.pi * ((dot v e) ^ 2 + β * (sqNorm v - (dot v e) ^ 2))) =
+          (((Real.pi * (dot v e) ^ 2) ^ 0 *
+              Real.exp (-Real.pi * (1 * (dot v e) ^ 2 + β * (sqNorm v - (dot v e) ^ 2))) -
+            12 * ((Real.pi * (dot v e) ^ 2) ^ 1 *
+              Real.exp (-Real.pi * (1 * (dot v e) ^ 2 + β * (sqNorm v - (dot v e) ^ 2))))) +
+          16 * ((Real.pi * (dot v e) ^ 2) ^ 2 *
+            Real.exp (-Real.pi * (1 * (dot v e) ^ 2 + β * (sqNorm v - (dot v e) ^ 2))))) -
+          (64 / 15 : ℝ) * ((Real.pi * (dot v e) ^ 2) ^ 3 *
+            Real.exp (-Real.pi * (1 * (dot v e) ^ 2 + β * (sqNorm v - (dot v e) ^ 2)))) := by
+        intro z; simp only [HigherCert25_26.lagZ3, one_mul]; ring
+      simp_rw [hrew,
+        (((hsF 0 zero_lt_one).sub ((hsF 1 zero_lt_one).mul_left 12)).add ((hsF 2 zero_lt_one).mul_left 16)).tsum_sub
+          ((hsF 3 zero_lt_one).mul_left (64 / 15)),
+        ((hsF 0 zero_lt_one).sub ((hsF 1 zero_lt_one).mul_left 12)).tsum_add ((hsF 2 zero_lt_one).mul_left 16),
+        (hsF 0 zero_lt_one).tsum_sub ((hsF 1 zero_lt_one).mul_left 12), tsum_mul_left]
+      dsimp only [F]
+    have hRHS3 : (∑' w : Fin n → ℤ,
+        let u := (dualBasis B).mulVec (fun i => (w i : ℝ))
+        HigherCert25_26.lagZ3 ⟨3, by omega⟩ ((dot u e) ^ 2) *
+          Real.exp (-Real.pi * ((dot u e) ^ 2 + β⁻¹ * (sqNorm u - (dot u e) ^ 2)))) =
+        H 0 1 - 12 * H 1 1 + 16 * H 2 1 - (64 / 15 : ℝ) * H 3 1 := by
+      have hrew : ∀ w : Fin n → ℤ,
+          let u := (dualBasis B).mulVec (fun i => (w i : ℝ))
+          HigherCert25_26.lagZ3 ⟨3, by omega⟩ ((dot u e) ^ 2) *
+            Real.exp (-Real.pi * ((dot u e) ^ 2 + β⁻¹ * (sqNorm u - (dot u e) ^ 2))) =
+          (((Real.pi * (dot u e) ^ 2) ^ 0 *
+              Real.exp (-Real.pi * ((1 : ℝ)⁻¹ * (dot u e) ^ 2 + β⁻¹ * (sqNorm u - (dot u e) ^ 2))) -
+            12 * ((Real.pi * (dot u e) ^ 2) ^ 1 *
+              Real.exp (-Real.pi * ((1 : ℝ)⁻¹ * (dot u e) ^ 2 + β⁻¹ * (sqNorm u - (dot u e) ^ 2))))) +
+          16 * ((Real.pi * (dot u e) ^ 2) ^ 2 *
+            Real.exp (-Real.pi * ((1 : ℝ)⁻¹ * (dot u e) ^ 2 + β⁻¹ * (sqNorm u - (dot u e) ^ 2))))) -
+          (64 / 15 : ℝ) * ((Real.pi * (dot u e) ^ 2) ^ 3 *
+            Real.exp (-Real.pi * ((1 : ℝ)⁻¹ * (dot u e) ^ 2 + β⁻¹ * (sqNorm u - (dot u e) ^ 2)))) := by
+        intro w; simp only [HigherCert25_26.lagZ3, inv_one, one_mul]; ring
+      simp_rw [hrew,
+        (((hsH 0 zero_lt_one).sub ((hsH 1 zero_lt_one).mul_left 12)).add ((hsH 2 zero_lt_one).mul_left 16)).tsum_sub
+          ((hsH 3 zero_lt_one).mul_left (64 / 15)),
+        ((hsH 0 zero_lt_one).sub ((hsH 1 zero_lt_one).mul_left 12)).tsum_add ((hsH 2 zero_lt_one).mul_left 16),
+        (hsH 0 zero_lt_one).tsum_sub ((hsH 1 zero_lt_one).mul_left 12), tsum_mul_left]
+      dsimp only [H]
+    change (∑' z : Fin n → ℤ,
+        let v := B.mulVec (fun i => (z i : ℝ))
+        HigherCert25_26.lagZ3 ⟨3, by omega⟩ ((dot v e) ^ 2) *
+          Real.exp (-Real.pi * ((dot v e) ^ 2 + β * (sqNorm v - (dot v e) ^ 2)))) =
+      (-1 : ℝ) ^ (3 : ℕ) * cβ * (∑' w : Fin n → ℤ,
+        let u := (dualBasis B).mulVec (fun i => (w i : ℝ))
+        HigherCert25_26.lagZ3 ⟨3, by omega⟩ ((dot u e) ^ 2) *
+          Real.exp (-Real.pi * ((dot u e) ^ 2 + β⁻¹ * (sqNorm u - (dot u e) ^ 2))))
+    rw [hLHS3, hRHS3]
+    linear_combination (4 / 5 : ℝ) * hderiv + (1 / 5 : ℝ) * hL2_1 + (4 / 5 : ℝ) * hL1_1
+
+/-- Polynomial growth bound for `HigherCert25_26.lagZ3 a ((dot v e)^2)`. -/
+private lemma abs_lagZ3_le {n : ℕ} {e : Fin n → ℝ} (he : sqNorm e = 1) (a : Fin 4) (v : Fin n → ℝ) :
+    |HigherCert25_26.lagZ3 a ((dot v e) ^ 2)| ≤ 1000 * (1 + sqNorm v ^ 3) := by
+  have hds := dot_sq_le_sqNorm he v
+  have hsq_nn := sqNorm_nonneg v
+  have hpi_hi : Real.pi < 4 := lt_trans Real.pi_lt_d4 (by norm_num)
+  have hpi_nn : 0 ≤ Real.pi := Real.pi_pos.le
+  have h1s : sqNorm v ≤ 1 + sqNorm v ^ 3 := by
+    have : (sqNorm v - 1) ^ 2 * (sqNorm v + 1) ≥ 0 := by positivity
+    nlinarith [sq_nonneg (sqNorm v - 1)]
+  have h2s : sqNorm v ^ 2 ≤ 1 + sqNorm v ^ 3 := by
+    have : (sqNorm v - 1) ^ 2 * sqNorm v ≥ 0 := by positivity
+    nlinarith [sq_nonneg (sqNorm v - 1)]
+  fin_cases a
+  · simp only [HigherCert25_26.lagZ3, abs_one]; nlinarith [pow_nonneg hsq_nn 3]
+  · simp only [HigherCert25_26.lagZ3]
+    have h1 : |1 - 4 * Real.pi * (dot v e) ^ 2| ≤ 1 + 4 * Real.pi * (dot v e) ^ 2 :=
+      abs_le.mpr ⟨by nlinarith [sq_nonneg (dot v e)], by nlinarith [sq_nonneg (dot v e)]⟩
+    nlinarith [sq_nonneg (dot v e), pow_nonneg hsq_nn 3]
+  · simp only [HigherCert25_26.lagZ3]
+    have h1 : |1 - 8 * Real.pi * (dot v e) ^ 2 + (16 / 3 : ℝ) * Real.pi ^ 2 * ((dot v e) ^ 2) ^ 2| ≤
+        1 + 8 * Real.pi * (dot v e) ^ 2 + (16 / 3 : ℝ) * Real.pi ^ 2 * ((dot v e) ^ 2) ^ 2 :=
+      abs_le.mpr ⟨by nlinarith [sq_nonneg (dot v e), sq_nonneg ((dot v e) ^ 2)],
+                  by nlinarith [sq_nonneg (dot v e), sq_nonneg ((dot v e) ^ 2)]⟩
+    have hds2 : ((dot v e) ^ 2) ^ 2 ≤ sqNorm v ^ 2 := pow_le_pow_left₀ (sq_nonneg _) hds 2
+    have hpi2 : Real.pi ^ 2 ≤ 16 := by nlinarith
+    nlinarith [sq_nonneg (dot v e), pow_nonneg hsq_nn 3]
+  · simp only [HigherCert25_26.lagZ3]
+    have hds2 : ((dot v e) ^ 2) ^ 2 ≤ sqNorm v ^ 2 := pow_le_pow_left₀ (sq_nonneg _) hds 2
+    have hds3 : ((dot v e) ^ 2) ^ 3 ≤ sqNorm v ^ 3 := pow_le_pow_left₀ (sq_nonneg _) hds 3
+    have hpi2 : Real.pi ^ 2 ≤ 16 := by nlinarith
+    have hpi3 : Real.pi ^ 3 ≤ 64 := by nlinarith
+    have hA : 0 ≤ 12 * Real.pi * (dot v e) ^ 2 := by positivity
+    have hB : 0 ≤ 16 * Real.pi ^ 2 * ((dot v e) ^ 2) ^ 2 := by positivity
+    have hC : 0 ≤ (64 / 15 : ℝ) * Real.pi ^ 3 * ((dot v e) ^ 2) ^ 3 := by positivity
+    have h1 : |1 - 12 * Real.pi * (dot v e) ^ 2 + 16 * Real.pi ^ 2 * ((dot v e) ^ 2) ^ 2 -
+        (64 / 15 : ℝ) * Real.pi ^ 3 * ((dot v e) ^ 2) ^ 3| ≤
+        1 + 12 * Real.pi * (dot v e) ^ 2 + 16 * Real.pi ^ 2 * ((dot v e) ^ 2) ^ 2 +
+        (64 / 15 : ℝ) * Real.pi ^ 3 * ((dot v e) ^ 2) ^ 3 :=
+      abs_le.mpr ⟨by linarith, by linarith⟩
+    have ht1 : 12 * Real.pi * (dot v e) ^ 2 ≤ 48 * sqNorm v := by nlinarith [sq_nonneg (dot v e)]
+    have ht2 : 16 * Real.pi ^ 2 * ((dot v e) ^ 2) ^ 2 ≤ 256 * sqNorm v ^ 2 := by
+      have : 16 * Real.pi ^ 2 ≤ 256 := by nlinarith
+      nlinarith [sq_nonneg ((dot v e) ^ 2)]
+    have ht3 : (64 / 15 : ℝ) * Real.pi ^ 3 * ((dot v e) ^ 2) ^ 3 ≤ 300 * sqNorm v ^ 3 := by
+      have : (64 / 15 : ℝ) * Real.pi ^ 3 ≤ 300 := by nlinarith
+      nlinarith [pow_nonneg (sq_nonneg (dot v e)) 3]
+    nlinarith [pow_nonneg hsq_nn 3]
+
+set_option maxHeartbeats 600000 in
+/-- **12-Term `(3, 2)` Cylindrical Fourier–Poisson Identity (`cylindrical_poisson_32`)**:
+For any `n ≥ 2`, invertible `B`, unit vector `e`, and any `a : Fin 4`, `b : Fin 3`,
+the exact `(3, 2)` Laguerre basis function `HigherCert25_26.basisPoly32 n a b` is a
+Fourier eigenfunction with eigenvalue `basisSign32 a b = (-1)^(a + b)` and covolume
+factor `|B.det|⁻¹`. -/
+theorem cylindrical_poisson_32 {n : ℕ} (hn : 2 ≤ n)
+    {B : Matrix (Fin n) (Fin n) ℝ} (hB : B.det ≠ 0)
+    {e : Fin n → ℝ} (he : sqNorm e = 1) (a : Fin 4) (b : Fin 3) :
+    (∑' z : Fin n → ℤ,
+      let v := B.mulVec (fun i => (z i : ℝ))
+      HigherCert25_26.basisPoly32 n a b ((dot v e) ^ 2) (sqNorm v - (dot v e) ^ 2) *
+        Real.exp (-Real.pi * sqNorm v)) =
+    |B.det|⁻¹ * HigherCert25_26.basisSign32 a b *
+      ∑' w : Fin n → ℤ,
+        let u := (dualBasis B).mulVec (fun i => (w i : ℝ))
+        HigherCert25_26.basisPoly32 n a b ((dot u e) ^ 2) (sqNorm u - (dot u e) ^ 2) *
+          Real.exp (-Real.pi * sqNorm u) := by
+  have hBne : B.det ≠ 0 := hB
+  have hBdne : (dualBasis B).det ≠ 0 := dualBasis_det_ne_zero hBne
+  have hnm1 : (n : ℝ) - 1 ≠ 0 := by
+    have : (2 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
+    linarith
+  have hnp1 : (n : ℝ) + 1 ≠ 0 := by positivity
+  -- First prove b = 0 and b = 1 for ANY invertible M, so we can lift b = 1 along anisoMat e 1 β!
+  have hb01 : ∀ {M : Matrix (Fin n) (Fin n) ℝ}, M.det ≠ 0 → ∀ (b' : Fin 2),
+      (∑' z : Fin n → ℤ,
+        let v := M.mulVec (fun i => (z i : ℝ))
+        HigherCert25_26.basisPoly32 n a ⟨b'.val, by omega⟩ ((dot v e) ^ 2) (sqNorm v - (dot v e) ^ 2) *
+          Real.exp (-Real.pi * sqNorm v)) =
+      |M.det|⁻¹ * HigherCert25_26.basisSign32 a ⟨b'.val, by omega⟩ *
+        ∑' w : Fin n → ℤ,
+          let u := (dualBasis M).mulVec (fun i => (w i : ℝ))
+          HigherCert25_26.basisPoly32 n a ⟨b'.val, by omega⟩ ((dot u e) ^ 2) (sqNorm u - (dot u e) ^ 2) *
+            Real.exp (-Real.pi * sqNorm u) := by
+    intro M hM b'
+    have hMd : (dualBasis M).det ≠ 0 := dualBasis_det_ne_zero hM
+    let F : ℝ → ℝ := fun β => ∑' z : Fin n → ℤ,
+      let v := M.mulVec (fun i => (z i : ℝ))
+      HigherCert25_26.lagZ3 a ((dot v e) ^ 2) *
+        Real.exp (-Real.pi * ((dot v e) ^ 2 + β * (sqNorm v - (dot v e) ^ 2)))
+    let H : ℝ → ℝ := fun β => ∑' w : Fin n → ℤ,
+      let u := (dualBasis M).mulVec (fun i => (w i : ℝ))
+      HigherCert25_26.lagZ3 a ((dot u e) ^ 2) *
+        Real.exp (-Real.pi * ((dot u e) ^ 2 + β * (sqNorm u - (dot u e) ^ 2)))
+    let c0 : ℝ := |M.det|⁻¹ * (-1 : ℝ) ^ a.val
+    have hFG : ∀ β : ℝ, 0 < β → F β = c0 * (β ^ (-((n : ℝ) - 1) / 2) * H β⁻¹) := by
+      intro β hβ
+      have hp := axial_laguerre_poisson_3 (by omega) hM he hβ a
+      dsimp only [F, H, c0]; rw [hp]; ring
+    have h0 : F 1 = c0 * H 1 := by
+      have := hFG 1 zero_lt_one; simpa using this
+    fin_cases b'
+    · have hLHS : F 1 = ∑' z : Fin n → ℤ,
+          let v := M.mulVec (fun i => (z i : ℝ))
+          HigherCert25_26.basisPoly32 n a ⟨0, by omega⟩ ((dot v e) ^ 2) (sqNorm v - (dot v e) ^ 2) *
+            Real.exp (-Real.pi * sqNorm v) := by
+        dsimp only [F]; refine tsum_congr fun z => ?_
+        simp only [HigherCert25_26.basisPoly32, HigherCert25_26.lagRho2, mul_one, one_mul, add_sub_cancel]
+      have hRHS : H 1 = ∑' w : Fin n → ℤ,
+          let u := (dualBasis M).mulVec (fun i => (w i : ℝ))
+          HigherCert25_26.basisPoly32 n a ⟨0, by omega⟩ ((dot u e) ^ 2) (sqNorm u - (dot u e) ^ 2) *
+            Real.exp (-Real.pi * sqNorm u) := by
+        dsimp only [H]; refine tsum_congr fun w => ?_
+        simp only [HigherCert25_26.basisPoly32, HigherCert25_26.lagRho2, mul_one, one_mul, add_sub_cancel]
+      change _ = |M.det|⁻¹ * HigherCert25_26.basisSign32 a ⟨0, by omega⟩ * _
+      simp only [HigherCert25_26.basisSign32, add_zero]
+      rw [← hLHS, ← hRHS, h0]
+    · have hdF := hasDerivAt_tsum_transverse_direct hM he
+        (fun z => HigherCert25_26.lagZ3 a ((dot (M.mulVec (fun i => (z i : ℝ))) e) ^ 2))
+        3 1000 (by norm_num) (fun z => abs_lagZ3_le he a _)
+      have hdH_dir := hasDerivAt_tsum_transverse_direct hMd he
+        (fun w => HigherCert25_26.lagZ3 a ((dot ((dualBasis M).mulVec (fun i => (w i : ℝ))) e) ^ 2))
+        3 1000 (by norm_num) (fun w => abs_lagZ3_le he a _)
+      have hdH_inv : HasDerivAt (fun β : ℝ => H β⁻¹)
+          (-(∑' w : Fin n → ℤ,
+            let u := (dualBasis M).mulVec (fun i => (w i : ℝ))
+            HigherCert25_26.lagZ3 a ((dot u e) ^ 2) * (-Real.pi * (sqNorm u - (dot u e) ^ 2)) *
+              Real.exp (-Real.pi * sqNorm u))) 1 := by
+        have hinv : HasDerivAt (fun β : ℝ => β⁻¹) (-1) 1 := by
+          simpa using hasDerivAt_inv (one_ne_zero : (1 : ℝ) ≠ 0)
+        have hdH1 : HasDerivAt H
+            (∑' w : Fin n → ℤ,
+              let u := (dualBasis M).mulVec (fun i => (w i : ℝ))
+              HigherCert25_26.lagZ3 a ((dot u e) ^ 2) * (-Real.pi * (sqNorm u - (dot u e) ^ 2)) *
+                Real.exp (-Real.pi * sqNorm u)) (1 : ℝ)⁻¹ := by
+          rw [inv_one]; exact hdH_dir
+        have hc := hdH1.comp (1 : ℝ) hinv
+        simpa only [Function.comp_def, mul_neg_one] using hc
+      have hdPow : HasDerivAt (fun β : ℝ => β ^ (-((n : ℝ) - 1) / 2)) (-((n : ℝ) - 1) / 2) 1 := by
+        simpa using Real.hasDerivAt_rpow_const (x := (1 : ℝ)) (p := -((n : ℝ) - 1) / 2) (Or.inl one_ne_zero)
+      have hdR := (hdPow.mul hdH_inv).const_mul c0
+      have hev : F =ᶠ[𝓝 1] (fun β : ℝ => c0 * (β ^ (-((n : ℝ) - 1) / 2) * H β⁻¹)) := by
+        filter_upwards [Ioi_mem_nhds zero_lt_one] with β hβ using hFG β hβ
+      have h1 := hdF.unique (hdR.congr_of_eventuallyEq hev)
+      simp only [Real.one_rpow, inv_one, one_mul] at h1
+      have hs0 : ∀ {N : Matrix (Fin n) (Fin n) ℝ}, N.det ≠ 0 → Summable (fun z : Fin n → ℤ =>
+          let v := N.mulVec (fun i => (z i : ℝ))
+          HigherCert25_26.lagZ3 a ((dot v e) ^ 2) * Real.exp (-Real.pi * sqNorm v)) := by
+        intro N hN
+        refine Summable.of_norm_bounded (((summable_exp_theta hN zero_lt_one).add
+          (summable_sqNorm_pow_mul_exp hN zero_lt_one 3)).mul_left 1000) fun z => ?_
+        set v := N.mulVec (fun i => (z i : ℝ))
+        rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _)]
+        have h := mul_le_mul_of_nonneg_right (abs_lagZ3_le he a v) (Real.exp_nonneg (-Real.pi * sqNorm v))
+        linarith [show 1000 * (Real.exp (-Real.pi * 1 * sqNorm v) + sqNorm v ^ 3 * Real.exp (-Real.pi * 1 * sqNorm v)) =
+          1000 * (1 + sqNorm v ^ 3) * Real.exp (-Real.pi * sqNorm v) by rw [mul_one]; ring]
+      have hs1 : ∀ {N : Matrix (Fin n) (Fin n) ℝ}, N.det ≠ 0 → Summable (fun z : Fin n → ℤ =>
+          let v := N.mulVec (fun i => (z i : ℝ))
+          HigherCert25_26.lagZ3 a ((dot v e) ^ 2) * (-Real.pi * (sqNorm v - (dot v e) ^ 2)) *
+            Real.exp (-Real.pi * sqNorm v)) := by
+        intro N hN
+        refine Summable.of_norm_bounded (((summable_sqNorm_pow_mul_exp hN zero_lt_one 1).add
+          (summable_sqNorm_pow_mul_exp hN zero_lt_one 4)).mul_left (1000 * Real.pi)) fun z => ?_
+        set v := N.mulVec (fun i => (z i : ℝ))
+        have hrho_nn : 0 ≤ sqNorm v - (dot v e) ^ 2 := sub_nonneg.mpr (dot_sq_le_sqNorm he v)
+        have hrho_le : sqNorm v - (dot v e) ^ 2 ≤ sqNorm v := by linarith [sq_nonneg (dot v e)]
+        rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_mul, abs_neg, abs_of_pos Real.pi_pos,
+          abs_of_nonneg hrho_nn, abs_of_pos (Real.exp_pos _)]
+        have h := mul_le_mul_of_nonneg_right
+          (mul_le_mul (abs_lagZ3_le he a v) (mul_le_mul_of_nonneg_left hrho_le Real.pi_pos.le)
+            (mul_nonneg Real.pi_pos.le hrho_nn)
+            (mul_nonneg (by norm_num) (add_nonneg zero_le_one (pow_nonneg (sqNorm_nonneg v) 3))))
+          (Real.exp_nonneg (-Real.pi * sqNorm v))
+        linarith [show 1000 * Real.pi * (sqNorm v ^ 1 * Real.exp (-Real.pi * 1 * sqNorm v) +
+          sqNorm v ^ 4 * Real.exp (-Real.pi * 1 * sqNorm v)) =
+          1000 * (1 + sqNorm v ^ 3) * (Real.pi * sqNorm v) * Real.exp (-Real.pi * sqNorm v) by rw [mul_one]; ring]
+      have hF1_rew : F 1 = ∑' z : Fin n → ℤ,
+          let v := M.mulVec (fun i => (z i : ℝ))
+          HigherCert25_26.lagZ3 a ((dot v e) ^ 2) * Real.exp (-Real.pi * sqNorm v) := by
+        dsimp only [F]; refine tsum_congr fun z => by simp only [one_mul, add_sub_cancel]
+      have hH1_rew : H 1 = ∑' w : Fin n → ℤ,
+          let u := (dualBasis M).mulVec (fun i => (w i : ℝ))
+          HigherCert25_26.lagZ3 a ((dot u e) ^ 2) * Real.exp (-Real.pi * sqNorm u) := by
+        dsimp only [H]; refine tsum_congr fun w => by simp only [one_mul, add_sub_cancel]
+      have hLHS : (∑' z : Fin n → ℤ,
+          let v := M.mulVec (fun i => (z i : ℝ))
+          HigherCert25_26.basisPoly32 n a ⟨1, by omega⟩ ((dot v e) ^ 2) (sqNorm v - (dot v e) ^ 2) *
+            Real.exp (-Real.pi * sqNorm v)) =
+          F 1 + (4 / ((n : ℝ) - 1)) * ∑' z : Fin n → ℤ,
+            let v := M.mulVec (fun i => (z i : ℝ))
+            HigherCert25_26.lagZ3 a ((dot v e) ^ 2) * (-Real.pi * (sqNorm v - (dot v e) ^ 2)) *
+              Real.exp (-Real.pi * sqNorm v) := by
+        have hrew : ∀ z : Fin n → ℤ,
+            let v := M.mulVec (fun i => (z i : ℝ))
+            HigherCert25_26.basisPoly32 n a ⟨1, by omega⟩ ((dot v e) ^ 2) (sqNorm v - (dot v e) ^ 2) *
+              Real.exp (-Real.pi * sqNorm v) =
+            HigherCert25_26.lagZ3 a ((dot v e) ^ 2) * Real.exp (-Real.pi * sqNorm v) +
+            (4 / ((n : ℝ) - 1)) * (HigherCert25_26.lagZ3 a ((dot v e) ^ 2) *
+              (-Real.pi * (sqNorm v - (dot v e) ^ 2)) * Real.exp (-Real.pi * sqNorm v)) := by
+          intro z; simp only [HigherCert25_26.basisPoly32, HigherCert25_26.lagRho2]; ring
+        simp_rw [hrew, (hs0 hM).tsum_add ((hs1 hM).mul_left _), tsum_mul_left, hF1_rew]
+      have hRHS : (∑' w : Fin n → ℤ,
+          let u := (dualBasis M).mulVec (fun i => (w i : ℝ))
+          HigherCert25_26.basisPoly32 n a ⟨1, by omega⟩ ((dot u e) ^ 2) (sqNorm u - (dot u e) ^ 2) *
+            Real.exp (-Real.pi * sqNorm u)) =
+          H 1 + (4 / ((n : ℝ) - 1)) * ∑' w : Fin n → ℤ,
+            let u := (dualBasis M).mulVec (fun i => (w i : ℝ))
+            HigherCert25_26.lagZ3 a ((dot u e) ^ 2) * (-Real.pi * (sqNorm u - (dot u e) ^ 2)) *
+              Real.exp (-Real.pi * sqNorm u) := by
+        have hrew : ∀ w : Fin n → ℤ,
+            let u := (dualBasis M).mulVec (fun i => (w i : ℝ))
+            HigherCert25_26.basisPoly32 n a ⟨1, by omega⟩ ((dot u e) ^ 2) (sqNorm u - (dot u e) ^ 2) *
+              Real.exp (-Real.pi * sqNorm u) =
+            HigherCert25_26.lagZ3 a ((dot u e) ^ 2) * Real.exp (-Real.pi * sqNorm u) +
+            (4 / ((n : ℝ) - 1)) * (HigherCert25_26.lagZ3 a ((dot u e) ^ 2) *
+              (-Real.pi * (sqNorm u - (dot u e) ^ 2)) * Real.exp (-Real.pi * sqNorm u)) := by
+          intro w; simp only [HigherCert25_26.basisPoly32, HigherCert25_26.lagRho2]; ring
+        simp_rw [hrew, (hs0 hMd).tsum_add ((hs1 hMd).mul_left _), tsum_mul_left, hH1_rew]
+      change _ = |M.det|⁻¹ * HigherCert25_26.basisSign32 a ⟨1, by omega⟩ * _
+      set S_dual := ∑' w : Fin n → ℤ,
+        let u := (dualBasis M).mulVec (fun i => (w i : ℝ))
+        HigherCert25_26.lagZ3 a ((dot u e) ^ 2) * (-Real.pi * (sqNorm u - (dot u e) ^ 2)) *
+          Real.exp (-Real.pi * sqNorm u)
+      rw [hLHS, hRHS, h0, h1]
+      dsimp only [c0]
+      simp only [HigherCert25_26.basisSign32, pow_add, pow_one]
+      field_simp [hnm1]
+      ring
+  fin_cases b
+  · exact hb01 hBne ⟨0, by omega⟩
+  · exact hb01 hBne ⟨1, by omega⟩
+  · -- b = 2: lift b = 1 along B' = anisoMat e 1 β * B and differentiate once at β = 1!
+    let c0 : ℝ := |B.det|⁻¹ * (-1 : ℝ) ^ a.val
+    let d : ℝ := ((n : ℝ) - 1) / 2
+    let F : ℕ → ℝ → ℝ := fun k β => ∑' z : Fin n → ℤ,
+      let v := B.mulVec (fun i => (z i : ℝ))
+      HigherCert25_26.lagZ3 a ((dot v e) ^ 2) * (Real.pi * (sqNorm v - (dot v e) ^ 2)) ^ k *
+        Real.exp (-Real.pi * ((dot v e) ^ 2 + β * (sqNorm v - (dot v e) ^ 2)))
+    let H : ℕ → ℝ → ℝ := fun k β => ∑' w : Fin n → ℤ,
+      let u := (dualBasis B).mulVec (fun i => (w i : ℝ))
+      HigherCert25_26.lagZ3 a ((dot u e) ^ 2) * (Real.pi * (sqNorm u - (dot u e) ^ 2)) ^ k *
+        Real.exp (-Real.pi * ((dot u e) ^ 2 + β * (sqNorm u - (dot u e) ^ 2)))
+    have hsF : ∀ (k : ℕ) {β : ℝ}, 0 < β → Summable (fun z : Fin n → ℤ =>
+        let v := B.mulVec (fun i => (z i : ℝ))
+        HigherCert25_26.lagZ3 a ((dot v e) ^ 2) * (Real.pi * (sqNorm v - (dot v e) ^ 2)) ^ k *
+          Real.exp (-Real.pi * ((dot v e) ^ 2 + β * (sqNorm v - (dot v e) ^ 2)))) := by
+      intro k β hβ
+      have ht0 : 0 < min (1 : ℝ) β := lt_min zero_lt_one hβ
+      refine Summable.of_norm_bounded (((summable_sqNorm_pow_mul_exp hBne ht0 k).add
+        (summable_sqNorm_pow_mul_exp hBne ht0 (k + 3))).mul_left (1000 * Real.pi ^ k)) fun z => ?_
+      set v := B.mulVec (fun i => (z i : ℝ))
+      have hrho_nn : 0 ≤ sqNorm v - (dot v e) ^ 2 := sub_nonneg.mpr (dot_sq_le_sqNorm he v)
+      have hrho_le : sqNorm v - (dot v e) ^ 2 ≤ sqNorm v := by linarith [sq_nonneg (dot v e)]
+      have hsq_nn := sqNorm_nonneg v
+      rw [Real.norm_eq_abs, abs_mul, abs_mul,
+        abs_of_nonneg (pow_nonneg (mul_nonneg Real.pi_pos.le hrho_nn) k), abs_of_pos (Real.exp_pos _)]
+      have hexp : Real.exp (-Real.pi * ((dot v e) ^ 2 + β * (sqNorm v - (dot v e) ^ 2))) ≤
+          Real.exp (-Real.pi * min 1 β * sqNorm v) := by
+        apply Real.exp_le_exp.mpr
+        have : min 1 β * sqNorm v ≤ (dot v e) ^ 2 + β * (sqNorm v - (dot v e) ^ 2) := by
+          nlinarith [min_le_left (1 : ℝ) β, min_le_right (1 : ℝ) β, sq_nonneg (dot v e), hrho_nn]
+        nlinarith [Real.pi_pos]
+      have hpk : (Real.pi * (sqNorm v - (dot v e) ^ 2)) ^ k ≤ Real.pi ^ k * sqNorm v ^ k := by
+        rw [mul_pow]; exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hrho_nn hrho_le k) (by positivity)
+      have h1 := mul_le_mul_of_nonneg_right
+        (mul_le_mul (abs_lagZ3_le he a v) hpk (by positivity) (by positivity))
+        (Real.exp_nonneg (-Real.pi * ((dot v e) ^ 2 + β * (sqNorm v - (dot v e) ^ 2))))
+      have h2 := mul_le_mul_of_nonneg_left hexp (show 0 ≤ 1000 * (1 + sqNorm v ^ 3) * (Real.pi ^ k * sqNorm v ^ k) by positivity)
+      have heq : 1000 * Real.pi ^ k * (sqNorm v ^ k * Real.exp (-Real.pi * min 1 β * sqNorm v) +
+          sqNorm v ^ (k + 3) * Real.exp (-Real.pi * min 1 β * sqNorm v)) =
+          1000 * (1 + sqNorm v ^ 3) * (Real.pi ^ k * sqNorm v ^ k) * Real.exp (-Real.pi * min 1 β * sqNorm v) := by
+        rw [pow_add]; ring
+      linarith
+    have hsH : ∀ (k : ℕ) {β : ℝ}, 0 < β → Summable (fun w : Fin n → ℤ =>
+        let u := (dualBasis B).mulVec (fun i => (w i : ℝ))
+        HigherCert25_26.lagZ3 a ((dot u e) ^ 2) * (Real.pi * (sqNorm u - (dot u e) ^ 2)) ^ k *
+          Real.exp (-Real.pi * ((dot u e) ^ 2 + β * (sqNorm u - (dot u e) ^ 2)))) := by
+      intro k β hβ
+      have ht0 : 0 < min (1 : ℝ) β := lt_min zero_lt_one hβ
+      refine Summable.of_norm_bounded (((summable_sqNorm_pow_mul_exp hBdne ht0 k).add
+        (summable_sqNorm_pow_mul_exp hBdne ht0 (k + 3))).mul_left (1000 * Real.pi ^ k)) fun w => ?_
+      set u := (dualBasis B).mulVec (fun i => (w i : ℝ))
+      have hrho_nn : 0 ≤ sqNorm u - (dot u e) ^ 2 := sub_nonneg.mpr (dot_sq_le_sqNorm he u)
+      have hrho_le : sqNorm u - (dot u e) ^ 2 ≤ sqNorm u := by linarith [sq_nonneg (dot u e)]
+      have hsq_nn := sqNorm_nonneg u
+      rw [Real.norm_eq_abs, abs_mul, abs_mul,
+        abs_of_nonneg (pow_nonneg (mul_nonneg Real.pi_pos.le hrho_nn) k), abs_of_pos (Real.exp_pos _)]
+      have hexp : Real.exp (-Real.pi * ((dot u e) ^ 2 + β * (sqNorm u - (dot u e) ^ 2))) ≤
+          Real.exp (-Real.pi * min 1 β * sqNorm u) := by
+        apply Real.exp_le_exp.mpr
+        have : min 1 β * sqNorm u ≤ (dot u e) ^ 2 + β * (sqNorm u - (dot u e) ^ 2) := by
+          nlinarith [min_le_left (1 : ℝ) β, min_le_right (1 : ℝ) β, sq_nonneg (dot u e), hrho_nn]
+        nlinarith [Real.pi_pos]
+      have hpk : (Real.pi * (sqNorm u - (dot u e) ^ 2)) ^ k ≤ Real.pi ^ k * sqNorm u ^ k := by
+        rw [mul_pow]; exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hrho_nn hrho_le k) (by positivity)
+      have h1 := mul_le_mul_of_nonneg_right
+        (mul_le_mul (abs_lagZ3_le he a u) hpk (by positivity) (by positivity))
+        (Real.exp_nonneg (-Real.pi * ((dot u e) ^ 2 + β * (sqNorm u - (dot u e) ^ 2))))
+      have h2 := mul_le_mul_of_nonneg_left hexp (show 0 ≤ 1000 * (1 + sqNorm u ^ 3) * (Real.pi ^ k * sqNorm u ^ k) by positivity)
+      have heq : 1000 * Real.pi ^ k * (sqNorm u ^ k * Real.exp (-Real.pi * min 1 β * sqNorm u) +
+          sqNorm u ^ (k + 3) * Real.exp (-Real.pi * min 1 β * sqNorm u)) =
+          1000 * (1 + sqNorm u ^ 3) * (Real.pi ^ k * sqNorm u ^ k) * Real.exp (-Real.pi * min 1 β * sqNorm u) := by
+        rw [pow_add]; ring
+      linarith
+    -- Apply hb01 (b' = 1) to B' = anisoMat e 1 β * B for all β > 0!
+    have hL1_β : ∀ β : ℝ, 0 < β →
+        F 0 β - (4 / ((n : ℝ) - 1)) * β * F 1 β =
+        -c0 * (β ^ (-d) * H 0 β⁻¹ - (4 / ((n : ℝ) - 1)) * β ^ (-d - 1) * H 1 β⁻¹) := by
+      intro β hβ
+      have hAB_det : |(anisoMat e 1 β * B).det| = β ^ d * |B.det| := by
+        rw [Matrix.det_mul, abs_mul, anisoMat_det (by omega) he zero_lt_one hβ, Real.one_rpow, one_mul,
+          abs_of_pos (Real.rpow_pos_of_pos hβ _)]
+      have hAB_ne : (anisoMat e 1 β * B).det ≠ 0 := by
+        intro h0; rw [h0, abs_zero] at hAB_det
+        exact ne_of_gt (mul_pos (Real.rpow_pos_of_pos hβ _) (abs_pos.mpr hBne)) hAB_det.symm
+      have hp := hb01 hAB_ne ⟨1, by omega⟩
+      rw [hAB_det, dualBasis_anisoMat_mul (by omega) he hBne zero_lt_one hβ, inv_one] at hp
+      have hLHS_β : (∑' z : Fin n → ℤ,
+          let v := (anisoMat e 1 β * B).mulVec (fun i => (z i : ℝ))
+          HigherCert25_26.basisPoly32 n a ⟨1, by omega⟩ ((dot v e) ^ 2) (sqNorm v - (dot v e) ^ 2) *
+            Real.exp (-Real.pi * sqNorm v)) =
+          F 0 β - (4 / ((n : ℝ) - 1)) * β * F 1 β := by
+        have hrew : ∀ z : Fin n → ℤ,
+            let v := (anisoMat e 1 β * B).mulVec (fun i => (z i : ℝ))
+            HigherCert25_26.basisPoly32 n a ⟨1, by omega⟩ ((dot v e) ^ 2) (sqNorm v - (dot v e) ^ 2) *
+              Real.exp (-Real.pi * sqNorm v) =
+            let v0 := B.mulVec (fun i => (z i : ℝ))
+            HigherCert25_26.lagZ3 a ((dot v0 e) ^ 2) * (Real.pi * (sqNorm v0 - (dot v0 e) ^ 2)) ^ 0 *
+              Real.exp (-Real.pi * ((dot v0 e) ^ 2 + β * (sqNorm v0 - (dot v0 e) ^ 2))) -
+            ((4 / ((n : ℝ) - 1)) * β) * (HigherCert25_26.lagZ3 a ((dot v0 e) ^ 2) *
+              (Real.pi * (sqNorm v0 - (dot v0 e) ^ 2)) ^ 1 *
+              Real.exp (-Real.pi * ((dot v0 e) ^ 2 + β * (sqNorm v0 - (dot v0 e) ^ 2)))) := by
+          intro z; dsimp only; rw [← Matrix.mulVec_mulVec]
+          set v0 := B.mulVec (fun i => (z i : ℝ))
+          have hdot : dot ((anisoMat e 1 β).mulVec v0) e = dot v0 e := by
+            rw [anisoMat_mulVec, dot_add_left, dot_smul_left, dot_smul_left, show dot e e = 1 from he, Real.sqrt_one]
+            ring
+          have hsq := sqNorm_anisoMat_mulVec he zero_lt_one hβ v0
+          rw [hsq, hdot, one_mul, add_sub_cancel_left]
+          simp only [HigherCert25_26.basisPoly32, HigherCert25_26.lagRho2]; ring
+        simp_rw [hrew, (hsF 0 hβ).tsum_sub ((hsF 1 hβ).mul_left _), tsum_mul_left]
+        dsimp only [F]
+      have hRHS_β : (∑' w : Fin n → ℤ,
+          let u := (anisoMat e 1 β⁻¹ * dualBasis B).mulVec (fun i => (w i : ℝ))
+          HigherCert25_26.basisPoly32 n a ⟨1, by omega⟩ ((dot u e) ^ 2) (sqNorm u - (dot u e) ^ 2) *
+            Real.exp (-Real.pi * sqNorm u)) =
+          H 0 β⁻¹ - (4 / ((n : ℝ) - 1)) * β⁻¹ * H 1 β⁻¹ := by
+        have hrew : ∀ w : Fin n → ℤ,
+            let u := (anisoMat e 1 β⁻¹ * dualBasis B).mulVec (fun i => (w i : ℝ))
+            HigherCert25_26.basisPoly32 n a ⟨1, by omega⟩ ((dot u e) ^ 2) (sqNorm u - (dot u e) ^ 2) *
+              Real.exp (-Real.pi * sqNorm u) =
+            let u0 := (dualBasis B).mulVec (fun i => (w i : ℝ))
+            HigherCert25_26.lagZ3 a ((dot u0 e) ^ 2) * (Real.pi * (sqNorm u0 - (dot u0 e) ^ 2)) ^ 0 *
+              Real.exp (-Real.pi * ((dot u0 e) ^ 2 + β⁻¹ * (sqNorm u0 - (dot u0 e) ^ 2))) -
+            ((4 / ((n : ℝ) - 1)) * β⁻¹) * (HigherCert25_26.lagZ3 a ((dot u0 e) ^ 2) *
+              (Real.pi * (sqNorm u0 - (dot u0 e) ^ 2)) ^ 1 *
+              Real.exp (-Real.pi * ((dot u0 e) ^ 2 + β⁻¹ * (sqNorm u0 - (dot u0 e) ^ 2)))) := by
+          intro w; dsimp only; rw [← Matrix.mulVec_mulVec]
+          set u0 := (dualBasis B).mulVec (fun i => (w i : ℝ))
+          have hdot : dot ((anisoMat e 1 β⁻¹).mulVec u0) e = dot u0 e := by
+            rw [anisoMat_mulVec, dot_add_left, dot_smul_left, dot_smul_left, show dot e e = 1 from he, Real.sqrt_one]
+            ring
+          have hsq := sqNorm_anisoMat_mulVec he zero_lt_one (inv_pos.mpr hβ) u0
+          rw [hsq, hdot, one_mul, add_sub_cancel_left]
+          simp only [HigherCert25_26.basisPoly32, HigherCert25_26.lagRho2]; ring
+        simp_rw [hrew, (hsH 0 (inv_pos.mpr hβ)).tsum_sub ((hsH 1 (inv_pos.mpr hβ)).mul_left _), tsum_mul_left]
+        dsimp only [H]
+      rw [hLHS_β, hRHS_β] at hp
+      have hbd : (β ^ d)⁻¹ = β ^ (-d) := (Real.rpow_neg hβ.le d).symm
+      have hbd1 : β ^ (-d) * β⁻¹ = β ^ (-d - 1) := by
+        rw [← Real.rpow_neg_one β, ← Real.rpow_add hβ, sub_eq_add_neg]
+      have hcoef : (β ^ d * |B.det|)⁻¹ * HigherCert25_26.basisSign32 a ⟨1, by omega⟩ = -c0 * β ^ (-d) := by
+        rw [mul_inv, hbd]
+        simp only [HigherCert25_26.basisSign32, pow_add, pow_one, c0]; ring
+      rw [hcoef] at hp
+      calc F 0 β - (4 / ((n : ℝ) - 1)) * β * F 1 β
+          = -c0 * β ^ (-d) * (H 0 β⁻¹ - (4 / ((n : ℝ) - 1)) * β⁻¹ * H 1 β⁻¹) := hp
+        _ = -c0 * (β ^ (-d) * H 0 β⁻¹ - (4 / ((n : ℝ) - 1)) * (β ^ (-d) * β⁻¹) * H 1 β⁻¹) := by ring
+        _ = -c0 * (β ^ (-d) * H 0 β⁻¹ - (4 / ((n : ℝ) - 1)) * β ^ (-d - 1) * H 1 β⁻¹) := by rw [hbd1]
+    -- Differentiate F k and H k ∘ inv once at β = 1!
+    have hdF : ∀ k : ℕ, HasDerivAt (F k) (-(F (k + 1) 1)) 1 := by
+      intro k
+      have h1 := hasDerivAt_tsum_transverse_direct hBne he
+        (fun z => let v := B.mulVec (fun i => (z i : ℝ))
+          HigherCert25_26.lagZ3 a ((dot v e) ^ 2) * (Real.pi * (sqNorm v - (dot v e) ^ 2)) ^ k)
+        (k + 3) (2000 * Real.pi ^ k) (by positivity) (fun z => by
+          set v := B.mulVec (fun i => (z i : ℝ))
+          have hsq_nn := sqNorm_nonneg v
+          have hrho_nn : 0 ≤ sqNorm v - (dot v e) ^ 2 := sub_nonneg.mpr (dot_sq_le_sqNorm he v)
+          have hrho_le : sqNorm v - (dot v e) ^ 2 ≤ sqNorm v := by linarith [sq_nonneg (dot v e)]
+          rw [abs_mul, abs_of_nonneg (pow_nonneg (mul_nonneg Real.pi_pos.le hrho_nn) k)]
+          have hpk : (Real.pi * (sqNorm v - (dot v e) ^ 2)) ^ k ≤ Real.pi ^ k * sqNorm v ^ k := by
+            rw [mul_pow]; exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hrho_nn hrho_le k) (by positivity)
+          have hprod := mul_le_mul (abs_lagZ3_le he a v) hpk (by positivity) (by positivity)
+          have hpow : (1 + sqNorm v ^ 3) * sqNorm v ^ k ≤ 2 * (1 + sqNorm v ^ (k + 3)) := by
+            have hsk : sqNorm v ^ k ≤ 1 + sqNorm v ^ (k + 3) := by
+              rcases le_total (sqNorm v) 1 with hle | hge
+              · have := pow_le_one₀ hsq_nn hle (n := k)
+                linarith [pow_nonneg hsq_nn (k + 3)]
+              · have := pow_le_pow_right₀ hge (by omega : k ≤ k + 3)
+                linarith
+            rw [pow_add] at hsk ⊢
+            nlinarith [pow_nonneg hsq_nn k, pow_nonneg hsq_nn 3]
+          calc |HigherCert25_26.lagZ3 a (dot v e ^ 2)| * (Real.pi * (sqNorm v - dot v e ^ 2)) ^ k
+              ≤ 1000 * (1 + sqNorm v ^ 3) * (Real.pi ^ k * sqNorm v ^ k) := hprod
+            _ = 1000 * Real.pi ^ k * ((1 + sqNorm v ^ 3) * sqNorm v ^ k) := by ring
+            _ ≤ 1000 * Real.pi ^ k * (2 * (1 + sqNorm v ^ (k + 3))) :=
+                mul_le_mul_of_nonneg_left hpow (by positivity)
+            _ = 2000 * Real.pi ^ k * (1 + sqNorm v ^ (k + 3)) := by ring)
+      convert h1 using 1
+      dsimp only [F]; rw [← tsum_neg]; refine tsum_congr fun z => by rw [pow_succ, one_mul, add_sub_cancel]; ring
+    have hdH_inv : ∀ k : ℕ, HasDerivAt (fun β : ℝ => H k β⁻¹) (H (k + 1) 1) 1 := by
+      intro k
+      have h1 := hasDerivAt_tsum_transverse_direct hBdne he
+        (fun w => let u := (dualBasis B).mulVec (fun i => (w i : ℝ))
+          HigherCert25_26.lagZ3 a ((dot u e) ^ 2) * (Real.pi * (sqNorm u - (dot u e) ^ 2)) ^ k)
+        (k + 3) (2000 * Real.pi ^ k) (by positivity) (fun w => by
+          set u := (dualBasis B).mulVec (fun i => (w i : ℝ))
+          have hsq_nn := sqNorm_nonneg u
+          have hrho_nn : 0 ≤ sqNorm u - (dot u e) ^ 2 := sub_nonneg.mpr (dot_sq_le_sqNorm he u)
+          have hrho_le : sqNorm u - (dot u e) ^ 2 ≤ sqNorm u := by linarith [sq_nonneg (dot u e)]
+          rw [abs_mul, abs_of_nonneg (pow_nonneg (mul_nonneg Real.pi_pos.le hrho_nn) k)]
+          have hpk : (Real.pi * (sqNorm u - (dot u e) ^ 2)) ^ k ≤ Real.pi ^ k * sqNorm u ^ k := by
+            rw [mul_pow]; exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hrho_nn hrho_le k) (by positivity)
+          have hprod := mul_le_mul (abs_lagZ3_le he a u) hpk (by positivity) (by positivity)
+          have hpow : (1 + sqNorm u ^ 3) * sqNorm u ^ k ≤ 2 * (1 + sqNorm u ^ (k + 3)) := by
+            have hsk : sqNorm u ^ k ≤ 1 + sqNorm u ^ (k + 3) := by
+              rcases le_total (sqNorm u) 1 with hle | hge
+              · have := pow_le_one₀ hsq_nn hle (n := k)
+                linarith [pow_nonneg hsq_nn (k + 3)]
+              · have := pow_le_pow_right₀ hge (by omega : k ≤ k + 3)
+                linarith
+            rw [pow_add] at hsk ⊢
+            nlinarith [pow_nonneg hsq_nn k, pow_nonneg hsq_nn 3]
+          calc |HigherCert25_26.lagZ3 a (dot u e ^ 2)| * (Real.pi * (sqNorm u - dot u e ^ 2)) ^ k
+              ≤ 1000 * (1 + sqNorm u ^ 3) * (Real.pi ^ k * sqNorm u ^ k) := hprod
+            _ = 1000 * Real.pi ^ k * ((1 + sqNorm u ^ 3) * sqNorm u ^ k) := by ring
+            _ ≤ 1000 * Real.pi ^ k * (2 * (1 + sqNorm u ^ (k + 3))) :=
+                mul_le_mul_of_nonneg_left hpow (by positivity)
+            _ = 2000 * Real.pi ^ k * (1 + sqNorm u ^ (k + 3)) := by ring)
+      have hinv : HasDerivAt (fun β : ℝ => β⁻¹) (-1) 1 := by
+        simpa using hasDerivAt_inv (one_ne_zero : (1 : ℝ) ≠ 0)
+      have h1' : HasDerivAt (H k) (-(H (k + 1) 1)) (1 : ℝ)⁻¹ := by
+        rw [inv_one]
+        convert h1 using 1
+        dsimp only [H]; rw [← tsum_neg]; refine tsum_congr fun w => by rw [pow_succ, one_mul, add_sub_cancel]; ring
+      have hc := h1'.comp (1 : ℝ) hinv
+      simpa only [Function.comp_def, mul_neg_one, neg_neg] using hc
+    have hdPd : HasDerivAt (fun β : ℝ => β ^ (-d)) (-d) 1 := by
+      simpa using Real.hasDerivAt_rpow_const (x := (1 : ℝ)) (p := -d) (Or.inl one_ne_zero)
+    have hdPd1 : HasDerivAt (fun β : ℝ => β ^ (-d - 1)) (-d - 1) 1 := by
+      simpa using Real.hasDerivAt_rpow_const (x := (1 : ℝ)) (p := -d - 1) (Or.inl one_ne_zero)
+    have hd_id : HasDerivAt (fun β : ℝ => β) 1 1 := hasDerivAt_id 1
+    have hdLHS := (hdF 0).sub ((hd_id.const_mul (4 / ((n : ℝ) - 1))).mul (hdF 1))
+    have hdRHS := ((hdPd.mul (hdH_inv 0)).sub ((hdPd1.const_mul (4 / ((n : ℝ) - 1))).mul (hdH_inv 1))).const_mul (-c0)
+    have hev : (fun β : ℝ => F 0 β - (4 / ((n : ℝ) - 1)) * β * F 1 β) =ᶠ[𝓝 1]
+        (fun β : ℝ => -c0 * (β ^ (-d) * H 0 β⁻¹ - (4 / ((n : ℝ) - 1)) * β ^ (-d - 1) * H 1 β⁻¹)) := by
+      filter_upwards [Ioi_mem_nhds zero_lt_one] with β hβ using hL1_β β hβ
+    have hderiv := hdLHS.unique (hdRHS.congr_of_eventuallyEq hev)
+    simp only [Real.one_rpow, inv_one, one_mul, mul_one] at hderiv
+    have hL0_1 : F 0 1 = c0 * H 0 1 := by
+      have hp := axial_laguerre_poisson_3 (by omega) hBne he zero_lt_one a
+      simp only [inv_one, Real.one_rpow, mul_one] at hp
+      have hF0 : F 0 1 = ∑' z : Fin n → ℤ,
+          let v := B.mulVec (fun i => (z i : ℝ))
+          HigherCert25_26.lagZ3 a ((dot v e) ^ 2) * Real.exp (-Real.pi * ((dot v e) ^ 2 + 1 * (sqNorm v - (dot v e) ^ 2))) := by
+        dsimp only [F]; refine tsum_congr fun z => by simp
+      have hH0 : H 0 1 = ∑' w : Fin n → ℤ,
+          let u := (dualBasis B).mulVec (fun i => (w i : ℝ))
+          HigherCert25_26.lagZ3 a ((dot u e) ^ 2) * Real.exp (-Real.pi * ((dot u e) ^ 2 + 1 * (sqNorm u - (dot u e) ^ 2))) := by
+        dsimp only [H]; refine tsum_congr fun w => by simp
+      rw [hF0, hH0]; dsimp only [c0]; linarith
+    have hL1_1 : F 0 1 - (4 / ((n : ℝ) - 1)) * F 1 1 =
+        -c0 * (H 0 1 - (4 / ((n : ℝ) - 1)) * H 1 1) := by
+      simpa using hL1_β 1 zero_lt_one
+    have hLHS2 : (∑' z : Fin n → ℤ,
+        let v := B.mulVec (fun i => (z i : ℝ))
+        HigherCert25_26.basisPoly32 n a ⟨2, by omega⟩ ((dot v e) ^ 2) (sqNorm v - (dot v e) ^ 2) *
+          Real.exp (-Real.pi * sqNorm v)) =
+        F 0 1 - (8 / ((n : ℝ) - 1)) * F 1 1 + (16 / (((n : ℝ) - 1) * ((n : ℝ) + 1))) * F 2 1 := by
+      have hrew : ∀ z : Fin n → ℤ,
+          let v := B.mulVec (fun i => (z i : ℝ))
+          HigherCert25_26.basisPoly32 n a ⟨2, by omega⟩ ((dot v e) ^ 2) (sqNorm v - (dot v e) ^ 2) *
+            Real.exp (-Real.pi * sqNorm v) =
+          (HigherCert25_26.lagZ3 a ((dot v e) ^ 2) * (Real.pi * (sqNorm v - (dot v e) ^ 2)) ^ 0 *
+              Real.exp (-Real.pi * ((dot v e) ^ 2 + 1 * (sqNorm v - (dot v e) ^ 2))) -
+            (8 / ((n : ℝ) - 1)) * (HigherCert25_26.lagZ3 a ((dot v e) ^ 2) *
+              (Real.pi * (sqNorm v - (dot v e) ^ 2)) ^ 1 *
+              Real.exp (-Real.pi * ((dot v e) ^ 2 + 1 * (sqNorm v - (dot v e) ^ 2))))) +
+          (16 / (((n : ℝ) - 1) * ((n : ℝ) + 1))) * (HigherCert25_26.lagZ3 a ((dot v e) ^ 2) *
+            (Real.pi * (sqNorm v - (dot v e) ^ 2)) ^ 2 *
+            Real.exp (-Real.pi * ((dot v e) ^ 2 + 1 * (sqNorm v - (dot v e) ^ 2)))) := by
+        intro z; simp only [HigherCert25_26.basisPoly32, HigherCert25_26.lagRho2, one_mul, add_sub_cancel]; ring
+      simp_rw [hrew,
+        ((hsF 0 zero_lt_one).sub ((hsF 1 zero_lt_one).mul_left _)).tsum_add ((hsF 2 zero_lt_one).mul_left _),
+        (hsF 0 zero_lt_one).tsum_sub ((hsF 1 zero_lt_one).mul_left _), tsum_mul_left]
+      dsimp only [F]
+    have hRHS2 : (∑' w : Fin n → ℤ,
+        let u := (dualBasis B).mulVec (fun i => (w i : ℝ))
+        HigherCert25_26.basisPoly32 n a ⟨2, by omega⟩ ((dot u e) ^ 2) (sqNorm u - (dot u e) ^ 2) *
+          Real.exp (-Real.pi * sqNorm u)) =
+        H 0 1 - (8 / ((n : ℝ) - 1)) * H 1 1 + (16 / (((n : ℝ) - 1) * ((n : ℝ) + 1))) * H 2 1 := by
+      have hrew : ∀ w : Fin n → ℤ,
+          let u := (dualBasis B).mulVec (fun i => (w i : ℝ))
+          HigherCert25_26.basisPoly32 n a ⟨2, by omega⟩ ((dot u e) ^ 2) (sqNorm u - (dot u e) ^ 2) *
+            Real.exp (-Real.pi * sqNorm u) =
+          (HigherCert25_26.lagZ3 a ((dot u e) ^ 2) * (Real.pi * (sqNorm u - (dot u e) ^ 2)) ^ 0 *
+              Real.exp (-Real.pi * ((dot u e) ^ 2 + 1 * (sqNorm u - (dot u e) ^ 2))) -
+            (8 / ((n : ℝ) - 1)) * (HigherCert25_26.lagZ3 a ((dot u e) ^ 2) *
+              (Real.pi * (sqNorm u - (dot u e) ^ 2)) ^ 1 *
+              Real.exp (-Real.pi * ((dot u e) ^ 2 + 1 * (sqNorm u - (dot u e) ^ 2))))) +
+          (16 / (((n : ℝ) - 1) * ((n : ℝ) + 1))) * (HigherCert25_26.lagZ3 a ((dot u e) ^ 2) *
+            (Real.pi * (sqNorm u - (dot u e) ^ 2)) ^ 2 *
+            Real.exp (-Real.pi * ((dot u e) ^ 2 + 1 * (sqNorm u - (dot u e) ^ 2)))) := by
+        intro w; simp only [HigherCert25_26.basisPoly32, HigherCert25_26.lagRho2, one_mul, add_sub_cancel]; ring
+      simp_rw [hrew,
+        ((hsH 0 zero_lt_one).sub ((hsH 1 zero_lt_one).mul_left _)).tsum_add ((hsH 2 zero_lt_one).mul_left _),
+        (hsH 0 zero_lt_one).tsum_sub ((hsH 1 zero_lt_one).mul_left _), tsum_mul_left]
+      dsimp only [H]
+    change _ = |B.det|⁻¹ * HigherCert25_26.basisSign32 a ⟨2, by omega⟩ * _
+    rw [hLHS2, hRHS2]
+    have hsign : |B.det|⁻¹ * HigherCert25_26.basisSign32 a ⟨2, by omega⟩ = c0 := by
+      simp only [HigherCert25_26.basisSign32, pow_add, c0]; ring
+    rw [hsign]
+    have hcomb : (F 0 1 - (8 / ((n : ℝ) - 1)) * F 1 1 + (16 / (((n : ℝ) - 1) * ((n : ℝ) + 1))) * F 2 1) -
+        c0 * (H 0 1 - (8 / ((n : ℝ) - 1)) * H 1 1 + (16 / (((n : ℝ) - 1) * ((n : ℝ) + 1))) * H 2 1) =
+        (4 / ((n : ℝ) + 1)) *
+          ((-(F 1 1) - (4 / ((n : ℝ) - 1) * F 1 1 + 4 / ((n : ℝ) - 1) * -(F 2 1))) -
+           -c0 * ((-d * H 0 1 + H 1 1) -
+             (4 / ((n : ℝ) - 1) * (-d - 1) * H 1 1 + 4 / ((n : ℝ) - 1) * H 2 1))) +
+        (2 / ((n : ℝ) + 1)) * (F 0 1 - c0 * H 0 1) +
+        (((n : ℝ) - 1) / ((n : ℝ) + 1)) *
+          ((F 0 1 - 4 / ((n : ℝ) - 1) * F 1 1) - -c0 * (H 0 1 - 4 / ((n : ℝ) - 1) * H 1 1)) := by
+      dsimp only [d]
+      field_simp [hnm1, hnp1]
+      ring
+    have hderiv0 : (-(F 1 1) - (4 / ((n : ℝ) - 1) * F 1 1 + 4 / ((n : ℝ) - 1) * -(F 2 1))) -
+        -c0 * ((-d * H 0 1 + H 1 1) -
+          (4 / ((n : ℝ) - 1) * (-d - 1) * H 1 1 + 4 / ((n : ℝ) - 1) * H 2 1)) = 0 := by
+      linear_combination hderiv
+    have hL0_0 : F 0 1 - c0 * H 0 1 = 0 := by linarith [hL0_1]
+    have hL1_0 : (F 0 1 - 4 / ((n : ℝ) - 1) * F 1 1) - -c0 * (H 0 1 - 4 / ((n : ℝ) - 1) * H 1 1) = 0 := by
+      linarith [hL1_1]
+    rw [hderiv0, hL0_0, hL1_0] at hcomb
+    linarith
+
+/-- Summability of the `(3, 2)` Laguerre basis function against the standard Gaussian on any
+invertible lattice `M`. -/
+private lemma summable_basisPoly32_exp {m : ℕ} (hm2 : 2 ≤ m) {M : Matrix (Fin m) (Fin m) ℝ}
+    (hM : M.det ≠ 0) {e : Fin m → ℝ} (he : sqNorm e = 1) (a : Fin 4) (b : Fin 3) :
+    Summable (fun z : Fin m → ℤ =>
+      let v := M.mulVec (fun i => (z i : ℝ))
+      HigherCert25_26.basisPoly32 m a b ((dot v e) ^ 2) (sqNorm v - (dot v e) ^ 2) *
+        Real.exp (-Real.pi * sqNorm v)) := by
+  have hm1 : (0 : ℝ) < (m : ℝ) - 1 := by
+    have : (2 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm2
+    linarith
+  have hm_p1 : (0 : ℝ) < (m : ℝ) + 1 := by positivity
+  let C_rho : ℝ := 1 + 8 * Real.pi / ((m : ℝ) - 1) + 16 * Real.pi ^ 2 / (((m : ℝ) - 1) * ((m : ℝ) + 1))
+  have hC_nn : 0 ≤ C_rho := by positivity
+  have hdom := ((summable_exp_theta hM zero_lt_one).add
+    (summable_sqNorm_pow_mul_exp hM zero_lt_one 5)).mul_left (2000 * C_rho)
+  refine Summable.of_norm_bounded hdom fun z => ?_
+  set v := M.mulVec (fun i => (z i : ℝ))
+  have hlagZ := abs_lagZ3_le he a v
+  have hrho_nn : 0 ≤ sqNorm v - (dot v e) ^ 2 := sub_nonneg.mpr (dot_sq_le_sqNorm he v)
+  have hrho_le : sqNorm v - (dot v e) ^ 2 ≤ sqNorm v := by linarith [sq_nonneg (dot v e)]
+  have hsq_nn := sqNorm_nonneg v
+  have h1s : sqNorm v ≤ 1 + sqNorm v ^ 2 := by nlinarith [sq_nonneg (sqNorm v - 1)]
+  have hlagRho : |HigherCert25_26.lagRho2 m b (sqNorm v - (dot v e) ^ 2)| ≤
+      C_rho * (1 + sqNorm v ^ 2) := by
+    fin_cases b
+    · simp only [HigherCert25_26.lagRho2, abs_one]
+      have h1 : 0 ≤ 8 * Real.pi / ((m : ℝ) - 1) := by positivity
+      have h2 : 0 ≤ 16 * Real.pi ^ 2 / (((m : ℝ) - 1) * ((m : ℝ) + 1)) := by positivity
+      have hC1 : 1 ≤ C_rho := by dsimp only [C_rho]; linarith
+      nlinarith [sq_nonneg (sqNorm v)]
+    · simp only [HigherCert25_26.lagRho2]
+      have h1 : |1 - 4 * Real.pi / ((m : ℝ) - 1) * (sqNorm v - (dot v e) ^ 2)| ≤
+          1 + 4 * Real.pi / ((m : ℝ) - 1) * (sqNorm v - (dot v e) ^ 2) :=
+        abs_le.mpr ⟨by nlinarith [div_nonneg (by positivity : (0 : ℝ) ≤ 4 * Real.pi) hm1.le],
+                    by nlinarith [div_nonneg (by positivity : (0 : ℝ) ≤ 4 * Real.pi) hm1.le]⟩
+      have h2 : 4 * Real.pi / ((m : ℝ) - 1) * (sqNorm v - (dot v e) ^ 2) ≤
+          8 * Real.pi / ((m : ℝ) - 1) * (1 + sqNorm v ^ 2) := by
+        have h48 : 4 * Real.pi / ((m : ℝ) - 1) ≤ 8 * Real.pi / ((m : ℝ) - 1) := by
+          gcongr; linarith [Real.pi_pos]
+        nlinarith [div_nonneg (by positivity : (0 : ℝ) ≤ 4 * Real.pi) hm1.le]
+      have h3 : 0 ≤ 16 * Real.pi ^ 2 / (((m : ℝ) - 1) * ((m : ℝ) + 1)) := by positivity
+      dsimp only [C_rho]; nlinarith [sq_nonneg (sqNorm v)]
+    · simp only [HigherCert25_26.lagRho2]
+      have hrho2 : (sqNorm v - (dot v e) ^ 2) ^ 2 ≤ sqNorm v ^ 2 :=
+        pow_le_pow_left₀ hrho_nn hrho_le 2
+      have hc1 : 0 ≤ 8 * Real.pi / ((m : ℝ) - 1) := by positivity
+      have hc2 : 0 ≤ 16 * Real.pi ^ 2 / (((m : ℝ) - 1) * ((m : ℝ) + 1)) := by positivity
+      have h1 : |1 - 8 * Real.pi / ((m : ℝ) - 1) * (sqNorm v - (dot v e) ^ 2) +
+          16 * Real.pi ^ 2 / (((m : ℝ) - 1) * ((m : ℝ) + 1)) * (sqNorm v - (dot v e) ^ 2) ^ 2| ≤
+          1 + 8 * Real.pi / ((m : ℝ) - 1) * (sqNorm v - (dot v e) ^ 2) +
+          16 * Real.pi ^ 2 / (((m : ℝ) - 1) * ((m : ℝ) + 1)) * (sqNorm v - (dot v e) ^ 2) ^ 2 :=
+        abs_le.mpr ⟨by nlinarith [sq_nonneg (sqNorm v - (dot v e) ^ 2)],
+                    by nlinarith [sq_nonneg (sqNorm v - (dot v e) ^ 2)]⟩
+      dsimp only [C_rho]; nlinarith [sq_nonneg (sqNorm v)]
+  rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _), HigherCert25_26.basisPoly32, abs_mul]
+  have hpoly : (1 + sqNorm v ^ 3) * (1 + sqNorm v ^ 2) ≤ 2 * (1 + sqNorm v ^ 5) := by
+    have : (sqNorm v ^ 3 - 1) * (sqNorm v ^ 2 - 1) ≥ 0 := by
+      rcases le_total (sqNorm v) 1 with hle | hge
+      · have h3 : sqNorm v ^ 3 ≤ 1 := pow_le_one₀ hsq_nn hle
+        have h2 : sqNorm v ^ 2 ≤ 1 := pow_le_one₀ hsq_nn hle
+        nlinarith
+      · have h3 : 1 ≤ sqNorm v ^ 3 := one_le_pow₀ hge
+        have h2 : 1 ≤ sqNorm v ^ 2 := one_le_pow₀ hge
+        nlinarith
+    nlinarith
+  have hprod : |HigherCert25_26.lagZ3 a ((dot v e) ^ 2)| *
+      |HigherCert25_26.lagRho2 m b (sqNorm v - (dot v e) ^ 2)| ≤
+      2000 * C_rho * (1 + sqNorm v ^ 5) := by
+    have h1 := mul_le_mul hlagZ hlagRho (abs_nonneg _) (by positivity)
+    nlinarith
+  have hmul := mul_le_mul_of_nonneg_right hprod (Real.exp_nonneg (-Real.pi * sqNorm v))
+  convert hmul using 1
+  ring_nf
+
+set_option maxHeartbeats 400000 in
+/-- No strictly stable global maximizer exists in dimensions `25 ≤ m ≤ 26` at `t = 1`. -/
+lemma no_strictlyStable_max_25_to_26 {m : ℕ} (hm25 : 25 ≤ m) (hm26 : m ≤ 26) :
+    ¬ ∃ B₀ : Matrix (Fin m) (Fin m) ℝ,
+        IsStrictlyStable m B₀ ∧
+        (∀ B : Matrix (Fin m) (Fin m) ℝ, IsStable m B → theta B 1 ≤ theta B₀ 1) ∧
+        thetaZn m 1 ≤ theta B₀ 1 := by
+  rintro ⟨B_raw, hB_raw, hmax_raw, hge_raw⟩
+  have hB_raw_ne : B_raw.det ≠ 0 := hB_raw.isStable.det_ne_zero
+  have hB_rawd : IsStrictlyStable m (dualBasis B_raw) := isStrictlyStable_dualBasis hB_raw
+  obtain ⟨z_p, L_p, hz_p_ne, hLp_pos, hLp_eq, hLp_min⟩ :=
+    exists_shortest_vector_length (by omega) hB_raw_ne
+  obtain ⟨z_d, L_d, hz_d_ne, hLd_pos, hLd_eq, hLd_min⟩ :=
+    exists_shortest_vector_length (by omega) hB_rawd.isStable.det_ne_zero
+  have hth_swap : theta (dualBasis B_raw) 1 = theta B_raw 1 := by
+    have hp := theta_poisson hB_raw.1 zero_lt_one; simpa using hp.symm
+  have hmax_dual : ∀ B : Matrix (Fin m) (Fin m) ℝ, IsStable m B →
+      theta B 1 ≤ theta (dualBasis B_raw) 1 := by rw [hth_swap]; exact hmax_raw
+  have hge_dual : thetaZn m 1 ≤ theta (dualBasis B_raw) 1 := by rw [hth_swap]; exact hge_raw
+  have hWLOG : ∃ (B₀ : Matrix (Fin m) (Fin m) ℝ) (z₀ : Fin m → ℤ) (L : ℝ),
+      IsStrictlyStable m B₀ ∧
+      (∀ B : Matrix (Fin m) (Fin m) ℝ, IsStable m B → theta B 1 ≤ theta B₀ 1) ∧
+      thetaZn m 1 ≤ theta B₀ 1 ∧
+      z₀ ≠ 0 ∧ 1 ≤ L ∧
+      sqNorm (B₀.mulVec (fun i => (z₀ i : ℝ))) = L ^ 2 ∧
+      (∀ z : Fin m → ℤ, z ≠ 0 → L ^ 2 ≤ sqNorm (B₀.mulVec (fun i => (z i : ℝ)))) ∧
+      (∀ w : Fin m → ℤ, w ≠ 0 → L ^ 2 ≤ sqNorm ((dualBasis B₀).mulVec (fun i => (w i : ℝ)))) := by
+    by_cases hle : L_p ≤ L_d
+    · have hLp1 : 1 ≤ L_p := by
+        have h1 : 1 ≤ L_p ^ 2 := by rw [← hLp_eq]; exact sqNorm_ge_one_of_isStable hB_raw.isStable hz_p_ne
+        nlinarith
+      refine ⟨B_raw, z_p, L_p, hB_raw, hmax_raw, hge_raw, hz_p_ne, hLp1, hLp_eq, hLp_min, fun w hw => ?_⟩
+      exact le_trans (pow_le_pow_left₀ hLp_pos.le hle 2) (hLd_min w hw)
+    · push Not at hle
+      have hLd1 : 1 ≤ L_d := by
+        have h1 : 1 ≤ L_d ^ 2 := by rw [← hLd_eq]; exact sqNorm_ge_one_of_isStable hB_rawd.isStable hz_d_ne
+        nlinarith
+      refine ⟨dualBasis B_raw, z_d, L_d, hB_rawd, hmax_dual, hge_dual, hz_d_ne, hLd1, hLd_eq, hLd_min,
+        fun w hw => ?_⟩
+      rw [dualBasis_dualBasis hB_raw_ne]
+      exact le_trans (pow_le_pow_left₀ hLd_pos.le hle.le 2) (hLp_min w hw)
+  obtain ⟨B₀, z₀, L, hB₀, hmax, hge, hz₀_ne, hL1, hL_eq, hL_min, hLd_min⟩ := hWLOG
+  have hB₀ne : B₀.det ≠ 0 := hB₀.isStable.det_ne_zero
+  have hB₀dne : (dualBasis B₀).det ≠ 0 := dualBasis_det_ne_zero hB₀ne
+  have hL_pos : 0 < L := by linarith
+  have hΘ_lb : (CylindricalCert.theta0Q : ℝ) ^ m ≤ theta B₀ 1 :=
+    le_trans (thetaZn_one_ge_theta0Q_pow m) hge
+  by_cases hLend : L ≤ (HigherCert25_26.L_end_25_26 m).toReal
+  · -- Case 1: L ≤ L_end_25_26 m — apply HigherCert25_26.no_interior_global_max_25_to_26!
+    let v₀ : Fin m → ℝ := B₀.mulVec (fun i => (z₀ i : ℝ))
+    let e : Fin m → ℝ := L⁻¹ • v₀
+    have he : sqNorm e = 1 := by
+      simp only [e, sqNorm, dot_smul_left, dot_smul_right]
+      change L⁻¹ * (L⁻¹ * sqNorm v₀) = 1
+      rw [hL_eq]; field_simp [ne_of_gt hL_pos]
+    let P_basis_sum : Fin 4 → Fin 3 → ℝ := fun a b =>
+      ∑' z : Fin m → ℤ, if z = 0 then 0 else
+        let v := B₀.mulVec (fun i => (z i : ℝ))
+        HigherCert25_26.basisPoly32 m a b ((dot v e) ^ 2) (sqNorm v - (dot v e) ^ 2) *
+          Real.exp (-Real.pi * sqNorm v)
+    let Phat_basis_sum : Fin 4 → Fin 3 → ℝ := fun a b =>
+      ∑' w : Fin m → ℤ, if w = 0 then 0 else
+        let u := (dualBasis B₀).mulVec (fun i => (w i : ℝ))
+        HigherCert25_26.basisPoly32 m a b ((dot u e) ^ 2) (sqNorm u - (dot u e) ^ 2) *
+          Real.exp (-Real.pi * sqNorm u)
+    let KH_sum : ℝ := ∑' z : Fin m → ℤ,
+      let v := B₀.mulVec (fun i => (z i : ℝ))
+      CylindricalCert.KH m ((dot v e) ^ 2) (sqNorm v - (dot v e) ^ 2) *
+        Real.exp (-Real.pi * sqNorm v)
+    let KE_sum : ℝ := ∑' z : Fin m → ℤ,
+      let v := B₀.mulVec (fun i => (z i : ℝ))
+      CylindricalCert.KE m ((dot v e) ^ 2) (sqNorm v - (dot v e) ^ 2) *
+        Real.exp (-Real.pi * sqNorm v)
+    have hsum_basis : ∀ {M : Matrix (Fin m) (Fin m) ℝ}, M.det ≠ 0 → ∀ (a : Fin 4) (b : Fin 3),
+        Summable (fun z : Fin m → ℤ =>
+          let v := M.mulVec (fun i => (z i : ℝ))
+          HigherCert25_26.basisPoly32 m a b ((dot v e) ^ 2) (sqNorm v - (dot v e) ^ 2) *
+            Real.exp (-Real.pi * sqNorm v)) :=
+      fun hM a b => summable_basisPoly32_exp (by omega) hM he a b
+    have hbasis0 : ∀ (a : Fin 4) (b : Fin 3), HigherCert25_26.basisPoly32 m a b 0 0 = 1 := by
+      intro a b; fin_cases a <;> fin_cases b <;>
+        simp [HigherCert25_26.basisPoly32, HigherCert25_26.lagZ3, HigherCert25_26.lagRho2]
+    have hPoisson : ∀ a : Fin 4, ∀ b : Fin 3,
+        1 + P_basis_sum a b = HigherCert25_26.basisSign32 a b * (1 + Phat_basis_sum a b) := by
+      intro a b
+      have hp := cylindrical_poisson_32 (by omega) hB₀ne he a b
+      rw [hB₀.1, inv_one, one_mul] at hp
+      have hsP := (hsum_basis hB₀ne a b).tsum_eq_add_tsum_ite (0 : Fin m → ℤ)
+      have hsD := (hsum_basis hB₀dne a b).tsum_eq_add_tsum_ite (0 : Fin m → ℤ)
+      have hz0P : HigherCert25_26.basisPoly32 m a b ((dot (B₀.mulVec (fun i => ((0 : Fin m → ℤ) i : ℝ))) e) ^ 2)
+          (sqNorm (B₀.mulVec (fun i => ((0 : Fin m → ℤ) i : ℝ))) -
+            (dot (B₀.mulVec (fun i => ((0 : Fin m → ℤ) i : ℝ))) e) ^ 2) *
+          Real.exp (-Real.pi * sqNorm (B₀.mulVec (fun i => ((0 : Fin m → ℤ) i : ℝ)))) = 1 := by
+        have h0 : (fun i : Fin m => ((0 : Fin m → ℤ) i : ℝ)) = 0 := by ext i; simp
+        rw [h0, Matrix.mulVec_zero, dot_zero_left, sqNorm, dot_zero_left]; simp [hbasis0]
+      have hz0D : HigherCert25_26.basisPoly32 m a b ((dot ((dualBasis B₀).mulVec (fun i => ((0 : Fin m → ℤ) i : ℝ))) e) ^ 2)
+          (sqNorm ((dualBasis B₀).mulVec (fun i => ((0 : Fin m → ℤ) i : ℝ))) -
+            (dot ((dualBasis B₀).mulVec (fun i => ((0 : Fin m → ℤ) i : ℝ))) e) ^ 2) *
+          Real.exp (-Real.pi * sqNorm ((dualBasis B₀).mulVec (fun i => ((0 : Fin m → ℤ) i : ℝ)))) = 1 := by
+        have h0 : (fun i : Fin m => ((0 : Fin m → ℤ) i : ℝ)) = 0 := by ext i; simp
+        rw [h0, Matrix.mulVec_zero, dot_zero_left, sqNorm, dot_zero_left]; simp [hbasis0]
+      rw [hz0P] at hsP; rw [hz0D] at hsD; rw [← hsP, ← hsD]; exact hp
+    have hKE : KE_sum = 0 := by
+      have heut := eutaxy_of_strictlyStable_max (by omega) hB₀ zero_lt_one hmax he
+      dsimp only [KE_sum, CylindricalCert.KE]; convert heut using 2; ext z; ring_nf
+    have hsum_KE : Summable (fun z : Fin m → ℤ =>
+        let v := B₀.mulVec (fun i => (z i : ℝ))
+        CylindricalCert.KE m ((dot v e) ^ 2) (sqNorm v - (dot v e) ^ 2) *
+          Real.exp (-Real.pi * sqNorm v)) := by
+      have h1 := (summable_cylindrical_monomial hB₀ne he zero_lt_one 1 0).mul_left (((m : ℝ) - 1) / (m : ℝ))
+      have h2 := (summable_cylindrical_monomial hB₀ne he zero_lt_one 0 1).mul_left (1 / (m : ℝ))
+      refine (h1.sub h2).congr fun z => ?_
+      simp only [CylindricalCert.KE, pow_zero, pow_one, mul_one, one_mul, mul_zero]; ring_nf
+    have hsum_ax : Summable (fun z : Fin m → ℤ =>
+        let v := B₀.mulVec (fun i => (z i : ℝ))
+        (Real.pi * ((((m : ℝ) - 1) / (m : ℝ)) * (dot v e) ^ 2 -
+          (1 / (m : ℝ)) * (sqNorm v - (dot v e) ^ 2))) ^ 2 *
+          Real.exp (-Real.pi * sqNorm v)) := by
+      have h1 := (summable_cylindrical_monomial hB₀ne he zero_lt_one 2 0).mul_left
+        (Real.pi ^ 2 * (((m : ℝ) - 1) / (m : ℝ)) ^ 2)
+      have h2 := (summable_cylindrical_monomial hB₀ne he zero_lt_one 1 1).mul_left
+        (2 * Real.pi ^ 2 * (((m : ℝ) - 1) / (m : ℝ)) * (1 / (m : ℝ)))
+      have h3 := (summable_cylindrical_monomial hB₀ne he zero_lt_one 0 2).mul_left
+        (Real.pi ^ 2 * (1 / (m : ℝ)) ^ 2)
+      refine ((h1.sub h2).add h3).congr fun z => ?_
+      simp only [pow_zero, pow_one, mul_one, one_mul, mul_zero]; ring_nf
+    have hsum_KH : Summable (fun z : Fin m → ℤ =>
+        let v := B₀.mulVec (fun i => (z i : ℝ))
+        CylindricalCert.KH m ((dot v e) ^ 2) (sqNorm v - (dot v e) ^ 2) *
+          Real.exp (-Real.pi * sqNorm v)) := by
+      have hm_ne : (m : ℝ) ≠ 0 := by positivity
+      have hM2s : Summable (fun z : Fin m → ℤ =>
+          let v := B₀.mulVec (fun i => (z i : ℝ))
+          (Real.pi * sqNorm v) * Real.exp (-Real.pi * sqNorm v)) := by
+        simpa [mul_one] using summable_M2 hB₀ne zero_lt_one
+      have hcomb := ((hsum_ax.sub (hM2s.mul_left (((m : ℝ) - 1) / (m : ℝ) ^ 2))).sub
+        (hsum_KE.mul_left (Real.pi * (((m : ℝ) - 2) / (m : ℝ))))).mul_left 4
+      refine hcomb.congr fun z => ?_
+      simp only [CylindricalCert.KH, CylindricalCert.KE]; field_simp [hm_ne]; ring
+    have hKH : KH_sum ≤ 0 := by
+      have hm_ne : (m : ℝ) ≠ 0 := by positivity
+      have hax := axis_hessian_le_zero_of_strictlyStable_max (by omega) hB₀ zero_lt_one hmax he
+      have hM2s : Summable (fun z : Fin m → ℤ =>
+          let v := B₀.mulVec (fun i => (z i : ℝ))
+          (Real.pi * sqNorm v) * Real.exp (-Real.pi * sqNorm v)) := by
+        simpa [mul_one] using summable_M2 hB₀ne zero_lt_one
+      have hrew : ∀ z : Fin m → ℤ,
+          let v := B₀.mulVec (fun i => (z i : ℝ))
+          CylindricalCert.KH m ((dot v e) ^ 2) (sqNorm v - (dot v e) ^ 2) *
+            Real.exp (-Real.pi * sqNorm v) =
+          4 * (((Real.pi * ((((m : ℝ) - 1) / (m : ℝ)) * (dot v e) ^ 2 -
+              (1 / (m : ℝ)) * (sqNorm v - (dot v e) ^ 2))) ^ 2 *
+              Real.exp (-Real.pi * sqNorm v) -
+            (((m : ℝ) - 1) / (m : ℝ) ^ 2) * ((Real.pi * sqNorm v) * Real.exp (-Real.pi * sqNorm v))) -
+            (Real.pi * (((m : ℝ) - 2) / (m : ℝ))) *
+              (CylindricalCert.KE m ((dot v e) ^ 2) (sqNorm v - (dot v e) ^ 2) *
+                Real.exp (-Real.pi * sqNorm v))) := by
+        intro z; simp only [CylindricalCert.KH, CylindricalCert.KE]; field_simp [hm_ne]; ring
+      dsimp only [KH_sum]
+      simp_rw [hrew, tsum_mul_left,
+        (hsum_ax.sub (hM2s.mul_left _)).tsum_sub (hsum_KE.mul_left _),
+        hsum_ax.tsum_sub (hM2s.mul_left _), tsum_mul_left]
+      have hM2_eq : (∑' z : Fin m → ℤ,
+          (Real.pi * sqNorm (B₀.mulVec (fun i => (z i : ℝ)))) *
+            Real.exp (-Real.pi * sqNorm (B₀.mulVec (fun i => (z i : ℝ))))) = M2 B₀ 1 := by
+        unfold M2; refine tsum_congr fun z => by ring_nf
+      have hax' : (∑' z : Fin m → ℤ,
+          (Real.pi * ((((m : ℝ) - 1) / (m : ℝ)) * (dot (B₀.mulVec (fun i => (z i : ℝ))) e) ^ 2 -
+            (1 / (m : ℝ)) * (sqNorm (B₀.mulVec (fun i => (z i : ℝ))) -
+              (dot (B₀.mulVec (fun i => (z i : ℝ))) e) ^ 2))) ^ 2 *
+            Real.exp (-Real.pi * sqNorm (B₀.mulVec (fun i => (z i : ℝ))))) ≤
+          ((m : ℝ) - 1) / (m : ℝ) ^ 2 * M2 B₀ 1 := by
+        convert hax using 2; ext z; ring_nf
+      rw [hM2_eq]
+      change 4 * ((_ - _) - _ * KE_sum) ≤ 0
+      rw [hKE, mul_zero, sub_zero]; linarith
+    have hPrimal : ∀ c : HigherCert25_26.Cert32, c.n = m → HigherCert25_26.checkCert32 c = true →
+        c.La.toReal ≤ L → L ≤ c.Lb.toReal →
+        2 * c.Qp (L ^ 2) 0 * Real.exp (-Real.pi * L ^ 2) ≤
+          KH_sum + c.mu.toReal * KE_sum +
+            (∑ a : Fin 4, ∑ b : Fin 3, (c.coeff a b).toReal * P_basis_sum a b) -
+            c.gamma.toReal * (theta B₀ 1 - 1) := by
+      intro c hcn hchk hLa _hLb
+      have hQp_nn := HigherCert25_26.cert32_primal_nonneg c hchk hLa
+      let f : (Fin m → ℤ) → ℝ := fun z => if z = 0 then 0 else
+        let v := B₀.mulVec (fun i => (z i : ℝ))
+        c.Qp ((dot v e) ^ 2) (sqNorm v - (dot v e) ^ 2) * Real.exp (-Real.pi * sqNorm v)
+      have hf_nn : ∀ z : Fin m → ℤ, 0 ≤ f z := by
+        intro z; dsimp only [f]; split_ifs with hz
+        · exact le_rfl
+        · set v := B₀.mulVec (fun i => (z i : ℝ))
+          have hrho_ge : max 0 (L ^ 2 - (dot v e) ^ 2) ≤ sqNorm v - (dot v e) ^ 2 :=
+            max_le (sub_nonneg.mpr (dot_sq_le_sqNorm he v)) (by linarith [hL_min z hz])
+          exact mul_nonneg (hQp_nn ((dot v e) ^ 2) (sq_nonneg _) _ hrho_ge) (Real.exp_nonneg _)
+      have hsum_th0 : Summable (fun z : Fin m → ℤ =>
+          if z = 0 then (0 : ℝ) else Real.exp (-Real.pi * sqNorm (B₀.mulVec (fun i => (z i : ℝ))))) := by
+        have h1 : Summable (fun z : Fin m → ℤ => Real.exp (-Real.pi * sqNorm (B₀.mulVec (fun i => (z i : ℝ))))) := by
+          simpa [mul_one] using summable_exp_theta hB₀ne zero_lt_one
+        exact h1.of_nonneg_of_le (fun z => by split_ifs <;> positivity)
+          (fun z => by split_ifs; exact Real.exp_nonneg _; exact le_rfl)
+      have hsum_P0 : ∀ (a : Fin 4) (b : Fin 3), Summable (fun z : Fin m → ℤ =>
+          if z = 0 then (0 : ℝ) else
+            let v := B₀.mulVec (fun i => (z i : ℝ))
+            HigherCert25_26.basisPoly32 m a b ((dot v e) ^ 2) (sqNorm v - (dot v e) ^ 2) *
+              Real.exp (-Real.pi * sqNorm v)) := by
+        intro a b
+        have h1 := hsum_basis hB₀ne a b
+        refine Summable.of_norm_bounded h1.norm fun z => ?_
+        split_ifs
+        · simp only [norm_zero, norm_mul, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
+          exact mul_nonneg (abs_nonneg _) (Real.exp_nonneg _)
+        · exact le_rfl
+      have hsum_Psum : Summable (fun z : Fin m → ℤ =>
+          ∑ a : Fin 4, ∑ b : Fin 3, (c.coeff a b).toReal *
+            (if z = 0 then (0 : ℝ) else
+              let v := B₀.mulVec (fun i => (z i : ℝ))
+              HigherCert25_26.basisPoly32 m a b ((dot v e) ^ 2) (sqNorm v - (dot v e) ^ 2) *
+                Real.exp (-Real.pi * sqNorm v))) :=
+        summable_sum fun a _ => summable_sum fun b _ => (hsum_P0 a b).mul_left _
+      have hf_eq : ∀ z : Fin m → ℤ, f z =
+          (CylindricalCert.KH m ((dot (B₀.mulVec (fun i => (z i : ℝ))) e) ^ 2)
+              (sqNorm (B₀.mulVec (fun i => (z i : ℝ))) - (dot (B₀.mulVec (fun i => (z i : ℝ))) e) ^ 2) *
+            Real.exp (-Real.pi * sqNorm (B₀.mulVec (fun i => (z i : ℝ)))) +
+          c.mu.toReal * (CylindricalCert.KE m ((dot (B₀.mulVec (fun i => (z i : ℝ))) e) ^ 2)
+              (sqNorm (B₀.mulVec (fun i => (z i : ℝ))) - (dot (B₀.mulVec (fun i => (z i : ℝ))) e) ^ 2) *
+            Real.exp (-Real.pi * sqNorm (B₀.mulVec (fun i => (z i : ℝ))))) +
+          ∑ a : Fin 4, ∑ b : Fin 3, (c.coeff a b).toReal *
+            (if z = 0 then (0 : ℝ) else
+              HigherCert25_26.basisPoly32 m a b ((dot (B₀.mulVec (fun i => (z i : ℝ))) e) ^ 2)
+                (sqNorm (B₀.mulVec (fun i => (z i : ℝ))) - (dot (B₀.mulVec (fun i => (z i : ℝ))) e) ^ 2) *
+              Real.exp (-Real.pi * sqNorm (B₀.mulVec (fun i => (z i : ℝ)))))) -
+          c.gamma.toReal * (if z = 0 then (0 : ℝ) else
+            Real.exp (-Real.pi * sqNorm (B₀.mulVec (fun i => (z i : ℝ))))) := by
+        intro z; dsimp only [f]; split_ifs with hz
+        · subst hz
+          have h0 : (fun i : Fin m => ((0 : Fin m → ℤ) i : ℝ)) = 0 := by ext i; simp
+          rw [h0, Matrix.mulVec_zero, dot_zero_left, sqNorm, dot_zero_left]
+          simp [CylindricalCert.KH, CylindricalCert.KE]
+        · simp only [HigherCert25_26.Cert32.Qp, HigherCert25_26.Cert32.P, hcn, sub_mul, add_mul,
+            Finset.sum_mul, mul_assoc]
+      have hf_sum : Summable f :=
+        (((hsum_KH.add (hsum_KE.mul_left _)).add hsum_Psum).sub (hsum_th0.mul_left _)).congr
+          fun z => (hf_eq z).symm
+      have htsum_f : ∑' z : Fin m → ℤ, f z =
+          KH_sum + c.mu.toReal * KE_sum +
+            (∑ a : Fin 4, ∑ b : Fin 3, (c.coeff a b).toReal * P_basis_sum a b) -
+            c.gamma.toReal * (theta B₀ 1 - 1) := by
+        simp_rw [hf_eq]
+        rw [((hsum_KH.add (hsum_KE.mul_left _)).add hsum_Psum).tsum_sub (hsum_th0.mul_left _),
+          (hsum_KH.add (hsum_KE.mul_left _)).tsum_add hsum_Psum,
+          hsum_KH.tsum_add (hsum_KE.mul_left _), tsum_mul_left, tsum_mul_left]
+        have hP_tsum : (∑' z : Fin m → ℤ, ∑ a : Fin 4, ∑ b : Fin 3, (c.coeff a b).toReal *
+            (if z = 0 then (0 : ℝ) else
+              HigherCert25_26.basisPoly32 m a b ((dot (B₀.mulVec (fun i => (z i : ℝ))) e) ^ 2)
+                (sqNorm (B₀.mulVec (fun i => (z i : ℝ))) - (dot (B₀.mulVec (fun i => (z i : ℝ))) e) ^ 2) *
+              Real.exp (-Real.pi * sqNorm (B₀.mulVec (fun i => (z i : ℝ)))))) =
+            ∑ a : Fin 4, ∑ b : Fin 3, (c.coeff a b).toReal * P_basis_sum a b := by
+          rw [Summable.tsum_finsetSum fun a _ => summable_sum fun b _ => (hsum_P0 a b).mul_left _]
+          refine Finset.sum_congr rfl fun a _ => ?_
+          rw [Summable.tsum_finsetSum fun b _ => (hsum_P0 a b).mul_left _]
+          refine Finset.sum_congr rfl fun b _ => ?_
+          rw [tsum_mul_left]
+        have hth_sub : (∑' z : Fin m → ℤ,
+            if z = 0 then (0 : ℝ) else Real.exp (-Real.pi * sqNorm (B₀.mulVec (fun i => (z i : ℝ))))) =
+            theta B₀ 1 - 1 := by
+          have hs1 : Summable (fun z : Fin m → ℤ =>
+              Real.exp (-Real.pi * sqNorm (B₀.mulVec (fun i => (z i : ℝ))))) := by
+            simpa [mul_one] using summable_exp_theta hB₀ne zero_lt_one
+          have h0 := hs1.tsum_eq_add_tsum_ite (0 : Fin m → ℤ)
+          have ht0 : Real.exp (-Real.pi * sqNorm (B₀.mulVec (fun i => ((0 : Fin m → ℤ) i : ℝ)))) = 1 := by
+            have : (fun i : Fin m => ((0 : Fin m → ℤ) i : ℝ)) = 0 := by ext i; simp
+            rw [this, Matrix.mulVec_zero, sqNorm, dot_zero_left, mul_zero, Real.exp_zero]
+          have hth_eq : theta B₀ 1 = ∑' z : Fin m → ℤ,
+              Real.exp (-Real.pi * sqNorm (B₀.mulVec (fun i => (z i : ℝ)))) := by
+            unfold theta; refine tsum_congr fun z => by ring_nf
+          linarith
+        rw [hP_tsum, hth_sub]
+      rw [← htsum_f]
+      have hneg_ne : z₀ ≠ -z₀ := by
+        intro h; apply hz₀_ne; funext i
+        have hi := congr_fun h i; simp only [Pi.neg_apply, Pi.zero_apply] at hi ⊢; omega
+      have hneg0 : -z₀ ≠ 0 := neg_ne_zero.mpr hz₀_ne
+      have hle := hf_sum.sum_le_tsum ({z₀, -z₀} : Finset (Fin m → ℤ)) (fun z _ => hf_nn z)
+      rw [Finset.sum_pair hneg_ne] at hle
+      have hdot_v0 : dot v₀ e = L := by
+        simp only [e, dot_smul_right]; change L⁻¹ * sqNorm v₀ = L; rw [hL_eq]; field_simp [ne_of_gt hL_pos]
+      have hfz0 : f z₀ = c.Qp (L ^ 2) 0 * Real.exp (-Real.pi * L ^ 2) := by
+        simp only [f, hz₀_ne, ↓reduceIte]
+        change c.Qp ((dot v₀ e) ^ 2) (sqNorm v₀ - (dot v₀ e) ^ 2) * Real.exp (-Real.pi * sqNorm v₀) = _
+        rw [hdot_v0, hL_eq, sub_self]
+      have hfneg : f (-z₀) = c.Qp (L ^ 2) 0 * Real.exp (-Real.pi * L ^ 2) := by
+        simp only [f, hneg0, ↓reduceIte]
+        have hv_neg : B₀.mulVec (fun i => ((-z₀) i : ℝ)) = -v₀ := by
+          have : (fun i : Fin m => ((-z₀) i : ℝ)) = -(fun i : Fin m => (z₀ i : ℝ)) := by ext i; simp
+          rw [this, Matrix.mulVec_neg]
+        rw [hv_neg, dot_neg_left, sqNorm_neg, neg_sq, hdot_v0, hL_eq, sub_self]
+      linarith
+    have hDual : ∀ c : HigherCert25_26.Cert32, c.n = m → HigherCert25_26.checkCert32 c = true →
+        c.La.toReal ≤ L → L ≤ c.Lb.toReal →
+        0 ≤ -(∑ a : Fin 4, ∑ b : Fin 3,
+            HigherCert25_26.basisSign32 a b * (c.coeff a b).toReal * Phat_basis_sum a b) := by
+      intro c hcn hchk hLa hLb
+      have hQd_nn := HigherCert25_26.cert32_dual_nonneg c hchk hLa hLb
+      let g : (Fin m → ℤ) → ℝ := fun w => if w = 0 then 0 else
+        let u := (dualBasis B₀).mulVec (fun i => (w i : ℝ))
+        c.Qd ((dot u e) ^ 2) (sqNorm u - (dot u e) ^ 2) * Real.exp (-Real.pi * sqNorm u)
+      have hg_nn : ∀ w : Fin m → ℤ, 0 ≤ g w := by
+        intro w; dsimp only [g]; split_ifs with hw
+        · exact le_rfl
+        · set u := (dualBasis B₀).mulVec (fun i => (w i : ℝ))
+          have hquant := dual_quantization hB₀ne z₀ hL_pos w
+          set k : ℕ := Int.natAbs (∑ i : Fin m, z₀ i * w i)
+          have hdot_eq : (dot u e) ^ 2 = (k : ℝ) ^ 2 / L ^ 2 := hquant
+          have hrho_ge : max 0 (L ^ 2 - (k : ℝ) ^ 2 / L ^ 2) ≤ sqNorm u - (k : ℝ) ^ 2 / L ^ 2 :=
+            max_le (by rw [← hdot_eq]; exact sub_nonneg.mpr (dot_sq_le_sqNorm he u))
+              (by linarith [hLd_min w hw])
+          rw [hdot_eq]
+          exact mul_nonneg (hQd_nn k _ hrho_ge) (Real.exp_nonneg _)
+      have hsum_D0 : ∀ (a : Fin 4) (b : Fin 3), Summable (fun w : Fin m → ℤ =>
+          if w = 0 then (0 : ℝ) else
+            let u := (dualBasis B₀).mulVec (fun i => (w i : ℝ))
+            HigherCert25_26.basisPoly32 m a b ((dot u e) ^ 2) (sqNorm u - (dot u e) ^ 2) *
+              Real.exp (-Real.pi * sqNorm u)) := by
+        intro a b
+        have h1 := hsum_basis hB₀dne a b
+        refine Summable.of_norm_bounded h1.norm fun w => ?_
+        split_ifs
+        · simp only [norm_zero, norm_mul, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
+          exact mul_nonneg (abs_nonneg _) (Real.exp_nonneg _)
+        · exact le_rfl
+      have hg_eq : ∀ w : Fin m → ℤ, g w =
+          -(∑ a : Fin 4, ∑ b : Fin 3,
+            (HigherCert25_26.basisSign32 a b * (c.coeff a b).toReal) *
+              (if w = 0 then (0 : ℝ) else
+                let u := (dualBasis B₀).mulVec (fun i => (w i : ℝ))
+                HigherCert25_26.basisPoly32 m a b ((dot u e) ^ 2) (sqNorm u - (dot u e) ^ 2) *
+                  Real.exp (-Real.pi * sqNorm u))) := by
+        intro w; dsimp only [g]; split_ifs with hw
+        · simp
+        · simp only [HigherCert25_26.Cert32.Qd, HigherCert25_26.Cert32.Phat, hcn, neg_mul]
+          congr 1; simp_rw [Finset.sum_mul, mul_assoc]
+      have htsum_g : ∑' w : Fin m → ℤ, g w =
+          -(∑ a : Fin 4, ∑ b : Fin 3,
+            HigherCert25_26.basisSign32 a b * (c.coeff a b).toReal * Phat_basis_sum a b) := by
+        simp_rw [hg_eq, tsum_neg]
+        congr 1
+        rw [Summable.tsum_finsetSum fun a _ => summable_sum fun b _ => (hsum_D0 a b).mul_left _]
+        refine Finset.sum_congr rfl fun a _ => ?_
+        rw [Summable.tsum_finsetSum fun b _ => (hsum_D0 a b).mul_left _]
+        refine Finset.sum_congr rfl fun b _ => ?_
+        rw [tsum_mul_left]
+      rw [← htsum_g]
+      exact tsum_nonneg hg_nn
+    exact HigherCert25_26.no_interior_global_max_25_to_26 hm25 hm26 hL1 hLend
+      hPoisson hKH hKE hΘ_lb hPrimal hDual
+  · -- Case 2: L > L_end_25_26 m — Elementary Lemma 1 gives theta B₀ 1 < theta0Q ^ m!
+    push Not at hLend
+    have hL1_lt := HigherCert25_26.L_end_25_26_gt_L1 hm25 hm26
+    have hLend_pos : 0 < (HigherCert25_26.L_end_25_26 m).toReal := by
+      interval_cases m <;> norm_num [HigherCert25_26.L_end_25_26, CylindricalCert.QPair.toReal]
+    have hL2_gt : (m : ℝ) / (4 * Real.pi) * (1 + 1 / ((CylindricalCert.theta0Q : ℝ) ^ m - 1)) < L ^ 2 :=
+      lt_trans hL1_lt (pow_lt_pow_left₀ hLend (le_of_lt (by linarith)) two_ne_zero)
+    have hM2_pois : M2 B₀ 1 + M2 (dualBasis B₀) 1 = (m : ℝ) / 2 * theta B₀ 1 := by
+      simpa using M2_poisson hB₀.1 zero_lt_one
+    have hM2_p : Real.pi * L ^ 2 * (theta B₀ 1 - 1) ≤ M2 B₀ 1 := by
+      simpa [mul_one] using M2_ge_pi_mul_Lsq hB₀ne zero_lt_one hL_min
+    have hth_d : theta (dualBasis B₀) 1 = theta B₀ 1 := by
+      have hp := theta_poisson hB₀.1 zero_lt_one; simpa using hp.symm
+    have hM2_d : Real.pi * L ^ 2 * (theta B₀ 1 - 1) ≤ M2 (dualBasis B₀) 1 := by
+      rw [← hth_d]
+      simpa [mul_one] using M2_ge_pi_mul_Lsq hB₀dne zero_lt_one hLd_min
+    have hlt := CylindricalCert.theta_lt_thetaZn_of_L_gt_L1 (by omega)
+      (by norm_num [CylindricalCert.theta0Q] : (1 : ℝ) < (CylindricalCert.theta0Q : ℝ))
+      hM2_pois hM2_p hM2_d hL2_gt
+    linarith
+
+/-- **End-to-End Theorem 1.2 (`stable_theta_le_t1_le_26`)**:
+For every dimension `1 ≤ n ≤ 26` and every stable lattice `B`,
+`theta B 1 ≤ thetaZn n 1`, with equality if and only if `B` is orthogonal-unimodular
+equivalent to `ℤⁿ`. -/
+theorem stable_theta_le_t1_le_26 {n : ℕ} (_hn1 : 1 ≤ n) (hn2 : n ≤ 26)
+    {B : Matrix (Fin n) (Fin n) ℝ} (hB : IsStable n B) :
+    theta B 1 ≤ thetaZn n 1 ∧ (theta B 1 = thetaZn n 1 ↔ IsOrthEquiv B 1) := by
+  refine stable_theta_of_no_strictlyStable_max n zero_lt_one (fun m hm2 hmn => ?_) B hB
+  by_cases hm7 : m ≤ 7
+  · exact no_strictlyStable_max_le_7 hm2 hm7 le_rfl
+  · by_cases hm24 : m ≤ 24
+    · exact no_strictlyStable_max_8_to_24 (by omega) hm24
+    · exact no_strictlyStable_max_25_to_26 (by omega) (le_trans hmn hn2)
 
 /-- Re-export of the 32-dimensional extremal even unimodular theta series strict local
 maximum Hessian theorem (`Barrier32.extremal_32_strict_local_max_hessian`). -/

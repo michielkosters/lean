@@ -29,7 +29,7 @@
 \newcommand{\E}{\mathbb{E}}
 \newcommand{\intS}{\operatorname{int}(\cS_n)}
 
-\title[On the Stable-Lattice Theta Conjecture Through Dimension 24]{On the Stable-Lattice Theta Conjecture Through Dimension~24}
+\title[On the Stable-Lattice Theta Conjecture Through Dimension 26]{On the Stable-Lattice Theta Conjecture Through Dimension~26}
 
 \author{Michiel Kosters}
 \subjclass[2020]{Primary 11H55, 11H06; Secondary 52C07, 68V20}
@@ -41,7 +41,7 @@
 \begin{document}
 
 \begin{abstract}
-The stable-lattice theta conjecture of Dadush--Regev and Regev--Stephens-Davidowitz (\emph{Annals of Math.}\ 2024) asserts that among unit-covolume stable lattices $\cL \in \cS_n$, $\Theta_{\cL}(t) = \sum_{v \in \cL} e^{-\pi t \|v\|^2}$ is maximized by $\Z^n$ for all $t > 0$. First, we prove $\Theta_{\cL}(t) \le \theta_3(it)^n$ with equality iff $\cL \cong \Z^n$ for $1 \le n \le 7$ and $t > 0$ (Theorem~1.1: five-line elementary proof for $n = 5, 6$; finite box check for $n = 7$). Second, we prove $\Theta_{\cL}(1) \le \theta_3(i)^n$ with equality iff $\cL \cong \Z^n$ for $1 \le n \le 24$ (Theorem~1.2: elementary $M_2$ cutoff and $75$ exact rational 1D-verified certificates for $8 \le n \le 24$). Third, we prove a universal dual shortest-vector bound $\lambda_1(\cL_0^*)^2 \ge \frac{\pi}{3}t$ for interior local maximizers ($n \ge 2, t > 0$) and two all-$n$ barriers: extremal $32$-dimensional even unimodular lattices are strict interior local maximizers of $\Theta_{\cL}(1)$, and fixed-genus-$k$ Siegel relaxations fail for every $k$ (Theorem~1.3). Theorems~1.1, 1.2, 1.3(a) (for global maximizers), and the core $q$-series Hessian inequality of Theorem~1.3(b) are machine-verified end-to-end in Lean~4 ($12{,}543$ lines across $7$ modules, zero \texttt{sorry}, standard axioms only).
+The stable-lattice theta conjecture of Dadush--Regev and Regev--Stephens-Davidowitz (\emph{Annals of Math.}\ 2024) asserts that over all unit-covolume stable lattices $\cL \in \cS_n$, $\Theta_{\cL}(t) = \sum_{v \in \cL} e^{-\pi t \|v\|^2}$ is maximized by $\Z^n$ for all $t > 0$. Over all of $\cS_n$, we prove: (1)~$\Theta_{\cL}(t) \le \theta_3(it)^n$ (equality iff $\cL \cong \Z^n$) for $1 \le n \le 10$ and all $t > 0$ (Theorem~1.1: elementary for $n \le 7$; $11$ $t$-rescaled $(2,1)$ certificates for $8 \le n \le 10$); (2)~$\Theta_{\cL}(1) \le \theta_3(i)^n$ (equality iff $\cL \cong \Z^n$) for $1 \le n \le 26$ (Theorem~1.2: $75$ $(2,1)$ and $37$ $(3,2)$ certificates); (3)~a universal dual bound $\lambda_1(\cL_0^*)^2 \ge \frac{\pi}{3}t$ and barriers at $n = 32$ and fixed genus $k$ (Theorem~1.3). Theorems~1.1, 1.2, 1.3(a) (global maximizers), and the $q$-series inequality of 1.3(b) are Lean~4-verified ($17{,}598$ lines, $9$ modules, zero \texttt{sorry}, standard axioms only); the Venkov/Blichfeldt bridge in 1.3(b) and 1.3(c) are analytic.
 \end{abstract}
 
 \maketitle
@@ -80,33 +80,35 @@ By Poisson summation, $\Theta_{\cL}(t) = t^{-n/2}\Theta_{\cL^*}(1/t)$, and $\cL 
 \qquad\text{and hence}\qquad
 t \;\le\; \frac{n+2}{2\pi}
 \end{equation}
-since $\lambda_1(\cL_0) \ge 1$. For $n \le 4$, $\frac{n+2}{2\pi} \le \frac{3}{\pi} < 1$, so~\eqref{eq:ersd-bound} immediately rules out all interior maximizers and proves~\eqref{eq:conj} for $n \le 4$ and all $t > 0$. Starting at $n = 5$, the interval $1 \le t \le \frac{n+2}{2\pi}$ is nonempty; while recent work has established~\eqref{eq:conj} for restricted discrete classes of integral and unimodular lattices~\cite{Kominers2026,ShiDaiSole2026}, the full conjecture over $\cS_n$ has remained open.
+since $\lambda_1(\cL_0) \ge 1$. For $n \le 4$, $\frac{n+2}{2\pi} \le \frac{3}{\pi} < 1$, so~\eqref{eq:ersd-bound} immediately rules out all interior maximizers and proves~\eqref{eq:conj} for $n \le 4$ and all $t > 0$. Starting at $n = 5$, the interval $1 \le t \le \frac{n+2}{2\pi}$ is nonempty. While recent work has established~\eqref{eq:conj} for restricted discrete subclasses---such as integral unimodular lattices through rank $32$~\cite{Kominers2026} and special lattice families~\cite{ShiDaiSole2026}---the full conjecture over the continuous space $\cS_n$ of \emph{all} unit-covolume stable lattices has remained open for every $n \ge 5$. Every theorem in the present paper holds unconditionally over all of $\cS_n$, with no integrality, unimodularity, or structural restriction.
 
 \subsection{Main results}
 
-Our first theorem settles the conjecture for $n \le 7$ and all $t > 0$ (as well as $n = 8$ at $t = 1$) by an elementary argument requiring no linear programming or special functions.
+Our first theorem settles the full conjecture for all $t > 0$ through dimension $10$ over all of $\cS_n$.
 
-\begin{theorem}[Elementary proof for $n \le 7$, all $t > 0$]
+\begin{theorem}[All $t > 0$ through dimension $10$]
 \label{thm:small-n}
-For every $1 \le n \le 7$, every $\cL \in \cS_n$, and every $t > 0$,
+For every $1 \le n \le 10$, every $\cL \in \cS_n$, and every $t > 0$,
 \[
 \Theta_{\cL}(t) \;\le\; \theta_3(it)^n,
 \]
-with equality if and only if $\cL \cong \Z^n$. Moreover, for $n = 5, 6$, no strictly stable local maximizer of $\Theta_{\cL}(t)$ exists at any $t > 0$ (without assuming $\Theta_{\cL}(t) \ge \theta_3(it)^n$). The same elementary method also proves $\Theta_{\cL}(1) \le \theta_3(i)^8$ for all $\cL \in \cS_8$ with uniqueness of $\Z^8$.
+with equality if and only if $\cL \cong \Z^n$. Moreover, for $n = 5, 6$, no strictly stable local maximizer of $\Theta_{\cL}(t)$ exists at any $t > 0$ (without assuming $\Theta_{\cL}(t) \ge \theta_3(it)^n$).
 \end{theorem}
 
-At the self-dual point $t = 1$, combining the second-moment Poisson identity with a compact axisymmetric $(2,1)$ Poisson--Hermite--Laguerre auxiliary function extends the conjecture all the way through the Leech lattice dimension.
+The proof of Theorem~\ref{thm:small-n} proceeds in two stages. For $n = 5, 6$ we give a five-line elementary Cauchy--Schwarz argument on the radial second moment $M_2$, and for $n = 7$ a finite box check requiring no linear programming or special functions (the same elementary method also yields a five-line proof for $n = 8$ at $t = 1$). For $n = 8, 9, 10$ and all $t > 0$, we combine $t$-rescaled $(2,1)$ axisymmetric cylindrical Poisson certificates with the universal dual packing bound of Theorem~\ref{thm:barriers}(a) below; crucially, the rescaled dual packing radius $R_d^2 = c_n > 1.05$ is \emph{independent of $t$}, so all 1D primal and dual positivity checks have zero $t$-dependence and just $11$ exact rational certificates ($1$ for $n = 8$, $2$ for $n = 9$, $8$ for $n = 10$) suffice.
 
-\begin{theorem}[$t = 1$ through dimension $24$]
-\label{thm:n24}
-For every $1 \le n \le 24$ and every $\cL \in \cS_n$,
+At the self-dual point $t = 1$, combining the second-moment Poisson cutoff with compact 1D-reducible axisymmetric Poisson--Hermite--Laguerre auxiliary functions extends the conjecture over all of $\cS_n$ through dimension $26$.
+
+\begin{theorem}[$t = 1$ through dimension $26$]
+\label{thm:n26}
+For every $1 \le n \le 26$ and every $\cL \in \cS_n$,
 \[
 \Theta_{\cL}(1) \;\le\; \theta_3(i)^n,
 \]
 with equality if and only if $\cL \cong \Z^n$.
 \end{theorem}
 
-A striking feature of the proof of Theorem~\ref{thm:n24} is its simplicity: instead of a high-degree 2D linear program over $\R^2$, a $6$-term axisymmetric $(2,1)$ basis with one exact cancellation constraint reduces primal positivity to a 1D quadratic-in-$\rho^2$ test and dual positivity to four elementary 1D tests on the quantized dual slices $z^* \in \frac{1}{L}\Z$. In dimensions $8 \le n \le 12$, a \emph{single} rational certificate covers the entire range of shortest-vector lengths; across $8 \le n \le 24$, $75$ exact rational certificates suffice.
+A striking feature of the proof of Theorem~\ref{thm:n26} is that it avoids 2D grid discretizations entirely. For $8 \le n \le 24$, a $6$-term axisymmetric $(2,1)$ basis with one exact cancellation constraint reduces primal positivity to a 1D quadratic-in-$u$ test and dual positivity to four elementary 1D affine-in-$u^*$ tests on the quantized dual slices $z^* \in \frac{1}{L}\Z$; in dimensions $8 \le n \le 12$, a \emph{single} rational certificate covers the entire range of shortest-vector lengths, and $75$ exact rational certificates cover $8 \le n \le 24$. For $n = 25, 26$, upgrading to the $12$-term $(3,2)$ basis keeps both $Q_p$ and $Q_d$ exact quadratics in the transverse variables $u, u^*$, so 2D positivity still collapses with zero loss to 1D checks, closing $n = 25, 26$ with $37$ exact rational certificates ($8$ for $n = 25$, $29$ for $n = 26$).
 
 Our third theorem explains why neither purely local/variational methods nor fixed-genus Siegel relaxations can extend these arguments unconditionally to all dimensions.
 
@@ -136,8 +138,11 @@ In particular, no purely local, Hessian, or subharmonicity argument can prove~\e
 \end{enumerate}
 \end{theorem}
 
+\subsection*{What remains open}
+To avoid any ambiguity, the stable-lattice theta conjecture~\eqref{eq:conj} over $\cS_n$ remains open for all $n \ge 11$ at general $t > 0$ and for all $n \ge 27$ at $t = 1$.
+
 \subsection*{Organization}
-Section~\ref{sec:variational} recalls the compactness/boundary induction, moment Poisson identities, and first- and second-variation formulas. Section~\ref{sec:elementary} proves Theorem~\ref{thm:small-n}. Section~\ref{sec:cylindrical} develops the axisymmetric $(2,1)$ method and proves Theorem~\ref{thm:n24}, including explicit certificates for $n = 8, \dots, 12$ and the summary table for $n = 8, \dots, 24$. Section~\ref{sec:barriers} proves Theorem~\ref{thm:barriers}. Section~\ref{sec:lean} documents the Lean~4 formalization in \texttt{StableTheta}.
+Section~\ref{sec:variational} recalls the compactness/boundary induction, moment Poisson identities, and first- and second-variation formulas. Section~\ref{sec:elementary} proves the elementary $n \le 7$ (all $t > 0$) case of Theorem~\ref{thm:small-n} (and a five-line $n = 8$, $t = 1$ proof). Section~\ref{sec:cylindrical} develops the axisymmetric cylindrical method: $(2,1)$ certificates for $8 \le n \le 24$ at $t = 1$, $t$-rescaled $(2,1)$ certificates completing Theorem~\ref{thm:small-n} for $n = 8, 9, 10$, and $12$-term $(3,2)$ certificates completing Theorem~\ref{thm:n26} for $n = 25, 26$, together with the exact axisymmetric feasibility horizon. Section~\ref{sec:barriers} proves Theorem~\ref{thm:barriers}, including an explicit tail error budget for Part~(b). Section~\ref{sec:lean} documents the Lean~4 formalization in \texttt{StableTheta} and outlines open directions.
 
 %======================================================================
 \section{Variational Reduction and Moment Identities}
@@ -310,17 +315,16 @@ Combining $0.9408 < S \le \frac{2}{x - 2}$ (for $x > 2$) immediately restricts $
 \end{proof}
 
 %======================================================================
-\section{The Axisymmetric \texorpdfstring{$(2,1)$}{(2,1)} Method and Proof Through Dimension~24}
+\section{Axisymmetric Cylindrical Certificates: All \texorpdfstring{$t > 0$}{t > 0} Through \texorpdfstring{$n = 10$}{n = 10} and \texorpdfstring{$t = 1$}{t = 1} Through \texorpdfstring{$n = 26$}{n = 26}}
 \label{sec:cylindrical}
 %======================================================================
 
-We now fix $t = 1$ and prove Theorem~\ref{thm:n24}. By Theorem~\ref{thm:small-n} and Proposition~\ref{prop:induction}, it suffices to rule out any strictly stable global maximizer $\cL_0 \in \intS$ of $\Theta_{\cL}(1)$ for $8 \le n \le 24$. By duality ($\cL_0 \leftrightarrow \cL_0^*$), we assume without loss of generality that
+We now develop the axisymmetric cylindrical Poisson method, which yields both the $t = 1$ proof through $n = 26$ (Theorem~\ref{thm:n26}) and the all-$t$ proof for $n = 8, 9, 10$ (completing Theorem~\ref{thm:small-n}). We begin at $t = 1$ with the $(2,1)$ basis for $8 \le n \le 24$, then extend it by rescaling to all $t > 0$ for $n = 8, 9, 10$, and finally upgrade to the $(3,2)$ basis at $t = 1$ for $n = 25, 26$. At $t = 1$, by duality ($\cL_0 \leftrightarrow \cL_0^*$), we may assume without loss of generality that
 \[
 1 \;\le\; L := \lambda_1(\cL_0) \;\le\; \lambda_1(\cL_0^*) =: L^*,
 \qquad
 \Theta_{\cL_0}(1) \;\ge\; \theta_3(i)^n.
 \]
-Our proof rests on two elementary lemmas.
 
 \subsection{The three-line \texorpdfstring{$M_2$}{M2} cutoff}
 
@@ -342,7 +346,7 @@ Set $\Theta := \Theta_{\cL}(1)$. By~\eqref{eq:M2-poisson} and~\eqref{eq:M2-triv}
 Rearranging gives $\bigl(\frac{4\pi}{n} L^2 - 1\bigr)(\Theta - 1) \le 1$. Since $L > L_1(n)$ implies $\frac{4\pi}{n} L^2 - 1 > \frac{1}{\theta_3(i)^n - 1} > 0$, dividing yields $\Theta - 1 < \theta_3(i)^n - 1$.
 \end{proof}
 
-Lemma~\ref{lem:L1} immediately restricts $L$ to the short interval $[1, L_1(n)]$ (for instance, $L_1(8) \approx 1.1459$ and $L_1(24) \approx 1.4874$, far tighter than the Laplacian bound $\sqrt{\frac{n+2}{2\pi}}$).
+Lemma~\ref{lem:L1} immediately restricts $L$ to the short interval $[1, L_1(n)]$ (for instance, $L_1(8) \approx 1.1459$, $L_1(24) \approx 1.4874$, and $L_1(26) \approx 1.5297$, far tighter than the Laplacian bound $\sqrt{\frac{n+2}{2\pi}}$).
 
 \subsection{The six-term \texorpdfstring{$(2,1)$}{(2,1)} axisymmetric Poisson--Hermite--Laguerre identity}
 
@@ -462,13 +466,87 @@ is \emph{affine} in $u^*$ (with $\deg D, \deg E \le 2$ in $s^*$). Consequently, 
 \end{itemize}
 Every certificate is thus verified over an entire interval $[L_a, L_b]$ simultaneously in pure fixed-point integer interval arithmetic (scale $10^{12}$), with zero 2D grid discretizations.
 
-\subsection{Explicit certificates and proof of Theorem~\ref{thm:n24}}
+\subsection{All \texorpdfstring{$t > 0$}{t > 0} for \texorpdfstring{$n = 8, 9, 10$}{n = 8, 9, 10} via \texorpdfstring{$t$}{t}-rescaled \texorpdfstring{$(2,1)$}{(2,1)} certificates}
+\label{subsec:all-t}
 
-Table~\ref{tab:certs-8-12} displays the five \emph{single} exact rational certificates closing $n = 8, 9, 10, 11, 12$ on the entire interval $[1, L_{\mathrm{end}}(n)]$. Table~\ref{tab:summary-8-24} summarizes all $75$ kernel-verified certificates covering $8 \le n \le 24$.
+To extend Theorem~\ref{thm:small-n} from $n \le 7$ to $n = 8, 9, 10$ for all $t > 0$, we apply the $(2,1)$ identity~\eqref{eq:fourier-eigen} to the rescaled lattice basis $B' := \sqrt{t}\, B$ (whose dual basis is $(B')^* = t^{-1/2} B^*$ and whose covolume is $|\det B'| = t^{n/2}$). With zero duplicated differentiation, this yields the $t$-rescaled $(2,1)$ cylindrical Poisson identity (formalized as \texttt{cylindrical\_poisson\_21\_all\_t}):
+\begin{equation}
+\label{eq:poisson-all-t}
+\sum_{v \in \cL_0} P_{a,b}(t s, t u)\, e^{-\pi t \|v\|^2}
+\;=\; t^{-n/2} (-1)^{a+b} \sum_{y \in \cL_0^*} P_{a,b}(s^*/t, u^*/t)\, e^{-\pi \|y\|^2/t}.
+\end{equation}
+Introduce the rescaled coordinates $\tilde{s} := t s$, $\tilde{u} := t u$, $\tilde{L} := \sqrt{t}\, L$, $\tilde{s}^* := s^*/t$, and $\tilde{u}^* := u^*/t$. For $t \ge 1$, stability ($L \ge 1$) and the ERSD bound~\eqref{eq:ersd-bound} give
+\[
+1 \;\le\; t \;\le\; \tilde{L}^2 \;\le\; \frac{n+2}{2\pi},
+\]
+while dual axial quantization becomes $\tilde{s}^* = k^2/\tilde{L}^2$ ($k \in \Z_{\ge 0}$). Crucially, applying the universal dual packing bound of Theorem~\ref{thm:barriers}(a) (proved in Section~\ref{sec:barriers} independently of this subsection, and formalized as \texttt{universal\_dual\_shortest\_vector\_of\_strictlyStable\_max}) gives
+\begin{equation}
+\label{eq:Rd2-indep-t}
+\tilde{s}^* + \tilde{u}^* \;=\; \frac{\|y\|^2}{t} \;\ge\; \frac{\lambda_1(\cL_0^*)^2}{t}
+\;\ge\; c_n \;:=\; \frac{\pi}{\left(\sqrt{\frac{n-1}{n}} + \sqrt{\frac{n+2}{2n}}\right)^2} \;>\; 1.05
+\qquad (n \ge 6),
+\end{equation}
+which is \emph{completely independent of $t$}! Therefore, replacing the dual radius $L^2$ in Lemma~\ref{lem:cert21}(ii) by a rational lower bound $R_d^2 \le c_n$ makes both the 1D primal positivity check on $\tilde{s} + \tilde{u} \ge \tilde{L}^2$ and the four 1D dual positivity checks on $\tilde{s}^* = k^2/\tilde{L}^2$, $\tilde{s}^* + \tilde{u}^* \ge R_d^2$ completely independent of $t$. The parameter $t \in [t_a, t_b]$ enters only the scalar objective inequality
+\[
+2\, Q_p(\tilde{L}^2, 0)\, e^{-\pi \tilde{L}^2}
++ \gamma\bigl((1 + 2 e^{-\pi t})^n - 1\bigr)
++ P(0,0) - t^{-n/2}\widehat{P}(0,0) \;>\; 0,
+\]
+which is certified over $(t, \tilde{L}) \in [t_a, t_b] \times [\tilde{L}_a, \tilde{L}_b]$ in fixed-point interval arithmetic (via \texttt{cert21\_\allowbreak all\_t\_\allowbreak sound} in \texttt{AllTCert.lean}). Table~\ref{tab:all-t} summarizes the $11$ exact rational certificates covering $n = 8, 9, 10$ for all $t \ge 1$.
 
 \begin{table}[ht]
 \centering
-\caption{Single exact rational $(2,1)$ certificates closing $n = 8, \dots, 12$ on $[1, L_{\mathrm{end}}(n)]$ (from \texttt{CylindricalCert.lean}). In every row, $c_{2,0} = -\frac{3}{4}(\frac{n-1}{n})^2 - c_{2,1}$ is fixed by~\eqref{eq:cancel}.}
+\caption{Summary of all $11$ kernel-verified $t$-rescaled $(2,1)$ certificates covering $1 \le t \le \tilde{L}^2 \le \tilde{L}_{\mathrm{end}}(n)^2$ for $n = 8, 9, 10$ (from \texttt{AllTCert.lean}), with $\tilde{L}_{\mathrm{end}}(n) \ge \sqrt{\frac{n+2}{2\pi}}$ and $R_d^2 \le c_n$.}
+\label{tab:all-t}
+\small
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$n$ & $\sqrt{(n+2)/(2\pi)}$ & $\tilde{L}_{\mathrm{end}}(n)$ & $R_d^2$ & \#\,$\tilde{L}$-strips & \#\,certs \\
+\midrule
+$8$  & $1.261566$ & $1.2620$ & $1.0545$ & $1$ & $1$ \\
+$9$  & $1.323142$ & $1.3232$ & $1.0563$ & $2$ & $2$ \\
+$10$ & $1.381977$ & $1.3820$ & $1.0578$ & $4$ & $8$ \\
+\midrule
+\multicolumn{5}{r}{\textbf{Total:}} & \textbf{$11$ certs} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proof}[Completion of the proof of Theorem~\ref{thm:small-n}]
+Section~\ref{sec:elementary} establishes Theorem~\ref{thm:small-n} for $1 \le n \le 7$ and all $t > 0$. For $n \in \{8, 9, 10\}$, by Proposition~\ref{prop:induction} and duality ($t \leftrightarrow 1/t$), it suffices to rule out a strictly stable global maximizer $\cL_0 \in \intS$ at $t \ge 1$ with $\Theta_{\cL_0}(t) \ge \theta_3(it)^n > (1 + 2e^{-\pi t})^n$. Setting $\tilde{L} := \sqrt{t}\,\lambda_1(\cL_0)$, we have $1 \le t \le \tilde{L}^2 \le \frac{n+2}{2\pi} \le \tilde{L}_{\mathrm{end}}(n)^2$, and Theorem~\ref{thm:barriers}(a) guarantees $\lambda_1(\cL_0^*)^2 / t \ge c_n \ge R_d^2$. The $11$ kernel-verified certificates in Table~\ref{tab:all-t} cover every such $(t, \tilde{L})$ and yield a contradiction via~\eqref{eq:poisson-all-t}.
+\end{proof}
+
+\subsection{Extending \texorpdfstring{$t = 1$}{t = 1} to \texorpdfstring{$n = 25, 26$}{n = 25, 26} via \texorpdfstring{$12$}{12}-term \texorpdfstring{$(3,2)$}{(3,2)} certificates}
+\label{subsec:n25-26}
+
+As explained in Remark~\ref{rem:horizon}, the $6$-term $(2,1)$ basis hits its feasibility boundary at $n = 25$. To close $n = 25, 26$ at $t = 1$ without introducing 2D grids, we adjoin the next axial and transverse Laguerre eigenfunctions:
+\[
+\ell_3(s) \;:=\; 1 - 12\pi s + 16\pi^2 s^2 - \frac{64}{15}\pi^3 s^3,
+\qquad
+m_2(u) \;:=\; 1 - \frac{8\pi}{n-1}\,u + \frac{16\pi^2}{(n-1)(n+1)}\,u^2,
+\]
+forming the $12$-term $(3,2)$ basis $P_{a,b}(s, u) := \ell_a(s) m_b(u)$ ($0 \le a \le 3$, $0 \le b \le 2$), which satisfies the exact Fourier eigenfunction identity~\eqref{eq:fourier-eigen} (proved in Lean~4 as \texttt{cylindrical\_poisson\_32} via single first derivatives from \texttt{axial\_laguerre\_poisson\_3}).
+
+The decisive algebraic property of $(3,2)$ is that $b_{\max} = 2$ keeps \emph{both} test polynomials exact quadratics in the transverse variables $u, u^*$:
+\[
+Q_p(s, u) \;=\; A_p(s)\, u^2 + B_p(s)\, u + C_p(s),
+\qquad
+Q_d(s^*, u^*) \;=\; A_d(s^*)\, (u^*)^2 + B_d(s^*)\, u^* + C_d(s^*),
+\]
+where $A_p, B_p, C_p$ and $A_d, B_d, C_d$ are degree-$3$ polynomials in $s$ and $s^*$. Consequently, 2D positivity on $u \ge u_0(s)$ and $u^* \ge u_0^*(s^*)$ collapses with \emph{zero loss} to 1D polynomial inequalities via the elementary quadratic criterion
+\[
+A \ge 0,\quad Q(u_0) \ge 0,\quad \text{and}\quad \bigl(2 A u_0 + B \ge 0 \;\text{ or }\; 4 A C - B^2 \ge 0\bigr)
+\;\implies\; Q(u) \ge 0 \quad (\forall\, u \ge u_0),
+\]
+formalized as \texttt{quad\_nonneg\_of\_ge} in \texttt{HigherCert25\_26.lean} and certified in fixed-point integer interval arithmetic (scale $10^{12}$) with centered Taylor bounds and ray positivity. In total, $37$ exact rational $(3,2)$ certificates ($8$ for $n = 25$, $29$ for $n = 26$) cover $[1, L_{\mathrm{end}}(n)]$ with $L_{\mathrm{end}}(n) > L_1(n)$.
+
+\subsection{Explicit certificates and proof of Theorem~\ref{thm:n26}}
+
+Table~\ref{tab:certs-8-12} displays the five \emph{single} exact rational $(2,1)$ certificates closing $n = 8, 9, 10, 11, 12$ on the entire interval $[1, L_{\mathrm{end}}(n)]$. Table~\ref{tab:summary-8-26} summarizes all $112$ kernel-verified $t = 1$ certificates ($75$ $(2,1)$ certificates for $8 \le n \le 24$ and $37$ $(3,2)$ certificates for $n = 25, 26$).
+
+\begin{table}[ht]
+\centering
+\caption{Single exact rational $(2,1)$ certificates closing $n = 8, \dots, 12$ on $[1, L_{\mathrm{end}}(n)]$ at $t = 1$ (from \texttt{CylindricalCert.lean}). In every row, $c_{2,0} = -\frac{3}{4}(\frac{n-1}{n})^2 - c_{2,1}$ is fixed by~\eqref{eq:cancel}.}
 \label{tab:certs-8-12}
 \small
 \begin{tabular}{@{}rrrrrrrrr@{}}
@@ -486,34 +564,35 @@ $12$ & $1.2310$ & $8.60480$  & $0.5556$ & $1.13620$ & $-0.84640$ & $0.4150$ & $0
 
 \begin{table}[ht]
 \centering
-\caption{Summary of all $75$ kernel-verified $(2,1)$ certificates covering $[1, L_{\mathrm{end}}(n)]$ for $8 \le n \le 24$, with $L_{\mathrm{end}}(n) > L_1(n)$ proven in \texttt{L\_end\_gt\_L1}. Here \texttt{max denom} is the maximum reduced denominator among the $7$ free certificate parameters $(\mu, \gamma, c_{0,0}, c_{0,1}, c_{1,0}, c_{1,1}, c_{2,1})$, with $c_{2,0}$ determined by~\eqref{eq:cancel}.}
-\label{tab:summary-8-24}
+\caption{Summary of all $112$ kernel-verified $t = 1$ certificates covering $[1, L_{\mathrm{end}}(n)]$ for $8 \le n \le 26$ ($75$ $(2,1)$ certificates for $8 \le n \le 24$ in \texttt{CylindricalCert.lean}; $37$ $(3,2)$ certificates for $n = 25, 26$ in \texttt{HigherCert25\_26.lean}), with $L_{\mathrm{end}}(n) > L_1(n)$ formally verified.}
+\label{tab:summary-8-26}
 \small
-\begin{tabular}{@{}rrrrr@{\hspace{2em}}rrrrr@{}}
+\begin{tabular}{@{}rrrrr@{\hspace{1.8em}}rrrrr@{}}
 \toprule
 $n$ & $L_1(n)$ & $L_{\mathrm{end}}(n)$ & \#\,certs & max denom &
 $n$ & $L_1(n)$ & $L_{\mathrm{end}}(n)$ & \#\,certs & max denom \\
 \midrule
-$8$  & $1.145924$ & $1.146000$ & $1$ & $5{,}000$   & $17$ & $1.337972$ & $1.338000$ & $3$  & $100{,}000$ \\
-$9$  & $1.167101$ & $1.167200$ & $1$ & $5{,}000$   & $18$ & $1.359391$ & $1.359400$ & $3$  & $5{,}000$   \\
-$10$ & $1.188338$ & $1.188400$ & $1$ & $100{,}000$ & $19$ & $1.380798$ & $1.380800$ & $3$  & $5{,}000$   \\
-$11$ & $1.209627$ & $1.209700$ & $1$ & $5{,}000$   & $20$ & $1.402185$ & $1.402200$ & $4$  & $5{,}000$   \\
-$12$ & $1.230958$ & $1.231000$ & $1$ & $5{,}000$   & $21$ & $1.423547$ & $1.423600$ & $5$  & $10{,}000$  \\
-$13$ & $1.252324$ & $1.252400$ & $2$ & $10{,}000$  & $22$ & $1.444876$ & $1.444900$ & $7$  & $10{,}000$  \\
-$14$ & $1.273717$ & $1.273800$ & $2$ & $5{,}000$   & $23$ & $1.466166$ & $1.466200$ & $10$ & $100{,}000$ \\
-$15$ & $1.295128$ & $1.295200$ & $2$ & $10{,}000$  & $24$ & $1.487412$ & $1.487420$ & $27$ & $100{,}000$ \\
-$16$ & $1.316549$ & $1.316600$ & $2$ & $5{,}000$   & \multicolumn{5}{c}{\textbf{Total: $75$ certificates}} \\
+$8$  & $1.145924$ & $1.146000$ & $1$  & $5{,}000$   & $18$ & $1.359391$ & $1.359400$ & $3$  & $5{,}000$     \\
+$9$  & $1.167101$ & $1.167200$ & $1$  & $5{,}000$   & $19$ & $1.380798$ & $1.380800$ & $3$  & $5{,}000$     \\
+$10$ & $1.188338$ & $1.188400$ & $1$  & $100{,}000$ & $20$ & $1.402185$ & $1.402200$ & $4$  & $5{,}000$     \\
+$11$ & $1.209627$ & $1.209700$ & $1$  & $5{,}000$   & $21$ & $1.423547$ & $1.423600$ & $5$  & $10{,}000$    \\
+$12$ & $1.230958$ & $1.231000$ & $1$  & $5{,}000$   & $22$ & $1.444876$ & $1.444900$ & $7$  & $10{,}000$    \\
+$13$ & $1.252324$ & $1.252400$ & $2$  & $10{,}000$  & $23$ & $1.466166$ & $1.466200$ & $10$ & $100{,}000$   \\
+$14$ & $1.273717$ & $1.273800$ & $2$  & $5{,}000$   & $24$ & $1.487412$ & $1.487420$ & $27$ & $100{,}000$   \\
+$15$ & $1.295128$ & $1.295200$ & $2$  & $10{,}000$  & $25^{\dagger}$ & $1.508607$ & $1.508700$ & $8$  & $100{,}000$   \\
+$16$ & $1.316549$ & $1.316600$ & $2$  & $5{,}000$   & $26^{\dagger}$ & $1.529746$ & $1.529800$ & $29$ & $2{,}000{,}000$ \\
+$17$ & $1.337972$ & $1.338000$ & $3$  & $100{,}000$ & \multicolumn{5}{c}{\textbf{Total: $112$ certs ($75$ $(2,1)$ + $37$ $(3,2)^{\dagger}$)}} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\begin{proof}[Proof of Theorem~\ref{thm:n24}]
-For $1 \le n \le 7$, Theorem~\ref{thm:small-n} already establishes the result. For $8 \le n \le 24$, suppose for contradiction that $\cL_0 \in \intS$ is a strictly stable global maximizer of $\Theta_{\cL}(1)$ with $\Theta_{\cL_0}(1) \ge \theta_3(i)^n > \theta_0^n$ and (by duality) $1 \le L \le L^*$. Since $L_{\mathrm{end}}(n) > L_1(n)$ (Table~\ref{tab:summary-8-24}), Lemma~\ref{lem:L1} forces $L \in [1, L_{\mathrm{end}}(n)]$. The $75$ certificates cover $[1, L_{\mathrm{end}}(n)]$ for every $8 \le n \le 24$ and satisfy hypotheses~(i)--(iii) of Lemma~\ref{lem:cert21}, yielding a contradiction. Proposition~\ref{prop:induction} concludes the proof and establishes uniqueness of $\Z^n$.
+\begin{proof}[Proof of Theorem~\ref{thm:n26}]
+For $1 \le n \le 7$, Theorem~\ref{thm:small-n} already establishes the result. For $8 \le n \le 26$, suppose for contradiction that $\cL_0 \in \intS$ is a strictly stable global maximizer of $\Theta_{\cL}(1)$ with $\Theta_{\cL_0}(1) \ge \theta_3(i)^n > \theta_0^n$ and (by duality) $1 \le L \le L^*$. Since $L_{\mathrm{end}}(n) > L_1(n)$ (Table~\ref{tab:summary-8-26}), Lemma~\ref{lem:L1} forces $L \in [1, L_{\mathrm{end}}(n)]$. The $75$ $(2,1)$ certificates for $8 \le n \le 24$ and the $37$ $(3,2)$ certificates for $n = 25, 26$ cover $[1, L_{\mathrm{end}}(n)]$ and satisfy the primal, dual, and strict objective inequalities, yielding a contradiction. Proposition~\ref{prop:induction} concludes the proof and establishes uniqueness of $\Z^n$.
 \end{proof}
 
-\begin{remark}[Feasibility boundary of $(2,1)$ and numerical horizon beyond $n = 24$]
+\begin{remark}[Exact axisymmetric feasibility horizon]
 \label{rem:horizon}
-The jump from $10$ certificates at $n = 23$ to $27$ certificates at $n = 24$ reflects the feasibility boundary of the $6$-term $(2,1)$ basis: $L_1(24) \approx 1.4874$ approaches the Hermite root $\sqrt{4\pi/(3+\sqrt{6})} \approx 1.5186$ where the $k = 1$ dual slice $z^* = 1/L$ enters the negative trough of $\ell_2$, shrinking the objective margin near $L \approx 1.48$; at $n = 25$, $(2,1)$ becomes infeasible and higher transverse degree ($b_{\max} \ge 2$) is required. We distinguish sharply between the Lean-verified bound $n \le 24$ above and numerical exploration: in floating-point experiments, raising the cylindrical Laguerre degree from $(2,1)$ to $(10,9)$ extends feasible certificates to $n \le 30$, before hitting a sharp infeasibility trough around the dual slice $z^* = 1/L$ at $n = 31, 32$. As Theorem~\ref{thm:barriers}(b) shows, this is not merely a numerical artifact: at $n = 32$, genuine strict interior local maximizers appear.
+We distinguish sharply between the Lean-verified bounds above ($n \le 10$ for all $t > 0$, $n \le 26$ at $t = 1$) and numerical LP exploration. At $t = 1$, a cutting-plane LP audit shows that $n = 26$ is the exact ceiling of 1D-reducible ($b_{\max} = 2$) bases: the jump from $8$ certificates at $n = 25$ to $29$ at $n = 26$ reflects the $(3,2)$ feasibility boundary near $L \approx 1.46$--$1.53$. Dimensions $n = 27, 28, 29$ remain numerically feasible only with 2D high-degree bases---specifically $(5,4)$ [$30$ terms], $(6,5)$ [$42$ terms], and $(8,7)$ [$72$ terms], respectively---whereas $n = 30$ and $n = 31$ are numerically infeasible even at $(12,11)$ [$156$ terms] augmented with dual Hessian/eutaxy and Laplacian constraints, sharpening an earlier coarse-grid $n \le 30$ estimate to the true axisymmetric wall at $n = 29 \to 30$. As Theorem~\ref{thm:barriers}(b) shows, this wall anticipates a genuine geometric obstruction: by $n = 32$, strict interior local maximizers appear. For general $t > 0$, combining the $(3,2)$ basis with the Laplacian inequality~\eqref{eq:laplacian} and Theorem~\ref{thm:barriers}(a) is numerically feasible on finite grids up to $n = 14$.
 \end{remark}
 
 %======================================================================
@@ -587,13 +666,28 @@ H_{\cL_{32}}(X, X; 1)
 \]
 where $\E[W^k] := \Theta_{\cL_{32}}(1)^{-1}\sum_{m \ge 0} (2\pi m)^k a_m e^{-2\pi m}$ is the $k$-th moment of $W := \pi\|X\|^2$ under $D_{\cL_{32}, 1}$.
 
-\item \emph{Strict negative-definiteness.} Using the exact coefficients $a_0, \dots, a_6$ together with an explicit elementary growth bound $|a_m| \le 1.4 \times 10^7 \cdot 10^m$ (via elementary submultiplicative $\ell^1$ power-series norm bounds on $E_4$ and $\Delta$ at radius $r = 1/10$) and $q = e^{-2\pi} \in [0.001867, 0.001868]$, the tail $m \ge 7$ is bounded by $< 3 \times 10^{-4}$, whereas the partial sum through $m = 6$ satisfies
+\item \emph{Strict negative-definiteness and explicit tail error budget.} Write $F := \sum_{m=0}^\infty f_m$ with $f_m := m(1 - \frac{2\pi}{17} m) a_m q^m$ at $q = e^{-2\pi} \in [0.001867, 0.001868]$, and denote $F_{\le M} := \sum_{m=0}^M f_m$, $F_{>M} := \sum_{m>M} f_m$, and $R_{\le M} := \frac{2\pi}{17}\frac{\sum_{m \le M} m^2 a_m q^m}{\sum_{m \le M} m a_m q^m}$. Elementary submultiplicative $\ell^1$ power-series norm bounds on $E_4$ and $\Delta$ at radius $r = 1/10$ (formalized in \texttt{Barrier32.lean}) give the uniform growth bound
 \[
-\sum_{m=0}^6 m\left(1 - \frac{2\pi}{17} m\right) a_m q^m \;>\; 0.0024 \;>\; 0.
+|a_m| \;\le\; 1.4 \times 10^7 \cdot 10^m \qquad (\forall\, m \ge 0),
 \]
-Hence $\frac{2}{34}\E[W^2] < \E[W]$ (numerically $\frac{2}{34}\frac{\E[W^2]}{\E[W]} \approx 0.99888208 < 1$), so $H_{\cL_{32}}(X, X; 1) < 0$ for every nonzero symmetric traceless $X$. This inequality is formally proved in Lean~4 as \texttt{extremal\_32\_strict\_local\_max\_hessian}. By continuity of $t \mapsto H_{\cL_{32}}(\cdot; t)$, $\cL_{32}$ remains a strict interior local maximizer on an open interval around $t = 1$ (numerically $t \in [0.922, 1.085]$), while for larger $t$ (or smaller $t$ by self-duality) the Hessian eventually becomes positive-definite.
+with $10 q \le 0.01868$. Because the gap $1 - \frac{2}{34}\frac{\E[W^2]}{\E[W]} \approx 1.118 \times 10^{-3}$ is small, Table~\ref{tab:tail-budget} records the explicit truncation error budget at both $M = 6$ (Lean-formalized in \texttt{extremal\_\allowbreak 32\_\allowbreak strict\_\allowbreak local\_\allowbreak max\_\allowbreak hessian}) and $M = 10$ (using the exact same growth bound). In both cases the tail is overwhelmingly smaller than the positive partial sum, so $F > 0$, i.e., $\frac{2}{34}\E[W^2] < \E[W]$ (with $\frac{2}{34}\frac{\E[W^2]}{\E[W]} = 0.99888208 \pm 2.5 \times 10^{-11} < 1$), and hence $H_{\cL_{32}}(X, X; 1) < 0$ for every nonzero symmetric traceless $X$. By continuity of $t \mapsto H_{\cL_{32}}(\cdot; t)$, $\cL_{32}$ remains a strict interior local maximizer on an open interval around $t = 1$ (numerically $t \in [0.922, 1.085]$), while for larger $t$ (or smaller $t$ by self-duality) the Hessian eventually becomes positive-definite.
 \end{enumerate}
 \end{proof}
+
+\begin{table}[ht]
+\centering
+\caption{Explicit tail error budget for Theorem~\ref{thm:barriers}(b) using $|a_m| \le 1.4 \times 10^7 \cdot 10^m$ and $10q \le 0.01868$ (from \texttt{Barrier32.lean}). At $M = 6$, Lean~4 certifies $F_{\le 6} > 2.40 \times 10^{-3}$ (exact $2.860 \times 10^{-3}$) and $|F_{>6}| \le 2.064 \times 10^{-4} < 3.0 \times 10^{-4}$, giving an $11.6\times$ safety margin ($> 8\times$ using the conservative $3.0 \times 10^{-4}$ bound).}
+\label{tab:tail-budget}
+\footnotesize
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Cutoff & $F_{\le M}$ & Analytic tail $|F_{>M}|$ & $1 - R_{\le M}$ & Rel.\ tail on $R$ & Safety margin \\
+\midrule
+$M = 6$ (Lean~4) & $> 2.40 \times 10^{-3}$ & $\le 2.064 \times 10^{-4}$ & --- & --- & $11.6\times$ \\
+$M = 10$         & $2.8412 \times 10^{-3}$ & $\le 6.21 \times 10^{-11}$ & $1.117922 \times 10^{-3}$ & $< 2.44 \times 10^{-11}$ & $4.58 \times 10^{7}\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Part (c): Fixed-genus-\texorpdfstring{$k$}{k} Siegel obstruction}
 
@@ -636,24 +730,27 @@ More generally, taking even unimodular lattices $\Lambda$ of rank $m \to \infty$
 \label{sec:lean}
 %======================================================================
 
-The main results of this paper have been formalized in Lean~4 (\texttt{leanprover/lean4:v4.36.0}, with Mathlib \texttt{v4.36.0}) in the package \texttt{StableTheta}, comprising seven modules totaling $12{,}543$ lines of Lean code (plus a $9$-line root file \texttt{StableTheta.lean}, for $12{,}552$ lines total; Table~\ref{tab:lean}). The complete source code, all $75$ exact rational certificates for $8 \le n \le 24$, and the $78$-leaf $n = 7$ tree are publicly archived at \url{https://github.com/michielkosters/lean/tree/main/stable_lattice_theta} (Lean~4 artifact commit \texttt{0d08b01}). All modules compile cleanly via \texttt{lake build StableTheta} (taking a few minutes on a standard laptop with cached Mathlib) with zero \texttt{sorry}, zero \texttt{admit}, and zero \texttt{native\_decide}, depending exclusively on the three standard Lean axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
+The main results of this paper have been formalized in Lean~4 (\texttt{leanprover/lean4:v4.36.0}, with Mathlib \texttt{v4.36.0}) in the package \texttt{StableTheta}, comprising nine modules totaling $17{,}587$ lines of Lean code plus an $11$-line root file \texttt{StableTheta.lean}, for $17{,}598$ lines total (Table~\ref{tab:lean}). The complete source code, all $11$ all-$t$ certificates for $8 \le n \le 10$, all $112$ $t = 1$ certificates for $8 \le n \le 26$, and the $78$-leaf $n = 7$ tree are publicly archived at \url{https://github.com/michielkosters/lean/tree/main/stable_lattice_theta}. All modules compile cleanly via \texttt{lake build StableTheta} ($18{,}270$ build jobs) with zero \texttt{sorry}, zero \texttt{admit}, and zero \texttt{native\_decide}, depending exclusively on the three standard Lean axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
 
 \begin{table}[ht]
 \centering
-\caption{Modules of the Lean~4 formalization \texttt{StableTheta} ($12{,}543$ lines across $7$ modules, plus $9$-line \texttt{StableTheta.lean}; zero \texttt{sorry}, zero \texttt{native\_decide}).}
+\caption{Modules of the Lean~4 formalization \texttt{StableTheta} ($17{,}598$ lines total across $9$ modules plus the $11$-line root file \texttt{StableTheta.lean}; zero \texttt{sorry}, zero \texttt{native\_decide}).}
 \label{tab:lean}
 \footnotesize
-\begin{tabular}{@{}lr>{\raggedright\arraybackslash}p{0.62\textwidth}@{}}
+\begin{tabular}{@{}lr>{\raggedright\arraybackslash}p{0.60\textwidth}@{}}
 \toprule
 Module & Lines & Principal formalized theorems \\
 \midrule
+\texttt{StableTheta.lean} & $11$ & Root module re-exporting all submodules \\
 \texttt{LatticeDefs.lean} & $777$ & Stability, strict stability, duality (\texttt{isStable\_dualBasis}), $\Theta_{\Z^n}$ \\
 \texttt{Poisson.lean} & $938$ & Shifted and standard Poisson (\texttt{theta\_poisson}), \texttt{M2\_poisson}, \texttt{M2\_ge\_pi\_mul\_Lsq} \\
 \texttt{Variational.lean} & $3{,}884$ & Compactness (\texttt{exists\_global\_maximizer\_theta}), boundary split, Laplacian (\texttt{ersd\_t\_le\_of\_strictlyStable\_max}), eutaxy, axis Hessian, master induction (\texttt{stable\_theta\_of\_no\_strictlyStable\_max}) \\
 \texttt{ElementaryProof.lean} & $1{,}498$ & \texttt{M2\_lower\_of\_critical\_hessian}, \texttt{contradiction\_n5}, \texttt{contradiction\_n6}, \texttt{contradiction\_n7}, \texttt{contradiction\_n8\_t1} \\
-\texttt{CylindricalCert.lean} & $2{,}011$ & \texttt{theta\_lt\_thetaZn\_of\_L\_gt\_L1}, fixed-point interval arithmetic (scale $10^{12}$), \texttt{cert21\_sound}, $75$ kernel-\texttt{decide} certificates, \texttt{no\_interior\_global\_max\_8\_to\_24} \\
+\texttt{CylindricalCert.lean} & $2{,}011$ & \texttt{theta\_lt\_thetaZn\_of\_L\_gt\_L1}, fixed-point interval arithmetic (scale $10^{12}$), \texttt{cert21\_sound}, $75$ kernel-\texttt{decide} $(2,1)$ certificates, \texttt{no\_interior\_global\_max\_8\_to\_24} \\
+\texttt{AllTCert.lean} & $1{,}048$ & Interval $\sqrt{\cdot}$ and $t^{n/2}$, \texttt{cert21\_all\_t\_sound}, $11$ kernel-\texttt{decide} all-$t$ $(2,1)$ certificates ($n = 8, 9, 10$), \texttt{no\_interior\_global\_max\_all\_t\_8\_to\_10} \\
+\texttt{HigherCert25\_26.lean} & $2{,}078$ & Generic interval polynomials, \texttt{quad\_nonneg\_of\_ge}, \texttt{cert32\_sound}, $37$ kernel-\texttt{decide} $(3,2)$ certificates ($n = 25, 26$), \texttt{no\_interior\_global\_max\_25\_to\_26} \\
 \texttt{Barrier32.lean} & $1{,}173$ & \texttt{universal\_dual\_packing\_bound}, \texttt{dual\_packing\_const\_le\_three}, \texttt{extremal\_32\_strict\_local\_max\_hessian} \\
-\texttt{Main.lean} & $2{,}262$ & End-to-end theorems: \texttt{stable\_theta\_le\_all\_t}, \texttt{cylindrical\_poisson\_21}, \texttt{dual\_quantization}, \texttt{stable\_theta\_le\_t1\_le\_24}, \texttt{universal\_dual\_shortest\_vector\_of\_strictlyStable\_max}, re-export of \texttt{extremal\_32\_strict\_local\_max\_hessian} \\
+\texttt{Main.lean} & $4{,}180$ & \texttt{cylindrical\_poisson\_21}, \texttt{cylindrical\_poisson\_21\_all\_t}, \texttt{axial\_laguerre\_poisson\_3}, \texttt{cylindrical\_poisson\_32}, \texttt{stable\_theta\_le\_all\_t\_le\_10}, \texttt{stable\_theta\_le\_t1\_le\_26}, \texttt{universal\_dual\_shortest\_vector\_of\_strictlyStable\_max}, re-export of \texttt{extremal\_32\_strict\_local\_max\_hessian} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -661,17 +758,17 @@ Module & Lines & Principal formalized theorems \\
 \paragraph{Verification scope.}
 For full transparency, we delineate the exact boundaries of the Lean~4 formalization:
 \begin{itemize}
-\item \emph{Fully Lean-verified end-to-end:} Theorem~\ref{thm:small-n} (\texttt{stable\_\allowbreak theta\_\allowbreak le\_\allowbreak all\_t}), Theorem~\ref{thm:n24} (\texttt{stable\_\allowbreak theta\_\allowbreak le\_\allowbreak t1\_\allowbreak le\_24}, including the $(2,1)$ cylindrical Poisson identity \texttt{cylindrical\_\allowbreak poisson\_21} proved directly from \texttt{theta\_\allowbreak shifted\_\allowbreak poisson} and \texttt{dual\_\allowbreak quantization}), and Theorem~\ref{thm:barriers}(a) (\texttt{universal\_\allowbreak dual\_\allowbreak shortest\_\allowbreak vector\_\allowbreak of\_\allowbreak strictlyStable\_\allowbreak max} together with \texttt{dual\_\allowbreak packing\_\allowbreak const\_\allowbreak le\_three}; note that \texttt{Main.lean} states the maximizer hypothesis for global maximizers on $\cS_n$ to reuse the variational lemmas in \texttt{Variational.lean}, while the analytic proof in Section~\ref{sec:barriers} applies to any interior local maximizer).
-\item \emph{Partially Lean-verified:} Theorem~\ref{thm:barriers}(b)---\texttt{extremal\_\allowbreak 32\_\allowbreak strict\_\allowbreak local\_\allowbreak max\_\allowbreak hessian} formally proves the exact $q$-series inequality for $E_4^4 - 960 E_4 \Delta$, while the identification with extremal $32$-dimensional even unimodular lattices, strict stability via Blichfeldt's bound, and Venkov's spherical $7$-design diagonalization follow the classical literature and Section~\ref{sec:barriers}.
-\item \emph{Analytic / non-formalized:} Theorem~\ref{thm:barriers}(c) (analytic construction in Section~\ref{sec:barriers}) and Remark~\ref{rem:horizon} (floating-point LP exploration for $n \le 30$).
+\item \emph{Fully Lean-verified end-to-end:} Theorem~\ref{thm:small-n} (\texttt{stable\_\allowbreak theta\_\allowbreak le\_\allowbreak all\_t\_\allowbreak le\_10}, combining \texttt{stable\_\allowbreak theta\_\allowbreak le\_\allowbreak all\_t} for $n \le 7$ with \texttt{cylindrical\_\allowbreak poisson\_\allowbreak 21\_\allowbreak all\_t} and \texttt{AllTCert} for $n = 8, 9, 10$), Theorem~\ref{thm:n26} (\texttt{stable\_\allowbreak theta\_\allowbreak le\_\allowbreak t1\_\allowbreak le\_26}, combining \texttt{stable\_\allowbreak theta\_\allowbreak le\_\allowbreak t1\_\allowbreak le\_24} with \texttt{cylindrical\_\allowbreak poisson\_32} and \texttt{HigherCert25\_26} for $n = 25, 26$), and Theorem~\ref{thm:barriers}(a) (\texttt{universal\_\allowbreak dual\_\allowbreak shortest\_\allowbreak vector\_\allowbreak of\_\allowbreak strictlyStable\_\allowbreak max} together with \texttt{dual\_\allowbreak packing\_\allowbreak const\_\allowbreak le\_three}; note that \texttt{Main.lean} states the maximizer hypothesis for global maximizers on $\cS_n$ to reuse the variational lemmas in \texttt{Variational.lean}, while the analytic proof in Section~\ref{sec:barriers} applies to any interior local maximizer).
+\item \emph{Partially Lean-verified:} Theorem~\ref{thm:barriers}(b)---\texttt{extremal\_\allowbreak 32\_\allowbreak strict\_\allowbreak local\_\allowbreak max\_\allowbreak hessian} formally proves the exact $q$-series inequality for $E_4^4 - 960 E_4 \Delta$ with the explicit $M = 6$ tail bound in Table~\ref{tab:tail-budget}, while the identification with extremal $32$-dimensional even unimodular lattices, strict stability via Blichfeldt's bound, and Venkov's spherical $7$-design diagonalization follow the classical literature and Section~\ref{sec:barriers}.
+\item \emph{Analytic / numerical (non-formalized):} Theorem~\ref{thm:barriers}(c) (analytic construction in Section~\ref{sec:barriers}) and Remark~\ref{rem:horizon} (cutting-plane LP horizon audit for $n \ge 27$ at $t = 1$ and $11 \le n \le 14$ for all $t > 0$).
 \end{itemize}
 
 \paragraph{Open directions.}
-Three natural problems remain open. First, extending the $(2,1)$ axisymmetric certificate method (or a mild higher-degree variant) to all $t > 0$ in dimension $n = 8$ would complete the $E_8$ dimension for the full conjecture. Second, formally verifying $25 \le n \le 30$ at $t = 1$ using higher-degree $(a, b)$ certificates would push the Lean-checked horizon up to the single-vector feasibility wall. Finally, Theorem~\ref{thm:barriers}(b)--(c) shows that resolving the conjecture in all dimensions $n \ge 32$ will require a genuinely global mechanism—one that neither relies solely on local maximality nor factors through a fixed-genus Siegel relaxation.
+The stable-lattice theta conjecture~\eqref{eq:conj} over $\cS_n$ remains open for all $n \ge 11$ (all $t > 0$) and for all $n \ge 27$ (at $t = 1$). Three natural next steps stand out. First, upgrading \texttt{AllTCert} to the $(3,2)$ basis with the Laplacian inequality~\eqref{eq:laplacian} and Theorem~\ref{thm:barriers}(a) is numerically feasible for all $t > 0$ up to $n = 14$. Second, formally verifying $27 \le n \le 29$ at $t = 1$ using 2D higher-degree certificates (up to $(8,7)$) would push the Lean-checked horizon all the way to the true axisymmetric feasibility wall at $n = 29 \to 30$. Finally, both that axisymmetric wall at $n = 30$ and Theorem~\ref{thm:barriers}(b)--(c) show that resolving the conjecture in all dimensions $n \ge 32$ will require a genuinely global mechanism—one that neither relies solely on local maximality nor factors through a fixed-genus Siegel relaxation.
 
 \section*{AI Disclosure}
 
-This paper and the accompanying standalone Lean~4 formalization (\texttt{StableTheta}, $12{,}552$ lines across seven modules plus the root file, available at \url{https://github.com/michielkosters/lean/tree/main/stable_lattice_theta}) were developed collaboratively by Michiel Kosters and AI research assistants (Google's Gemini models, used for proof discovery, linear-programming certificate synthesis, adversarial refereeing, Lean~4 formalization, and LaTeX drafting). Theorems~\ref{thm:small-n}, \ref{thm:n24}, \ref{thm:barriers}(a) (for global maximizers), and the core $q$-series Hessian inequality of Theorem~\ref{thm:barriers}(b) are machine-checked end-to-end by the Lean~4 kernel (\texttt{v4.36.0} with Mathlib \texttt{v4.36.0}) with zero \texttt{sorry}s, zero \texttt{native\_decide}, and zero custom axioms (\texttt{[propext, Classical.choice, Quot.sound]} only), so their mathematical soundness rests directly on the Lean~4 kernel check rather than unformalized prose. The unformalized analytic components (the classical Venkov/Blichfeldt bridge in Theorem~\ref{thm:barriers}(b), Theorem~\ref{thm:barriers}(c), and Remark~\ref{rem:horizon}) were audited across multiple independent AI referee passes. The human author directed the research program, problem selection, and verification strategy, but has not manually checked every line of the AI-generated prose and unformalized analytic steps; readers should treat the unformalized portions accordingly.
+This paper and the accompanying standalone Lean~4 formalization (\texttt{StableTheta}, $17{,}598$ lines across nine modules plus the root file, including \texttt{AllTCert} and \texttt{HigherCert25\_26}, available at \url{https://github.com/michielkosters/lean/tree/main/stable_lattice_theta}) were developed collaboratively by Michiel Kosters and AI research assistants (Google's Gemini models, used for proof discovery, linear-programming certificate synthesis, adversarial refereeing, Lean~4 formalization, and LaTeX drafting). Theorems~\ref{thm:small-n}, \ref{thm:n26}, \ref{thm:barriers}(a) (for global maximizers), and the core $q$-series Hessian inequality of Theorem~\ref{thm:barriers}(b) are machine-checked end-to-end by the Lean~4 kernel (\texttt{v4.36.0} with Mathlib \texttt{v4.36.0}) with zero \texttt{sorry}s, zero \texttt{native\_decide}, and zero custom axioms (\texttt{[propext, Classical.choice, Quot.sound]} only), so their mathematical soundness rests directly on the Lean~4 kernel check rather than unformalized prose. The unformalized analytic components (the classical Venkov/Blichfeldt bridge in Theorem~\ref{thm:barriers}(b), Theorem~\ref{thm:barriers}(c), and Remark~\ref{rem:horizon}) were audited across multiple independent AI referee passes. The human author directed the research program, problem selection, and verification strategy, but has not manually checked every line of the AI-generated prose and unformalized analytic steps; readers should treat the unformalized portions accordingly.
 
 %======================================================================
 \begin{thebibliography}{12}

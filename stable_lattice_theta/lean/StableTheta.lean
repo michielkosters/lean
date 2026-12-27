@@ -6,4 +6,6 @@ import StableTheta.Variational
 import StableTheta.ElementaryProof
 import StableTheta.Barrier32
 import StableTheta.CylindricalCert
+import StableTheta.AllTCert
+import StableTheta.HigherCert25_26
 import StableTheta.Main
