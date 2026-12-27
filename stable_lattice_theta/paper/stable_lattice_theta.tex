@@ -1,6 +1,6 @@
 \documentclass[11pt,reqno]{amsart}
 
-\usepackage[margin=1.08in]{geometry}
+\usepackage[margin=1.06in]{geometry}
 \usepackage{amsmath,amssymb,amsthm,mathtools}
 \usepackage{booktabs}
 \usepackage{array}
@@ -32,6 +32,8 @@
 \title[On the Stable-Lattice Theta Conjecture Through Dimension 24]{On the Stable-Lattice Theta Conjecture Through Dimension~24}
 
 \author{Michiel Kosters}
+\subjclass[2020]{Primary 11H55, 11H06; Secondary 52C07, 68V20}
+\keywords{Stable lattices, theta function, Reverse Minkowski conjecture, Poisson summation, Lean~4 formalization}
 \thanks{Research exploration, certificate synthesis, and Lean~4 formalization were carried out with AI assistance; all formal proofs are independently checked by the Lean~4 kernel using only standard axioms.}
 
 \date{\today}
@@ -634,7 +636,7 @@ More generally, taking even unimodular lattices $\Lambda$ of rank $m \to \infty$
 \label{sec:lean}
 %======================================================================
 
-The main results of this paper have been formalized in Lean~4 (\texttt{leanprover/lean4:v4.36.0}, with Mathlib \texttt{v4.36.0}) in the package \texttt{StableTheta}, comprising seven modules totaling $12{,}543$ lines of Lean code (plus a $9$-line root file \texttt{StableTheta.lean}, for $12{,}552$ lines total; Table~\ref{tab:lean}). The complete source code, all $75$ exact rational certificates for $8 \le n \le 24$, and the $78$-leaf $n = 7$ tree are publicly archived at \url{https://github.com/michielkosters/lean/tree/main/stable_lattice_theta}. All modules compile cleanly via \texttt{lake build StableTheta} with zero \texttt{sorry}, zero \texttt{admit}, and zero \texttt{native\_decide}, depending exclusively on the three standard Lean axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
+The main results of this paper have been formalized in Lean~4 (\texttt{leanprover/lean4:v4.36.0}, with Mathlib \texttt{v4.36.0}) in the package \texttt{StableTheta}, comprising seven modules totaling $12{,}543$ lines of Lean code (plus a $9$-line root file \texttt{StableTheta.lean}, for $12{,}552$ lines total; Table~\ref{tab:lean}). The complete source code, all $75$ exact rational certificates for $8 \le n \le 24$, and the $78$-leaf $n = 7$ tree are permanently archived at \url{https://github.com/michielkosters/lean/tree/0d08b01/stable_lattice_theta}. All modules compile cleanly via \texttt{lake build StableTheta} (taking a few minutes on a standard laptop with cached Mathlib) with zero \texttt{sorry}, zero \texttt{admit}, and zero \texttt{native\_decide}, depending exclusively on the three standard Lean axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
 
 \begin{table}[ht]
 \centering
@@ -663,6 +665,9 @@ For full transparency, we delineate the exact boundaries of the Lean~4 formaliza
 \item \emph{Partially Lean-verified:} Theorem~\ref{thm:barriers}(b)---\texttt{extremal\_\allowbreak 32\_\allowbreak strict\_\allowbreak local\_\allowbreak max\_\allowbreak hessian} formally proves the exact $q$-series inequality for $E_4^4 - 960 E_4 \Delta$, while the identification with extremal $32$-dimensional even unimodular lattices, strict stability via Blichfeldt's bound, and Venkov's spherical $7$-design diagonalization follow the classical literature and Section~\ref{sec:barriers}.
 \item \emph{Analytic / non-formalized:} Theorem~\ref{thm:barriers}(c) (analytic construction in Section~\ref{sec:barriers}) and Remark~\ref{rem:horizon} (floating-point LP exploration for $n \le 30$).
 \end{itemize}
+
+\paragraph{Open directions.}
+Three natural problems remain open. First, extending the $(2,1)$ axisymmetric certificate method (or a mild higher-degree variant) to all $t > 0$ in dimension $n = 8$ would complete the $E_8$ dimension for the full conjecture. Second, formally verifying $25 \le n \le 30$ at $t = 1$ using higher-degree $(a, b)$ certificates would push the Lean-checked horizon up to the single-vector feasibility wall. Finally, Theorem~\ref{thm:barriers}(b)--(c) shows that resolving the conjecture in all dimensions $n \ge 32$ will require a genuinely global mechanism—one that neither relies solely on local maximality nor factors through a fixed-genus Siegel relaxation.
 
 %======================================================================
 \begin{thebibliography}{12}
