@@ -1,0 +1,623 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[margin=1.05in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\raggedbottom
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=green!45!black,
+  urlcolor=blue!60!black
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\A}{\mathrm{A}}
+\newcommand{\abs}[1]{\lvert #1 \rvert}
+
+\title[Rotation-Invariant $N$-Queens via ColorSplit and Row-Streaming GPU Search]{%
+  Exact Enumeration of Rotation-Invariant $N$-Queens via ColorSplit Factorization and Row-Streaming GPU Search}
+
+\author{Michiel Kosters}
+\date{December 27, 2026}
+
+\subjclass[2020]{Primary 05A15; Secondary 05A05, 68W10}
+\keywords{$N$-queens problem, rotational symmetry, exact enumeration, square-root factorization, GPU computing, OEIS A033148, OEIS A260189, OEIS A032522}
+
+\begin{document}
+
+\begin{abstract}
+We study exact enumeration of rotation-invariant solutions to the $N$-queens problem.
+For $90^\circ$-invariant boards ($C_4$ symmetry, OEIS~\texttt{A033148}), centered coordinates reduce the chessboard to a one-dimensional sum--difference matching problem (\texttt{A260189}), explaining $\mathrm{A033148}(n) = 2^{\lfloor n/4 \rfloor}\mathrm{A260189}(n)$ in three lines.
+When $n = 4m+1$, we prove an exact \emph{Even/Odd Diagonal ColorSplit} theorem factoring the count into two independent half-sized problems, derive sharp sum-of-diagonals bounds $r \le \lfloor(4m-1)/10\rfloor$ and $k \le \lfloor(4m+1)/5\rfloor$, and prove that $n = 4m$ admits no diagonal ColorSplit.
+We establish an analogous ColorSplit and odd-$n$ parity-split for $180^\circ$-invariant boards ($C_2$ symmetry, \texttt{A032522}).
+Finally, we introduce \texttt{RowStream-FC}, a $< 4\,\mathrm{MB}$ cache-resident Metal GPU algorithm that computes the new world record $\mathrm{A260189}(73) = 18{,}899{,}139{,}965{,}067$ ($\mathrm{A033148}(73) = 4{,}954{,}296{,}147{,}002{,}523{,}648$) in $10\text{m }14\text{s}$ on a single laptop, alongside $n = 69$ in $69.7\,\mathrm{s}$ and $\mathrm{A032522}(39) = 1{,}472{,}761{,}266{,}426{,}976$ in $16\text{m }17\text{s}$.
+\end{abstract}
+
+\maketitle
+
+%======================================================================
+\section{Introduction and New World Record}
+\label{sec:intro}
+%======================================================================
+
+The $N$-queens puzzle asks in how many ways $n$ mutually non-attacking chess queens can be placed on an $n \times n$ chessboard, so that no two share a row, column, or diagonal.
+Despite its one-sentence statement, the total count $Q(n)$ (OEIS~\texttt{A000170}~\cite{OEIS}) resists any known closed-form formula or simple recurrence.
+Only recently was its asymptotic growth settled by Simkin~\cite{Simkin2023}, who proved that $Q(n) = \bigl((1 \pm o(1)) n e^{-\alpha}\bigr)^n$ for an explicit variational constant $\alpha \approx 1.942$.
+On the exact-computation side, decades of specialized hardware and algorithmic work---including Preu{\ss}er's FPGA enumeration of $Q(27)$~\cite{Preusser2016}---have pushed unconstrained exact counts to $n = 30$.
+For a thorough historical overview, see the survey of Bell and Stevens~\cite{BellStevens2009}.
+
+What happens when we also require the placement of queens to be \emph{rotationally symmetric}?
+There are two natural rotational symmetry groups of the square board:
+\begin{itemize}
+  \item \textbf{$90^\circ$-rotation-invariant ($C_4$ symmetry):} the board looks identical after a quarter-turn.
+  The count of such boards is OEIS~\texttt{A033148}.
+  Already in~1910, Ahrens~\cite{Ahrens1910} observed that solutions can only exist when $n \equiv 0$ or $1 \pmod{4}$ (with $n = 8, 9$ having none), and that every nonzero count is divisible by $2^{\lfloor n/4 \rfloor}$, giving the reduced sequence
+  \[
+    \mathrm{A260189}(n) \;=\; \frac{\mathrm{A033148}(n)}{2^{\lfloor n/4 \rfloor}}.
+  \]
+  \item \textbf{$180^\circ$-rotation-invariant ($C_2$ symmetry):} the board looks identical after a half-turn (point reflection through the center).
+  The count of such boards is OEIS~\texttt{A032522}, which is nonzero for $n = 1$ and all $n \ge 4$.
+\end{itemize}
+Because $C_4$ symmetry ties queens together in orbits of size~$4$ (plus a forced center queen when $n$ is odd), a $90^\circ$-invariant $n \times n$ board has roughly a quarter as many degrees of freedom as an unconstrained board of the same size.
+Likewise, a $180^\circ$-invariant board has roughly half as many degrees of freedom.
+That is why exact records reach far larger boards for symmetric queens: prior to this work, the OEIS records stood at $n = 69$ for \texttt{A033148}/\texttt{A260189} and $n = 40$ for \texttt{A032522}~\cite{OEIS}.
+(Intriguingly, unlike unconstrained $Q(n)$, the exact asymptotics of both $\mathrm{A033148}(n)$ and $\mathrm{A032522}(n)$ remain open theoretical problems.)
+
+This paper tells a self-contained story of three elementary but surprisingly powerful ideas---two purely mathematical and one algorithmic---that together accelerate $90^\circ$-invariant enumeration by more than $500\times$ over fast backtracking and cut memory use by more than $4{,}700\times$, down to under $4\,\mathrm{MB}$:
+\begin{enumerate}
+  \item \textbf{Throwing away the chessboard (Section~\ref{sec:1d}):}
+  In centered coordinates, a $90^\circ$-invariant $N$-queens board is completely equivalent to pairing a one-dimensional set of $2m$ integers so that all pairwise sums and differences are distinct.
+  This immediately explains Ahrens's factor $2^{\lfloor n/4 \rfloor}$ in three lines.
+  \item \textbf{Even/Odd Diagonal ColorSplit (Sections~\ref{sec:colorsplit} and~\ref{sec:c2}):}
+  For $n = 4m+1$, the chessboard's black and white diagonals split the 1D matching problem into two \emph{completely decoupled} half-sized subproblems---a genuine square-root factorization!
+  We also prove sharp sum-of-diagonals bounds that eliminate extreme split parameters, prove why $n = 4m$ admits \emph{no} diagonal ColorSplit, and derive the analogous ColorSplit (plus an extra parity-split for odd $n$) for $180^\circ$-invariant boards (\texttt{A032522}).
+  \item \textbf{\texttt{RowStream-FC} on Unified-Memory GPU (Section~\ref{sec:gpu}):}
+  Naive ColorSplit hits an $18.4\,\mathrm{GB}$ memory wall at $n = 73$.
+  By streaming one fixed even-subset row at a time into a $< 4\,\mathrm{MB}$ cache-resident table and running register-only forward-checking Metal GPU kernels, a single laptop computes the new world record in ten minutes.
+\end{enumerate}
+
+Table~\ref{tab:headline} summarizes our headline results on a single Apple~M5 laptop (10-core Metal GPU, 10~CPU threads, 24\,GB Unified Memory).
+
+\begin{table}[ht]
+\centering
+\caption{Headline exact enumerations on a single Apple~M5 laptop.}
+\label{tab:headline}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Problem & $n$ & Exact Count & M5 Metal Time \\
+\midrule
+$C_4$ reduced (\texttt{A260189}) & $69$ & $1{,}423{,}772{,}212{,}734$ & $69.69\,\mathrm{s}$ \\
+$C_4$ reduced (\texttt{A260189}) & $\mathbf{73}$ & $\mathbf{18{,}899{,}139{,}965{,}067}$ & $\mathbf{613.85\,\mathrm{s}}$ ($10\text{m }14\text{s}$) \\
+$C_4$ full (\texttt{A033148}) & $\mathbf{73}$ & $\mathbf{4{,}954{,}296{,}147{,}002{,}523{,}648}$ & $(= 2^{18}\cdot \mathrm{A260189}(73))$ \\
+$C_2$ (\texttt{A032522}) & $39$ & $1{,}472{,}761{,}266{,}426{,}976$ & $977.23\,\mathrm{s}$ ($16\text{m }17\text{s}$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%======================================================================
+\section{Throwing Away the Chessboard: The 1D Sum--Difference Reduction}
+\label{sec:1d}
+%======================================================================
+
+To see the hidden structure of a $90^\circ$-rotation-invariant board, place the origin $(0,0)$ at the exact center of the $n \times n$ chessboard.
+A $90^\circ$ counterclockwise rotation acts on coordinates by
+\[
+  R(x, y) \;=\; (-y,\, x).
+\]
+Every queen not at $(0,0)$ belongs to a $4$-queen orbit
+\[
+  \mathcal{O}(x, y) \;=\; \bigl\{(x, y),\, (-y, x),\, (-x, -y),\, (y, -x)\bigr\}.
+\]
+The origin $(0,0)$ is the unique fixed point of $R$.
+When $n$ is odd, the center square $(0,0)$ lies on the board; because every other orbit contributes $4$ queens, the total number of queens $n$ must be $4m + 1$ (with a queen forced at $(0,0)$).
+When $n$ is even, $(0,0)$ is a grid intersection rather than a square, so every orbit has size~$4$ and $n$ must be $4m$.
+In particular, $\mathrm{A033148}(n) = 0$ whenever $n \equiv 2$ or $3 \pmod{4}$.
+
+Now check what rows, columns, and diagonals are occupied by a single $4$-queen orbit $\mathcal{O}(x, y)$:
+\begin{itemize}
+  \item \textbf{Rows and columns:} The $x$-coordinates of the four queens are $\{\pm x, \pm y\}$, and their $y$-coordinates are also $\{\pm x, \pm y\}$.
+  For no two queens in $\mathcal{O}(x,y)$ to share a row or column, we must have $\abs{x} \neq \abs{y}$ and $x, y \neq 0$.
+  \item \textbf{Diagonals:} Recall that two squares share a diagonal if and only if they have the same value of $x + y$ (anti-diagonal) or the same value of $x - y$ (main diagonal).
+  Across the four queens of $\mathcal{O}(x, y)$, the values of $x + y$ are
+  \[
+    x + y, \quad x - y, \quad -(x + y), \quad -(x - y),
+  \]
+  and the values of $x - y$ are the \emph{exact same four numbers}!
+\end{itemize}
+Look at that set of four numbers:
+\[
+  \bigl\{\pm(\abs{x} + \abs{y}),\; \pm\abs{\abs{x} - \abs{y}}\bigr\}.
+\]
+It depends \emph{only} on the unordered pair $\{\abs{x}, \abs{y}\}$!
+Moreover, if $n = 4m+1$, the center queen at $(0,0)$ occupies row~$0$, column~$0$, and both main diagonals $x + y = 0$ and $x - y = 0$; since $\abs{x} \neq \abs{y}$ and $\abs{x}, \abs{y} > 0$, every orbit automatically avoids $(0,0)$'s row, column, and diagonals.
+
+\begin{proposition}[1D Sum--Difference Reduction and Ahrens's $2^m$ Factor]
+\label{prop:1d}
+Let $m \ge 1$. Define the set of positive half-board coordinates
+\[
+  S_n \;=\;
+  \begin{cases}
+    \{1, 2, 3, \dots, 2m\} & \text{if } n = 4m + 1, \\
+    \{1, 3, 5, \dots, 4m - 1\} & \text{if } n = 4m
+    \quad \text{(doubled half-integer coordinates)}.
+  \end{cases}
+\]
+Call a partition of $S_n$ into $m$ disjoint unordered pairs $\{a_1, b_1\}, \dots, \{a_m, b_m\}$ \emph{valid} if the $2m$ positive integers
+\[
+  a_1 + b_1,\; \abs{a_1 - b_1},\; \dots,\; a_m + b_m,\; \abs{a_m - b_m}
+\]
+are all distinct.
+Then the number of valid pairings equals $\mathrm{A260189}(n)$, and
+\[
+  \mathrm{A033148}(n) \;=\; 2^m \, \mathrm{A260189}(n).
+\]
+\end{proposition}
+
+\begin{proof}
+For $n = 4m+1$, the nonzero coordinate magnitudes are $\{1, 2, \dots, 2m\}$; for $n = 4m$, the centered coordinates are $\{\pm\tfrac{1}{2}, \pm\tfrac{3}{2}, \dots, \pm\tfrac{4m-1}{2}\}$, which we multiply by~$2$ to obtain $S_{4m} = \{1, 3, \dots, 4m-1\}$.
+Each $4$-queen orbit $\mathcal{O}(x, y)$ consumes the two row-magnitudes $\{\abs{x}, \abs{y}\} \subset S_n$ and the exact same two column-magnitudes.
+Therefore, a collection of $m$ orbits covers all rows and columns without conflict if and only if the pairs $\{\abs{x_i}, \abs{y_i}\}$ partition $S_n$ into $m$ disjoint pairs.
+
+For a given unordered pair $\{a, b\} \subset S_n$ with $a < b$, how many distinct $4$-queen orbits have $\{\abs{x}, \abs{y}\} = \{a, b\}$?
+There are $8$ signed points $(\pm a, \pm b)$ and $(\pm b, \pm a)$, which break into \emph{exactly two} $C_4$-orbits:
+\[
+  \mathcal{O}(a, b) \;=\; \{(a,b),\, (-b,a),\, (-a,-b),\, (b,-a)\}
+\]
+and its mirror image
+\[
+  \mathcal{O}(a, -b) \;=\; \{(a,-b),\, (b,a),\, (-a,b),\, (-b,-a)\}.
+\]
+Crucially, flipping an orbit $\mathcal{O}(a, b) \leftrightarrow \mathcal{O}(a, -b)$ leaves the diagonal-index set $\{\pm(a+b), \pm(b-a)\}$ \emph{completely unchanged} (it simply swaps which queens lie on main diagonals versus anti-diagonals).
+Hence every valid pairing of $S_n$ corresponds to exactly $2^m$ valid $C_4$-invariant $n$-queens boards, and conversely every valid board arises uniquely in this way.
+\end{proof}
+
+We have literally thrown away the two-dimensional chessboard!
+Counting $90^\circ$-invariant $N$-queens boards is nothing more than pairing $2m$ numbers so that all $m$ sums and $m$ differences are distinct.
+Let us savor a few small boards by hand.
+
+\begin{example}[Worked examples: $n = 4, 5, 8, 9, 12, 13$]
+\label{ex:small}
+\leavevmode
+\begin{itemize}
+  \item \textbf{$n = 4$ ($m = 1$, $S_4 = \{1, 3\}$):}
+  There is only one pairing, $\{1, 3\}$, with sum $4$ and difference $2$ (distinct).
+  So $\mathrm{A260189}(4) = 1$ and $\mathrm{A033148}(4) = 2^1 \cdot 1 = 2$.
+  \item \textbf{$n = 5$ ($m = 1$, $S_5 = \{1, 2\}$):}
+  The unique pairing $\{1, 2\}$ has sum $3$ and difference $1$.
+  So $\mathrm{A260189}(5) = 1$ and $\mathrm{A033148}(5) = 2^1 \cdot 1 = 2$.
+  \item \textbf{$n = 8, 9$ ($m = 2$):}
+  Why are there \emph{no} solutions?
+  For $n = 9$, $S_9 = \{1, 2, 3, 4\}$ has only three pairings:
+  $\{1,2\},\{3,4\}$ repeats difference~$1$;
+  $\{1,3\},\{2,4\}$ repeats difference~$2$;
+  $\{1,4\},\{2,3\}$ repeats sum~$5$.
+  The exact same three collisions occur for $S_8 = \{1, 3, 5, 7\}$.
+  Thus $\mathrm{A260189}(8) = \mathrm{A260189}(9) = 0$.
+  \item \textbf{$n = 12$ ($m = 3$, $S_{12} = \{1, 3, 5, 7, 9, 11\}$):}
+  The unique valid pairing is $\{\{1, 5\},\, \{3, 11\},\, \{7, 9\}\}$, whose six sums and differences are $\{6, 4;\, 14, 8;\, 16, 2\}$---all distinct!
+  Hence $\mathrm{A260189}(12) = 1$ and $\mathrm{A033148}(12) = 2^3 \cdot 1 = 8$.
+  \item \textbf{$n = 13$ ($m = 3$, $S_{13} = \{1, 2, 3, 4, 5, 6\}$):}
+  The unique valid pairing is $\{\{1, 5\},\, \{2, 3\},\, \{4, 6\}\}$, with sums and differences $\{6, 4;\, 5, 1;\, 10, 2\}$.
+  Hence $\mathrm{A260189}(13) = 1$ and $\mathrm{A033148}(13) = 2^3 \cdot 1 = 8$.
+\end{itemize}
+\end{example}
+
+Pause and stare at that last example, $n = 13$:
+the pairs $\{1, 5\}$ (odd--odd) and $\{4, 6\}$ (even--even) produce \emph{only even} sums and differences ($\{4, 6, 2, 10\}$), whereas the cross-pair $\{2, 3\}$ (even--odd) produces \emph{only odd} sums and differences ($\{1, 5\}$).
+Those two halves can \emph{never} collide on a diagonal!
+That tiny observation is the seed of our main theorem.
+
+%======================================================================
+\section{The Even/Odd Diagonal ColorSplit Theorem}
+\label{sec:colorsplit}
+%======================================================================
+
+For $n = 4m + 1$, partition $S_{4m+1} = \{1, 2, \dots, 2m\}$ by parity into its even and odd halves:
+\[
+  E \;=\; \{2, 4, \dots, 2m\}, \qquad O \;=\; \{1, 3, \dots, 2m-1\}, \qquad \abs{E} = \abs{O} = m.
+\]
+In any perfect matching $M$ of $S_{4m+1}$, every pair $\{a, b\} \in M$ is of one of two types:
+\begin{itemize}
+  \item \textbf{Same-parity pairs} ($E$--$E$ or $O$--$O$): both $a + b$ and $\abs{a - b}$ are \emph{even}.
+  Geometrically, these are queens on \emph{black} squares ($x + y$ even), matching the center queen at $(0,0)$.
+  \item \textbf{Cross-parity pairs} ($E$--$O$): both $a + b$ and $\abs{a - b}$ are \emph{odd}.
+  Geometrically, these are queens on \emph{white} squares ($x + y$ odd).
+\end{itemize}
+Let $k$ be the number of cross-parity pairs ($E$--$O$).
+They consume $k$ elements of $E$ and $k$ elements of $O$, leaving $m - k$ elements in $E$ and $m - k$ elements in $O$ to be paired internally.
+Therefore $m - k$ must be even: writing $m - k = 2r$, there are $r$ pairs inside $E$, $r$ pairs inside $O$, and $k = m - 2r$ pairs between $E$ and $O$.
+
+Because even integers and odd integers are disjoint, the diagonal constraints on the $2r$ same-parity pairs and the diagonal constraints on the $k$ cross-parity pairs \emph{do not interact at all}.
+The only coupling between the two halves is \emph{which} subset $A \subset E$ of size $2r$ and \emph{which} subset $B \subset O$ of size $2r$ are assigned to the same-parity half, leaving the complements $E \setminus A$ and $O \setminus B$ (each of size $k$) to the cross-parity half!
+
+\begin{theorem}[Even/Odd Diagonal ColorSplit for $n = 4m + 1$]
+\label{thm:colorsplit}
+For $r \ge 0$ and subsets $A \subset E$, $B \subset O$ of size $\abs{A} = \abs{B} = 2r$, define:
+\begin{itemize}
+  \item $f_{\mathrm{even}}(A, B)$: the number of ways to pair $A$ internally into $r$ pairs and $B$ internally into $r$ pairs so that all $4r$ resulting sums and differences (all even) are distinct;
+  \item $f_{\mathrm{odd}}(E \setminus A,\, O \setminus B)$: the number of ways to match $E \setminus A$ bijectively with $O \setminus B$ into $k = m - 2r$ pairs so that all $2k$ resulting sums and differences (all odd) are distinct.
+\end{itemize}
+Then
+\begin{equation}
+  \label{eq:colorsplit}
+  \mathrm{A260189}(4m + 1)
+  \;=\;
+  \sum_{r = r_{\min}}^{r_{\max}}
+  \sum_{\substack{A \subset E,\; B \subset O \\ \abs{A} = \abs{B} = 2r}}
+  f_{\mathrm{even}}(A, B) \, f_{\mathrm{odd}}(E \setminus A,\, O \setminus B).
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Every valid matching $M$ of $S_{4m+1}$ decomposes uniquely into its same-parity submatching $M_{\mathrm{even}}$ (on some subsets $A \subset E$, $B \subset O$ with $\abs{A} = \abs{B} = 2r$) and its cross-parity submatching $M_{\mathrm{odd}}$ (between $E \setminus A$ and $O \setminus B$).
+All sums and differences from $M_{\mathrm{even}}$ are even, while all sums and differences from $M_{\mathrm{odd}}$ are odd, so $M$ is valid if and only if $M_{\mathrm{even}}$ and $M_{\mathrm{odd}}$ are independently valid.
+Summing over $(r, A, B)$ yields~\eqref{eq:colorsplit}.
+\end{proof}
+
+Why is Theorem~\ref{thm:colorsplit} such a game-changer computationally?
+Because instead of searching over the \emph{product} of the two halves (total count $\approx N$), we evaluate $f_{\mathrm{even}}$ and $f_{\mathrm{odd}}$ \emph{separately} and multiply their counts!
+Since $f_{\mathrm{even}}$ and $f_{\mathrm{odd}}$ each have size roughly $\sqrt{N}$, this gives a genuine \emph{square-root speedup} in search-tree size.
+For $n = 69$ ($m = 17$), where $\mathrm{A260189}(69) \approx 1.42 \times 10^{12}$, direct backtracking must visit trillions of states, whereas ColorSplit reduces the total work to roughly $1.17 \times 10^{11}$ lightweight odd-side leaves and far fewer even-side leaves.
+
+Even better, not all values of $r \in \{0, \dots, \lfloor m/2 \rfloor\}$ are possible!
+A remarkably simple sum-of-diagonals inequality cuts away both ends of the range of~$r$.
+
+\begin{proposition}[Sharp Sum-of-Diagonals Bounds]
+\label{prop:bounds}
+In any valid matching of $S_{4m+1}$ with $r$ pairs in $E$, $r$ pairs in $O$, and $k = m - 2r$ cross-pairs between $E$ and $O$, we have
+\begin{equation}
+  \label{eq:rk-bounds}
+  r \;\le\; \left\lfloor \frac{4m - 1}{10} \right\rfloor
+  \qquad\text{and}\qquad
+  k \;\le\; \left\lfloor \frac{4m + 1}{5} \right\rfloor.
+\end{equation}
+In particular, $r_{\min} = \max\bigl(0,\, \lceil (m - \lfloor (4m+1)/5 \rfloor)/2 \rceil\bigr)$ and $r_{\max} = \lfloor (4m-1)/10 \rfloor$.
+\end{proposition}
+
+\begin{proof}
+Observe that for any two numbers $a < b$, the sum of their sum and difference is simply
+\[
+  (a + b) + (b - a) \;=\; 2b \;=\; 2\max(a, b).
+\]
+
+\emph{Upper bound on $r$.}
+Suppose $r \ge 1$.
+The $2r$ same-parity pairs produce $4r$ distinct positive \emph{even} integers, whose sum is at least
+\[
+  2 + 4 + \dots + 8r \;=\; 4r(4r + 1).
+\]
+On the other hand, the sum of those $4r$ diagonals equals $2\sum \max(a,b)$ over the $r$ pairs in $E$ plus $2\sum \max(a,b)$ over the $r$ pairs in $O$.
+The $r$ maxima in $E = \{2, 4, \dots, 2m\}$ are distinct elements of $E$, so their sum is at most the sum of the $r$ largest elements of $E$, namely $r(2m - r + 1)$.
+Similarly, the $r$ maxima in $O = \{1, 3, \dots, 2m-1\}$ sum to at most $r(2m - r)$.
+Therefore
+\[
+  4r(4r + 1) \;\le\; 2\bigl(r(2m - r + 1) + r(2m - r)\bigr) \;=\; 2r(4m - 2r + 1).
+\]
+Dividing by $2r > 0$ gives $8r + 2 \le 4m - 2r + 1$, i.e., $10r \le 4m - 1$.
+
+\emph{Upper bound on $k$.}
+Suppose $k \ge 1$.
+The $k$ cross-parity pairs $\{e_i, o_i\}$ produce $2k$ distinct positive \emph{odd} integers, whose sum is at least
+\[
+  1 + 3 + \dots + (4k - 1) \;=\; (2k)^2 \;=\; 4k^2.
+\]
+Meanwhile, their sum equals $2\sum_{i=1}^k \max(e_i, o_i)$.
+Because the $k$ maxima $\max(e_i, o_i)$ are distinct elements of $\{1, 2, \dots, 2m\}$, their sum is at most the sum of the $k$ largest elements of $\{1, \dots, 2m\}$, which is $\frac{1}{2}k(4m - k + 1)$.
+Thus
+\[
+  4k^2 \;\le\; k(4m - k + 1).
+\]
+Dividing by $k > 0$ gives $5k \le 4m + 1$.
+\end{proof}
+
+At $n = 73$ ($m = 18$), Proposition~\ref{prop:bounds} immediately restricts $r$ from $\{0, \dots, 9\}$ down to $r \in \{2, 3, 4, 5, 6, 7\}$---and indeed, as Table~\ref{tab:n73-per-r} later shows, all six of those values are genuinely nonzero, with $r = 7$ contributing just $349$ solutions out of $18.9$~trillion!
+
+One natural question immediately arises: can we do the same trick for $n = 4m$?
+Sadly---and beautifully---the answer is a provable \emph{no}.
+
+\begin{proposition}[No Diagonal ColorSplit for $n = 4m$]
+\label{prop:no-4m}
+For $n = 4m$, every valid pair $\{a, b\} \subset S_{4m} = \{1, 3, \dots, 4m-1\}$ uses one diagonal index divisible by $4$ and one diagonal index congruent to $2 \pmod{4}$.
+Equivalently, in halved coordinates $s = (a+b)/2$ and $d = \abs{a-b}/2$, every pair connects an even diagonal to an odd diagonal, so the diagonal-pair incidence graph is a single connected bipartite graph and admits no nontrivial diagonal-decoupling ColorSplit.
+\end{proposition}
+
+\begin{proof}
+Write $a = 2u + 1$ and $b = 2v + 1$ with $0 \le u < v \le 2m - 1$.
+Then the halved sum and difference are $s = (a+b)/2 = u + v + 1$ and $d = (b-a)/2 = v - u$.
+Their sum is
+\[
+  s + d \;=\; 2v + 1 \;\equiv\; 1 \pmod{2},
+\]
+so $s$ and $d$ always have \emph{opposite} parity.
+Geometrically, on an even-sized $4m \times 4m$ board, a $90^\circ$ rotation sends a black square to a white square!
+Thus every $4$-queen orbit places two queens on black squares and two queens on white squares, inextricably coupling the two diagonal colors.
+(In fact, for $m \ge 2$ the graph on diagonal indices $\{1, \dots, 4m-2\}$ with edges $\{s, d\}$ from all pairs $0 \le u < v \le 2m-1$ is connected, since $u=0$ connects $d = v$ to $s = v+1$ for every $v = 1, \dots, 2m-1$, and larger $u$ connects every $s > 2m$ to some $d \le 2m-1$.)
+\end{proof}
+
+This explains a striking asymmetry in the $C_4$ literature: for $n = 4m+1$, ColorSplit unlocks $n = 73$ in ten minutes, whereas $n = 4m$ remains fundamentally bound to direct backtracking (though forward-checking with a precomputed compatibility table still cuts search nodes by $3\times$--$4\times$ over naive backtracking).
+
+%======================================================================
+\section{\texorpdfstring{$180^\circ$-Rotation-Invariant $N$-Queens (\texttt{A032522})}{180-Degree-Rotation-Invariant N-Queens (A032522)}}
+\label{sec:c2}
+%======================================================================
+
+Remarkably, for $180^\circ$-rotation-invariant boards ($C_2$ symmetry, OEIS~\texttt{A032522}), the chessboard color decoupling works for \emph{every} $n$---both even and odd!
+The geometric reason is immediate: a $180^\circ$ rotation sends $(r, c)$ to $(n - 1 - r,\, n - 1 - c)$, and
+\[
+  (n - 1 - r) + (n - 1 - c) \;=\; 2(n - 1) - (r + c) \;\equiv\; r + c \pmod{2}.
+\]
+So every antipodal pair of queens sits on two squares of the \emph{exact same color}!
+
+Let $m = \lfloor n/2 \rfloor$, and index rows and columns by $\{0, 1, \dots, n-1\}$.
+Each antipodal pair has one queen in the top half of the board, $r \in \{0, \dots, m-1\}$, at some column $c_r \in \{0, \dots, n-1\}$, and its partner at $(n-1-r,\, n-1-c_r)$.
+Let $j_r = \min(c_r,\, n - 1 - c_r) \in \{0, \dots, m-1\}$ be the \emph{column-pair} index.
+For the two antipodal queens not to attack each other along a main diagonal or anti-diagonal, we must have $j_r \neq r$ (and when $n = 2m+1$ is odd, the center queen at $(m, m)$ already occupies row $m$, column $m$, and both central diagonals, which forbids $c_r = m$ and $j_r = r$).
+Every valid $C_2$-invariant board therefore partitions the $m$ top rows $\{0, \dots, m-1\}$ into a black-queen row set $R_B$ and a white-queen row set $R_W = \overline{R_B}$, and partitions the $m$ column-pairs $\{0, \dots, m-1\}$ into $C_B$ and $C_W = \overline{C_B}$ with $\abs{R_B} = \abs{C_B} = k$, giving the exact ColorSplit identity
+\begin{equation}
+  \label{eq:c2-colorsplit}
+  \mathrm{A032522}(n)
+  \;=\;
+  \sum_{k}
+  \sum_{\substack{R_B, C_B \subset \{0,\dots,m-1\} \\ \abs{R_B} = \abs{C_B} = k}}
+  f_{\mathrm{black}}(R_B, C_B) \, f_{\mathrm{white}}(\overline{R_B}, \overline{C_B}).
+\end{equation}
+Now even $n$ and odd $n$ each enjoy a distinct, delightful symmetry bonus!
+
+\begin{proposition}[Even $n = 2m$: Forced Columns and Black--White Duality]
+\label{prop:c2-even}
+When $n = 2m$ is even:
+\begin{enumerate}
+  \item For each top row $r \in \{0,\dots,m-1\}$ and column-pair $j \in \{0,\dots,m-1\}$ ($j \neq r$), the two choices $c = j$ and $c = 2m - 1 - j$ have \emph{opposite} square colors.
+  Hence once the color of row $r$ is chosen, the column $c \in \{j, 2m-1-j\}$ is \emph{uniquely forced} by $j$.
+  \item Reflecting the board horizontally ($c \mapsto 2m - 1 - c$) preserves rows and column-pairs, swaps black and white squares, and swaps main diagonals with anti-diagonals.
+  Consequently,
+  \[
+    f_{\mathrm{white}}(R, C) \;=\; f_{\mathrm{black}}(R, C)
+    \qquad\text{for all } R, C \subset \{0,\dots,m-1\}.
+  \]
+\end{enumerate}
+\end{proposition}
+
+By Proposition~\ref{prop:c2-even}, for even $n = 2m$ we only need to sum over $k \le m/2$ (doubling the result for $k < m - k$, and restricting $0 \notin R_B$ with a factor of $2$ when $2k = m$).
+
+\begin{proposition}[Odd $n = 2m + 1$: Parity-Split and $4\times$ Side-Flip Symmetry]
+\label{prop:c2-odd}
+When $n = 2m + 1$ is odd (with a forced center queen at $(m, m)$):
+\begin{enumerate}
+  \item For every column-pair $j \in \{0, \dots, m-1\}$, the two columns $c = j$ and $c = 2m - j$ have the \emph{same} parity.
+  Partition $\{0, \dots, m-1\}$ into even indices $I_0$ (size $m_0 = \lceil m/2 \rceil$) and odd indices $I_1$ (size $m_1 = \lfloor m/2 \rfloor$).
+  Then black squares ($r + c$ even) map $I_0 \to I_0$ and $I_1 \to I_1$, whereas white squares ($r + c$ odd) map $I_0 \to I_1$ and $I_1 \to I_0$.
+  \item Writing $k_0 = \abs{R_B \cap I_0}$ and $k_1 = \abs{R_B \cap I_1}$, white queens must match the remaining $m_0 - k_0$ even rows with the remaining $m_1 - k_1$ odd column-pairs, forcing
+  \[
+    k_0 - k_1 \;=\; m_0 - m_1.
+  \]
+  In particular, the column-subset table for a fixed row-split has size $\binom{m_0}{k_0}\binom{m_1}{k_1}$ instead of $\binom{m}{k_0+k_1}$---roughly $3\times$ smaller!
+  \item Reflecting \emph{only} the black queens horizontally ($c \mapsto 2m - c$ on $R_B$) preserves all black square colors, rows, and column-pairs, and merely swaps black main diagonals with black anti-diagonals; the same holds independently for the white queens.
+  Thus, whenever $k_B > 0$ and $k_W > 0$, fixing the first black queen and the first white queen to side $c = j$ reduces the search by an exact factor of~$4$.
+\end{enumerate}
+\end{proposition}
+
+Proposition~\ref{prop:c2-odd} has a remarkable practical consequence: even though an odd board $n = 2m+1$ is one square larger than $n - 1 = 2m$, the parity-split table reduction plus the $4\times$ independent side-flip symmetry makes our solver \textbf{$2.4\times$ to $4\times$ faster on odd $n$ than on even $n - 1$}!
+For example, as we will see in Section~\ref{sec:benchmarks}, $n = 37$ runs in $2\text{m }23\text{s}$ compared to $5\text{m }48\text{s}$ for $n = 36$, and $n = 39$ finishes in $16\text{m }17\text{s}$!
+
+%======================================================================
+\section{\texttt{RowStream-FC} and Unified-Memory Metal GPU Architecture}
+\label{sec:gpu}
+%======================================================================
+
+Turning Theorem~\ref{thm:colorsplit} into a world-record solver requires confronting a brutal memory wall.
+
+\subsection{The \texorpdfstring{18.4\,GB}{18.4 GB} DRAM Wall and How \texttt{RowStream-FC} Eliminates It}
+In a naive implementation of~\eqref{eq:colorsplit}, one first enumerates all even-diagonal matchings and stores the full matrix $f_{\mathrm{even}}(A, B)$ of size $\binom{m}{2r} \times \binom{m}{2r}$ in memory, then traverses all odd-diagonal matchings and adds $f_{\mathrm{even}}(E \setminus T_E,\, O \setminus T_O)$ at each leaf.
+For $m = 18$ ($n = 73$) and $r = 4$ or $5$, we have $\binom{18}{8} = 43{,}758$, so a single table of $32$-bit counts requires
+\[
+  43{,}758^2 \times 4\text{ bytes} \;\approx\; 7.66\,\mathrm{GB},
+\]
+and storing all $r$ tables simultaneously exceeds $18.4\,\mathrm{GB}$!
+Even before running out of RAM, every odd-side leaf performs a random memory lookup into a multi-gigabyte array, stalling the processor on DRAM latency.
+
+The fix---which we call \textbf{\texttt{RowStream-FC}}---is astonishingly clean:
+\begin{enumerate}
+  \item \textbf{Fix $A \subset E$ (row streaming):} Instead of building the whole $\binom{m}{2r} \times \binom{m}{2r}$ matrix at once, process $A$ (hence $T_E = E \setminus A$) in small batches of rows so that the active slab of $f_{\mathrm{even}}(A, \cdot)$ has at most $\sim 2 \times 10^6$ entries---at most \textbf{$3.81\,\mathrm{MB}$} in $16$-bit form ($1.9\,\mathrm{MB}$ in $8$-bit form).
+  The entire hot table stays $100\%$ resident in the GPU's L2/system-level cache!
+  At $n = 73$, this cuts peak table RAM from $> 18\,\mathrm{GB}$ down to \textbf{$3.81\,\mathrm{MB}$} (a $> 4{,}700\times$ reduction).
+  \item \textbf{Precomputed L1-resident \texttt{pairCompat} forward checking:}
+  Once $T_E = \{e_0, \dots, e_{k-1}\}$ is fixed, the odd-side search simply assigns each $e_i \in T_E$ a distinct partner $o_i \in O$ avoiding odd-diagonal conflicts.
+  We precompute a tiny $32\,\mathrm{KB}$ table $\texttt{pairCompat}[e_1][o_1][e_2]$, whose bitmask lists every $o_2 \in O$ compatible with pairing $(e_1, o_1)$ (different $o_2$, and disjoint odd diagonals).
+  When we place $(e_i, o_i)$, updating the legal domains of all remaining $e_j$ is a \emph{single} bitwise \texttt{AND}:
+  \[
+    \texttt{avail}[j] \;\leftarrow\; \texttt{avail}[j] \,\&\, \texttt{pairCompat}[e_i][o_i][e_j].
+  \]
+  If any $\texttt{avail}[j]$ becomes zero, we prune immediately!
+  This eliminates all $64$-bit diagonal-mask bit-twiddling from the inner loop and cuts visited search nodes substantially.
+  \item \textbf{Adaptive $8$-bit / $16$-bit compaction:}
+  After building each batch's $32$-bit atomic table, a tiny GPU kernel records the batch's maximum entry $\texttt{maxVal}$ and compacts the table into \texttt{uint8\_t} (if $\texttt{maxVal} \le 255$) or \texttt{uint16\_t} (if $\texttt{maxVal} \le 65{,}534$, enforced by a hard runtime abort if ever exceeded).
+  At $n = 73$, the global maximum entry across the entire run is $\texttt{maxVal} = 782 \ll 65{,}535$, so the hot lookup table never exceeds $2$~bytes per entry and has zero overflow branches.
+\end{enumerate}
+
+\subsection{Unified-Memory Apple Metal GPU Design}
+On Apple Silicon (Unified Memory Architecture), CPU and GPU share the same physical RAM via \texttt{MTLResourceStorageModeShared} with zero PCIe copy overhead, and Metal shading code compiles at runtime via \texttt{[MTLDevice newLibraryWithSource:]}.
+Our GPU pipeline overlaps CPU and GPU work seamlessly:
+\begin{itemize}
+  \item \textbf{Even phase (GPU) overlapped with odd task generation (10~CPU threads):}
+  While the GPU builds and compacts the batch's even-diagonal table via \texttt{dfsEvenOKernel} and \texttt{compactAndMax}, all $10$ CPU threads simultaneously expand the top $k - 4$ (or $k - 6$) levels of the odd-side MRV forward-checking tree for every active row $A$ in the batch, emitting compact work packets (\texttt{FC4Task} for $4 \le k \le 8$, \texttt{FC6Task} for $k \ge 9$).
+  \item \textbf{Pure $32$-bit register odd kernels (\texttt{FC4} / \texttt{FC6}):}
+  Each GPU thread receives one task with $4$ or $6$ remaining $e$-elements sorted by ascending domain size, keeps all active bitmasks in $32$-bit hardware registers (zero stack memory, zero $64$-bit arithmetic inside the inner loop), reads \texttt{pairCompat} from the GPU constant cache, looks up the cache-resident \texttt{evenTable} at each leaf via \texttt{rankOfMask}, and reduces counts in $256$-thread threadgroups.
+  \item \textbf{$C_2$ Metal GPU adaptation (\texttt{nq\_c2\_\allowbreak rowstream\_\allowbreak metal.mm}):}
+  Uses the same \texttt{RowStream-FC} architecture with register-only \texttt{FC4}, \texttt{FC6}, and \texttt{FC8} kernels plus an iterative MRV \texttt{Deep}$\to$\texttt{FC4} kernel for $k \ge 11$.
+  For odd $n$, packing column-pair index and side bit into a single $5$-bit value $v = 2j_{\mathrm{idx}} + s$ lets the innermost leaf loop merge both sides ($s = 0, 1$) into a single table lookup, reaching \textbf{$3.2$~billion leaves per second} on Apple~M5.
+\end{itemize}
+
+\subsection{Dead Ends Ruled Out Empirically}
+Before settling on \texttt{RowStream-FC}, we systematically tested several tempting algorithmic ideas on $n = 45, 49, 53, 57, 61$ and proved them to be dead ends:
+\begin{itemize}
+  \item \textbf{Dynamic programming / memoization inside \texttt{dfsOdd}:}
+  Collapsing identical states $(\texttt{maskE}, \texttt{maskO}, \texttt{dmask} \,\&\, \texttt{reachMask})$ across forward, backward, and outside-in orderings yields a state-collapse ratio of only \textbf{$1.00\times$--$1.03\times$} at every internal depth!
+  The reason is combinatorial: choosing $2k$ odd diagonals out of $2m$ creates $\binom{2m}{2k} \sim 10^9$ distinct masks, so almost no two partial matchings collide before the leaves.
+  \item \textbf{Role swapping (\texttt{oddTable} + streaming \texttt{even}):}
+  The odd side has $4\times$--$5\times$ more leaves than the even side (bipartite $k$-matchings scale like $k!$, whereas internal pairings scale like $((2r)!/(2^r r!))^2$), so building the table on the odd side turns billions of cached reads into billions of random atomic writes---strictly slower.
+  \item \textbf{Zero-entry pruning:}
+  For the dominant middle parameters $r \approx m/4$ (which account for $> 97\%$ of all work), $69\%$--$90\%$ of entries in $f_{\mathrm{even}}$ are nonzero, so sparse representations add overhead without meaningful savings.
+\end{itemize}
+These measurements also explain why \texttt{RowStream-FC} is near the algorithmic floor for ColorSplit: any algorithm that does not further factor the $2m$ odd diagonals must visit $\Omega(\text{oddLeaves})$ states.
+
+%======================================================================
+\section{Benchmarks, Verification, and Outlook}
+\label{sec:benchmarks}
+%======================================================================
+
+All four solvers---portable multi-threaded C++20 CPU and Apple Metal GPU implementations for both $C_4$ (\texttt{A260189}/\texttt{A033148}) and $C_2$ (\texttt{A032522})---are open-source and available for independent reproduction at:
+\begin{center}
+  \url{https://github.com/michielkosters/lean/tree/main/nqueens_rotation_records}
+\end{center}
+All timings below were measured on a single Apple~M5 laptop (4~performance + 6~efficiency CPU cores, 10-core Metal GPU, 24\,GB Unified Memory).
+
+\subsection{\texorpdfstring{$90^\circ$-Invariant $N$-Queens (\texttt{A260189} / \texttt{A033148})}{90-Degree-Invariant N-Queens (A260189 / A033148)}}
+Table~\ref{tab:c4-bench} compares our progression of solvers across $n = 53, 57, 61, 65, 69, 73$.
+Every known value through $n = 69$ matches OEIS~\texttt{A260189} and~\texttt{A033148} bit-for-bit on the exact same binary that produced $n = 73$.
+Moreover, the growth ratios $\mathrm{A260189}(4m+1)/\mathrm{A260189}(4m-3)$ form a smooth progression:
+\[
+  9.31 \;\to\; 9.61 \;\to\; 11.64 \;\to\; 12.59 \;\to\; 12.69 \;\to\; 13.27,
+\]
+and the global maximum table entry at $n = 73$ was $\texttt{maxVal} = 782 \ll 65{,}535$ (zero \texttt{uint16\_t} overflow).
+
+\begin{table}[ht]
+\centering
+\caption{Exact $C_4$ counts (\texttt{A260189}) and Apple~M5 timings across solver generations.}
+\label{tab:c4-bench}
+\begin{tabular}{@{}rrlrrrr@{}}
+\toprule
+$n$ & $m$ & Exact $\mathrm{A260189}(n)$ & Ratio & Orig CPU & CPU v2 & \textbf{RowStream Metal} \\
+\midrule
+53 & 13 & $79{,}595{,}269$ & 9.31 & --- & $0.076\,\mathrm{s}$ & $\mathbf{0.058\,\mathrm{s}}$ \\
+57 & 14 & $764{,}804{,}085$ & 9.61 & --- & $0.561\,\mathrm{s}$ & $\mathbf{0.288\,\mathrm{s}}$ \\
+61 & 15 & $8{,}905{,}825{,}760$ & 11.64 & $5.98\,\mathrm{s}$ & $4.183\,\mathrm{s}$ & $\mathbf{1.239\,\mathrm{s}}$ \\
+65 & 16 & $112{,}166{,}089{,}619$ & 12.59 & $54.4\,\mathrm{s}$ & $28.55\,\mathrm{s}$ & $\mathbf{8.768\,\mathrm{s}}$ \\
+69 & 17 & $1{,}423{,}772{,}212{,}734$ & 12.69 & $368\,\mathrm{s}$ & --- & $\mathbf{69.69\,\mathrm{s}}$ \\
+\textbf{73} & \textbf{18} & $\mathbf{18{,}899{,}139{,}965{,}067}$ & \textbf{13.27} & OOM ($18.4$\,GB) & --- & $\mathbf{613.85\,\mathrm{s}}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:n73-per-r} breaks down the new world record $\mathrm{A260189}(73) = 18{,}899{,}139{,}965{,}067$ by~$r$, yielding
+\[
+  \mathrm{A033148}(73) \;=\; 2^{18} \cdot 18{,}899{,}139{,}965{,}067 \;=\; 4{,}954{,}296{,}147{,}002{,}523{,}648.
+\]
+Notice how the two middle values $r = 4$ and $r = 5$ contribute $98.98\%$ of all solutions, while the extreme values $r = 2$ and $r = 7$ confirm the sharpness of Proposition~\ref{prop:bounds}.
+
+\begin{table}[ht]
+\centering
+\caption{Per-$r$ breakdown of the new world record $\mathrm{A260189}(73)$ ($m = 18$, peak table $3.81\,\mathrm{MB}$).}
+\label{tab:n73-per-r}
+\begin{tabular}{@{}rrlrrrrr@{}}
+\toprule
+$r$ & $k$ & Kernel & $\binom{18}{2r}$ & Batches & Even+Gen & Odd (GPU) & Contribution to $\mathrm{A260189}(73)$ \\
+\midrule
+2 & 14 & FC6 & $3{,}060$ & 5 & $110.69\,\mathrm{s}$ & $55.93\,\mathrm{s}$ & $349{,}138$ \\
+3 & 12 & FC6 & $18{,}564$ & 174 & $72.90\,\mathrm{s}$ & $32.93\,\mathrm{s}$ & $145{,}860{,}751{,}011$ \\
+4 & 10 & FC6 & $43{,}758$ & 973 & $31.49\,\mathrm{s}$ & $96.62\,\mathrm{s}$ & $10{,}818{,}097{,}268{,}653$ \\
+5 & 8 & FC4 & $43{,}758$ & 973 & $137.84\,\mathrm{s}$ & $30.92\,\mathrm{s}$ & $7{,}887{,}530{,}686{,}054$ \\
+6 & 6 & FC4 & $18{,}564$ & 174 & $37.85\,\mathrm{s}$ & $1.49\,\mathrm{s}$ & $47{,}650{,}909{,}862$ \\
+7 & 4 & FC4 & $3{,}060$ & 5 & $1.96\,\mathrm{s}$ & $0.04\,\mathrm{s}$ & $349$ \\
+\midrule
+\multicolumn{5}{@{}l}{\textbf{Total (wall time $613.85\,\mathrm{s}$)}} & $392.73\,\mathrm{s}$ & $217.92\,\mathrm{s}$ & $\mathbf{18{,}899{,}139{,}965{,}067}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{\texorpdfstring{$180^\circ$-Invariant $N$-Queens (\texttt{A032522})}{180-Degree-Invariant N-Queens (A032522)}}
+Table~\ref{tab:c2-bench} presents our verified Apple~M5 Metal GPU timings for \texttt{A032522} from $n = 25$ through $n = 39$ (all $n = 4, \dots, 24$ also matched OEIS exactly in $< 0.021\,\mathrm{s}$ each).
+Every single entry matched OEIS~\texttt{b032522.txt}~\cite{OEIS} exactly, and the odd-$n$ parity-split + $4\times$ side-flip advantage from Proposition~\ref{prop:c2-odd} is dramatic: every odd $n$ runs $2.4\times$--$4.7\times$ faster than the preceding even $n - 1$!
+
+\begin{table}[ht]
+\centering
+\caption{Verified exact $C_2$ counts (\texttt{A032522}) and Apple~M5 Metal GPU timings.}
+\label{tab:c2-bench}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+$n$ & Exact $\mathrm{A032522}(n)$ & Status & M5 Metal Time & Peak Entry (\texttt{maxV}) \\
+\midrule
+25 & $34{,}132{,}592$ & PASS & $0.013\,\mathrm{s}$ & $\le 255$ (\texttt{u8}) \\
+26 & $115{,}718{,}268$ & PASS & $0.073\,\mathrm{s}$ & $\le 255$ (\texttt{u8}) \\
+27 & $320{,}403{,}024$ & PASS & $0.023\,\mathrm{s}$ & $\le 255$ (\texttt{u8}) \\
+28 & $1{,}250{,}901{,}440$ & PASS & $0.293\,\mathrm{s}$ & $\le 255$ (\texttt{u8}) \\
+29 & $3{,}600{,}075{,}088$ & PASS & $0.080\,\mathrm{s}$ & $\le 255$ (\texttt{u8}) \\
+30 & $14{,}589{,}438{,}024$ & PASS & $1.692\,\mathrm{s}$ & $\le 255$ (\texttt{u8}) \\
+31 & $43{,}266{,}334{,}696$ & PASS & $0.363\,\mathrm{s}$ & $\le 255$ (\texttt{u8}) \\
+32 & $181{,}254{,}386{,}312$ & PASS & $6.825\,\mathrm{s}$ & $382$ (\texttt{u16}) \\
+33 & $533{,}869{,}114{,}600$ & PASS & $2.348\,\mathrm{s}$ & $548$ (\texttt{u16}) \\
+34 & $2{,}419{,}751{,}731{,}604$ & PASS & $47.716\,\mathrm{s}$ & $708$ (\texttt{u16}) \\
+35 & $6{,}905{,}549{,}827{,}664$ & PASS & $12.895\,\mathrm{s}$ & $1{,}416$ (\texttt{u16}) \\
+36 & $33{,}686{,}204{,}023{,}352$ & PASS & $347.699\,\mathrm{s}$ ($5\text{m }48\text{s}$) & $1{,}627$ (\texttt{u16}) \\
+37 & $97{,}762{,}487{,}422{,}768$ & PASS & $142.568\,\mathrm{s}$ ($2\text{m }23\text{s}$) & $3{,}248$ (\texttt{u16}) \\
+\textbf{39} & $\mathbf{1{,}472{,}761{,}266{,}426{,}976}$ & \textbf{PASS} & $\mathbf{977.225\,\mathrm{s}}$ ($\mathbf{16\text{m }17\text{s}}$) & $\mathbf{7{,}052}$ (\texttt{u16}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{\texorpdfstring{Outlook: $n = 77$ and $\mathrm{A032522}(41)$}{Outlook: n = 77 and A032522(41)}}
+Both next milestones are already within easy reach of a single laptop:
+\begin{itemize}
+  \item \textbf{$\mathrm{A260189}(77)$ ($m = 19$):}
+  In Table~\ref{tab:n73-per-r}, $r = 2$ and $r = 3$ spent $183\,\mathrm{s}$ in CPU task generation (expanding $6$--$8$ levels down to \texttt{FC6}), and $r = 5$ spent $138\,\mathrm{s}$ in the stack-based \texttt{dfsEvenOKernel}.
+  Adding a register-only \texttt{FC8} kernel for $k \ge 12$ and unrolling the even-side kernel would cut $n = 73$ to roughly $4$--$5$ minutes and place the next world record $n = 77$ around \textbf{$45$--$60$~minutes} on a single Apple~M5 (with peak table RAM still under $10\,\mathrm{MB}$).
+  \item \textbf{$\mathrm{A032522}(41)$:}
+  Since odd $n$ grows by $\sim 7.0\times$ per $+2$ in~$n$, our existing binary \texttt{nq\_c2\_\allowbreak rowstream\_\allowbreak metal.mm} projects \textbf{$\sim 2.0$~hours} for the uncomputed world record $\mathrm{A032522}(41)$ (with $\texttt{maxV} < 25{,}000$, still $100\%$ \texttt{uint16\_t} cache-resident), and replacing the iterative \texttt{Deep} kernel at $k_W = 12$ with a two-stage GPU expansion into register-only \texttt{FC6} would cut that to roughly one hour.
+\end{itemize}
+On the theoretical side, proving the exact asymptotic constants for $\mathrm{A033148}(n)$ and $\mathrm{A032522}(n)$---parallel to Simkin's theorem~\cite{Simkin2023} for unconstrained $Q(n)$---remains a captivating open problem.
+
+%======================================================================
+\section*{AI Disclosure}
+%======================================================================
+
+This work and the accompanying open-source C++20/Metal solvers (available at \url{https://github.com/michielkosters/lean/tree/main/nqueens_rotation_records}) were developed collaboratively by Michiel Kosters and AI research assistants (Google's Gemini models, used for algorithm design, C++ and Metal GPU implementation, verification runs, and LaTeX drafting).
+All mathematical proofs in Sections~\ref{sec:1d}--\ref{sec:c2} are elementary and self-contained, and all computational results were produced directly by compiling and executing the released source code on Apple~M5 hardware, with exact agreement against OEIS~\texttt{A033148}, \texttt{A260189}, and \texttt{A032522} on every previously known value tested.
+Readers are encouraged to compile and run the open-source solvers to reproduce all counts independently.
+
+%======================================================================
+\begin{thebibliography}{9}
+
+\bibitem{Ahrens1910}
+W.~Ahrens,
+\emph{Mathematische Unterhaltungen und Spiele},
+2nd ed., Vol.~1, B.~G.~Teubner, Leipzig, 1910.
+
+\bibitem{BellStevens2009}
+J.~Bell and B.~Stevens,
+\emph{A survey of known results and research areas for $n$-queens},
+Discrete Math.\ \textbf{309} (2009), no.~1, 1--31.
+
+\bibitem{OEIS}
+OEIS Foundation Inc.,
+\emph{The On-Line Encyclopedia of Integer Sequences},
+sequences \texttt{A000170}, \texttt{A032522}, \texttt{A033148}, and \texttt{A260189},
+\url{https://oeis.org}.
+
+\bibitem{Preusser2016}
+T.~B.~Preu{\ss}er,
+\emph{The $Q(27)$ project: enumerating the $27$-queens configurations},
+TU Dresden, 2016, \url{https://github.com/preusser/q27}.
+
+\bibitem{Simkin2023}
+M.~Simkin,
+\emph{The number of $n$-queens configurations},
+Adv.\ Math.\ \textbf{427} (2023), Paper No.~109127.
+
+\end{thebibliography}
+
+\end{document}

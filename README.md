@@ -30,6 +30,8 @@ Each standalone package builds directly with `cd <package>/lean && lake exe cach
 
 > **Standalone Lean 4 Library (Dec 26, 2026) — 4D Borsuk Conjecture Reductions ([`borsuk_4d/`](borsuk_4d/)):** 12,848 lines across 15 modules (`0 sorry`, `0 native_decide`, standard axioms only), proving the unconditional four-anchor reduction (`borsuk4_four_anchors_3641`) at $S \ge 0.3641$.
 
+> **Combinatorial Enumeration & GPU World Record (Dec 27, 2026) — Rotation-Invariant $N$-Queens ([`nqueens_rotation_records/`](nqueens_rotation_records/)):** Exact 1D sum–difference matching reduction, Even/Odd Diagonal ColorSplit square-root factorization, and `< 4 MB` `RowStream-FC` Apple M5 Metal GPU solver — computing the **new all-time world record** `A260189(73) = 18,899,139,965,067` (`A033148(73) = 4,954,296,147,002,523,648`) in **10m 14s** (plus `n = 69` in 69.7s and `A032522(39) = 1,472,761,266,426,976` in 16m 17s). Includes the 11-page expository paper ([`nqueens_rotation_records.pdf`](nqueens_rotation_records/paper/nqueens_rotation_records.pdf)) and all 4 C++/Metal solvers ([`src/`](nqueens_rotation_records/src/)).
+
 ---
 
 ## Highlights (Conditional Consequences & OpenAI/Alpöge Bridges)
