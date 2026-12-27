@@ -268,4 +268,17 @@ theorem regulator_and_leading_term_mem_P2 {K₀ P₂ : Subfield ℂ}
     exact P₂.mul_mem (P₂.mul_mem (ratCast_mem P₂ d.q) (hK d.omega_mem)) hreg
   exact ⟨hreg, hL⟩
 
+/-- Absolute value of a real element of `P : Subfield ℂ` lies in `P`. -/
+lemma abs_mem_of_mem {P : Subfield ℂ} {x : ℝ} (hx : (x : ℂ) ∈ P) : ((|x| : ℝ) : ℂ) ∈ P := by
+  rcases abs_choice x with h | h <;> rw [h]
+  · exact hx
+  · simpa using P.neg_mem hx
+
+/-- Both the signed determinant `d.regulator` and its absolute value `|d.regulator|` lie in `P₂`. -/
+theorem abs_regulator_mem_P2 {K₀ P₂ : Subfield ℂ}
+    (hK : K₀ ≤ P₂) (hconj : ConjClosed P₂) (hI : Complex.I ∈ P₂)
+    (d : StrongBSDData K₀ P₂) :
+    ((|d.regulator| : ℝ) : ℂ) ∈ P₂ :=
+  abs_mem_of_mem (regulator_and_leading_term_mem_P2 hK hconj hI d).1
+
 end JointLIndependence.PeriodsBridge

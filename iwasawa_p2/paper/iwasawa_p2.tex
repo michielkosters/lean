@@ -45,7 +45,7 @@
 \newcommand{\ssing}{\mathrm{ss}}
 \newcommand{\Mat}{\operatorname{Mat}}
 
-\title[The $p = 2$ Kato $\mu$-Invariant Equality and Good Supersingular Signed IMC]{The \texorpdfstring{$p = 2$}{p = 2} Kato \texorpdfstring{$\mu$}{mu}-Invariant Equality and Good Supersingular Signed Iwasawa Main Conjecture for Elliptic Curves}
+\title[$2$-Adic Kato $\mu$-Invariant and Good Supersingular Signed IMC]{The \texorpdfstring{$2$}{2}-Adic Kato \texorpdfstring{$\mu$}{mu}-Invariant Equality and Good Supersingular Signed Iwasawa Main Conjecture}
 
 \author{Michiel Kosters}
 \subjclass[2020]{Primary 11R23; Secondary 11G05, 11G40, 68V20}
@@ -57,7 +57,7 @@
 \begin{document}
 
 \begin{abstract}
-We remove two $p = 2$ exclusions in cyclotomic Iwasawa theory for elliptic curves over $\Q$, strengthening OpenAI Family~387 (\texttt{openai/math}, commit~\texttt{0364b3e06d1c}). First, over any DVR $R$ with uniformizer $2$ (e.g.\ $(\Lamtwo)_{(2)}$ for $\Lamtwo = \Ztwo\llbracket T \rrbracket$), we prove exact $\GR$-cohomology length cancellation ($1 = 1$ for $\Delta > 0$, $0 = 0$ for $\Delta < 0$) and deduce Kato's $v = (2)$ branch-length and $\mu$-invariant equality (Theorem~\ref{thm:kato-mu}). Second, for good supersingular curves at $p = 2$ ($a_2 \in \{0, \pm 2\}$), we prove the cyclotomic generator $\gamma = 5$, the $2 \mid k$ Coleman image test with unit $(a_2 - 2)a_2 - 1 \in \{-1, 7\} \subset \Ztwo^\times$, pro-$2$ torsion-freeness via $3 \nmid 2^n$, and integral Sprung matrices $H_2(a_2, T, n)$ (Theorem~\ref{thm:coleman-p2}), yielding the signed Iwasawa Main Conjecture at all height-$1$ primes of $\Lamtwo$ including $v = (2)$ (Theorem~\ref{thm:signed-imc-p2}). Core results are Lean~4 verified (\texttt{IwasawaP2}, $1{,}985$ lines, zero \texttt{sorry}).
+We remove two $p = 2$ exclusions in cyclotomic Iwasawa theory for elliptic curves over $\Q$, strengthening OpenAI Family~387 (\texttt{openai/math}, commit~\texttt{0364b3e06d1c}). First, over any DVR $R$ with uniformizer $2$ (e.g.\ $(\Lamtwo)_{(2)}$ for $\Lamtwo = \Ztwo\llbracket T \rrbracket$), we prove exact $\GR$-cohomology length cancellation ($1 = 1$ for $\Delta > 0$, $0 = 0$ for $\Delta < 0$), automatic finiteness of $\mu(H^2)$, and Kato's $v = (2)$ branch-length equality (Theorem~\ref{thm:kato-mu}). Second, for good supersingular curves at $p = 2$ ($a_2 \in \{0, \pm 2\}$), we prove $\gamma = 5$, the $2 \mid k$ image test with unit $(a_2 - 2)a_2 - 1 \in \{-1, 7\}$, unconditional pro-$2$ torsion-freeness $E(\Qtwo(2))[2^\infty] = 0$, and integral Sprung matrices $H_2(a_2, T, n)$ (Theorem~\ref{thm:coleman-p2}), yielding the signed IMC at all height-$1$ primes of $\Lamtwo$ including $v = (2)$ (Theorem~\ref{thm:signed-imc-p2}, Corollary~\ref{cor:mu-end-to-end}). Core results are Lean~4 verified (\texttt{IwasawaP2}, $2{,}120$ lines, zero \texttt{sorry}).
 \end{abstract}
 
 \maketitle
@@ -95,14 +95,14 @@ Let $R$ be a discrete valuation ring in which $2$ is a uniformizer (in particula
 \[
 \det\bigl((X \mid T) \circ (e \times \mathrm{id})\bigr) \;\sim\; (2 \cdot Z.b)\,\det(AT)
 \]
-up to a unit of $R$, together with $R$-linear isomorphisms $\ker(A)/\im(X) \cong H^1_+/\!(R\cdot Z)$ and $\coker(A) \cong H^2_+$;
+up to a unit of $R$, together with $R$-linear isomorphisms $\ker(A)/\im(X) \cong H^1_{+,\mathrm{red}}$ and $\coker(A) \cong H^2_+$, where the two columns of $X$ correspond to the rank-$1$ real-boundary image $\im(H^0(\GR, M) \to H^1_+)$ and the zeta cocycle $Z$ (so $H^1_{+,\mathrm{red}} := H^1_+/(\im(H^0(\GR, M)) + R\cdot Z) \hookrightarrow H^1(\GS, M)/(R\cdot[Z])$);
 \item a real component type $\mathrm{tc}$ (\texttt{twoComponents} for $\Delta > 0$, or \texttt{oneComponent} for $\Delta < 0$) identifying $H^i_{\R}$ with $H^i(\GR, M)$ for $i = 1, 2$, where $M := T_2 E \otimes_{\Ztwo} R$ (so $M \cong R(+) \oplus R(-)$ for $\Delta > 0$ and $M \cong R[\GR]$ for $\Delta < 0$);
 \item the $6$-term exact sequence of the archimedean restriction fiber:
 \[
-0 \to H^1_+/\!(R\cdot Z) \to H^1(\GS, M)/\!(R\cdot [Z]) \to H^1_{\R} \to H^2_+ \to H^2(\GS, M) \to H^2_{\R} \to 0.
+0 \to H^1_{+,\mathrm{red}} \to H^1(\GS, M)/\!(R\cdot [Z]) \to H^1_{\R} \to H^2_+ \to H^2(\GS, M) \to H^2_{\R} \to 0.
 \]
 \end{enumerate}
-Then $\len_R H^1_{\R} = \len_R H^2_{\R} \in \{0, 1\}$ ($1 = 1$ for $\Delta > 0$, $0 = 0$ for $\Delta < 0$), and unconditionally
+Then $\len_R H^1_{\R} = \len_R H^2_{\R} \in \{0, 1\}$ ($1 = 1$ for $\Delta > 0$, $0 = 0$ for $\Delta < 0$), both $H^2(\GS, M)$ and $H^1(\GS, M)/(R\cdot[Z])$ have finite $R$-length automatically, and unconditionally
 \begin{equation}
 \label{eq:kato-mu-main}
 \len_R\!\bigl(H^1(\GS, M)/\!(R\cdot [Z])\bigr)
@@ -134,7 +134,7 @@ for every $n \ge 0$.
 \]
 uniquely determines $u_1(0)$ from $u_0(0)$ on the even torsion branch $2 \mid k$.
 \end{itemize}
-\item \emph{(Pro-$2$ torsion-freeness.)} Since the Newton polygon of $[2](X)$ on the supersingular formal group $\widehat{E}/\Ztwo$ has a single segment $(1,1) \to (4,0)$ of slope $-1/3$, any nontrivial $2$-torsion point generates an extension of $\Qtwo$ with ramification index divisible by $3$. Because $\gcd(3, 2^n) = 1$, no such extension embeds into any finite $2$-power extension of $\Qtwo$; hence $E(\Qtwo(\mu_{2^\infty}))[2^\infty] = 0$.
+\item \emph{(Unconditional pro-$2$ torsion-freeness.)} Since the Newton polygon of $[2](X)/X$ on the supersingular formal group $\widehat{E}/\Ztwo$ has a single segment $(0,1) \to (3,0)$ of slope $-1/3$, any nontrivial $2$-torsion point generates an extension of $\Qtwo$ with ramification index divisible by $3$. Because $\gcd(3, 2^n) = 1$, no such extension embeds into any finite $2$-power extension of $\Qtwo$; hence $E(L)[2^\infty] = 0$ for every pro-$2$ algebraic extension $L/\Qtwo$ (in particular $E(\Qtwo(2))[2^\infty] = E(\Qtwo(\mu_{2^\infty}))[2^\infty] = E(\Q_{\infty,2})[2^\infty] = 0$, and globally $E(\Q(\mu_{2^\infty}))[2^\infty] = 0$).
 \item \emph{(Explicit $2$-adic Sprung transition matrices.)} For every $a \in \{0, +2, -2\}$ and $n \ge 0$, define $\Phi_{2^{n+1}}(1+T) := (1+T)^{2^n} + 1 \in \Lamtwo$ and
 \[
 H_2(a, T, n) \;:=\; \begin{pmatrix} a & 1 \\ -\Phi_{2^{n+1}}(1+T) & 0 \end{pmatrix} \;\in\; \Mat_2(\Lamtwo).
@@ -339,29 +339,29 @@ In both cases, $\len_R H^1(\GR, M) = \len_R H^2(\GR, M) < \infty$.
 \begin{proof}[Proof of Theorem~\ref{thm:kato-mu}]
 Applying Lemma~\ref{lem:six-term} to the $6$-term fiber exact sequence gives
 \begin{align*}
-\len_R\bigl(H^1_+/(R\cdot Z)\bigr) &+ \len_R H^1_{\R} + \len_R H^2(\GS, M) \\
+\len_R(H^1_{+,\mathrm{red}}) &+ \len_R H^1_{\R} + \len_R H^2(\GS, M) \\
 &= \len_R\bigl(H^1(\GS, M)/(R\cdot [Z])\bigr) + \len_R H^2_+ + \len_R H^2_{\R}.
 \end{align*}
 By Proposition~\ref{prop:real-cancel}, $\len_R H^1_{\R} = \len_R H^2_{\R} < \infty$; cancelling this common finite term in $\N_\infty$ yields
 \begin{equation}
 \label{eq:cancel-real}
-\len_R\bigl(H^1_+/(R\cdot Z)\bigr) + \len_R H^2(\GS, M)
+\len_R(H^1_{+,\mathrm{red}}) + \len_R H^2(\GS, M)
 \;=\;
 \len_R\bigl(H^1(\GS, M)/(R\cdot [Z])\bigr) + \len_R H^2_+.
 \end{equation}
-Since $2$ is a uniformizer and $Z.b \neq 0$, we have $2 \cdot Z.b \neq 0$. Applying Theorem~\ref{thm:block-det} to the generation datum $\mathrm{gen}$ (with denominator $b = 2 \cdot Z.b$) and transporting along the isomorphisms $\ker(A)/\im(X) \cong H^1_+/(R\cdot Z)$ and $\coker(A) \cong H^2_+$ gives $\len_R H^2_+ < \infty$ and
+Since $2$ is a uniformizer and $Z.b \neq 0$, we have $2 \cdot Z.b \neq 0$. Applying Theorem~\ref{thm:block-det} to the generation datum $\mathrm{gen}$ (with denominator $b = 2 \cdot Z.b$) and transporting along the isomorphisms $\ker(A)/\im(X) \cong H^1_{+,\mathrm{red}}$ and $\coker(A) \cong H^2_+$ gives $\len_R H^2_+ < \infty$ and
 \[
-\len_R\bigl(H^1_+/(R\cdot Z)\bigr) \;=\; v_2(2 \cdot Z.b) + \len_R H^2_+.
+\len_R(H^1_{+,\mathrm{red}}) \;=\; v_2(2 \cdot Z.b) + \len_R H^2_+.
 \]
 Substituting this into~\eqref{eq:cancel-real} and cancelling the finite term $\len_R H^2_+$ in $\N_\infty$ yields
 \[
 \len_R\bigl(H^1(\GS, M)/(R\cdot [Z])\bigr) \;=\; v_2(2 \cdot Z.b) + \len_R H^2(\GS, M).
 \]
-Finally, $v_2(2 \cdot Z.b) = v_2(2) + v_2(Z.b) = 1 + v_2(Z.b)$, giving~\eqref{eq:kato-mu-main}; when $Z.b \in R^\times$, $v_2(Z.b) = 0$.
+Moreover, from the right-exact tail $H^2_+ \xrightarrow{f_3} H^2(\GS, M) \xrightarrow{f_4} H^2_{\R} \to 0$, we have $\len_R H^2(\GS, M) = \len_R(\im f_3) + \len_R H^2_{\R} \le \len_R H^2_+ + \len_R H^2_{\R} < \infty$ (\texttt{kato\_H2\_length\_ne\_top}), and hence $\len_R(H^1(\GS, M)/(R\cdot[Z])) < \infty$ as well (\texttt{kato\_H1\_length\_ne\_top}). Finally, $v_2(2 \cdot Z.b) = v_2(2) + v_2(Z.b) = 1 + v_2(Z.b)$, giving~\eqref{eq:kato-mu-main}; when $Z.b \in R^\times$, $v_2(Z.b) = 0$.
 \end{proof}
 
-\begin{remark}
-Theorem~\ref{thm:kato-mu} shows why the $2 \notin v$ exclusion in \texttt{BSDSpec/Kato/Cohom.lean} is purely an artifact of vanishing $H^i(\GR, M)$ away from $2$ (since $2$ annihilates $H^i(\GR, M)$ for $i \ge 1$ and $2 \in (\Lamtwo)_v^\times$ when $2 \notin v$): even when $\Delta > 0$ so that $H^1(\GR, M) \cong R/(2) \neq 0$ and $H^2(\GR, M) \cong R/(2) \neq 0$, their lengths cancel \emph{identically} ($1 = 1$), leaving only the explicit factor $2$ from Kato's branch denominator $2 \cdot Z.b$ (which contributes $+1$ to the $2$-adic $\mu$-invariant).
+\begin{remark}[Invariance under $\Lamtwo$-scalars and odd $\Delta_2$-twists]
+Theorem~\ref{thm:kato-mu} shows why the $2 \notin v$ exclusion in \texttt{BSDSpec/Kato/Cohom.lean} is purely an artifact of vanishing $H^i(\GR, M)$ away from $2$ (since $2$ annihilates $H^i(\GR, M)$ for $i \ge 1$ and $2 \in (\Lamtwo)_v^\times$ when $2 \notin v$): even when $\Delta > 0$ so that $H^1(\GR, M) \cong R/(2) \neq 0$ and $H^2(\GR, M) \cong R/(2) \neq 0$, their lengths cancel \emph{identically} ($1 = 1$), leaving only the explicit factor $2$ from Kato's branch denominator $2 \cdot Z.b$ (contributing $+1$ to the $2$-adic $\mu$-invariant). Because the cyclotomic $\Ztwo$-extension $\Q_\infty \subset \R$ is totally real, $\GR$ acts trivially on $\Lamtwo$ and $R = (\Lamtwo)_{(2)}$. Furthermore, twisting by the odd character $\omega : \Delta_2 = \{\pm 1\} \to \{\pm 1\}$ swaps $R(+)$ with $R(-)$ when $\Delta > 0$ and preserves $R[\GR]$ when $\Delta < 0$, so Proposition~\ref{prop:real-cancel} and Theorem~\ref{thm:kato-mu} hold identically on both even and odd branches.
 \end{remark}
 
 %======================================================================
@@ -441,12 +441,12 @@ Let $E/\Qtwo$ have good supersingular reduction.
 \begin{enumerate}
 \item On the formal group $\widehat{E}/\Ztwo$ (height~$2$), $[2](X) = 2X + \cdots + u X^4 + \cdots$ with $u \in \Ztwo^\times$, so the Newton polygon of $[2](X)/X$ has a single segment $(0, 1) \to (3, 0)$ of slope $-1/3$. Hence every nonzero root $\alpha \in \overline{\Q}_2$ of $[2](X)$ has $v_2(\alpha) = 1/3$, forcing $3 \mid e(\Qtwo(\alpha)/\Qtwo)$ and $3 \mid [\Qtwo(\alpha) : \Qtwo]$.
 \item For every $n \ge 0$, $\gcd(3, 2^n) = 1$; hence no extension $F/\Qtwo$ with $3 \mid [F : \Qtwo]$ embeds into any finite $2$-power extension $L/\Qtwo$ with $[L : \Qtwo] \mid 2^n$ (\texttt{three\_\allowbreak dvd\_\allowbreak ramification\_\allowbreak disjoint\_\allowbreak pro2}, \texttt{no\_\allowbreak algHom\_\allowbreak three\_\allowbreak dvd\_\allowbreak finrank\_\allowbreak to\_\allowbreak two\_\allowbreak pow}).
-\item Consequently $E(\Qtwo(\mu_{2^\infty}))[2] = 0$, and by induction on $k$ (\texttt{two\_\allowbreak power\_\allowbreak torsion\_\allowbreak free\_\allowbreak of\_\allowbreak two\_\allowbreak torsion\_\allowbreak free}), $E(\Qtwo(\mu_{2^\infty}))[2^\infty] = 0$.
+\item Consequently, for every pro-$2$ algebraic extension $L/\Qtwo$ (any union of finite $2$-power extensions of $\Qtwo$, including $\Qtwo$, $\Q_{n,2}$, $\Q_{\infty,2}$, $\Qtwo(\mu_{2^\infty})$, and the maximal pro-$2$ extension $\Qtwo(2)$), $E(L)[2] = 0$, and by induction on $k$ (\texttt{two\_\allowbreak power\_\allowbreak torsion\_\allowbreak free\_\allowbreak of\_\allowbreak two\_\allowbreak torsion\_\allowbreak free}), $E(L)[2^\infty] = 0$. In particular, for any $E/\Q$ with good supersingular reduction at $2$, $E(\Q(\mu_{2^\infty}))[2^\infty] = E(\Q)[2^\infty] = 0$.
 \end{enumerate}
 \end{proposition}
 
 \begin{proof}
-Since $\widehat{E}$ has height~$2$ over $\Ztwo$, the Weierstrass preparation / reduction of $[2](X) \bmod 2$ begins at $u X^4$ with $u \in \Ztwo^\times$, while the linear term is $2X$. Every nonzero $2$-torsion point of $\widehat{E}$ therefore has valuation $1/3$ (and since $\widetilde{E}(\overline{\F}_2)[2] = 0$ for supersingular reduction at $p = 2$, all $2$-torsion of $E(\overline{\Q}_2)$ lies in the formal group $\widehat{E}$). Thus $3 \mid [\Qtwo(P) : \Qtwo]$ for every nonzero $P \in E(\overline{\Q}_2)[2]$. By multiplicativity of field degrees in a tower, if $F \hookrightarrow L$ with $[L : \Qtwo] \mid 2^n$, then $3 \mid [F : \Qtwo] \mid [L : \Qtwo] \mid 2^n$, contradicting $\gcd(3, 2^n) = 1$. Since $\Qtwo(\mu_{2^\infty}) = \bigcup_n \Qtwo(\mu_{2^n})$ and $[\Qtwo(\mu_{2^n}) : \Qtwo] = 2^{n-1}$ for $n \ge 1$, we get $E(\Qtwo(\mu_{2^\infty}))[2] = 0$, and hence $E(\Qtwo(\mu_{2^\infty}))[2^k] = 0$ for all $k \ge 0$.
+Since $\widehat{E}$ has height~$2$ over $\Ztwo$, the reduction of $[2](X) \bmod 2$ begins at $u X^4$ with $u \in \Ztwo^\times$, so the coefficients of $X^2$ and $X^3$ are divisible by $2$ while the linear term is $2X$. Hence the Newton polygon of $[2](X)/X$ has a single negative-slope segment $(0, 1) \to (3, 0)$ of slope $-1/3$, and every nonzero $2$-torsion point of $\widehat{E}$ has valuation $1/3$. Since $\widetilde{E}(\overline{\F}_2)[2] = 0$ for supersingular reduction at $p = 2$, all $2$-torsion of $E(\overline{\Q}_2)$ lies in $\widehat{E}$. Thus $3 \mid [\Qtwo(P) : \Qtwo]$ for every nonzero $P \in E(\overline{\Q}_2)[2]$. By multiplicativity of field degrees in a tower, if $F \hookrightarrow L_0$ with $[L_0 : \Qtwo] \mid 2^n$, then $3 \mid [F : \Qtwo] \mid [L_0 : \Qtwo] \mid 2^n$, contradicting $\gcd(3, 2^n) = 1$. Since any pro-$2$ extension $L/\Qtwo$ (in particular $\Qtwo(\mu_{2^\infty}) = \bigcup_{n \ge 1} \Qtwo(\mu_{2^n})$ with $[\Qtwo(\mu_{2^n}) : \Qtwo] = 2^{n-1}$) is a union of finite $2$-power extensions, we get $E(L)[2] = 0$, and hence $E(L)[2^k] = 0$ for all $k \ge 0$. The global assertion follows from $E(\Q(\mu_{2^\infty})) \hookrightarrow E(\Qtwo(\mu_{2^\infty}))$.
 \end{proof}
 
 \subsection{Explicit \texorpdfstring{$2$}{2}-adic Sprung transition matrices}
@@ -484,7 +484,7 @@ For part~(3), taking constant coefficients in $\Lamtwo = \Ztwo\llbracket T \rrbr
 
 \begin{remark}[Numerical $2$-adic convergence verification on minimal curves]
 \label{rem:numerical}
-The analytic $2$-adic convergence of the normalized Sprung matrix products $M_n(a_2, T) := \mathrm{MazurH2}(a_2, T, n) A_2(a_2)^{-n}$ (whose determinant is $((1+T)^{2^n} - 1)/(2^n T)$ by Proposition~\ref{prop:sprung-det}(2) and $\det A_2(a_2) = 2$) and the resulting signed $2$-adic Coleman/Mazur-Tate logarithmic matrices was numerically verified up to degree $T^{85}$ modulo $2^{40}$ across minimal good supersingular elliptic curves realizing all three Hasse-allowed traces $a_2 \in \{0, +2, -2\}$ (Table~\ref{tab:curves}). In all three cases, $3 - a_2 \in \Ztwo^\times$ eliminates any $n = 0$ denominator, $(a_2 - 2)a_2 - 1 \in \{-1, 7\} \subset \Ztwo^\times$ makes the $2 \mid k$ image relation invertible, and the logarithmic matrix entries stabilize $2$-adically at the expected Sprung rate.
+The analytic $2$-adic convergence of the normalized Sprung matrix products $M_n(a_2, T) := \mathrm{MazurH2}(a_2, T, n) A_2(a_2)^{-n}$ (whose determinant is $((1+T)^{2^n} - 1)/(2^n T)$ by Proposition~\ref{prop:sprung-det}(2) and $\det A_2(a_2) = 2$) and the resulting signed $2$-adic Coleman/Mazur-Tate logarithmic matrices was numerically verified up to degree $T^{85}$ modulo $2^{40}$ across minimal good supersingular elliptic curves realizing all three Hasse-allowed traces $a_2 \in \{0, +2, -2\}$ (Table~\ref{tab:curves}). In all three cases, $3 - a_2 \in \Ztwo^\times$ eliminates any $n = 0$ denominator, $(a_2 - 2)a_2 - 1 \in \{-1, 7\} \subset \Ztwo^\times$ makes the $2 \mid k$ image relation invertible, and the logarithmic matrix entries stabilize $2$-adically at the expected Sprung rate. (Good supersingular curves at $p = 2$ also occur with $\Delta > 0$---for instance, \texttt{37a1}: $y^2 + y = x^3 - x$ has $\Delta = +37 > 0$ and $a_2 = -2$, where Theorem~\ref{thm:kato-mu}'s nontrivial $1 = 1$ $\GR$-cancellation is active.)
 \end{remark}
 
 \begin{table}[ht]
@@ -579,12 +579,36 @@ since both summands are finite in $\N_\infty$.
 Together, both cases establish \texttt{Correct2} at every height-$1$ prime $v$ of $\Lamtwo$ (\texttt{supersingular\_\allowbreak signed\_\allowbreak imc\_\allowbreak p2}). When $e_2 = 0$, the two branches coincide and give \texttt{Correct2Exact} (\texttt{supersingular\_\allowbreak signed\_\allowbreak imc\_\allowbreak p2\_\allowbreak exact}). Finally, when $B \cong R/(u\varpi^k)$ in the DVR $R = (\Lamtwo)_v$, Lemma~\ref{lem:cyclic-dvr} gives $\len_R(C) = k + e_2$ (\texttt{supersingular\_\allowbreak signed\_\allowbreak imc\_\allowbreak p2\_\allowbreak dvr\_\allowbreak valuation}).
 \end{proof}
 
-\begin{remark}[Sign of the $v = (2)$ bookkeeping offset $e_2$]
-Theorem~\ref{thm:kato-mu} gives
+\begin{corollary}[End-to-end $v = (2)$ signed $\mu$-invariant equality; \texttt{supersingular\_\allowbreak signed\_\allowbreak imc\_\allowbreak p2\_\allowbreak from\_\allowbreak kato\_\allowbreak at\_\allowbreak two}, \texttt{supersingular\_\allowbreak signed\_\allowbreak imc\_\allowbreak p2\_\allowbreak mu\_\allowbreak exact\_\allowbreak of\_\allowbreak normalized}]
+\label{cor:mu-end-to-end}
+Over any DVR $R$ with uniformizer $2$ (in particular $R = (\Lamtwo)_{(2)}$), suppose the hypotheses of Theorem~\ref{thm:kato-mu} hold together with the $4$-term Poitou--Tate exact sequence
 \[
-\len_{(2)}\bigl(H^1(\GS, M)/\Lamtwo [Z]\bigr) = v_2(2 \cdot Z.b) + \len_{(2)}\bigl(H^2(\GS, M)\bigr),
+0 \to H^1(\GS, M)/(R\cdot[Z]) \to \mathrm{LocQuot} \to X^{\sharp/\flat}(E/\Q_\infty)^\vee_{(2)} \to H^2(\GS, M) \to 0
 \]
-which places the offset on the left (matching Lemma~\ref{lem:pt4}(4), \texttt{poitou\_\allowbreak tate\_\allowbreak length\_\allowbreak eq\_\allowbreak of\_\allowbreak kato\_\allowbreak offset\_\allowbreak left}), whereas normalizing the Kato class by $2 \cdot Z.b$ (or tracking an integral denominator in $H^2$) places the offset on the right (matching Lemma~\ref{lem:pt4}(3) and \texttt{Correct2}). Both conventions are formalized in \texttt{SupersingularIMC2.lean}, and whenever the signed $2$-adic $L$-function absorbs the exact $2 \cdot Z.b$ factor (so $e_2 = 0$), \texttt{Correct2Exact} gives the exact $\mu$-invariant equality $\mu(X^{\sharp/\flat}(E/\Q_\infty)^\vee) = \mu(L_2^{\sharp/\flat})$.
+and a signed Coleman isomorphism $\mathrm{LocQuot} \cong R/(L_{\loc})$ for some $L_{\loc} \in R$. Then unconditionally (with no auxiliary finiteness assumption)
+\[
+\mu\!\bigl(X^{\sharp/\flat}(E/\Q_\infty)^\vee_{(2)}\bigr) + 1 + v_2(Z.b) \;=\; v_2(L_{\loc}).
+\]
+In particular, if $L_{\loc} = (2 \cdot Z.b)\,L^{\mathrm{norm}}$ (absorbing the branch denominator $2 \cdot Z.b$ into the normalized signed $2$-adic $L$-function $L^{\mathrm{norm}} \in R$), then
+\[
+\mu\!\bigl(X^{\sharp/\flat}(E/\Q_\infty)^\vee_{(2)}\bigr) \;=\; v_2(L^{\mathrm{norm}}) \;=\; \mu(L^{\mathrm{norm}}).
+\]
+\end{corollary}
+
+\begin{proof}
+By Theorem~\ref{thm:kato-mu}, $\len_R H^2(\GS, M) < \infty$ and
+\[
+\len_R\!\bigl(H^1(\GS, M)/(R\cdot[Z])\bigr) \;=\; v_2(2 \cdot Z.b) + \len_R H^2(\GS, M).
+\]
+Substituting this into Lemma~\ref{lem:pt4}(1), cancelling the finite term $\len_R H^2(\GS, M)$, and using $\len_R(\mathrm{LocQuot}) = \len_R(R/(L_{\loc})) = v_2(L_{\loc})$ gives
+\[
+\mu\!\bigl(X^{\sharp/\flat}(E/\Q_\infty)^\vee_{(2)}\bigr) + v_2(2 \cdot Z.b) \;=\; v_2(L_{\loc}).
+\]
+Writing $v_2(2 \cdot Z.b) = 1 + v_2(Z.b) < \infty$ yields the first identity; when $L_{\loc} = (2 \cdot Z.b)\,L^{\mathrm{norm}}$, cancelling $1 + v_2(Z.b)$ yields $\mu(X^{\sharp/\flat}(E/\Q_\infty)^\vee_{(2)}) = v_2(L^{\mathrm{norm}})$.
+\end{proof}
+
+\begin{remark}[Sign of the $v = (2)$ bookkeeping offset $e_2$]
+Corollary~\ref{cor:mu-end-to-end} connects Theorem~\ref{thm:kato-mu} directly to the Poitou--Tate sequence: for the unnormalized class $[Z]$, the offset $1 + v_2(Z.b)$ appears on the left (matching Lemma~\ref{lem:pt4}(4)), whereas normalizing the Kato class by $2 \cdot Z.b$ (or tracking an integral denominator in $H^2$) places the offset on the right (matching Lemma~\ref{lem:pt4}(3) and \texttt{Correct2}). Both conventions are formalized in \texttt{SupersingularIMC2.lean}, and whenever $L_{\loc} = (2 \cdot Z.b)\,L^{\mathrm{norm}}$ (equivalently $e_2 = 0$), both \texttt{Correct2Exact} and Corollary~\ref{cor:mu-end-to-end} yield the exact $\mu$-invariant equality $\mu(X^{\sharp/\flat}(E/\Q_\infty)^\vee) = \mu(L_2^{\sharp/\flat})$.
 \end{remark}
 
 %======================================================================
@@ -592,11 +616,11 @@ which places the offset on the left (matching Lemma~\ref{lem:pt4}(4), \texttt{po
 \label{sec:lean}
 %======================================================================
 
-The theorems of this paper have been formalized in Lean~4 (\texttt{leanprover/lean4:v4.36.0}, with Mathlib \texttt{v4.36.0}) in the standalone package \texttt{IwasawaP2}, comprising four modules totaling $1{,}981$ lines of Lean code plus the $4$-line root import file \texttt{IwasawaP2.lean}, for $1{,}985$ lines in total (Table~\ref{tab:lean}). The complete source code is publicly archived at \url{https://github.com/michielkosters/lean/tree/main/iwasawa_p2}. All modules compile cleanly via \texttt{lake build IwasawaP2} with zero \texttt{sorry}, zero \texttt{admit}, and zero \texttt{native\_decide}, depending exclusively on the three standard Lean axioms \texttt{[propext, Classical.choice, Quot.sound]}.
+The theorems of this paper have been formalized in Lean~4 (\texttt{leanprover/lean4:v4.36.0}, with Mathlib \texttt{v4.36.0}) in the standalone package \texttt{IwasawaP2}, comprising four modules totaling $2{,}116$ lines of Lean code plus the $4$-line root import file \texttt{IwasawaP2.lean}, for $2{,}120$ lines in total (Table~\ref{tab:lean}). The complete source code is publicly archived at \url{https://github.com/michielkosters/lean/tree/main/iwasawa_p2}. All modules compile cleanly via \texttt{lake build IwasawaP2} with zero \texttt{sorry}, zero \texttt{admit}, and zero \texttt{native\_decide}, depending exclusively on the three standard Lean axioms \texttt{[propext, Classical.choice, Quot.sound]}.
 
 \begin{table}[ht]
 \centering
-\caption{Modules of the Lean~4 formalization \texttt{IwasawaP2} ($1{,}985$ lines total across $4$ modules plus $4$-line \texttt{IwasawaP2.lean}; zero \texttt{sorry}, zero \texttt{native\_decide}, standard axioms only).}
+\caption{Modules of the Lean~4 formalization \texttt{IwasawaP2} ($2{,}120$ lines total across $4$ modules plus $4$-line \texttt{IwasawaP2.lean}; zero \texttt{sorry}, zero \texttt{native\_decide}, standard axioms only).}
 \label{tab:lean}
 \footnotesize
 \begin{tabular}{@{}lr>{\raggedright\arraybackslash}p{0.60\textwidth}@{}}
@@ -605,9 +629,9 @@ Module & Lines & Principal formalized theorems \\
 \midrule
 \texttt{IwasawaP2.lean} & $4$ & Root import file \\
 \texttt{DVRBlockLength.lean} & $502$ & \texttt{length\_\allowbreak add\_\allowbreak of\_\allowbreak shortExact}, \texttt{length\_\allowbreak alt\_\allowbreak sum\_\allowbreak six\_\allowbreak term}, \texttt{length\_\allowbreak quotient\_\allowbreak span\_\allowbreak singleton}, \texttt{length\_\allowbreak cokernel\_\allowbreak eq\_\allowbreak val\_\allowbreak det}, \texttt{length\_\allowbreak ker\_\allowbreak mod\_\allowbreak range\_\allowbreak eq\_\allowbreak val\_\allowbreak det\_\allowbreak add\_\allowbreak coker}, \texttt{length\_\allowbreak ker\_\allowbreak mod\_\allowbreak span\_\allowbreak eq\_\allowbreak val\_\allowbreak det\_\allowbreak add\_\allowbreak coker} \\
-\texttt{KatoMuEquality.lean} & $495$ & \texttt{RealModule}, \texttt{realTateModule}, \texttt{real\_\allowbreak cohom\_\allowbreak length\_\allowbreak cancel}, \texttt{PlusCycle}, \texttt{Generates}, \texttt{FiberExactSeq}, \texttt{kato\_\allowbreak mu\_\allowbreak equality\_\allowbreak at\_\allowbreak two}, \texttt{kato\_\allowbreak mu\_\allowbreak invariant\_\allowbreak eq\_\allowbreak at\_\allowbreak two}, \texttt{kato\_\allowbreak mu\_\allowbreak invariant\_\allowbreak eq\_\allowbreak one\_\allowbreak add\_\allowbreak of\_\allowbreak isUnit} \\
+\texttt{KatoMuEquality.lean} & $551$ & \texttt{RealModule}, \texttt{realTateModule}, \texttt{real\_\allowbreak cohom\_\allowbreak length\_\allowbreak cancel}, \texttt{PlusCycle}, \texttt{Generates}, \texttt{FiberExactSeq}, \texttt{kato\_\allowbreak mu\_\allowbreak equality\_\allowbreak at\_\allowbreak two}, \texttt{kato\_\allowbreak mu\_\allowbreak invariant\_\allowbreak eq\_\allowbreak at\_\allowbreak two}, \texttt{kato\_\allowbreak H2\_\allowbreak length\_\allowbreak ne\_\allowbreak top}, \texttt{kato\_\allowbreak H1\_\allowbreak length\_\allowbreak ne\_\allowbreak top} \\
 \texttt{SignedColeman2.lean} & $545$ & \texttt{orderOf\_\allowbreak five\_\allowbreak mod\_\allowbreak two\_\allowbreak pow}, \texttt{generator2\_\allowbreak five}, \texttt{no\_\allowbreak mazur\_\allowbreak generator\_\allowbreak at\_\allowbreak two}, \texttt{good\_\allowbreak ss\_\allowbreak a2\_\allowbreak values}, \texttt{three\_\allowbreak sub\_\allowbreak a2\_\allowbreak isUnit\_\allowbreak padicInt}, \texttt{imageTest2\_\allowbreak even\_\allowbreak branch\_\allowbreak unique}, \texttt{three\_\allowbreak dvd\_\allowbreak ramification\_\allowbreak disjoint\_\allowbreak pro2}, \texttt{H2}, \texttt{H2\_\allowbreak prod\_\allowbreak det\_\allowbreak mul}, \texttt{MazurH2}, \texttt{H2\_\allowbreak iwasawa\_\allowbreak good\_\allowbreak ss\_\allowbreak integral} \\
-\texttt{SupersingularIMC2.lean} & $439$ & \texttt{PoitouTateExact4}, \texttt{poitou\_\allowbreak tate\_\allowbreak length\_\allowbreak identity}, \texttt{length\_\allowbreak quotient\_\allowbreak span\_\allowbreak unit\_\allowbreak mul\_\allowbreak pow\_\allowbreak irreducible}, \texttt{Correct2}, \texttt{Correct2Exact}, \texttt{supersingular\_\allowbreak signed\_\allowbreak imc\_\allowbreak p2}, \texttt{supersingular\_\allowbreak signed\_\allowbreak imc\_\allowbreak p2\_\allowbreak exact}, \texttt{supersingular\_\allowbreak signed\_\allowbreak imc\_\allowbreak p2\_\allowbreak dvr\_\allowbreak valuation} \\
+\texttt{SupersingularIMC2.lean} & $518$ & \texttt{PoitouTateExact4}, \texttt{poitou\_\allowbreak tate\_\allowbreak length\_\allowbreak identity}, \texttt{length\_\allowbreak quotient\_\allowbreak span\_\allowbreak unit\_\allowbreak mul\_\allowbreak pow\_\allowbreak irreducible}, \texttt{Correct2}, \texttt{Correct2Exact}, \texttt{supersingular\_\allowbreak signed\_\allowbreak imc\_\allowbreak p2}, \texttt{supersingular\_\allowbreak signed\_\allowbreak imc\_\allowbreak p2\_\allowbreak exact}, \texttt{supersingular\_\allowbreak signed\_\allowbreak imc\_\allowbreak p2\_\allowbreak from\_\allowbreak kato\_\allowbreak at\_\allowbreak two}, \texttt{supersingular\_\allowbreak signed\_\allowbreak imc\_\allowbreak p2\_\allowbreak mu\_\allowbreak exact\_\allowbreak of\_\allowbreak normalized} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -621,10 +645,10 @@ Module & Lines & Principal formalized theorems \\
 \toprule
 OpenAI Family~387 (\texttt{0364b3e06d1c}) & \texttt{IwasawaP2} strengthening / replacement \\
 \midrule
-\texttt{BSDSpec/Kato/Cohom.lean} (\texttt{PlusCycle}, \texttt{Generates}, $2 \notin v$ exclusion) & \texttt{DVRBlockLength.lean} \& \texttt{KatoMuEquality.lean} (\texttt{real\_\allowbreak cohom\_\allowbreak length\_\allowbreak cancel}, \texttt{kato\_\allowbreak mu\_\allowbreak equality\_\allowbreak at\_\allowbreak two}) \\
-\texttt{BSDSpec/Kato/Theorem.lean} \& \texttt{Frame.lean} (\texttt{System.Branches}, \texttt{Determinant}, \texttt{Z.b}) & \texttt{KatoMuEquality.lean} (\texttt{Generates R (2 * Z.b)}, \texttt{kato\_\allowbreak mu\_\allowbreak invariant\_\allowbreak eq\_\allowbreak at\_\allowbreak two}) \\
-\texttt{BSDSpec/Mazur/Mazur.lean} (\texttt{Generator}, \texttt{ImageTest}, \texttt{factor}, \texttt{H}, \texttt{rawPair}, $2 \mid a_2$ exclusion) & \texttt{SignedColeman2.lean} (\texttt{Generator2}, \texttt{generator2\_\allowbreak five}, \texttt{ImageTest2}, \texttt{factor2}, \texttt{H2}, \texttt{MazurH2}, \texttt{three\_\allowbreak sub\_\allowbreak a2\_\allowbreak isUnit\_\allowbreak padicInt}) \\
-\texttt{BSDSpec/Mazur/Mazur.lean} (\texttt{Correct}, \texttt{locLength}, away from $v = (2)$) & \texttt{SupersingularIMC2.lean} (\texttt{Correct2}, \texttt{Correct2Exact}, \texttt{supersingular\_\allowbreak signed\_\allowbreak imc\_\allowbreak p2}, all height-$1$ primes including $v = (2)$) \\
+\texttt{BSDSpec/Kato/Cohom.lean} (\texttt{PlusCycle}, \texttt{Generates}, \texttt{Determinant}, \texttt{Located} with $(2 : R) \notin v$) & \texttt{DVRBlockLength.lean} \& \texttt{KatoMuEquality.lean} (\texttt{real\_\allowbreak cohom\_\allowbreak length\_\allowbreak cancel}, \texttt{kato\_\allowbreak mu\_\allowbreak equality\_\allowbreak at\_\allowbreak two}) \\
+\texttt{BSDSpec/Kato/Theorem.lean} (\texttt{System}, \texttt{System.Branches} with denominator $2 \cdot Z.b$, \texttt{Assertion}) & \texttt{KatoMuEquality.lean} (\texttt{Generates R (2 * Z.b)}, \texttt{kato\_\allowbreak mu\_\allowbreak invariant\_\allowbreak eq\_\allowbreak at\_\allowbreak two}, \texttt{kato\_\allowbreak H2\_\allowbreak length\_\allowbreak ne\_\allowbreak top}) \\
+\texttt{BSDSpec/Mazur/Mazur.lean} (\texttt{Theorem} with $p \mid a_p \to p \neq 2$, \texttt{Generator}, \texttt{rawPair}, \texttt{D}, \texttt{phi}, \texttt{H}, \texttt{ImageTest}, \texttt{factor}) & \texttt{SignedColeman2.lean} (\texttt{Generator2}, \texttt{generator2\_\allowbreak five}, \texttt{ImageTest2}, \texttt{factor2}, \texttt{H2}, \texttt{MazurH2}, \texttt{three\_\allowbreak sub\_\allowbreak a2\_\allowbreak isUnit\_\allowbreak padicInt}) \\
+\texttt{BSDSpec/Mazur/Mazur.lean} (\texttt{Correct} with $(2 : \Lam_p) \notin v$, \texttt{locLength}) & \texttt{SupersingularIMC2.lean} (\texttt{Correct2}, \texttt{Correct2Exact}, \texttt{supersingular\_\allowbreak signed\_\allowbreak imc\_\allowbreak p2}, \texttt{supersingular\_\allowbreak signed\_\allowbreak imc\_\allowbreak p2\_\allowbreak from\_\allowbreak kato\_\allowbreak at\_\allowbreak two}) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -635,17 +659,17 @@ For full transparency, we delineate the exact boundaries of the Lean~4 formaliza
 \item[(a)] \emph{Fully Lean-verified in \texttt{IwasawaP2}:} All algebraic, cohomological, cyclotomic, matrix, and Poitou--Tate theorems:
 {\raggedright
 \begin{itemize}
-\item Theorem~\ref{thm:kato-mu}: \texttt{kato\_\allowbreak mu\_\allowbreak equality\_\allowbreak at\_\allowbreak two}, \texttt{kato\_\allowbreak mu\_\allowbreak invariant\_\allowbreak eq\_\allowbreak at\_\allowbreak two}, \texttt{real\_\allowbreak cohom\_\allowbreak length\_\allowbreak cancel}, and \texttt{length\_\allowbreak ker\_\allowbreak mod\_\allowbreak span\_\allowbreak eq\_\allowbreak val\_\allowbreak det\_\allowbreak add\_\allowbreak coker};
+\item Theorem~\ref{thm:kato-mu}: \texttt{kato\_\allowbreak mu\_\allowbreak equality\_\allowbreak at\_\allowbreak two}, \texttt{kato\_\allowbreak mu\_\allowbreak invariant\_\allowbreak eq\_\allowbreak at\_\allowbreak two}, \texttt{kato\_\allowbreak H2\_\allowbreak length\_\allowbreak ne\_\allowbreak top}, \texttt{kato\_\allowbreak H1\_\allowbreak length\_\allowbreak ne\_\allowbreak top}, \texttt{real\_\allowbreak cohom\_\allowbreak length\_\allowbreak cancel}, and \texttt{length\_\allowbreak ker\_\allowbreak mod\_\allowbreak span\_\allowbreak eq\_\allowbreak val\_\allowbreak det\_\allowbreak add\_\allowbreak coker};
 \item Theorem~\ref{thm:coleman-p2}: \texttt{orderOf\_\allowbreak five\_\allowbreak mod\_\allowbreak two\_\allowbreak pow}, \texttt{generator2\_\allowbreak five}, \texttt{no\_\allowbreak mazur\_\allowbreak generator\_\allowbreak at\_\allowbreak two}, \texttt{good\_\allowbreak ss\_\allowbreak a2\_\allowbreak values}, \texttt{three\_\allowbreak sub\_\allowbreak a2\_\allowbreak isUnit\_\allowbreak padicInt}, \texttt{imageTest2\_\allowbreak even\_\allowbreak branch\_\allowbreak unique}, \texttt{three\_\allowbreak dvd\_\allowbreak ramification\_\allowbreak disjoint\_\allowbreak pro2}, \texttt{no\_\allowbreak algHom\_\allowbreak three\_\allowbreak dvd\_\allowbreak finrank\_\allowbreak to\_\allowbreak two\_\allowbreak pow}, \texttt{H2\_\allowbreak prod\_\allowbreak det\_\allowbreak mul}, \texttt{det\_\allowbreak MazurH2\_\allowbreak mul}, and \texttt{H2\_\allowbreak iwasawa\_\allowbreak good\_\allowbreak ss\_\allowbreak integral};
-\item Theorem~\ref{thm:signed-imc-p2}: \texttt{poitou\_\allowbreak tate\_\allowbreak length\_\allowbreak identity}, \texttt{supersingular\_\allowbreak signed\_\allowbreak imc\_\allowbreak p2}, \texttt{supersingular\_\allowbreak signed\_\allowbreak imc\_\allowbreak p2\_\allowbreak exact}, and \texttt{supersingular\_\allowbreak signed\_\allowbreak imc\_\allowbreak p2\_\allowbreak dvr\_\allowbreak valuation}.
+\item Theorem~\ref{thm:signed-imc-p2} and Corollary~\ref{cor:mu-end-to-end}: \texttt{poitou\_\allowbreak tate\_\allowbreak length\_\allowbreak identity}, \texttt{supersingular\_\allowbreak signed\_\allowbreak imc\_\allowbreak p2}, \texttt{supersingular\_\allowbreak signed\_\allowbreak imc\_\allowbreak p2\_\allowbreak exact}, \texttt{supersingular\_\allowbreak signed\_\allowbreak imc\_\allowbreak p2\_\allowbreak dvr\_\allowbreak valuation}, \texttt{supersingular\_\allowbreak signed\_\allowbreak imc\_\allowbreak p2\_\allowbreak from\_\allowbreak kato\_\allowbreak at\_\allowbreak two}, and \texttt{supersingular\_\allowbreak signed\_\allowbreak imc\_\allowbreak p2\_\allowbreak mu\_\allowbreak exact\_\allowbreak of\_\allowbreak normalized}.
 \end{itemize}}
-\item[(b)] \emph{Upstream OpenAI Family~387 inputs formalized via faithful interfaces:} The existence of Kato's Euler-system generation datum \texttt{Generates R (2 * Z.b)}, the archimedean fiber long exact sequence \texttt{FiberExactSeq}, the localized $4$-term Poitou--Tate exact sequence \texttt{PoitouTateExact4}, and the signed Coleman isomorphism inside \texttt{SignedSelmer2} are supplied as structured interfaces matching \texttt{openai/math} commit~\texttt{0364b3e06d1c} (Table~\ref{tab:oai-map}).
+\item[(b)] \emph{Upstream OpenAI Family~387 inputs formalized via faithful interfaces:} The standalone package \texttt{IwasawaP2} does not import \texttt{openai/math} directly; instead, the localization of \texttt{BSDSpec.Kato.Generates} (from $\Lamtwo$ to the DVR $R = (\Lamtwo)_{(2)}$ with denominator $2 \cdot Z.b$ from \texttt{System.Branches}), the archimedean fiber long exact sequence \texttt{FiberExactSeq}, the localized $4$-term Poitou--Tate exact sequence \texttt{PoitouTateExact4}, and the signed Coleman isomorphism inside \texttt{SignedSelmer2} are supplied as structured interfaces matching \texttt{openai/math} commit~\texttt{0364b3e06d1c} (Table~\ref{tab:oai-map}). Likewise, \texttt{Correct2} and \texttt{Correct2Exact} isolate the localized-length half of \texttt{BSDSpec.Mazur.Correct} and extend it from $(2 : \Lamtwo) \notin v$ to all height-$1$ primes of $\Lamtwo$ including $v = (2)$.
 \item[(c)] \emph{Classical analytic / non-formalized components:} The identification of $T_2 E \otimes_{\Ztwo} R$ with \texttt{realTateModule}, the formal-group Newton polygon slope $-1/3$ of $[2](X)$ on $\widehat{E}/\Ztwo$ (Proposition~\ref{prop:pro2-torsion}(1)), the $2$-adic analytic convergence of the Sprung logarithmic matrices to the signed Coleman maps $\Col^{\sharp/\flat}$ (following Perrin-Riou~\cite{PerrinRiou1994}, Kobayashi~\cite{Kobayashi2003}, and Sprung~\cite{Sprung2012}), and the numerical $T^{85} \bmod 2^{40}$ check in Remark~\ref{rem:numerical} follow the classical literature and are not formalized in Lean~4.
 \end{enumerate}
 
 \section*{AI Disclosure}
 
-This paper and the accompanying standalone Lean~4 formalization (\texttt{IwasawaP2}, $1{,}985$ lines across four modules plus the root file, available at \url{https://github.com/michielkosters/lean/tree/main/iwasawa_p2}) were developed collaboratively by Michiel Kosters and AI research assistants (Google's Gemini models, used for proof discovery, numerical $2$-adic convergence verification, adversarial refereeing, Lean~4 formalization, and LaTeX drafting). The algebraic, cohomological, cyclotomic, matrix, and Poitou--Tate theorems listed in Section~\ref{sec:lean}(a) are machine-checked end-to-end by the Lean~4 kernel (\texttt{v4.36.0} with Mathlib \texttt{v4.36.0}) with zero \texttt{sorry}s, zero \texttt{native\_decide}, and zero custom axioms (\texttt{[propext, Classical.choice, Quot.sound]} only), so their mathematical soundness rests directly on the Lean~4 kernel check rather than unformalized prose. The unformalized analytic components (the upstream interface identifications, the formal-group Newton polygon bridge, the analytic Coleman map convergence, and Remark~\ref{rem:numerical}) were audited across multiple independent AI referee passes. The human author directed the research program, problem selection, and verification strategy, but has not manually checked every line of the AI-generated prose and unformalized analytic steps; readers should treat the unformalized portions accordingly.
+This paper builds directly on OpenAI's December~25, 2026 Family~387 Lean~4 formalization (\texttt{github.com/openai/math}, commit~\texttt{0364b3e06d1c}~\cite{OpenAIMath387}) as an upstream AI-generated, Lean-verified dependency. The $p = 2$ strengthenings presented here and the accompanying standalone Lean~4 formalization (\texttt{IwasawaP2}, $2{,}120$ lines across four modules plus the root file, available at \url{https://github.com/michielkosters/lean/tree/main/iwasawa_p2}) were developed collaboratively by Michiel Kosters and AI research assistants (Google's Gemini models, used for proof discovery, numerical $2$-adic convergence verification, adversarial refereeing, Lean~4 formalization, and LaTeX drafting). All algebraic, cohomological, cyclotomic, matrix, and Poitou--Tate theorems listed in Section~\ref{sec:lean}(a) are machine-checked end-to-end by the Lean~4 kernel (\texttt{v4.36.0} with Mathlib \texttt{v4.36.0}) with zero \texttt{sorry}s, zero \texttt{admit}s, zero \texttt{native\_decide}, and zero custom axioms (\texttt{[propext, Classical.choice, Quot.sound]} only), so their mathematical soundness rests directly on the Lean~4 kernel check rather than unformalized prose. The unformalized analytic components (the upstream interface identifications, the formal-group Newton polygon bridge, the analytic Coleman map convergence, and Remark~\ref{rem:numerical}) were audited across multiple independent AI referee passes. The human author directed the research program, problem selection, and verification strategy, but has not manually checked every line of the AI-generated prose or unformalized analytic steps; readers should treat the unformalized portions accordingly.
 
 %======================================================================
 \begin{thebibliography}{10}

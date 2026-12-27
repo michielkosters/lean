@@ -490,6 +490,62 @@ theorem kato_mu_invariant_eq_one_add_of_isUnit
   rw [kato_mu_invariant_eq_at_two h2 Zb hu.ne_zero gen tc eH1Real eH2Real seq,
     IsDiscreteValuationRing.addVal_eq_zero_iff.mpr hu, add_zero]
 
+/-- Automatic finiteness of `H²(G_S, M)` at `v = (2)`: under the hypotheses of
+`kato_mu_equality_at_two`, `Module.length R H2 ≠ ⊤` follows unconditionally from
+the finite length of `H²_+` and `H²(G_ℝ, M)`. -/
+theorem kato_H2_length_ne_top
+    {H1PlusModZ H1ModZ H1RealMod H2Plus H2 H2RealMod : Type*}
+    [AddCommGroup H1PlusModZ] [AddCommGroup H1ModZ] [AddCommGroup H1RealMod]
+    [AddCommGroup H2Plus] [AddCommGroup H2] [AddCommGroup H2RealMod]
+    [Module R H1PlusModZ] [Module R H1ModZ] [Module R H1RealMod]
+    [Module R H2Plus] [Module R H2] [Module R H2RealMod]
+    (h2 : Irreducible (2 : R))
+    (Zb : R)
+    (gen : Generates R (2 * Zb) H1PlusModZ H2Plus)
+    (tc : RealComponentType)
+    (eH2Real : H2RealMod ≃ₗ[R] (realTateModule R tc).H2Real)
+    (seq : FiberExactSeq R H1PlusModZ H1ModZ H1RealMod H2Plus H2 H2RealMod) :
+    Module.length R H2 ≠ ⊤ := by
+  have hH2Plus_ne_top : Module.length R H2Plus ≠ ⊤ := by
+    rw [← gen.cokerEquiv.length_eq]
+    exact length_coker_ne_top_of_block_det gen.A gen.T gen.hAT
+  have hreal_ne_top : Module.length R H2RealMod ≠ ⊤ := by
+    rw [eH2Real.length_eq]
+    exact length_H2Real_ne_top h2 tc
+  have hlen : Module.length R H2 =
+      Module.length R (LinearMap.range seq.f₃) + Module.length R H2RealMod := by
+    have hk : LinearMap.ker seq.f₄ = LinearMap.range seq.f₃ := LinearMap.exact_iff.mp seq.h₃₄
+    have hr : LinearMap.range seq.f₄ = ⊤ := LinearMap.range_eq_top.mpr seq.hf₄
+    rw [length_eq_length_ker_add_length_range seq.f₄, hk, hr, Module.length_top]
+  have hrange_le : Module.length R (LinearMap.range seq.f₃) ≤ Module.length R H2Plus :=
+    Module.length_le_of_surjective seq.f₃.rangeRestrict (LinearMap.surjective_rangeRestrict seq.f₃)
+  have hrange_ne_top : Module.length R (LinearMap.range seq.f₃) ≠ ⊤ :=
+    ne_top_of_le_ne_top hH2Plus_ne_top hrange_le
+  rw [hlen]
+  exact WithTop.add_ne_top.mpr ⟨hrange_ne_top, hreal_ne_top⟩
+
+/-- Automatic finiteness of `H¹(G_S, M) / R·[Z]` at `v = (2)`. -/
+theorem kato_H1_length_ne_top
+    {H1PlusModZ H1ModZ H1RealMod H2Plus H2 H2RealMod : Type*}
+    [AddCommGroup H1PlusModZ] [AddCommGroup H1ModZ] [AddCommGroup H1RealMod]
+    [AddCommGroup H2Plus] [AddCommGroup H2] [AddCommGroup H2RealMod]
+    [Module R H1PlusModZ] [Module R H1ModZ] [Module R H1RealMod]
+    [Module R H2Plus] [Module R H2] [Module R H2RealMod]
+    (h2 : Irreducible (2 : R))
+    (Zb : R) (hZb : Zb ≠ 0)
+    (gen : Generates R (2 * Zb) H1PlusModZ H2Plus)
+    (tc : RealComponentType)
+    (eH1Real : H1RealMod ≃ₗ[R] (realTateModule R tc).H1Real)
+    (eH2Real : H2RealMod ≃ₗ[R] (realTateModule R tc).H2Real)
+    (seq : FiberExactSeq R H1PlusModZ H1ModZ H1RealMod H2Plus H2 H2RealMod) :
+    Module.length R H1ModZ ≠ ⊤ := by
+  rw [kato_mu_equality_at_two h2 Zb hZb gen tc eH1Real eH2Real seq]
+  have h2Zb : (2 : R) * Zb ≠ 0 := mul_ne_zero h2.ne_zero hZb
+  have hval_ne_top : IsDiscreteValuationRing.addVal R (2 * Zb) ≠ ⊤ := by
+    rw [ne_eq, IsDiscreteValuationRing.addVal_eq_top_iff]
+    exact h2Zb
+  exact WithTop.add_ne_top.mpr ⟨hval_ne_top, kato_H2_length_ne_top h2 Zb gen tc eH2Real seq⟩
+
 end MasterTheorem
 
 end IwasawaP2

@@ -91,6 +91,37 @@ theorem algebraicIndependent_sum_of_tower_subfield
   rw [hcomp]
   exact hba.comp (Equiv.sumComm I J) (Equiv.sumComm I J).injective
 
+/-- **Scaling by nonzero base-field elements preserves algebraic independence**:
+If `x : I → L` is algebraically independent over a field `F` and `u : I → F` satisfies
+`u i ≠ 0` for all `i`, then `i ↦ algebraMap F L (u i) * x i` is algebraically independent
+over `F`. -/
+theorem algebraicIndependent_mul_units
+    {F : Type*} {L : Type*} [Field F] [CommRing L] [Algebra F L]
+    {I : Type*} {x : I → L} (hx : AlgebraicIndependent F x)
+    {u : I → F} (hu : ∀ i, u i ≠ 0) :
+    AlgebraicIndependent F (fun i => algebraMap F L (u i) * x i) := by
+  let φ : MvPolynomial I F →ₐ[F] MvPolynomial I F :=
+    MvPolynomial.aeval (fun i => MvPolynomial.C (u i) * MvPolynomial.X i)
+  let ψ : MvPolynomial I F →ₐ[F] MvPolynomial I F :=
+    MvPolynomial.aeval (fun i => MvPolynomial.C (u i)⁻¹ * MvPolynomial.X i)
+  have hψφ : ψ.comp φ = AlgHom.id F (MvPolynomial I F) := by
+    apply MvPolynomial.algHom_ext
+    intro i
+    simp only [AlgHom.comp_apply, AlgHom.id_apply, φ, ψ, map_mul, MvPolynomial.aeval_X,
+      MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq, ← mul_assoc, ← MvPolynomial.C_mul,
+      mul_inv_cancel₀ (hu i), map_one, one_mul]
+  have hφ_inj : Function.Injective φ :=
+    Function.LeftInverse.injective (fun p => by
+      simpa using AlgHom.congr_fun hψφ p)
+  have haeval : MvPolynomial.aeval (fun i => algebraMap F L (u i) * x i) =
+      (MvPolynomial.aeval x).comp φ := by
+    apply MvPolynomial.algHom_ext
+    intro i
+    simp [φ]
+  rw [algebraicIndependent_iff_injective_aeval] at hx ⊢
+  rw [haeval]
+  exact hx.comp hφ_inj
+
 end Tower
 
 section Trdeg

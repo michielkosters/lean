@@ -1,6 +1,6 @@
-# The $p = 2$ Kato $\mu$-Invariant Equality and Good Supersingular Signed Iwasawa Main Conjecture
+# The $2$-Adic Kato $\mu$-Invariant Equality and Good Supersingular Signed Iwasawa Main Conjecture
 
-A self-contained **Lean 4** (`v4.36.0`, Mathlib `v4.36.0`) formalization (**1,985 lines** across 4 modules plus the root file, **zero `sorry`**, **zero `native_decide`**, standard axioms `[propext, Classical.choice, Quot.sound]` only) and accompanying manuscript ([`paper/iwasawa_p2.pdf`](paper/iwasawa_p2.pdf)) removing the $p = 2$ exclusions from Kato's Iwasawa Main Conjecture at $v = (2)$ and from the good supersingular signed Iwasawa Main Conjecture over $\Lambda_2 = \mathbb{Z}_2\llbracket T \rrbracket$.
+A self-contained **Lean 4** (`v4.36.0`, Mathlib `v4.36.0`) formalization (**2,120 lines** across 4 modules plus the root file, **zero `sorry`**, **zero `native_decide`**, standard axioms `[propext, Classical.choice, Quot.sound]` only) and accompanying manuscript ([`paper/iwasawa_p2.pdf`](paper/iwasawa_p2.pdf)) removing the $p = 2$ exclusions from Kato's Iwasawa Main Conjecture at $v = (2)$ and from the good supersingular signed Iwasawa Main Conjecture over $\Lambda_2 = \mathbb{Z}_2\llbracket T \rrbracket$.
 
 ## Main Verified Theorems (`IwasawaP2`)
 
@@ -18,8 +18,8 @@ A self-contained **Lean 4** (`v4.36.0`, Mathlib `v4.36.0`) formalization (**1,98
   3. **Pro-$2$ torsion-freeness** (`three_dvd_ramification_disjoint_pro2`, `no_algHom_three_dvd_finrank_to_two_pow`, `two_power_torsion_free_of_two_torsion_free`): the formal-group Newton polygon slope $-1/3$ forces $3 \mid e_{\mathrm{tor}}$, disjoint from every $2$-power extension.
   4. **Explicit integral $2$-adic Sprung matrices** (`H2`, `H2Prod`, `MazurH2`, `det_H2`, `H2_prod_det_mul`, `det_MazurH2_mul`, `H2_iwasawa_good_ss_integral`): exact cyclotomic telescoping determinant identities and non-vanishing over $\Lambda_2 = \mathbb{Z}_2\llbracket T \rrbracket$.
 
-- **Theorem 1.3 — Complete $p = 2$ Good Supersingular Signed IMC at All Height-1 Primes (`IwasawaP2.supersingular_signed_imc_p2`, `IwasawaP2.supersingular_signed_imc_p2_exact`, `IwasawaP2.supersingular_signed_imc_p2_dvr_valuation`):**
-  Combines the localized $4$-term Poitou–Tate exact sequence (`PoitouTateExact4`, `poitou_tate_length_identity`), the signed Coleman isomorphism, Kato's length equality away from $v = (2)$, and the exact $v = (2)$ branch-length relation (with exact $e_2$ bookkeeping) to establish `Correct2` (and `Correct2Exact` when $e_2 = 0$) at **every** height-$1$ prime $v$ of $\Lambda_2 = \mathbb{Z}_2\llbracket T \rrbracket$, including $v = (2)$.
+- **Theorem 1.3 & Corollary 4.3 — Complete $p = 2$ Good Supersingular Signed IMC at All Height-1 Primes (`IwasawaP2.supersingular_signed_imc_p2`, `IwasawaP2.supersingular_signed_imc_p2_exact`, `IwasawaP2.supersingular_signed_imc_p2_from_kato_at_two`, `IwasawaP2.supersingular_signed_imc_p2_mu_exact_of_normalized`):**
+  Combines the localized $4$-term Poitou–Tate exact sequence (`PoitouTateExact4`, `poitou_tate_length_identity`), the signed Coleman isomorphism, Kato's length equality away from $v = (2)$, and the exact $v = (2)$ branch-length relation (with exact $e_2$ bookkeeping, plus a direct end-to-end $v = (2)$ bridge from `kato_mu_equality_at_two` with automatic finiteness `kato_H2_length_ne_top`) to establish `Correct2` (and `Correct2Exact` when $e_2 = 0$) at **every** height-$1$ prime $v$ of $\Lambda_2 = \mathbb{Z}_2\llbracket T \rrbracket$, including $v = (2)$.
 
 ## Module & Line-Count Summary
 
@@ -27,10 +27,10 @@ A self-contained **Lean 4** (`v4.36.0`, Mathlib `v4.36.0`) formalization (**1,98
 | :--- | ---: | :--- |
 | `lean/IwasawaP2.lean` | 4 | Root import file |
 | `lean/IwasawaP2/DVRBlockLength.lean` | 502 | `length_alt_sum_six_term`, `length_quotient_span_singleton`, `length_cokernel_eq_val_det`, `length_ker_mod_span_eq_val_det_add_coker` |
-| `lean/IwasawaP2/KatoMuEquality.lean` | 495 | `real_cohom_length_cancel`, `PlusCycle`, `Generates`, `FiberExactSeq`, `kato_mu_equality_at_two`, `kato_mu_invariant_eq_at_two` |
+| `lean/IwasawaP2/KatoMuEquality.lean` | 551 | `real_cohom_length_cancel`, `PlusCycle`, `Generates`, `FiberExactSeq`, `kato_mu_equality_at_two`, `kato_mu_invariant_eq_at_two`, `kato_H2_length_ne_top`, `kato_H1_length_ne_top` |
 | `lean/IwasawaP2/SignedColeman2.lean` | 545 | `orderOf_five_mod_two_pow`, `generator2_five`, `no_mazur_generator_at_two`, `good_ss_a2_values`, `imageTest2_even_branch_unique`, `three_dvd_ramification_disjoint_pro2`, `H2`, `H2_prod_det_mul`, `MazurH2`, `H2_iwasawa_good_ss_integral` |
-| `lean/IwasawaP2/SupersingularIMC2.lean` | 439 | `PoitouTateExact4`, `poitou_tate_length_identity`, `length_quotient_span_unit_mul_pow_irreducible`, `Correct2`, `Correct2Exact`, `supersingular_signed_imc_p2`, `supersingular_signed_imc_p2_dvr_valuation` |
-| **Total** | **1,985** | **Lean 4 `v4.36.0` / Mathlib `v4.36.0`, `0 sorry`, `0 native_decide`, standard axioms only** |
+| `lean/IwasawaP2/SupersingularIMC2.lean` | 518 | `PoitouTateExact4`, `poitou_tate_length_identity`, `length_quotient_span_unit_mul_pow_irreducible`, `Correct2`, `Correct2Exact`, `supersingular_signed_imc_p2`, `supersingular_signed_imc_p2_from_kato_at_two`, `supersingular_signed_imc_p2_mu_exact_of_normalized` |
+| **Total** | **2,120** | **Lean 4 `v4.36.0` / Mathlib `v4.36.0`, `0 sorry`, `0 native_decide`, standard axioms only** |
 
 ## Mapping to `openai/math` (Commit `0364b3e06d1c`)
 
@@ -44,7 +44,7 @@ A self-contained **Lean 4** (`v4.36.0`, Mathlib `v4.36.0`) formalization (**1,98
 ## Repository Layout
 
 - `paper/iwasawa_p2.tex` & `paper/iwasawa_p2.pdf` — Accompanying `amsart` manuscript.
-- `lean/IwasawaP2.lean` & `lean/IwasawaP2/*.lean` — Standalone Lean 4 formalization (`1,985` lines).
+- `lean/IwasawaP2.lean` & `lean/IwasawaP2/*.lean` — Standalone Lean 4 formalization (`2,120` lines).
 - `lean/lakefile.toml`, `lean/lean-toolchain`, `lean/lake-manifest.json` — Reproducible Lake build configuration (`leanprover/lean4:v4.36.0`, Mathlib `v4.36.0`).
 
 ## Build & Verify

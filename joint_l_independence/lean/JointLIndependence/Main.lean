@@ -202,4 +202,119 @@ theorem tower_infinite_trdeg_both_steps
     H.higher ι E m hell hm hnoq
   exact infinite_trdeg_both_steps T.pure_le_periods2 ha_mem ha_ind hL_ind
 
+/-- **Theorem 1 (Arbitrary / possibly infinite index type `J`)**:
+By the finite character of algebraic independence (`algebraicIndependent_of_finite_type`),
+`joint_algebraic_independence_over_pureField` lifts immediately from finite `J` to arbitrary
+(possibly infinite) families `B : J → PointsQ` of pairwise non-isogenous positive-rank simple
+abelian varieties over `ℚ`. -/
+theorem joint_algebraic_independence_over_pureField_arbitrary
+    (T : PeriodTowerSpec) (C : ConcordSpec T) (H : HigherSpec T)
+    {J : Type} (B : J → C.PointsQ)
+    (hdist : ∀ s : Finset J, C.Distinct (fun j : s => B j))
+    (hrk : ∀ j, 0 < C.rank (B j))
+    (z : J → ℂ) (hlead : ∀ j, C.LeadingQ (B j) (z j))
+    (hbsd : ∀ j, ∃ d : StrongBSDData T.pureField.toSubfield T.periodsField2.toSubfield,
+      d.L_star = z j)
+    {ι : Type} (E : ι → H.CurveQ) (m : ι → ℕ)
+    (hell : ∀ i, H.IsElliptic (E i))
+    (hm : ∀ i, 2 ≤ m i)
+    (hnoq : Pairwise fun i j => m i = m j → H.NoQMap (E i) (E j)) :
+    AlgebraicIndependent T.pureField (Sum.elim z (fun i => H.LSeries (E i) (m i))) := by
+  have hz_mem : ∀ j, z j ∈ T.periodsField2 := by
+    intro j
+    obtain ⟨d, hd⟩ := hbsd j
+    have hmem := (regulator_and_leading_term_mem_P2 T.pure_le_periods2 T.conj_closed T.I_mem d).2
+    simpa [hd] using hmem
+  have hz_ind : AlgebraicIndependent T.pureField z := by
+    refine algebraicIndependent_of_finite_type fun s hs => ?_
+    let g : s → { j : J // j ∈ hs.toFinset } := fun j => ⟨j.1, hs.mem_toFinset.mpr j.2⟩
+    have hg : Function.Injective g := fun x y hxy =>
+      Subtype.ext (congrArg (fun u : { j : J // j ∈ hs.toFinset } => u.1) hxy)
+    have hfin := C.independent (fun j : hs.toFinset => B j) (hdist hs.toFinset)
+      (fun j => hrk j.1) (fun j => z j.1) (fun j => hlead j.1)
+    exact hfin.comp g hg
+  have hL_ind : AlgebraicIndependent T.periodsField2 (fun i => H.LSeries (E i) (m i)) :=
+    H.higher ι E m hell hm hnoq
+  exact algebraicIndependent_sum_of_tower T.pure_le_periods2 hz_mem hz_ind hL_ind
+
+/-- **Headline Single-Curve Corollary**:
+For ANY positive-rank elliptic curve `E / ℚ` satisfying Strong BSD, the entire infinite sequence
+of critical and higher special values
+`{L*(E, 1), L(E, 2), L(E, 3), L(E, 4), ...}`
+is jointly algebraically independent over `pureField`. -/
+theorem single_curve_all_L_values_independent
+    (T : PeriodTowerSpec) (C : ConcordSpec T) (H : HigherSpec T)
+    (B_E : C.PointsQ)
+    (hdist : C.Distinct (fun _ : Unit => B_E))
+    (hrk : 0 < C.rank B_E)
+    (L_star : ℂ) (hlead : C.LeadingQ B_E L_star)
+    (hbsd : ∃ d : StrongBSDData T.pureField.toSubfield T.periodsField2.toSubfield,
+      d.L_star = L_star)
+    (E : H.CurveQ) (hell : H.IsElliptic E) :
+    AlgebraicIndependent T.pureField
+      (fun n : ℕ => match n with | 0 => L_star | k + 1 => H.LSeries E (k + 2)) := by
+  have hjoint := joint_algebraic_independence_over_pureField T C H
+    (J := Unit) (fun _ => B_E) hdist (fun _ => hrk)
+    (fun _ => L_star) (fun _ => hlead) (fun _ => hbsd)
+    (ι := ℕ) (fun _ => E) (fun k => k + 2)
+    (fun _ => hell) (fun k => Nat.le_add_left 2 k)
+    (fun i j hij h => absurd (Nat.add_right_cancel h) hij)
+  let e : ℕ ≃ Unit ⊕ ℕ :=
+    { toFun := fun n => match n with | 0 => Sum.inl () | k + 1 => Sum.inr k
+      invFun := Sum.elim (fun _ => 0) (fun k => k + 1)
+      left_inv := fun n => by cases n <;> rfl
+      right_inv := fun x => by rcases x with ⟨⟩ | k <;> rfl }
+  have hcomp : (fun n : ℕ => match n with | 0 => L_star | k + 1 => H.LSeries E (k + 2)) =
+      Sum.elim (fun _ : Unit => L_star) (fun k : ℕ => H.LSeries E (k + 2)) ∘ e := by
+    ext n
+    cases n <;> rfl
+  rw [hcomp]
+  exact hjoint.comp e e.injective
+
+/-- **Regulator-Included Joint Algebraic Independence**:
+Replacing each Strong BSD leading term `L*(B_j, 1) = q_j · Ω_j · R(B_j)` (with `q_j ∈ ℚ×` and
+`Ω_j ∈ pureField×`) by the Mordell–Weil regulator `R(B_j)` preserves joint algebraic independence
+over `pureField` with all higher elliptic `L`-values `{L(E_i, m_i)}_{m_i ≥ 2}`. -/
+theorem joint_regulator_and_higher_L_independence
+    (T : PeriodTowerSpec) (C : ConcordSpec T) (H : HigherSpec T)
+    {J : Type} (B : J → C.PointsQ)
+    (hdist : ∀ s : Finset J, C.Distinct (fun j : s => B j))
+    (hrk : ∀ j, 0 < C.rank (B j))
+    (d : J → StrongBSDData T.pureField.toSubfield T.periodsField2.toSubfield)
+    (hlead : ∀ j, C.LeadingQ (B j) (d j).L_star)
+    (hq : ∀ j, (d j).q ≠ 0)
+    (homega : ∀ j, (d j).omega ≠ 0)
+    {ι : Type} (E : ι → H.CurveQ) (m : ι → ℕ)
+    (hell : ∀ i, H.IsElliptic (E i))
+    (hm : ∀ i, 2 ≤ m i)
+    (hnoq : Pairwise fun i j => m i = m j → H.NoQMap (E i) (E j)) :
+    AlgebraicIndependent T.pureField
+      (Sum.elim (fun j => ((d j).regulator : ℂ)) (fun i => H.LSeries (E i) (m i))) := by
+  have hjoint := joint_algebraic_independence_over_pureField_arbitrary T C H B hdist hrk
+    (fun j => (d j).L_star) hlead (fun j => ⟨d j, rfl⟩) E m hell hm hnoq
+  let u : J ⊕ ι → T.pureField := Sum.elim
+    (fun j => (⟨((d j).q : ℂ) * (d j).omega,
+      T.pureField.mul_mem (ratCast_mem T.pureField.toSubfield (d j).q) (d j).omega_mem⟩ : T.pureField)⁻¹)
+    (fun _ => 1)
+  have hu : ∀ x, u x ≠ 0 := by
+    rintro (j | i)
+    · apply inv_ne_zero
+      intro h0
+      have hval : ((d j).q : ℂ) * (d j).omega = 0 := congrArg Subtype.val h0
+      exact mul_ne_zero (Rat.cast_ne_zero.mpr (hq j)) (homega j) hval
+    · exact one_ne_zero
+  have hscaled := algebraicIndependent_mul_units hjoint hu
+  have heq : (fun x => algebraMap T.pureField ℂ (u x) *
+        Sum.elim (fun j => (d j).L_star) (fun i => H.LSeries (E i) (m i)) x) =
+      Sum.elim (fun j => ((d j).regulator : ℂ)) (fun i => H.LSeries (E i) (m i)) := by
+    ext x
+    rcases x with j | i
+    · have hne : ((d j).q : ℂ) * (d j).omega ≠ 0 :=
+        mul_ne_zero (Rat.cast_ne_zero.mpr (hq j)) (homega j)
+      change (((d j).q : ℂ) * (d j).omega)⁻¹ * (d j).L_star = ((d j).regulator : ℂ)
+      rw [(d j).bsd_formula, inv_mul_cancel_left₀ hne]
+      rfl
+    · simp [u]
+  rwa [heq] at hscaled
+
 end JointLIndependence.Main

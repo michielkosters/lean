@@ -1,3 +1,4 @@
+import IwasawaP2.KatoMuEquality
 import IwasawaP2.SignedColeman2
 import Mathlib.RingTheory.DiscreteValuationRing.Basic
 import Mathlib.RingTheory.Ideal.Height
@@ -435,5 +436,83 @@ theorem supersingular_signed_imc_p2_dvr_valuation
     Module.length R C = (k : ℕ∞) + (e : ℕ∞) := by
   have hC := poitou_tate_length_eq_of_kato_offset_right pt e hKato hfin
   rw [hC, colIso.length_eq, length_quotient_span_unit_mul_pow_irreducible hu hϖ k]
+
+/-! ### 4. Direct End-to-End `v = (2)` Bridge from Kato's Branch-Length Theorem -/
+
+/-- Direct end-to-end `v = (2)` signed `μ`-invariant bridge:
+Over any DVR `R` with uniformizer `2` (in particular `R = (Λ₂)_{(2)}`), combining
+`kato_mu_equality_at_two` (with automatic finiteness `kato_H2_length_ne_top`), the 4-term
+Poitou–Tate exact sequence `0 → H1ModZ → LocQuot → XDual → H2 → 0`, and the signed Coleman
+isomorphism `LocQuot ≃ₗ[R] R ⧸ (L_loc)` unconditionally yields:
+`μ(X^{♯/♭}(E/ℚ_∞)^∨) + (1 + v₂(Z.b)) = v₂(L_loc)`. -/
+theorem supersingular_signed_imc_p2_from_kato_at_two
+    {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
+    {H1PlusModZ H1ModZ H1RealMod H2Plus H2 H2RealMod LocQuot XDual : Type*}
+    [AddCommGroup H1PlusModZ] [AddCommGroup H1ModZ] [AddCommGroup H1RealMod]
+    [AddCommGroup H2Plus] [AddCommGroup H2] [AddCommGroup H2RealMod]
+    [AddCommGroup LocQuot] [AddCommGroup XDual]
+    [Module R H1PlusModZ] [Module R H1ModZ] [Module R H1RealMod]
+    [Module R H2Plus] [Module R H2] [Module R H2RealMod]
+    [Module R LocQuot] [Module R XDual]
+    (h2 : Irreducible (2 : R))
+    (Zb : R) (hZb : Zb ≠ 0)
+    (gen : Generates R (2 * Zb) H1PlusModZ H2Plus)
+    (tc : RealComponentType)
+    (eH1Real : H1RealMod ≃ₗ[R] (realTateModule R tc).H1Real)
+    (eH2Real : H2RealMod ≃ₗ[R] (realTateModule R tc).H2Real)
+    (seq : FiberExactSeq R H1PlusModZ H1ModZ H1RealMod H2Plus H2 H2RealMod)
+    (pt : PoitouTateExact4 R H1ModZ LocQuot XDual H2)
+    (L_loc : R)
+    (colIso : LocQuot ≃ₗ[R] R ⧸ Ideal.span ({L_loc} : Set R)) :
+    muInvariant R XDual + (1 + IsDiscreteValuationRing.addVal R Zb) =
+      IsDiscreteValuationRing.addVal R L_loc := by
+  have hkato := kato_mu_equality_at_two h2 Zb hZb gen tc eH1Real eH2Real seq
+  have hH2fin := kato_H2_length_ne_top h2 Zb gen tc eH2Real seq
+  have hpt := poitou_tate_length_identity pt
+  rw [hkato] at hpt
+  have hcancel : Module.length R XDual + IsDiscreteValuationRing.addVal R (2 * Zb) =
+      Module.length R LocQuot := by
+    apply WithTop.add_right_cancel hH2fin
+    calc (Module.length R XDual + IsDiscreteValuationRing.addVal R (2 * Zb)) + Module.length R H2
+        = (IsDiscreteValuationRing.addVal R (2 * Zb) + Module.length R H2) +
+            Module.length R XDual := by abel
+      _ = Module.length R LocQuot + Module.length R H2 := hpt
+  unfold muInvariant
+  rw [← addVal_two_mul_eq_one_add h2 Zb, hcancel, colIso.length_eq,
+    length_quotient_span_singleton L_loc]
+
+/-- Normalized exact `v = (2)` `μ`-invariant equality: when the signed Coleman image of
+`loc₂([Z])` absorbs the branch denominator `2 * Z.b` (`L_loc = (2 * Z.b) * L_norm`),
+`supersingular_signed_imc_p2_from_kato_at_two` cancels `1 + v₂(Z.b)` to yield the exact
+`2`-adic `μ`-invariant equality `μ(X^{♯/♭}(E/ℚ_∞)^∨) = v₂(L_norm)`. -/
+theorem supersingular_signed_imc_p2_mu_exact_of_normalized
+    {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
+    {H1PlusModZ H1ModZ H1RealMod H2Plus H2 H2RealMod LocQuot XDual : Type*}
+    [AddCommGroup H1PlusModZ] [AddCommGroup H1ModZ] [AddCommGroup H1RealMod]
+    [AddCommGroup H2Plus] [AddCommGroup H2] [AddCommGroup H2RealMod]
+    [AddCommGroup LocQuot] [AddCommGroup XDual]
+    [Module R H1PlusModZ] [Module R H1ModZ] [Module R H1RealMod]
+    [Module R H2Plus] [Module R H2] [Module R H2RealMod]
+    [Module R LocQuot] [Module R XDual]
+    (h2 : Irreducible (2 : R))
+    (Zb : R) (hZb : Zb ≠ 0)
+    (gen : Generates R (2 * Zb) H1PlusModZ H2Plus)
+    (tc : RealComponentType)
+    (eH1Real : H1RealMod ≃ₗ[R] (realTateModule R tc).H1Real)
+    (eH2Real : H2RealMod ≃ₗ[R] (realTateModule R tc).H2Real)
+    (seq : FiberExactSeq R H1PlusModZ H1ModZ H1RealMod H2Plus H2 H2RealMod)
+    (pt : PoitouTateExact4 R H1ModZ LocQuot XDual H2)
+    (L_loc L_norm : R)
+    (hL : L_loc = (2 * Zb) * L_norm)
+    (colIso : LocQuot ≃ₗ[R] R ⧸ Ideal.span ({L_loc} : Set R)) :
+    muInvariant R XDual = IsDiscreteValuationRing.addVal R L_norm := by
+  have hmain := supersingular_signed_imc_p2_from_kato_at_two
+    h2 Zb hZb gen tc eH1Real eH2Real seq pt L_loc colIso
+  rw [hL, IsDiscreteValuationRing.addVal_mul, addVal_two_mul_eq_one_add h2 Zb,
+    add_comm (1 + IsDiscreteValuationRing.addVal R Zb)] at hmain
+  have hval_ne_top : 1 + IsDiscreteValuationRing.addVal R Zb ≠ ⊤ := by
+    rw [← addVal_two_mul_eq_one_add h2 Zb, ne_eq, IsDiscreteValuationRing.addVal_eq_top_iff]
+    exact mul_ne_zero h2.ne_zero hZb
+  exact WithTop.add_right_cancel hval_ne_top hmain
 
 end IwasawaP2
