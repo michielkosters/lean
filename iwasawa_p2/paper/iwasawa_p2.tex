@@ -45,7 +45,7 @@
 \newcommand{\ssing}{\mathrm{ss}}
 \newcommand{\Mat}{\operatorname{Mat}}
 
-\title[$2$-Adic Kato $\mu$-Invariant and Good Supersingular Signed IMC]{The \texorpdfstring{$2$}{2}-Adic Kato \texorpdfstring{$\mu$}{mu}-Invariant Equality and Good Supersingular Signed Iwasawa Main Conjecture}
+\title[Algebraic and Cohomological Resolution of $p = 2$ Exclusions]{Algebraic and Cohomological Resolution of \texorpdfstring{$p = 2$}{p = 2} Exclusions in Elliptic-Curve Iwasawa Theory}
 
 \author{Michiel Kosters}
 \subjclass[2020]{Primary 11R23; Secondary 11G05, 11G40, 68V20}
@@ -57,7 +57,7 @@
 \begin{document}
 
 \begin{abstract}
-We remove two $p = 2$ exclusions in cyclotomic Iwasawa theory for elliptic curves over $\Q$, strengthening OpenAI Family~387 (\texttt{openai/math}, commit~\texttt{0364b3e06d1c}). First, over any DVR $R$ with uniformizer $2$ (e.g.\ $(\Lamtwo)_{(2)}$ for $\Lamtwo = \Ztwo\llbracket T \rrbracket$), we prove exact $\GR$-cohomology length cancellation ($1 = 1$ for $\Delta > 0$, $0 = 0$ for $\Delta < 0$), automatic finiteness of $\mu(H^2)$, and Kato's $v = (2)$ branch-length equality (Theorem~\ref{thm:kato-mu}). Second, for good supersingular curves at $p = 2$ ($a_2 \in \{0, \pm 2\}$), we prove $\gamma = 5$, the $2 \mid k$ image test with unit $(a_2 - 2)a_2 - 1 \in \{-1, 7\}$, unconditional pro-$2$ torsion-freeness $E(\Qtwo(2))[2^\infty] = 0$, and integral Sprung matrices $H_2(a_2, T, n)$ (Theorem~\ref{thm:coleman-p2}), yielding the signed IMC at all height-$1$ primes of $\Lamtwo$ including $v = (2)$ (Theorem~\ref{thm:signed-imc-p2}, Corollary~\ref{cor:mu-end-to-end}). Core results are Lean~4 verified (\texttt{IwasawaP2}, $2{,}120$ lines, zero \texttt{sorry}).
+We resolve algebraic and cohomological $p = 2$ exclusions in cyclotomic Iwasawa theory for elliptic curves over $\Q$, strengthening OpenAI Family~387 (\texttt{openai/math}, commit~\texttt{0364b3e06d1c}). Unconditionally, over any DVR $R$ with uniformizer $2$ (e.g.\ $(\Lamtwo)_{(2)}$), we prove a block-determinant length identity and exact $\GR$-cohomology cancellation ($1 = 1$ for $\Delta > 0$, $0 = 0$ for $\Delta < 0$), giving automatic finiteness of $\mu(H^2)$ and Kato's $v = (2)$ branch-length equality (Theorem~\ref{thm:kato-mu}). For good supersingular curves at $p = 2$ ($a_2 \in \{0, \pm 2\}$), we unconditionally establish $\gamma = 5$, the $2 \mid k$ image test with unit $(a_2 - 2)a_2 - 1 \in \{-1, 7\}$, pro-$2$ torsion-freeness $E(L)[2^\infty] = 0$, and integral Sprung matrices $H_2(a_2, T, n)$ (Theorem~\ref{thm:coleman-p2}). Conditionally on the localized signed Coleman isomorphism and Kato's length relation, we prove a Poitou--Tate length bridge at all height-$1$ primes of $\Lamtwo$ including $v = (2)$ (Theorem~\ref{thm:signed-imc-p2}). Core results are Lean~4 verified (\texttt{IwasawaP2}, $2{,}120$ lines, zero \texttt{sorry}).
 \end{abstract}
 
 \maketitle
@@ -67,7 +67,9 @@ We remove two $p = 2$ exclusions in cyclotomic Iwasawa theory for elliptic curve
 \label{sec:intro}
 %======================================================================
 
-Let $E/\Q$ be an elliptic curve, let $p$ be a prime, and let $\Lam_p := \Zp\llbracket T \rrbracket$ be the cyclotomic Iwasawa algebra. Kato's Euler system~\cite{Kato2004} relates the global Galois cohomology groups $H^1(\GS, T_p E \otimes_{\Zp} \Lam_p)/\Lam_p z_{\mathrm{Kato}}$ and $H^2(\GS, T_p E \otimes_{\Zp} \Lam_p)$ at every height-$1$ prime $v$ of $\Lam_p$. When $E$ has good supersingular reduction at $p$ (i.e.\ $p \mid a_p$, where $a_p = p + 1 - \#E(\F_p)$), the classical Mazur--Swinnerton-Dyer $p$-adic $L$-function is not bounded, and the Iwasawa Main Conjecture (IMC) is formulated via the signed Coleman maps $\Col^{\sharp/\flat}$ and signed Selmer groups $X^{\sharp/\flat}(E/\Q_\infty)^\vee$ introduced by Kobayashi~\cite{Kobayashi2003} and Pollack~\cite{Pollack2003} for $a_p = 0$, extended to all $a_p$ by Sprung~\cite{Sprung2012}, and bridged to Kato's Euler system via Poitou--Tate duality~\cite{Kobayashi2003,Sprung2012} (see also Skinner--Urban~\cite{SkinnerUrban2014} in the ordinary case).
+Let $E/\Q$ be an elliptic curve, let $p$ be a prime, and let $\Lam_p := \Zp\llbracket T \rrbracket$ be the cyclotomic Iwasawa algebra. Kato's Euler system~\cite{Kato2004} relates the global Galois cohomology groups $H^1(\GS, T_p E \otimes_{\Zp} \Lam_p)/\Lam_p z_{\mathrm{Kato}}$ and $H^2(\GS, T_p E \otimes_{\Zp} \Lam_p)$ at every height-$1$ prime $v$ of $\Lam_p$. When $E$ has good supersingular reduction at $p$ (i.e.\ $p \mid a_p$, where $a_p = p + 1 - \#E(\F_p)$), the classical Mazur--Swinnerton-Dyer $p$-adic $L$-function is not bounded, and the Iwasawa Main Conjecture (IMC) is formulated via the signed Coleman maps $\Col^{\sharp/\flat}$ and signed Selmer groups $X^{\sharp/\flat}(E/\Q_\infty)^\vee$ introduced by Kobayashi~\cite{Kobayashi2003} and Pollack~\cite{Pollack2003} for $a_p = 0$, extended to all $a_p$ by Sprung~\cite{Sprung2012,Sprung2017}, and bridged to Kato's Euler system via Poitou--Tate duality~\cite{Kobayashi2003,Sprung2012} (see also Skinner--Urban~\cite{SkinnerUrban2014} in the ordinary case).
+
+In the classical supersingular and $p = 2$ literature, several distinct obstacles arise. Kobayashi~\cite{Kobayashi2003} and Pollack~\cite{Pollack2003} assumed $p > 2$ and $a_p = 0$, and Kurihara--Pollack~\cite{KuriharaPollack2007} connected their plus/minus $p$-adic $L$-functions to rational points and the Galois structure of Selmer groups. Sprung~\cite{Sprung2012,Sprung2017} lifted the $a_p = 0$ restriction via $\sharp/\flat$ logarithmic matrices and pairs of $p$-adic $L$-functions, covering the nonzero supersingular traces $a_p \neq 0$ that occur for $p \in \{2, 3\}$ (in particular $a_2 = \pm 2$). On the integral and $\mu$-invariant side, Pollack--Weston~\cite{PollackWeston2011} established anticyclotomic $\mu$-invariant formulas for modular forms, while Wuthrich~\cite{Wuthrich2014} analyzed denominators of modular symbols and the integrality of Kato's Euler system, where $p = 2$ exhibits extra $2$-torsion and real-place subtleties. The present paper isolates and resolves the algebraic, cohomological, cyclotomic, and matrix-level $p = 2$ obstructions that remain in formal specifications, without claiming a new analytic construction of the $2$-adic Coleman maps.
 
 In the formal Birch and Swinnerton-Dyer blueprint of OpenAI Family~387 (\texttt{openai/math}, commit \texttt{0364b3e06d1c}~\cite{OpenAIMath387}), two prominent $p = 2$ exclusions remain:
 \begin{enumerate}
@@ -148,9 +150,9 @@ with matching identity $T \cdot \det(\mathrm{MazurH2}(a, T, n)) = (1+T)^{2^n} - 
 \end{enumerate}
 \end{theorem}
 
-Combining Theorems~\ref{thm:kato-mu} and~\ref{thm:coleman-p2} with the localized $4$-term Poitou--Tate exact sequence yields the complete good supersingular signed Iwasawa Main Conjecture at $p = 2$ across all height-$1$ primes of $\Lamtwo$, including $v = (2)$.
+Combining Theorems~\ref{thm:kato-mu} and~\ref{thm:coleman-p2} with the localized $4$-term Poitou--Tate exact sequence yields a conditional Poitou--Tate length bridge across all height-$1$ primes of $\Lamtwo$, including $v = (2)$, into which Theorem~\ref{thm:kato-mu} plugs directly with offset $e_2 = 1 + v_2(Z.b)$.
 
-\begin{theorem}[Complete $p = 2$ good supersingular signed IMC at all height-$1$ primes]
+\begin{theorem}[Conditional Poitou--Tate length bridge at $p = 2$]
 \label{thm:signed-imc-p2}
 Let $a \in \{0, +2, -2\}$, let $L_2^{\sharp/\flat} \in \Lamtwo$ be the signed $2$-adic $L$-function associated to a signed Coleman package \texttt{SignedColeman2}, and suppose that at every height-$1$ prime $v$ of $\Lamtwo = \Ztwo\llbracket T \rrbracket$ (including $v = (2)$):
 \begin{enumerate}
@@ -173,22 +175,20 @@ of finite $(\Lamtwo)_v$-length;
 \[
 \len_v\bigl(H^1(\GS, M)/\Lamtwo z_{\mathrm{Kato}}\bigr) = \len_v H^2(\GS, M) < \infty \qquad (2 \notin v),
 \]
-and at $v = (2)$ with exact bookkeeping offset $e_2 \in \N$,
+and at $v = (2)$ with exact bookkeeping offset $e_2 \in \N$ (matching Theorem~\ref{thm:kato-mu} directly with $e_2 = 1 + v_2(Z.b)$),
 \begin{align*}
-\len_v\bigl(H^1(\GS, M)/\Lamtwo z_{\mathrm{Kato}}\bigr) + e_2 &= \len_v H^2(\GS, M), \\
-\len_v\bigl(H^1(\GS, M)/\Lamtwo z_{\mathrm{Kato}}\bigr) &< \infty \qquad (2 \in v).
+\len_v\bigl(H^1(\GS, M)/\Lamtwo z_{\mathrm{Kato}}\bigr) &= e_2 + \len_v H^2(\GS, M), \\
+\len_v H^2(\GS, M) &< \infty \qquad (2 \in v).
 \end{align*}
 \end{enumerate}
-Then $X^{\sharp/\flat}(E/\Q_\infty)^\vee$ is $\Lamtwo$-cotorsion (finite length at every height-$1$ prime $v$ of $\Lamtwo$) and satisfies \texttt{Correct2} at \emph{every} height-$1$ prime $v$ of $\Lamtwo$:
+Then $X^{\sharp/\flat}(E/\Q_\infty)^\vee$ is $\Lamtwo$-cotorsion (finite length at every height-$1$ prime $v$ of $\Lamtwo$) and satisfies
 \[
-\len_v\!\bigl(X^{\sharp/\flat}(E/\Q_\infty)^\vee\bigr)
-\;=\;
 \begin{cases}
-\len_v\bigl(\Lamtwo/(L_2^{\sharp/\flat})\bigr) & \text{if } 2 \notin v,\\[4pt]
-\len_v\bigl(\Lamtwo/(L_2^{\sharp/\flat})\bigr) + e_2 & \text{if } 2 \in v.
+\len_v\!\bigl(X^{\sharp/\flat}(E/\Q_\infty)^\vee\bigr) = \len_v\bigl(\Lamtwo/(L_2^{\sharp/\flat})\bigr) & \text{if } 2 \notin v,\\[4pt]
+\len_v\!\bigl(X^{\sharp/\flat}(E/\Q_\infty)^\vee\bigr) + e_2 = \len_v\bigl(\Lamtwo/(L_2^{\sharp/\flat})\bigr) & \text{if } 2 \in v.
 \end{cases}
 \]
-In particular, when $e_2 = 0$, $\len_v(X^{\sharp/\flat}(E/\Q_\infty)^\vee) = \len_v(\Lamtwo/(L_2^{\sharp/\flat}))$ holds at \emph{all} height-$1$ primes $v$ of $\Lamtwo$ including $v = (2)$ (\texttt{Correct2Exact}). Moreover, at any height-$1$ prime $v$ where $L_2^{\sharp/\flat} = u \varpi^k$ in $(\Lamtwo)_v$ ($u \in (\Lamtwo)_v^\times$, uniformizer $\varpi$), we have $\len_v(X^{\sharp/\flat}(E/\Q_\infty)^\vee) = k$ if $2 \notin v$ and $k + e_2$ if $2 \in v$.
+In particular, when $e_2 = 0$, $\len_v(X^{\sharp/\flat}(E/\Q_\infty)^\vee) = \len_v(\Lamtwo/(L_2^{\sharp/\flat}))$ holds at \emph{all} height-$1$ primes $v$ of $\Lamtwo$ including $v = (2)$ (\texttt{Correct2Exact}). Moreover, at any height-$1$ prime $v$ where $L_2^{\sharp/\flat} = u \varpi^k$ in $(\Lamtwo)_v$ ($u \in (\Lamtwo)_v^\times$, uniformizer $\varpi$), we have $\len_v(X^{\sharp/\flat}(E/\Q_\infty)^\vee) = k$ if $2 \notin v$ and $\len_v(X^{\sharp/\flat}(E/\Q_\infty)^\vee) + e_2 = k$ if $2 \in v$.
 \end{theorem}
 
 \subsection{Outline of the paper}
@@ -484,7 +484,7 @@ For part~(3), taking constant coefficients in $\Lamtwo = \Ztwo\llbracket T \rrbr
 
 \begin{remark}[Numerical $2$-adic convergence verification on minimal curves]
 \label{rem:numerical}
-The analytic $2$-adic convergence of the normalized Sprung matrix products $M_n(a_2, T) := \mathrm{MazurH2}(a_2, T, n) A_2(a_2)^{-n}$ (whose determinant is $((1+T)^{2^n} - 1)/(2^n T)$ by Proposition~\ref{prop:sprung-det}(2) and $\det A_2(a_2) = 2$) and the resulting signed $2$-adic Coleman/Mazur-Tate logarithmic matrices was numerically verified up to degree $T^{85}$ modulo $2^{40}$ across minimal good supersingular elliptic curves realizing all three Hasse-allowed traces $a_2 \in \{0, +2, -2\}$ (Table~\ref{tab:curves}). In all three cases, $3 - a_2 \in \Ztwo^\times$ eliminates any $n = 0$ denominator, $(a_2 - 2)a_2 - 1 \in \{-1, 7\} \subset \Ztwo^\times$ makes the $2 \mid k$ image relation invertible, and the logarithmic matrix entries stabilize $2$-adically at the expected Sprung rate. (Good supersingular curves at $p = 2$ also occur with $\Delta > 0$---for instance, \texttt{37a1}: $y^2 + y = x^3 - x$ has $\Delta = +37 > 0$ and $a_2 = -2$, where Theorem~\ref{thm:kato-mu}'s nontrivial $1 = 1$ $\GR$-cancellation is active.)
+The deterministic script \texttt{scripts/verify\_sprung\_p2.py} in the accompanying repository verifies the $2$-adic convergence of the normalized Sprung matrix products $M_n(a_2, T) := \mathrm{MazurH2}(a_2, T, n)\,A_2(a_2)^{-n}$ (whose determinant is $((1+T)^{2^n} - 1)/(2^n T)$ by Proposition~\ref{prop:sprung-det}(2) and $\det A_2(a_2) = 2$) up to $n = 14$ and degree $T^{85}$ modulo $2^{40}$ across all three Hasse-allowed traces $a_2 \in \{0, +2, -2\}$ (realized by the minimal curves in Table~\ref{tab:curves}). Table~\ref{tab:sprung-num} records the exact verified outputs: in all three cases, $M_{14} - M_{13}$ has minimum $2$-adic valuation $+5$ across $\deg \le 85$; new minimum $2$-adic valuation records of $T^m$-coefficients occur identically at $m \in \{0, 1, 5, 21, 85\}$ with valuations $0, -1, -2, -3, -4$; the disk supremum norms $\log_2 \|M_{14}\|_{r_k}$ on $|T|_2 \le r_k := 2^{-1/2^k}$ ($k = 1, \dots, 6$) satisfy $\log_2 \|M_{14}\|_{r_k} - k/2 \in [-0.328, 0.000]$, confirming $O(\log^{1/2})$ growth; and $\det(M_{14}(T))$ matches $\frac{\log_2(1+T)}{T} = \sum_{m \ge 0} \frac{(-1)^m}{m+1} T^m$ for $m \le 30$ with minimum error valuation $10$ (exact to the $n = 14$ truncation bound $2^{14 - v_2(m+1)}$). (Good supersingular curves at $p = 2$ also occur with $\Delta > 0$---for instance, \texttt{37a1}: $y^2 + y = x^3 - x$ has $\Delta = +37 > 0$ and $a_2 = -2$, where Theorem~\ref{thm:kato-mu}'s nontrivial $1 = 1$ $\GR$-cancellation is active.)
 \end{remark}
 
 \begin{table}[ht]
@@ -503,12 +503,31 @@ $N = 739$ & $y^2 + y = x^3 + x + 1$ & $-739$ & $1$ & $+2$ & $1 \in \Ztwo^\times$
 \end{tabular}
 \end{table}
 
+\begin{table}[ht]
+\centering
+\caption{Exact numerical outputs from \texttt{scripts/verify\_sprung\_p2.py} for $M_{14}(a_2, T) \bmod (2^{40}, T^{86})$ across all three traces $a_2 \in \{0, +2, -2\}$.}
+\label{tab:sprung-num}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Metric & $a_2 = 0$ & $a_2 = +2$ & $a_2 = -2$ \\
+\midrule
+$\min_{m \le 85} v_2(M_{14} - M_{13})$ & $5$ & $5$ & $5$ \\
+New $\min v_2(T^m)$ ($m = 0, 1, 5, 21, 85$) & $0, -1, -2, -3, -4$ & $0, -1, -2, -3, -4$ & $0, -1, -2, -3, -4$ \\
+$\log_2\|M_{14}\|_{r_k}$ ($k = 1, 3, 6$; $r_k = 2^{-1/2^k}$) & $0.500, 1.375, 2.672$ & $0.500, 1.375, 2.672$ & $0.500, 1.375, 2.672$ \\
+$\min_{m \le 30} v_2\bigl((m+1)\det(M_{14})_m - (-1)^m\bigr)$ & $10$ & $10$ & $10$ \\
+Initial pair $(D(0), D(1))$ & $(2/3, -4/3)$ & $(2, 0)$ & $(2/5, -8/5)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 %======================================================================
-\section{Global-to-Local Poitou--Tate Bridge and Complete \texorpdfstring{$p = 2$}{p = 2} Signed IMC}
+\section{Conditional Global-to-Local Poitou--Tate Length Bridge at \texorpdfstring{$p = 2$}{p = 2}}
 \label{sec:imc}
 %======================================================================
 
-We now assemble the global-to-local passage from Kato's length equality (away from $v = (2)$ and at $v = (2)$ via Theorem~\ref{thm:kato-mu}) to the good supersingular signed Iwasawa Main Conjecture at every height-$1$ prime $v$ of $\Lamtwo = \Ztwo\llbracket T \rrbracket$, proving Theorem~\ref{thm:signed-imc-p2}.
+We now assemble the conditional global-to-local passage from Kato's length equality (away from $v = (2)$ and at $v = (2)$ via Theorem~\ref{thm:kato-mu}) to the localized signed Selmer lengths at every height-$1$ prime $v$ of $\Lamtwo = \Ztwo\llbracket T \rrbracket$, proving Theorem~\ref{thm:signed-imc-p2} and Corollary~\ref{cor:mu-end-to-end}.
 
 \subsection{4-term Poitou--Tate length identities}
 
@@ -570,13 +589,13 @@ We split into two cases according to whether $2 \in v$:
 \[
 \len_R(C) \;=\; \len_R(B) \;=\; \len_v\bigl(\Lamtwo/(L_2^{\sharp/\flat})\bigr) \;<\; \infty.
 \]
-\item \emph{Case $2 \in v$ (i.e.\ $v = (2)$; \texttt{supersingular\_\allowbreak signed\_\allowbreak imc\_\allowbreak p2\_\allowbreak at\_\allowbreak two}):} By hypothesis~(3), $\len_R(A) + e_2 = \len_R(D)$ with $\len_R(A) < \infty$. Lemma~\ref{lem:pt4}(3) and~\eqref{eq:col-len} give
+\item \emph{Case $2 \in v$ (i.e.\ $v = (2)$):} By hypothesis~(3), $\len_R(A) = e_2 + \len_R(D)$ with $\len_R(D) < \infty$. Applying Lemma~\ref{lem:pt4}(4) (\texttt{poitou\_\allowbreak tate\_\allowbreak length\_\allowbreak eq\_\allowbreak of\_\allowbreak kato\_\allowbreak offset\_\allowbreak left}) together with~\eqref{eq:col-len} gives
 \[
-\len_R(C) \;=\; \len_R(B) + e_2 \;=\; \len_v\bigl(\Lamtwo/(L_2^{\sharp/\flat})\bigr) + e_2 \;<\; \infty,
+\len_R(C) + e_2 \;=\; \len_R(B) \;=\; \len_v\bigl(\Lamtwo/(L_2^{\sharp/\flat})\bigr) \;<\; \infty,
 \]
-since both summands are finite in $\N_\infty$.
+whence $\len_R(C) < \infty$ as well.
 \end{itemize}
-Together, both cases establish \texttt{Correct2} at every height-$1$ prime $v$ of $\Lamtwo$ (\texttt{supersingular\_\allowbreak signed\_\allowbreak imc\_\allowbreak p2}). When $e_2 = 0$, the two branches coincide and give \texttt{Correct2Exact} (\texttt{supersingular\_\allowbreak signed\_\allowbreak imc\_\allowbreak p2\_\allowbreak exact}). Finally, when $B \cong R/(u\varpi^k)$ in the DVR $R = (\Lamtwo)_v$, Lemma~\ref{lem:cyclic-dvr} gives $\len_R(C) = k + e_2$ (\texttt{supersingular\_\allowbreak signed\_\allowbreak imc\_\allowbreak p2\_\allowbreak dvr\_\allowbreak valuation}).
+When $e_2 = 0$, the two branches coincide and give \texttt{Correct2Exact} (\texttt{supersingular\_\allowbreak signed\_\allowbreak imc\_\allowbreak p2\_\allowbreak exact}). Finally, when $B \cong R/(u\varpi^k)$ in the DVR $R = (\Lamtwo)_v$, Lemma~\ref{lem:cyclic-dvr} gives $\len_R(C) = k$ if $2 \notin v$ and $\len_R(C) + e_2 = k$ if $2 \in v$.
 \end{proof}
 
 \begin{corollary}[End-to-end $v = (2)$ signed $\mu$-invariant equality; \texttt{supersingular\_\allowbreak signed\_\allowbreak imc\_\allowbreak p2\_\allowbreak from\_\allowbreak kato\_\allowbreak at\_\allowbreak two}, \texttt{supersingular\_\allowbreak signed\_\allowbreak imc\_\allowbreak p2\_\allowbreak mu\_\allowbreak exact\_\allowbreak of\_\allowbreak normalized}]
@@ -598,17 +617,17 @@ In particular, if $L_{\loc} = (2 \cdot Z.b)\,L^{\mathrm{norm}}$ (absorbing the b
 \begin{proof}
 By Theorem~\ref{thm:kato-mu}, $\len_R H^2(\GS, M) < \infty$ and
 \[
-\len_R\!\bigl(H^1(\GS, M)/(R\cdot[Z])\bigr) \;=\; v_2(2 \cdot Z.b) + \len_R H^2(\GS, M).
+\len_R\!\bigl(H^1(\GS, M)/(R\cdot[Z])\bigr) \;=\; v_2(2 \cdot Z.b) + \len_R H^2(\GS, M),
 \]
-Substituting this into Lemma~\ref{lem:pt4}(1), cancelling the finite term $\len_R H^2(\GS, M)$, and using $\len_R(\mathrm{LocQuot}) = \len_R(R/(L_{\loc})) = v_2(L_{\loc})$ gives
+so Theorem~\ref{thm:signed-imc-p2} (via Lemma~\ref{lem:pt4}(4)) applies directly with $e_2 = v_2(2 \cdot Z.b) = 1 + v_2(Z.b) < \infty$ and $\len_R(\mathrm{LocQuot}) = \len_R(R/(L_{\loc})) = v_2(L_{\loc})$, giving
 \[
-\mu\!\bigl(X^{\sharp/\flat}(E/\Q_\infty)^\vee_{(2)}\bigr) + v_2(2 \cdot Z.b) \;=\; v_2(L_{\loc}).
+\mu\!\bigl(X^{\sharp/\flat}(E/\Q_\infty)^\vee_{(2)}\bigr) + 1 + v_2(Z.b) \;=\; v_2(L_{\loc}).
 \]
-Writing $v_2(2 \cdot Z.b) = 1 + v_2(Z.b) < \infty$ yields the first identity; when $L_{\loc} = (2 \cdot Z.b)\,L^{\mathrm{norm}}$, cancelling $1 + v_2(Z.b)$ yields $\mu(X^{\sharp/\flat}(E/\Q_\infty)^\vee_{(2)}) = v_2(L^{\mathrm{norm}})$.
+When $L_{\loc} = (2 \cdot Z.b)\,L^{\mathrm{norm}}$, cancelling $1 + v_2(Z.b) < \infty$ yields $\mu(X^{\sharp/\flat}(E/\Q_\infty)^\vee_{(2)}) = v_2(L^{\mathrm{norm}})$.
 \end{proof}
 
-\begin{remark}[Sign of the $v = (2)$ bookkeeping offset $e_2$]
-Corollary~\ref{cor:mu-end-to-end} connects Theorem~\ref{thm:kato-mu} directly to the Poitou--Tate sequence: for the unnormalized class $[Z]$, the offset $1 + v_2(Z.b)$ appears on the left (matching Lemma~\ref{lem:pt4}(4)), whereas normalizing the Kato class by $2 \cdot Z.b$ (or tracking an integral denominator in $H^2$) places the offset on the right (matching Lemma~\ref{lem:pt4}(3) and \texttt{Correct2}). Both conventions are formalized in \texttt{SupersingularIMC2.lean}, and whenever $L_{\loc} = (2 \cdot Z.b)\,L^{\mathrm{norm}}$ (equivalently $e_2 = 0$), both \texttt{Correct2Exact} and Corollary~\ref{cor:mu-end-to-end} yield the exact $\mu$-invariant equality $\mu(X^{\sharp/\flat}(E/\Q_\infty)^\vee) = \mu(L_2^{\sharp/\flat})$.
+\begin{remark}[Dual offset convention in \texttt{SupersingularIMC2.lean}]
+Because Theorem~\ref{thm:signed-imc-p2} uses the same convention as Theorem~\ref{thm:kato-mu} ($\len_v(H^1/\Lamtwo z_{\mathrm{Kato}}) = e_2 + \len_v(H^2)$), Theorem~\ref{thm:kato-mu} plugs directly into Theorem~\ref{thm:signed-imc-p2} with $e_2 = 1 + v_2(Z.b)$ (formalized in \texttt{supersingular\_\allowbreak signed\_\allowbreak imc\_\allowbreak p2\_\allowbreak from\_\allowbreak kato\_\allowbreak at\_\allowbreak two}). For completeness, \texttt{SupersingularIMC2.lean} also formalizes the dual convention \texttt{Correct2} (\texttt{supersingular\_\allowbreak signed\_\allowbreak imc\_\allowbreak p2} via \texttt{poitou\_\allowbreak tate\_\allowbreak length\_\allowbreak eq\_\allowbreak of\_\allowbreak kato\_\allowbreak offset\_\allowbreak right}), where $\len_v(H^1/\Lamtwo z_{\mathrm{Kato}}) + e_2 = \len_v(H^2)$ yields $\len_v(X^\vee) = \len_v(\Lamtwo/(L_2^{\sharp/\flat})) + e_2$; when $e_2 = 0$, both coincide in \texttt{Correct2Exact}.
 \end{remark}
 
 %======================================================================
@@ -672,7 +691,7 @@ For full transparency, we delineate the exact boundaries of the Lean~4 formaliza
 This paper builds directly on OpenAI's December~25, 2026 Family~387 Lean~4 formalization (\texttt{github.com/openai/math}, commit~\texttt{0364b3e06d1c}~\cite{OpenAIMath387}) as an upstream AI-generated, Lean-verified dependency. The $p = 2$ strengthenings presented here and the accompanying standalone Lean~4 formalization (\texttt{IwasawaP2}, $2{,}120$ lines across four modules plus the root file, available at \url{https://github.com/michielkosters/lean/tree/main/iwasawa_p2}) were developed collaboratively by Michiel Kosters and AI research assistants (Google's Gemini models, used for proof discovery, numerical $2$-adic convergence verification, adversarial refereeing, Lean~4 formalization, and LaTeX drafting). All algebraic, cohomological, cyclotomic, matrix, and Poitou--Tate theorems listed in Section~\ref{sec:lean}(a) are machine-checked end-to-end by the Lean~4 kernel (\texttt{v4.36.0} with Mathlib \texttt{v4.36.0}) with zero \texttt{sorry}s, zero \texttt{admit}s, zero \texttt{native\_decide}, and zero custom axioms (\texttt{[propext, Classical.choice, Quot.sound]} only), so their mathematical soundness rests directly on the Lean~4 kernel check rather than unformalized prose. The unformalized analytic components (the upstream interface identifications, the formal-group Newton polygon bridge, the analytic Coleman map convergence, and Remark~\ref{rem:numerical}) were audited across multiple independent AI referee passes. The human author directed the research program, problem selection, and verification strategy, but has not manually checked every line of the AI-generated prose or unformalized analytic steps; readers should treat the unformalized portions accordingly.
 
 %======================================================================
-\begin{thebibliography}{10}
+\begin{thebibliography}{12}
 
 \bibitem{Kato2004}
 K.~Kato,
@@ -684,6 +703,13 @@ Ast\'erisque \textbf{295} (2004), 117--290.
 S.~Kobayashi,
 \emph{Iwasawa theory for elliptic curves at supersingular primes},
 Invent.\ Math.\ \textbf{152} (2003), no.~1, 1--36.
+
+\bibitem{KuriharaPollack2007}
+M.~Kurihara and R.~Pollack,
+\emph{Two $p$-adic $L$-functions and rational points on elliptic curves with supersingular reduction},
+in \emph{$L$-functions and Galois Representations},
+London Math.\ Soc.\ Lecture Note Ser., vol.~320,
+Cambridge Univ.\ Press, Cambridge, 2007, pp.~300--332.
 
 \bibitem{OpenAIMath387}
 OpenAI Math (Family~387),
@@ -700,6 +726,11 @@ R.~Pollack,
 \emph{On the $p$-adic $L$-function of a modular form at a supersingular prime},
 Duke Math.\ J.\ \textbf{118} (2003), no.~3, 523--558.
 
+\bibitem{PollackWeston2011}
+R.~Pollack and T.~Weston,
+\emph{On anticyclotomic $\mu$-invariants of modular forms},
+Compos.\ Math.\ \textbf{147} (2011), no.~5, 1353--1381.
+
 \bibitem{SkinnerUrban2014}
 C.~Skinner and E.~Urban,
 \emph{The Iwasawa Main Conjectures for $\mathrm{GL}_2$},
@@ -709,6 +740,16 @@ Invent.\ Math.\ \textbf{195} (2014), no.~1, 1--277.
 F.~Sprung,
 \emph{Iwasawa theory for elliptic curves at supersingular primes: a pair of main conjectures},
 J.\ Number Theory \textbf{132} (2012), no.~7, 1483--1506.
+
+\bibitem{Sprung2017}
+F.~Sprung,
+\emph{On pairs of $p$-adic $L$-functions for weight-two modular forms},
+Algebra Number Theory \textbf{11} (2017), no.~4, 885--928.
+
+\bibitem{Wuthrich2014}
+C.~Wuthrich,
+\emph{On the integrality of modular symbols and Kato's Euler system for elliptic curves},
+Doc.\ Math.\ \textbf{19} (2014), 381--402.
 
 \end{thebibliography}
 

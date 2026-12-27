@@ -1,6 +1,6 @@
-# The $2$-Adic Kato $\mu$-Invariant Equality and Good Supersingular Signed Iwasawa Main Conjecture
+# Algebraic and Cohomological Resolution of $p = 2$ Exclusions in Elliptic-Curve Iwasawa Theory
 
-A self-contained **Lean 4** (`v4.36.0`, Mathlib `v4.36.0`) formalization (**2,120 lines** across 4 modules plus the root file, **zero `sorry`**, **zero `native_decide`**, standard axioms `[propext, Classical.choice, Quot.sound]` only) and accompanying manuscript ([`paper/iwasawa_p2.pdf`](paper/iwasawa_p2.pdf)) removing the $p = 2$ exclusions from Kato's Iwasawa Main Conjecture at $v = (2)$ and from the good supersingular signed Iwasawa Main Conjecture over $\Lambda_2 = \mathbb{Z}_2\llbracket T \rrbracket$.
+A self-contained **Lean 4** (`v4.36.0`, Mathlib `v4.36.0`) formalization (**2,120 lines** across 4 modules plus the root file, **zero `sorry`**, **zero `native_decide`**, standard axioms `[propext, Classical.choice, Quot.sound]` only), numerical verification script ([`scripts/verify_sprung_p2.py`](scripts/verify_sprung_p2.py)), and accompanying manuscript ([`paper/iwasawa_p2.pdf`](paper/iwasawa_p2.pdf)) resolving the algebraic and cohomological $p = 2$ exclusions in cyclotomic elliptic-curve Iwasawa theory over $\Lambda_2 = \mathbb{Z}_2\llbracket T \rrbracket$.
 
 ## Main Verified Theorems (`IwasawaP2`)
 
@@ -18,8 +18,8 @@ A self-contained **Lean 4** (`v4.36.0`, Mathlib `v4.36.0`) formalization (**2,12
   3. **Pro-$2$ torsion-freeness** (`three_dvd_ramification_disjoint_pro2`, `no_algHom_three_dvd_finrank_to_two_pow`, `two_power_torsion_free_of_two_torsion_free`): the formal-group Newton polygon slope $-1/3$ forces $3 \mid e_{\mathrm{tor}}$, disjoint from every $2$-power extension.
   4. **Explicit integral $2$-adic Sprung matrices** (`H2`, `H2Prod`, `MazurH2`, `det_H2`, `H2_prod_det_mul`, `det_MazurH2_mul`, `H2_iwasawa_good_ss_integral`): exact cyclotomic telescoping determinant identities and non-vanishing over $\Lambda_2 = \mathbb{Z}_2\llbracket T \rrbracket$.
 
-- **Theorem 1.3 & Corollary 4.3 — Complete $p = 2$ Good Supersingular Signed IMC at All Height-1 Primes (`IwasawaP2.supersingular_signed_imc_p2`, `IwasawaP2.supersingular_signed_imc_p2_exact`, `IwasawaP2.supersingular_signed_imc_p2_from_kato_at_two`, `IwasawaP2.supersingular_signed_imc_p2_mu_exact_of_normalized`):**
-  Combines the localized $4$-term Poitou–Tate exact sequence (`PoitouTateExact4`, `poitou_tate_length_identity`), the signed Coleman isomorphism, Kato's length equality away from $v = (2)$, and the exact $v = (2)$ branch-length relation (with exact $e_2$ bookkeeping, plus a direct end-to-end $v = (2)$ bridge from `kato_mu_equality_at_two` with automatic finiteness `kato_H2_length_ne_top`) to establish `Correct2` (and `Correct2Exact` when $e_2 = 0$) at **every** height-$1$ prime $v$ of $\Lambda_2 = \mathbb{Z}_2\llbracket T \rrbracket$, including $v = (2)$.
+- **Theorem 1.3 & Corollary 4.3 — Conditional Poitou–Tate Length Bridge at $p = 2$ (`IwasawaP2.poitou_tate_length_eq_of_kato_offset_left`, `IwasawaP2.supersingular_signed_imc_p2_from_kato_at_two`, `IwasawaP2.supersingular_signed_imc_p2_mu_exact_of_normalized`, `IwasawaP2.supersingular_signed_imc_p2`, `IwasawaP2.supersingular_signed_imc_p2_exact`):**
+  Conditionally on the localized $4$-term Poitou–Tate exact sequence (`PoitouTateExact4`), the localized signed Coleman isomorphism, and Kato's length relation (with unified $v = (2)$ offset convention $\operatorname{length}_v(H^1/\Lambda_2 z_{\mathrm{Kato}}) = e_2 + \operatorname{length}_v(H^2)$, into which Theorem 1.1 plugs directly with $e_2 = 1 + v_2(Z.b)$ to give $\operatorname{length}_v(X^{\sharp/\flat}(E/\mathbb{Q}_\infty)^\vee) + e_2 = \operatorname{length}_v(\Lambda_2/(L_2^{\sharp/\flat}))$), establishes the localized length identity at **every** height-$1$ prime $v$ of $\Lambda_2 = \mathbb{Z}_2\llbracket T \rrbracket$, including $v = (2)$ (together with the dual offset convention `Correct2` and exact $e_2 = 0$ specialization `Correct2Exact`).
 
 ## Module & Line-Count Summary
 
@@ -44,6 +44,7 @@ A self-contained **Lean 4** (`v4.36.0`, Mathlib `v4.36.0`) formalization (**2,12
 ## Repository Layout
 
 - `paper/iwasawa_p2.tex` & `paper/iwasawa_p2.pdf` — Accompanying `amsart` manuscript.
+- `scripts/verify_sprung_p2.py` — Deterministic Python script verifying $2$-adic Sprung matrix convergence, valuation records, disk sup-norms, and $\det(M_{14}(T)) \approx \log_2(1+T)/T$ modulo $(2^{40}, T^{86})$ for $a_2 \in \{0, +2, -2\}$.
 - `lean/IwasawaP2.lean` & `lean/IwasawaP2/*.lean` — Standalone Lean 4 formalization (`2,120` lines).
 - `lean/lakefile.toml`, `lean/lean-toolchain`, `lean/lake-manifest.json` — Reproducible Lake build configuration (`leanprover/lean4:v4.36.0`, Mathlib `v4.36.0`).
 
@@ -52,4 +53,7 @@ A self-contained **Lean 4** (`v4.36.0`, Mathlib `v4.36.0`) formalization (**2,12
 ```bash
 cd lean
 lake build IwasawaP2
+
+# Numerical 2-adic Sprung matrix verification (Remark 3.4 / Table 2)
+python3 ../scripts/verify_sprung_p2.py
 ```
