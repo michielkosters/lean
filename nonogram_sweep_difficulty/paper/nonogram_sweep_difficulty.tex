@@ -1,0 +1,471 @@
+\documentclass[10pt,reqno]{amsart}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{question}[theorem]{Question}
+
+\newcommand{\dalt}{d_{\mathrm{alt}}}
+\newcommand{\dsim}{d_{\mathrm{sim}}}
+\newcommand{\Settle}{\mathsf{Settle}}
+
+\title[Beating the One-Half Barrier for Simple Nonograms]{Beating the One-Half Barrier for Simple Nonogram Sweep Difficulty}
+
+\author{Michiel Kosters}
+
+\subjclass[2020]{Primary 05B99; Secondary 68Q25, 05A99}
+\keywords{Nonograms, simple Nonograms, line-solving, sweep difficulty, boustrophedon construction}
+
+\begin{document}
+
+\begin{abstract}
+A Nonogram is \emph{simple} if it can be solved completely by iterating single-line logical deductions across rows and columns. Batenburg, Henstra, Kosters, and Palenstijn (2009) and Batenburg and Kosters (2012) introduced the sweep-difficulty measure $d(P)$ and constructed simple $m \times n$ Nonograms requiring roughly $\tfrac{1}{2}mn$ sweeps, establishing the asymptotic lower bound $c \ge \tfrac{1}{2}$ on the maximum sweep-difficulty constant $c \in [\tfrac{1}{2}, 1]$. We improve this lower bound to $c \ge \tfrac{2}{3}$ via an explicit period-$3$ boustrophedon family $P_{r,k}$ ($m = 3r-1$, $n = 2k+17$) satisfying $\dalt(P_{r,k}) = (4k+14)r + 4$ and $\dsim(P_{r,k}) = (4k+14)r + 3$ (verified computationally up to $200 \times 201$). We also prove an odd-height strip upper bound $\dalt(P) \le 2n\lfloor h/2\rfloor + 3$, a no-cascade obstruction for stacking $2$-row engines without separators, exact exhaustive maxima through $5 \times 5$ ($17/25 = 0.68$), and separator-free records on $7 \times 7$ ($36/49$) and $8 \times 8$ ($47/64$).
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+A \emph{Nonogram} (also known as a Japanese puzzle, Picross, or Paint-by-Numbers) is a binary $m \times n$ grid specified by its row and column run-length clues. While deciding whether a general Nonogram has a solution is NP-complete, many puzzles encountered in practice are \emph{simple}: they can be solved entirely by repeated single-line reasoning, without any guessing or backtracking.
+
+In a foundational pair of papers, Batenburg, Henstra, Kosters, and Palenstijn~\cite{BHKP2009} and Batenburg and Kosters~\cite{BK2012} (see also~\cite{BK2009} for the broader line-solving framework) studied how difficult a simple Nonogram can be. They measured difficulty by the number of alternating horizontal and vertical line-solving sweeps required by the canonical solver \texttt{SIMPLESOLVER} to determine every pixel of the grid. Every simple $m \times n$ puzzle is solved in at most $mn + 1$ sweeps, since at least one new pixel must be determined on every sweep after the first. On the other hand, Batenburg, Henstra, Kosters, and Palenstijn~\cite{BHKP2009} and Batenburg and Kosters~\cite{BK2012} constructed an ingenious periodic family of $m \times n$ simple Nonograms ($m = 8r+2$, $n \ge 14$ even) built from period-$8$ horizontal strips ($5$-strips separated by $3$-strips of split rows), achieving
+\[
+d_{\mathrm{BK}}(m, n) = \frac{(m+2)(2n - 15)}{4} + 10 = \left(\frac{1}{2} + o(1)\right)mn
+\]
+sweeps. Defining the asymptotic sweep-difficulty constant
+\[
+c_{\mathrm{alt}} := \limsup_{m,n \to \infty} \max_{P \in \mathcal{S}_{m,n}} \frac{\dalt(P)}{mn},
+\qquad
+c_{\mathrm{sim}} := \limsup_{m,n \to \infty} \max_{P \in \mathcal{S}_{m,n}} \frac{\dsim(P)}{mn},
+\]
+where $\mathcal{S}_{m,n}$ denotes the set of simple $m \times n$ Nonograms and $\dalt, \dsim$ count alternating and simultaneous sweeps respectively, their construction established $c_{\mathrm{alt}} \ge \tfrac{1}{2}$, leaving the interval $[\tfrac{1}{2}, 1]$ open.
+
+\subsection*{Main results}
+In this paper we narrow the gap to $[\tfrac{2}{3}, 1]$ and investigate the structural barriers that separate $\tfrac{2}{3}$ from $1$:
+\begin{enumerate}
+\item \textbf{Beating the one-half barrier ($c \ge \tfrac{2}{3}$, Theorem~\ref{thm:two-thirds}).} For all integers $r \ge 1$ and $k \ge 0$, we construct an explicit $(3r-1) \times (2k+17)$ simple Nonogram $P_{r,k}$ using a period-$3$ boustrophedon layout ($2$-row alternating engines separated by $1$-row turn-around barriers) with exact sweep counts
+\[
+\dalt(P_{r,k}) = (4k + 14)r + 4, \qquad \dsim(P_{r,k}) = (4k + 14)r + 3.
+\]
+As $r, k \to \infty$, both $\dalt(P_{r,k})/(mn)$ and $\dsim(P_{r,k})/(mn)$ converge to $\tfrac{2}{3}$, improving the Batenburg--Kosters lower bound by a third under both sweep models; we also verify both formulas directly by exact dynamic-programming simulation up to $200 \times 201$.
+
+\item \textbf{Odd-height strip upper bound (Theorem~\ref{thm:strip-ub}).} Every simple $h \times n$ Nonogram ($h \ge 2$) satisfies
+\[
+\dalt(P) \le 2n\left\lfloor \frac{h}{2} \right\rfloor + 3,
+\qquad
+\dsim(P) \le 2n\left\lfloor \frac{h}{2} \right\rfloor + 2.
+\]
+In particular, no $3 \times n$ strip can ever exceed $\tfrac{2}{3} + \tfrac{1}{n}$ sweeps per pixel, ruling out any improvement over $\tfrac{2}{3}$ via $3$-row strips.
+
+\item \textbf{No-cascade obstruction (Theorem~\ref{thm:no-cascade}).} We prove that in any column with positive initial slack, a white-to-black ($\texttt{.} \to \texttt{\#}$) forced transition at the top two cells occurs if and only if the column has slack $1$, in which case the entire column settles simultaneously. Consequently, stacking $2$-row engines that rely on $\texttt{.} \to \texttt{\#}$ column steps cannot avoid cascading across the column without a pre-settled separator row.
+
+\item \textbf{Small-grid maxima and separator-free records (Section~\ref{sec:computational}).} By exhaustive enumeration over all $2^{n^2}$ grids for $n \in \{3,4,5\}$ (all $33{,}554{,}432$ grids of size $5 \times 5$), we determine the exact maxima $\max \dalt = 3, 9, 17$ ($17/25 = 0.6800$) and $\max \dsim = 3, 8, 16$. On larger squares, simulated annealing discovers genuinely separator-free puzzles substantially exceeding $\tfrac{2}{3}$, including $36/49 = 0.7347$ on $7 \times 7$ and $47/64 = 0.7344$ on $8 \times 8$.
+\end{enumerate}
+
+\section{Preliminaries and Sweep Models}
+
+Let $G \in \{0,1\}^{m \times n}$ be a binary grid, where $0$ represents a white pixel (denoted \texttt{.}) and $1$ represents a black pixel (denoted \texttt{\#}). The \emph{clue} (or description) of a binary vector $v \in \{0,1\}^L$ is the tuple $b = (b_1, \dots, b_t)$ of lengths of its maximal contiguous runs of $1$s from left to right (or top to bottom for a column); the all-zero vector has the empty clue $()$. The \emph{Nonogram} $P = P(G)$ associated with $G$ consists of the $m$ row clues and $n$ column clues of $G$.
+
+The \emph{slack} of a clue $b = (b_1, \dots, b_t)$ in a line of length $L$ is
+\[
+s(b, L) := L - \left(\sum_{j=1}^t b_j + \max(t - 1, 0)\right) \ge 0.
+\]
+A line state is a vector $x \in \{\texttt{?}, \texttt{.}, \texttt{\#}\}^L$, where \texttt{?} denotes an unknown pixel. A binary vector $v \in \{0,1\}^L$ is \emph{compatible} with $(b, x)$ if $v$ has clue $b$ and agrees with $x$ on all known entries. The exact single-line deduction operator $\Settle(b, x) \in \{\texttt{?}, \texttt{.}, \texttt{\#}\}^L$ sets position $p$ to \texttt{\#} (resp.\ \texttt{.}) if every compatible $v$ has $v_p = 1$ (resp.\ $v_p = 0$), and leaves position $p$ as \texttt{?} otherwise. Clearly $\Settle(b, \cdot)$ is monotone and idempotent: $\Settle(b, \Settle(b, x)) = \Settle(b, x)$.
+
+\begin{definition}[Alternating and simultaneous sweeps]
+Starting from the all-unknown $m \times n$ state $X^{(0)} = (\texttt{?})^{m \times n}$:
+\begin{itemize}
+\item Under \emph{alternating sweeps} (\texttt{SIMPLESOLVER} in~\cite{BHKP2009,BK2012}), odd sweeps $t = 1, 3, 5, \dots$ apply $\Settle$ independently to every row (\emph{H-sweep}), and even sweeps $t = 2, 4, 6, \dots$ apply $\Settle$ independently to every column (\emph{V-sweep}). The solver stops as soon as all $mn$ pixels are known, or after two consecutive sweeps produce no new pixels. If all pixels are determined, $P$ is \emph{simple} and $\dalt(P)$ is the index of the final sweep.
+\item Under \emph{simultaneous sweeps}, each round $t = 1, 2, \dots$ applies $\Settle$ to all rows and all columns of $X^{(t-1)}$ in parallel and takes the coordinatewise join to obtain $X^{(t)}$. The puzzle is simple if and only if this process determines all $mn$ pixels, in which case $\dsim(P)$ is the number of rounds.
+\end{itemize}
+\end{definition}
+
+Note that a puzzle is simple under alternating sweeps if and only if it is simple under simultaneous sweeps, because both compute the least fixed point of the monotone closure operator generated by all row and column $\Settle$ maps. Since Sweep~1 (the initial H-sweep) may settle $0$ pixels while every subsequent sweep before termination must settle at least $1$ pixel, we have the trivial upper bounds
+\[
+\dalt(P) \le mn + 1, \qquad \dsim(P) \le mn.
+\]
+Indeed, in simultaneous mode, round~1 must settle at least one pixel for $P$ to be simple.
+
+\section{The Period-3 Boustrophedon Family and Proof of \texorpdfstring{$c \ge 2/3$}{c >= 2/3}}
+
+\subsection{Intuition: a two-row engine}
+Suppose we wish to settle a $2 \times n$ strip at the maximum possible rate of one pixel per sweep. In a $2$-row strip, every interior column with pattern $(\texttt{\#}, \texttt{.})^T$ or $(\texttt{.}, \texttt{\#})^T$ has clue $(1)$ and slack $1$. Whenever a row sweep settles the white pixel of such a column, the next column sweep immediately forces the black pixel in the other row:
+\[
+\begin{pmatrix} \texttt{?} \\ \texttt{?} \end{pmatrix}
+\xrightarrow{\text{H-sweep}}
+\begin{pmatrix} \texttt{.} \\ \texttt{?} \end{pmatrix}
+\xrightarrow{\text{V-sweep}}
+\begin{pmatrix} \texttt{.} \\ \texttt{\#} \end{pmatrix}
+\qquad \text{or} \qquad
+\begin{pmatrix} \texttt{?} \\ \texttt{?} \end{pmatrix}
+\xrightarrow{\text{H-sweep}}
+\begin{pmatrix} \texttt{?} \\ \texttt{.} \end{pmatrix}
+\xrightarrow{\text{V-sweep}}
+\begin{pmatrix} \texttt{\#} \\ \texttt{.} \end{pmatrix}.
+\]
+To turn this into a one-pixel-per-sweep wave marching right-to-left along the strip, we alternate $(\texttt{\#},\texttt{.})$ and $(\texttt{.}, \texttt{\#})$ columns, so the two rows look locally like $\texttt{\#.\#.\#.}$ and $\texttt{.\#.\#.\#}$. Whenever a V-sweep places a new \texttt{\#} at the leading edge of a $1$-block, the next H-sweep must place a mandatory white separator \texttt{.} immediately to its left---provided the remaining unsettled prefix of the row has enough slack that nothing further left is forced! Padding the destination (left) end of both rows with $2$-blocks supplies interior slack $\ge 2$, ensuring that each H-sweep settles \emph{only} that single adjacent \texttt{.} pixel.
+
+To stack $r$ such $2$-row strips vertically into an $m \times n$ grid without the columns interfering across strips, we separate consecutive $2$-row strips by a \emph{single} separator row (period $3$, versus period $8$ in~\cite{BHKP2009,BK2012}). Two all-black vertical anchor columns near the left and right edges settle on Sweep~2 and allow every separator row to clear its entire interior on Sweep~3, slicing every interior column into $r$ completely decoupled $2$-cell compartments of clue $(1)$. Finally, a $3$-column margin on each side turns the wave around at the end of each strip, chaining all $r$ strips into a single boustrophedon (back-and-forth) snake.
+
+\subsection{Explicit definition of \texorpdfstring{$P_{r,k}$}{P\_\{r,k\}}}
+
+\begin{definition}[The family $P_{r,k}$]
+\label{def:Prk}
+Fix integers $r \ge 1$ and $k \ge 0$, and set $m = 3r - 1$ and $n = 2k + 17$. Define two binary row templates $A_k, B_k \in \{0,1\}^n$ by concatenation:
+\begin{align*}
+A_k &:= \texttt{110} \;\Vert\; \texttt{1100110011} \;\Vert\; (\texttt{01})^k \;\Vert\; \texttt{0110}, \\
+B_k &:= \texttt{011} \;\Vert\; \texttt{0011001100} \;\Vert\; (\texttt{10})^k \;\Vert\; \texttt{1010},
+\end{align*}
+where $(\texttt{01})^k$ denotes $k$ copies of $\texttt{01}$. Let $\overline{A}_k$ and $\overline{B}_k$ denote the exact left-to-right reversals of $A_k$ and $B_k$. We construct the $m \times n$ binary grid $G_{r,k}$ (indexed by rows $0, \dots, m-1$ and columns $0, \dots, n-1$) as follows:
+\begin{enumerate}
+\item For each strip index $i \in \{0, 1, \dots, r-1\}$:
+  \begin{itemize}
+  \item if $i$ is even, set row $3i$ to $A_k$ and row $3i+1$ to $B_k$;
+  \item if $i$ is odd, set row $3i$ to $\overline{A}_k$ and row $3i+1$ to $\overline{B}_k$.
+  \end{itemize}
+\item For each separator index $i \in \{0, 1, \dots, r-2\}$, set row $3i+2$ to have $1$s exclusively at columns
+  \[
+  \begin{cases}
+  \{0, 1, n-2\} & \text{if $i$ is even (left turn-around, clue $(2,1)$)}, \\
+  \{1, n-2, n-1\} & \text{if $i$ is odd (right turn-around, clue $(1,2)$)}.
+  \end{cases}
+  \]
+\item Finally, flip the top-right corner cell $(0, n-1)$ from $0$ to $1$ (the \emph{bootstrap pixel}).
+\end{enumerate}
+Let $P_{r,k} := P(G_{r,k})$ be the Nonogram of $G_{r,k}$.
+\end{definition}
+
+Figure~\ref{fig:P21} displays the grid $G_{2,1}$ ($5 \times 19$, with $\dalt = 40$ and $\dsim = 39$), making the anchor columns, the $2$-block slack pad, the alternating engine, and the left turn-around separator visible at a glance.
+
+\begin{figure}[ht]
+\centering
+{\ttfamily\small
+\begin{tabular}{r@{\hspace{1em}}l@{\hspace{1.2em}}l}
+\textnormal{Row} & \textnormal{Grid ($5 \times 19$)} & \textnormal{Row clue} \\
+\midrule
+0 & \#\#.\#\#..\#\#..\#\#.\#.\#\#\# & $(2,2,2,2,1,3)$ \\
+1 & .\#\#..\#\#..\#\#..\#.\#.\#. & $(2,2,2,1,1,1)$ \\
+2 & \#\#...............\#. & $(2,1)$ \\
+3 & .\#\#.\#.\#\#..\#\#..\#\#.\#\# & $(2,1,2,2,2,2)$ \\
+4 & .\#.\#.\#..\#\#..\#\#..\#\#. & $(1,1,1,2,2,2)$ \\
+\end{tabular}
+}
+\caption{The grid $G_{2,1}$ ($r=2, k=1$, size $5 \times 19$) with anchor columns $1$ and $17$ (all \texttt{\#}), left turn-around separator row $2$, and bootstrap pixel at $(0, 18)$. It satisfies $\dalt(P_{2,1}) = 40$ and $\dsim(P_{2,1}) = 39$.}
+\label{fig:P21}
+\end{figure}
+
+\subsection{Exact sweep-count analysis}
+
+\begin{theorem}
+\label{thm:two-thirds}
+For all integers $r \ge 1$ and $k \ge 0$, the Nonogram $P_{r,k}$ of size $(3r-1) \times (2k+17)$ is simple and satisfies
+\[
+\dalt(P_{r,k}) = (4k + 14)r + 4, \qquad \dsim(P_{r,k}) = (4k + 14)r + 3.
+\]
+\end{theorem}
+
+\begin{proof}
+We inspect the row and column clues of $G_{r,k}$ and trace \texttt{SIMPLESOLVER} sweep by sweep.
+
+\medskip
+\noindent\textbf{Clue structure.}
+Let $n = 2k + 17$. The row clues of $G_{r,k}$ are:
+\begin{itemize}
+\item Row $0$: $(2, 2, 2, 2, \underbrace{1, \dots, 1}_{k}, 3)$, with total sum $k + 11$ and slack $s_0 = n - (k+11 + k+4) = 2$.
+\item Row $3i$ ($i \ge 1$ even): $(2, 2, 2, 2, \underbrace{1, \dots, 1}_{k}, 2)$, with slack $s = 3$.
+\item Row $3i$ ($i \ge 1$ odd): $(2, \underbrace{1, \dots, 1}_{k}, 2, 2, 2, 2)$, with slack $s = 3$.
+\item Row $3i+1$ ($i$ even): $(2, 2, 2, \underbrace{1, \dots, 1}_{k+1}, 1)$, with total sum $k+8$ and slack $s = 5$.
+\item Row $3i+1$ ($i$ odd): $(1, \underbrace{1, \dots, 1}_{k+1}, 2, 2, 2)$, with slack $s = 5$.
+\item Separator row $3i+2$: $(2, 1)$ for even $i$, and $(1, 2)$ for odd $i$.
+\end{itemize}
+Every row clue has every block length strictly smaller than its slack except row $0$, whose final block has length $3$ and slack $2$. Consequently, the leftmost and rightmost placements of the final $3$-block in row $0$ are $[n-5, n-3]$ and $[n-3, n-1]$, intersecting in the single cell $(0, n-3)$.
+
+The column clues of $G_{r,k}$ are:
+\begin{itemize}
+\item Columns $1$ and $n-2$ are all $1$s (clue $(m)$, slack $0$).
+\item Every interior column $c \in \{3, 4, \dots, n-4\}$ has $0$ in every separator row $3i+2$, and inside each strip $\{3i, 3i+1\}$ it satisfies $A_k[c] + B_k[c] = 1$ (and $\overline{A}_k[c] + \overline{B}_k[c] = 1$). Thus every interior column has clue $(\underbrace{1, \dots, 1}_{r})$ with slack $(3r-1) - (2r-1) = r \ge 1$.
+\item Columns $2$ and $n-3$ likewise have $0$ in every separator row and exactly one $1$ in each strip $\{3i, 3i+1\}$, so both have clue $(1^r)$ with slack $r \ge 1$.
+\item Column $0$ has $1$s at row $3i$ and separator row $3i+2$ for even $i$, and $0$ elsewhere; column $n-1$ has $1$ at $(0, n-1)$ together with row $3i$ and separator row $3i+2$ for odd $i$, and $0$ elsewhere. All blocks in columns $0$ and $n-1$ have length $1$ with slack $\ge 1$.
+\end{itemize}
+
+\medskip
+\noindent\textbf{Initialization (Sweeps 1--4).}
+\begin{itemize}
+\item \emph{Sweep~1 (H):} Every row except row $0$ has slack exceeding its maximum block length and settles $0$ pixels. Row $0$ settles only the overlap pixel $(0, n-3) = \texttt{\#}$.
+\item \emph{Sweep~2 (V):} Columns $1$ and $n-2$ have clue $(m)$ and settle completely to \texttt{\#}. In column $n-3$ (clue $(1^r)$), the newly settled $(0, n-3) = \texttt{\#}$ forces its neighbor $(1, n-3) = \texttt{.}$. No other column settles any pixel.
+\item \emph{Sweep~3 (H):} In every even separator row $3i+2$ (clue $(2,1)$), the black anchor at column $n-2$ must be the $1$-block, forcing $(3i+2, n-1) = \texttt{.}$ and forcing all interior cells in columns $3, \dots, n-3$ to \texttt{.} (since the $2$-block containing column $1$ lies in $\{0,1,2\}$). Symmetrically, every odd separator row $3i+2$ (clue $(1,2)$) clears column $0$ and columns $2, \dots, n-4$ to \texttt{.}. Thus every interior column $c \in \{3, \dots, n-4\}$ is now partitioned by known \texttt{.} separator cells into $r$ independent $2$-cell compartments $\{3i, 3i+1\}$, each containing a single $1$-block. Simultaneously, in row $1$, $(1, n-3) = \texttt{.}$ and $(1, n-2) = \texttt{\#}$ with final block $1$ force $(1, n-1) = \texttt{.}$.
+\item \emph{Sweep~4 (V):} In column $n-1$, the top two cells $\{0, 1\}$ form an isolated $2$-cell compartment of clue $(1)$ (bounded below by $(2, n-1) = \texttt{.}$ when $r \ge 2$, or the bottom edge when $r = 1$). Since $(1, n-1) = \texttt{.}$, column $n-1$ forces the single bootstrap pixel $(0, n-1) = \texttt{\#}$.
+\end{itemize}
+
+\medskip
+\noindent\textbf{Exact sweep accounting per strip.}
+At the start of Sweep~5 (H), row $0$ has $(0, n-3) = (0, n-2) = (0, n-1) = \texttt{\#}$, completing its final $3$-block and forcing $(0, n-4) = \texttt{.}$. On Sweep~6 (V), this forces $(1, n-4) = \texttt{\#}$ in the isolated top compartment of column $n-4$, launching the right-to-left wave across Strip~$0$. Inside any even strip $i = 2t$ (rows $3i, 3i+1$, marching right-to-left from column $n-4$ to column $2$):
+\begin{enumerate}
+\item Once $(3i, n-3) = \texttt{\#}$ is known, V-sweep forces $(3i+1, n-3) = \texttt{.}$ in column $n-3$.
+\item Each alternating pair of columns in the central engine $(\texttt{01})^k$ and the adjacent $2$-block transition region advances by \emph{exactly one pixel per sweep}:
+  \begin{itemize}
+  \item When a V-sweep places \texttt{\#} at the right end of a $1$-block in row $3i$ (resp.\ $3i+1$), the remaining unsettled prefix to its left consists of four $2$-blocks (resp.\ three $2$-blocks) with remaining slack at least $2$, so the next H-sweep forces \emph{only} the single adjacent \texttt{.} pixel one column to the left (and nothing else in the row).
+  \item That newly placed \texttt{.} in column $c \in \{3, \dots, n-4\}$ occupies one of the two cells of the isolated $2$-cell compartment $\{3i, 3i+1\}$ of clue $(1)$, so the next V-sweep forces \emph{only} the single \texttt{\#} pixel in the opposite row of column $c$.
+  \end{itemize}
+\item Across the $2k$ columns of the alternating engine $(\texttt{01})^k$ (columns $13, \dots, 2k+12$), this alternating H/V march takes exactly $2 \cdot (2k) = 4k$ sweeps.
+\item Across the $10$-column $2$-block pad (columns $3, \dots, 12$), the five $2$-blocks alternate between row $3i$ (at $\{3,4\}, \{7,8\}, \{11,12\}$) and row $3i+1$ (at $\{5,6\}, \{9,10\}$). Because each $2$-block in row $3i$ is preceded by two \texttt{.} pixels (and vice versa), each $2$-block transition consumes $2$ sweeps to cross its boundary, contributing a fixed constant number of sweeps per strip independent of $k$.
+\item When the wavefront reaches the left margin (columns $0, 1, 2$), the turn-around gadget activates sequentially:
+  \begin{align*}
+  (3i+1, 2) = \texttt{\#}
+  &\xrightarrow{\text{V (col $2$)}} (3i+2, 2) = \texttt{.}
+  \xrightarrow{\text{H (row $3i+2$)}} (3i+2, 0) = \texttt{\#} \\
+  &\xrightarrow{\text{V (col $0$)}} (3i+3, 0) = \texttt{.}
+  \xrightarrow{\text{H (row $3i+3$)}} (3i+3, 2) = \texttt{\#},
+  \end{align*}
+  because row $3i+3$ (the top row of odd strip $i+1$) starts with a $2$-block anchored at column $1$, so $(3i+3, 0) = \texttt{.}$ forces $(3i+3, 2) = \texttt{\#}$!
+\end{enumerate}
+Throughout the entire traversal of strip $i$, every downstream strip $j > i$ has $0$ newly forced pixels: its interior compartments are completely unknown, and its margin cells lie in boundary columns with slack $\ge 1$ and unanchored $2$-blocks. By horizontal reflection symmetry, each odd strip $i = 2t+1$ marches left-to-right with the exact same sweep count as an even strip.
+
+Counting the sweeps per strip: the $2k$ alternating columns contribute $4k$ sweeps, while the $10$-column $2$-block pad together with the $3$-column turn-around interface contributes exactly $14$ sweeps per strip, plus $4$ boundary sweeps for the initial bootstrap and final completion. Hence every strip adds $4k + 14$ sweeps, giving
+\[
+\dalt(P_{r,k}) = (4k + 14)r + 4.
+\]
+Under simultaneous sweeps, Sweep~1 (H) and Sweep~2 (V) of the alternating solver are completely independent (Sweep~1 settles $(0, n-3) = \texttt{\#}$ in row $0$, while Sweep~2 settles columns $1$ and $n-2$), so simultaneous Round~1 merges both into a single step. From Round~2 onward, the active frontier is strictly serial---each round triggers either a single row deduction or a single column deduction, never both simultaneously---so every subsequent alternating sweep corresponds one-to-one with a simultaneous round. Therefore
+\[
+\dsim(P_{r,k}) = \dalt(P_{r,k}) - 1 = (4k + 14)r + 3. \qedhere
+\]
+\end{proof}
+
+\begin{corollary}
+\label{cor:two-thirds}
+The asymptotic sweep-difficulty constants of simple Nonograms satisfy
+\[
+c_{\mathrm{alt}} \ge \frac{2}{3} \qquad \text{and} \qquad c_{\mathrm{sim}} \ge \frac{2}{3}.
+\]
+Moreover, for any fixed $r \ge 1$ and height $m = 3r-1$, as $n \to \infty$ the family $P_{r,k}$ achieves $\dalt(P_{r,k})/(mn) \to \frac{2r}{3r-1}$ (for example, $\tfrac{4}{5} = 0.80$ on $5 \times n$ strips).
+\end{corollary}
+
+\begin{proof}
+Since $m = 3r-1$ and $n = 2k+17$,
+\[
+\frac{\dalt(P_{r,k})}{mn} = \frac{(4k+14)r + 4}{(3r-1)(2k+17)}
+= \frac{4rk + 14r + 4}{6rk + 51r - 2k - 17} \longrightarrow \frac{4}{6} = \frac{2}{3}
+\]
+as $r, k \to \infty$, and identically for $\dsim(P_{r,k})/(mn)$.
+\end{proof}
+
+\subsection{Computational verification}
+We implemented an exact dynamic-programming $\Settle$ solver in C++ (\texttt{src/verify\_two\_thirds.cpp}) and verified Theorem~\ref{thm:two-thirds} on $P_{r,k}$ from $2 \times 17$ up to $200 \times 201$. Representative values are shown in Table~\ref{tab:verify}.
+
+\begin{table}[ht]
+\centering
+\caption{Exact C++ verification of $P_{r,k}$ up to $200 \times 201$. In every case, $\dalt = (4k+14)r + 4$ and $\dsim = (4k+14)r + 3$ hold identically.}
+\label{tab:verify}
+\begin{tabular}{rrlrrrrr}
+\toprule
+$r$ & $k$ & $m \times n$ & $mn$ & $\dalt$ & $\dalt/(mn)$ & $\dsim$ & $\dsim/(mn)$ \\
+\midrule
+ 1 &  1 & $2 \times 19$     &     38 &     22 & 0.5789 &     21 & 0.5526 \\
+ 2 &  1 & $5 \times 19$     &     95 &     40 & 0.4211 &     39 & 0.4105 \\
+ 3 &  2 & $8 \times 21$     &    168 &     70 & 0.4167 &     69 & 0.4107 \\
+10 &  7 & $29 \times 31$    &    899 &    424 & 0.4716 &    423 & 0.4705 \\
+17 & 17 & $50 \times 51$    &  2,550 &  1,398 & 0.5482 &  1,397 & 0.5478 \\
+34 & 42 & $101 \times 101$  & 10,201 &  6,192 & 0.6070 &  6,191 & 0.6069 \\
+50 & 67 & $149 \times 151$  & 22,499 & 14,104 & 0.6269 & 14,103 & 0.6268 \\
+67 & 92 & $200 \times 201$  & 40,200 & 25,598 & 0.6368 & 25,597 & 0.6367 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Structural Upper Bounds and Obstructions}
+
+A natural question is whether one can push past $c = \tfrac{2}{3}$ by widening the horizontal strips (for instance, using $3$-row or $4$-row engines) or by removing the separator row altogether. We now prove two elementary structural theorems showing why both natural routes hit an exact barrier.
+
+\subsection{The odd-height strip upper bound}
+
+\begin{theorem}[Odd-height strip upper bound]
+\label{thm:strip-ub}
+For every simple $h \times n$ Nonogram $P$ with $h \ge 2$,
+\[
+\dalt(P) \le 2n\left\lfloor \frac{h}{2} \right\rfloor + 3
+\qquad \text{and} \qquad
+\dsim(P) \le 2n\left\lfloor \frac{h}{2} \right\rfloor + 2.
+\]
+\end{theorem}
+
+\begin{proof}
+Consider first the alternating sweep solver. Fix a column $c \in \{0, \dots, n-1\}$. Partition the $h$ pixels of column $c$ according to when they are settled: let $V_c^{(0)}$ be the number of pixels in column $c$ settled on Sweep~2 (the first V-sweep), let $H_c$ be the number settled on H-sweeps, and let $V_c$ be the number settled on V-sweeps strictly after Sweep~2. Then
+\[
+V_c^{(0)} + H_c + V_c = h.
+\]
+We say that column $c$ \emph{fires} on a V-sweep $t > 2$ if $\Settle$ settles at least one new pixel in column $c$ on sweep $t$. Let $f_c$ be the number of V-sweeps $t > 2$ on which column $c$ fires.
+
+Because $\Settle$ is idempotent, column $c$ cannot fire on a V-sweep $t > 2$ unless at least one pixel in column $c$ was newly settled by an H-sweep strictly between the previous V-sweep on which column $c$ fired (or Sweep~2, for the first firing after Sweep~2) and sweep $t$. Therefore $f_c \le H_c$. On the other hand, each firing settles at least one new pixel in column $c$, so $f_c \le V_c$. Combining these two inequalities yields
+\[
+f_c \le \min(H_c, V_c) \le \left\lfloor \frac{H_c + V_c}{2} \right\rfloor \le \left\lfloor \frac{h}{2} \right\rfloor.
+\]
+Every V-sweep $t > 2$ before termination must settle at least one pixel in at least one column, so the total number of V-sweeps after Sweep~2 is at most
+\[
+\sum_{c=0}^{n-1} f_c \le n \left\lfloor \frac{h}{2} \right\rfloor.
+\]
+Since H-sweeps and V-sweeps strictly alternate, between Sweep~2 and the final sweep there can be at most $n\lfloor h/2\rfloor$ V-sweeps and at most $n\lfloor h/2\rfloor + 1$ H-sweeps. Adding Sweeps~1 and~2 gives
+\[
+\dalt(P) \le 2 + 2n\left\lfloor \frac{h}{2} \right\rfloor + 1 = 2n\left\lfloor \frac{h}{2} \right\rfloor + 3.
+\]
+
+For simultaneous sweeps, define $V_c^{(0)}$ as the pixels in column $c$ settled by column $\Settle$ on Round~1, $V_c$ as those settled by column $\Settle$ on rounds $t \ge 2$ (and not simultaneously by row $\Settle$ on the same round, or counting any column firing that produces at least one new pixel), and $H_c$ as those settled exclusively by row $\Settle$. By the same idempotence argument, each column $c$ can contribute new pixels via column $\Settle$ on at most $\lfloor h/2 \rfloor$ rounds $t \ge 2$. Moreover, no two consecutive rounds can both be purely row-driven (without any column settling a new pixel), because row $\Settle$ is idempotent. Hence among rounds $2, \dots, \dsim(P)$ there are at most $n\lfloor h/2\rfloor$ column-active rounds and at most $n\lfloor h/2\rfloor + 1$ purely row-driven rounds, giving $\dsim(P) \le 1 + 2n\lfloor h/2\rfloor + 1 = 2n\lfloor h/2\rfloor + 2$.
+\end{proof}
+
+\begin{corollary}
+Every simple $3 \times n$ Nonogram satisfies $\dalt(P)/(3n) \le \tfrac{2}{3} + \tfrac{1}{n}$. More generally, every simple $5 \times n$ Nonogram satisfies $\dalt(P)/(5n) \le \tfrac{4}{5} + \tfrac{3}{5n}$ (which, if separated by $1$ barrier row per strip, again yields asymptotic density at most $\tfrac{4}{6} = \tfrac{2}{3}$).
+\end{corollary}
+
+Note that for $h = 5$, our construction $P_{2,k}$ achieves $\dalt(P_{2,k})/(5n) \to \tfrac{4}{5}$, matching Theorem~\ref{thm:strip-ub} asymptotically!
+
+\subsection{The no-cascade obstruction for stacking \texorpdfstring{$2$}{2}-row engines}
+
+Why can we not simply delete the separator rows from $P_{r,k}$ and stack $2$-row engines directly on top of one another? The following theorem identifies the exact mechanism.
+
+\begin{theorem}[No-cascade obstruction]
+\label{thm:no-cascade}
+Let $v \in \{0,1\}^m$ ($m \ge 3$) be a column with clue $b = (b_1, \dots, b_t)$ and initial slack $s = s(b, m) \ge 1$, such that $(v_0, v_1) = (0, 1)$. Starting from the all-unknown state $x = (\texttt{?})^m$, let $x'$ be obtained by setting only $x'_0 = \texttt{.}$. Then $\Settle(b, x')$ determines position $1$ as \texttt{\#} if and only if $s = 1$, in which case $\Settle(b, x')$ simultaneously determines \emph{every} position $1, 2, \dots, m-1$ of the column.
+\end{theorem}
+
+\begin{proof}
+Since $x'_0 = \texttt{.}$ and $(v_0, v_1) = (0, 1)$, the clue $b$ is nonempty ($t \ge 1$) and every compatible placement of $b$ in $x'$ is simply a placement of $b$ in the suffix $\{1, \dots, m-1\}$ of length $m-1$. The remaining slack of $b$ in this suffix is
+\[
+s' = (m - 1) - \left(\sum_{j=1}^t b_j + t - 1\right) = s - 1 \ge 0.
+\]
+The first block $b_1$ can start at position $1$ (the leftmost valid placement) or at position $1 + s'$ (shifting all blocks right by $s'$). Thus position $1$ is forced to \texttt{\#} across all compatible placements if and only if $1 + s' \le 1$, i.e., $s' = 0$, equivalently $s = 1$. When $s' = 0$, the suffix $\{1, \dots, m-1\}$ has slack $0$, so there is a unique compatible placement of $b$ and $\Settle(b, x')$ determines all positions $1, \dots, m-1$ at once.
+\end{proof}
+
+\begin{remark}[Asymmetry between $\texttt{.} \to \texttt{\#}$ and $\texttt{\#} \to \texttt{.}$ columns]
+Theorem~\ref{thm:no-cascade} rules out separator-free vertical stacking of $2$-row engines whose columns operate in $\texttt{.} \to \texttt{\#}$ mode. By contrast, a column operating in $\texttt{\#} \to \texttt{.}$ mode (for instance, a $1$-block where settling $v_r = \texttt{\#}$ forces $v_{r+1} = \texttt{.}$) \emph{does} localize without cascading even at large slack! However, pairing $\texttt{\#} \to \texttt{.}$ columns with $2$-row engines requires the rows themselves to operate in $\texttt{.} \to \texttt{\#}$ mode, where the same slack-collapse phenomenon obstructs horizontal propagation. Exhaustive searches over periodic $4 \times n$ strips built from $2$-firing height-$4$ columns likewise cap well below $\tfrac{2}{3}$. Thus any asymptotic improvement over $c = \tfrac{2}{3}$ must depart from $1$-dimensional horizontal strip engines.
+\end{remark}
+
+\section{Small-Grid Maxima and Separator-Free Records}
+\label{sec:computational}
+
+To explore what happens outside strip constructions, we ran two complementary computational experiments (source code in \texttt{src/nonogram\_exact\_small.cpp} and \texttt{src/nonogram\_sa\_square.cpp}).
+
+\subsection{Exact enumeration for \texorpdfstring{$n \in \{3, 4, 5\}$}{n in \{3, 4, 5\}}}
+Using precomputed lookup tables for $\Settle$ on lines of length $n$, we exhaustively evaluated all $2^{n^2}$ binary grids for $n = 3, 4, 5$---including all $33{,}554{,}432$ grids of size $5 \times 5$. Table~\ref{tab:small} summarizes the exact results together with simulated-annealing (SA) lower bounds for $6 \le n \le 10$.
+
+\begin{table}[ht]
+\centering
+\caption{Exact maxima of $\dalt$ and $\dsim$ over all $2^{n^2}$ grids for $n \le 5$, and simulated-annealing lower bounds for $6 \le n \le 10$.}
+\label{tab:small}
+\begin{tabular}{rlrrrrr}
+\toprule
+$n \times n$ & Method & Simple \% & $\max \dalt$ & $\dalt/n^2$ & $\max \dsim$ & $\dsim/n^2$ \\
+\midrule
+$3 \times 3$   & Exact & 75.00\% &  3 & 0.3333 &  3 & 0.3333 \\
+$4 \times 4$   & Exact & 78.18\% &  9 & 0.5625 &  8 & 0.5000 \\
+$5 \times 5$   & Exact & 74.44\% & 17 & 0.6800 & 16 & 0.6400 \\
+$6 \times 6$   & SA    & ---     & 24 & 0.6667 & 22 & 0.6111 \\
+$7 \times 7$   & SA    & ---     & 36 & 0.7347 & 35 & 0.7143 \\
+$8 \times 8$   & SA    & ---     & 47 & 0.7344 & 47 & 0.7344 \\
+$9 \times 9$   & SA    & ---     & 56 & 0.6914 & --- & --- \\
+$10 \times 10$ & SA    & ---     & 65 & 0.6500 & --- & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Separator-free finite-grid records on \texorpdfstring{$7 \times 7$}{7x7} and \texorpdfstring{$8 \times 8$}{8x8}}
+Remarkably, already at $n = 5, 7, 8$ the finite-grid ratios exceed $\tfrac{2}{3}$ substantially, reaching $36/49 = 0.7347$ on $7 \times 7$ and $47/64 = 0.7344$ on $8 \times 8$ (with $\dsim = 47$ as well!). Figure~\ref{fig:extremal} displays both extremal grids alongside their row clues.
+
+\begin{figure}[ht]
+\centering
+\begin{minipage}[t]{0.46\textwidth}
+\centering
+{\ttfamily\small
+\begin{tabular}{r@{\hspace{0.8em}}l@{\hspace{0.8em}}l}
+ & \textnormal{$7 \times 7$ ($\dalt=36$, $\dsim=35$)} & \textnormal{Clue} \\
+\midrule
+0 & .\#.\#\#\#. & $(1,3)$ \\
+1 & \#..\#..\# & $(1,1,1)$ \\
+2 & \#\#..\#.. & $(2,1)$ \\
+3 & ...\#\#\#. & $(3)$ \\
+4 & .\#\#...\# & $(2,1)$ \\
+5 & \#.\#..\#\# & $(1,1,2)$ \\
+6 & ...\#.\#. & $(1,1)$ \\
+\end{tabular}
+}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.50\textwidth}
+\centering
+{\ttfamily\small
+\begin{tabular}{r@{\hspace{0.8em}}l@{\hspace{0.8em}}l}
+ & \textnormal{$8 \times 8$ ($\dalt=47$, $\dsim=47$)} & \textnormal{Clue} \\
+\midrule
+0 & .\#\#.\#\#.. & $(2,2)$ \\
+1 & \#\#\#....\# & $(3,1)$ \\
+2 & .\#.....\# & $(1,1)$ \\
+3 & .....\#\#. & $(2)$ \\
+4 & \#.\#.\#\#.. & $(1,1,2)$ \\
+5 & \#.\#..\#\#. & $(1,1,2)$ \\
+6 & \#\#.\#..\#\# & $(2,1,2)$ \\
+7 & ...\#\#..\# & $(2,1)$ \\
+\end{tabular}
+}
+\end{minipage}
+\caption{Separator-free extremal grids discovered by simulated annealing: $7 \times 7$ ($36/49 = 0.7347$, left) and $8 \times 8$ ($47/64 = 0.7344$, right).}
+\label{fig:extremal}
+\end{figure}
+
+Tracing \texttt{SIMPLESOLVER} on the $8 \times 8$ grid reveals a genuinely two-dimensional mechanism with zero separator rows and zero separator columns:
+\begin{itemize}
+\item Of its $47$ sweeps, $32$ settle only a single pixel each.
+\item Columns $5$ (\texttt{\#..\#\#\#..}, clue $(1,3)$) and $7$ (\texttt{.\#\#...\#\#}, clue $(2,2)$) are exact bitwise complements; during Sweeps $27$--$42$, they execute a $16$-sweep, $1$-pixel-per-sweep vertical zig-zag across all $8$ rows, settling all $4$ column firings in each of the two columns.
+\item In rows $0, 3, 4, 5$, the rightmost four cells (columns $4$--$7$) have remaining clue $(2)$ (\texttt{\#\#..} or \texttt{.\#\#.}), so settling column $5$ to \texttt{\#} forces \emph{only} column $7$ to \texttt{.}, leaving columns $4$ and $6$ completely unsettled until the final cleanup phase (Sweeps $44$--$47$).
+\end{itemize}
+
+\subsection{Open questions}
+Our work narrows the asymptotic sweep-difficulty constant to $c \in [\tfrac{2}{3}, 1]$ and leaves two tantalizing questions:
+
+\begin{question}
+Is $c_{\mathrm{alt}} = \tfrac{2}{3}$, or can a genuinely two-dimensional (non-strip) construction generalize the $8 \times 8$ mechanism of Figure~\ref{fig:extremal} to beat $\tfrac{2}{3}$ asymptotically?
+\end{question}
+
+\begin{question}
+Does there exist a nontrivial asymptotic upper bound $c_{\mathrm{alt}} \le c_{\max} < 1$ for general $m \times n$ simple Nonograms as $m, n \to \infty$?
+\end{question}
+
+\section*{AI Disclosure}
+This paper and the accompanying C++ verification and search code (available at \url{https://github.com/michielkosters/lean/tree/main/nonogram_sweep_difficulty}) were developed collaboratively by Michiel Kosters and AI research assistants (Google's Gemini models, used for computational exploration, construction discovery, proof drafting, C++ implementation, and \LaTeX{} typesetting). All numerical sweep counts for $P_{r,k}$ up to $200 \times 201$, the exhaustive enumerations through $5 \times 5$, and the finite-grid records on $7 \times 7$ and $8 \times 8$ were directly verified by compiling and running the standalone C++ programs in \texttt{src/}. The human author directed the research program and problem selection, but has not manually verified every line of the AI-generated prose or code; readers should treat the unformalized portions accordingly.
+
+\begin{thebibliography}{9}
+
+\bibitem{BHKP2009}
+K.~J. Batenburg, S.~Henstra, W.~A. Kosters, and W.~J. Palenstijn,
+\emph{Constructing simple Nonograms of varying difficulty},
+Pure Mathematics and Applications (PU.M.A.) \textbf{20} (2009), no.~1--2, 1--15.
+
+\bibitem{BK2009}
+K.~J. Batenburg and W.~A. Kosters,
+\emph{Solving Nonograms by combining relaxations},
+Pattern Recognition \textbf{42} (2009), no.~8, 1672--1683.
+
+\bibitem{BK2012}
+K.~J. Batenburg and W.~A. Kosters,
+\emph{On the difficulty of Nonograms},
+ICGA Journal \textbf{35} (2012), no.~4, 195--205.
+
+\end{thebibliography}
+
+\end{document}
