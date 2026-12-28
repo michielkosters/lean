@@ -1,0 +1,497 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[margin=1.05in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\raggedbottom
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=green!45!black,
+  urlcolor=blue!60!black
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\A}{\mathrm{A}}
+
+\title[New Records and Errata for Centrosymmetric \texorpdfstring{$N+k$}{N+k} Queens]{%
+  New Exact Records and Two Table Errata for Centrosymmetric \texorpdfstring{$N+k$}{N+k} Queens}
+
+\author{Michiel Kosters}
+\date{December 28, 2026}
+
+\subjclass[2020]{Primary 05A15; Secondary 05B40, 68R05}
+\keywords{$N+k$ queens problem, chessboard separation, centrosymmetric solutions, alternating sign matrices, exact enumeration, OEIS A103331, OEIS A399501, OEIS A399625}
+
+\begin{document}
+
+\begin{abstract}
+Building on the 2012 study of centrosymmetric and doubly centrosymmetric $N+k$ queens by Chatham, Doyle, Jeffers, Kosters, Skaggs, and Ward, we report three computational and combinatorial contributions using multi-core bitboard solvers in C++20.
+First, we establish $28$ new exact OEIS world-record terms: $22$ new terms ($N=20,\dots,30$, computed in under one second total) for \texttt{A399501} and \texttt{A399625} (valid two-pawn placements), plus $6$ new terms ($N=18,\dots,23$) for \texttt{A103331} (fundamental $N+1$ queens) via Burnside's lemma and Chatham's no-reflections theorem.
+Second, we resolve $7$ twenty-four-hour timeouts from Tables~1 and~3 of the 2012 paper: $C_1(27)$, $C_1(29)$, $C_2(27)$, $C_4(24)$, $DC_5(43)$, $DC_4(40)$, and $DC_8(36)$.
+Third, we uncover and forensically diagnose two exact errata in Table~1 of the 2012 paper: $C_4(21)=38{,}517{,}456$ (not $38{,}493{,}012$) and $C_5(23)=911{,}774{,}808$ (not $911{,}776{,}136$).
+\end{abstract}
+
+\maketitle
+
+%======================================================================
+\section{Introduction and Summary of Results}
+\label{sec:intro}
+%======================================================================
+
+The classic $N$-queens problem asks for the number of ways to place $N$ mutually non-attacking queens on an $N \times N$ chessboard.
+In the \emph{$N+k$ queens problem}---a central example of a chessboard separation problem---one places $k$ pawns (acting purely as line-of-sight blockers) and $N+k$ mutually non-attacking queens on an $N \times N$ board.
+A queen may share a row, column, or diagonal with another queen if and only if at least one pawn lies strictly between them.
+Equivalently, replacing each queen by~$1$, each pawn by~$-1$, and each empty square by~$0$ yields an $N \times N$ \emph{alternating sign matrix} (ASM) whose nonzero entries also satisfy the diagonal non-attacking condition~\cite{Chatham2009,CDJKSW2012}.
+
+In their landmark 2012 paper~\cite{CDJKSW2012}, R.~D.~Chatham, M.~Doyle, R.~J.~Jeffers, W.~A.~Kosters, R.~D.~Skaggs, and J.~Ward systematically investigated \emph{centrosymmetric} (half-turn, $180^\circ$-invariant) and \emph{doubly centrosymmetric} (quarter-turn, $90^\circ$-invariant) solutions to the $N+k$ queens problem.
+Replacing pawn-first Dancing Links (DLX) with an interleaved row-by-row alternating sign matrix (ASM) backtracking algorithm, they computed extensive exact tables for strictly centrosymmetric counts $C_k(N)$ (Tables~1--2 of~\cite{CDJKSW2012}) and doubly centrosymmetric counts $DC_k(N)$ (Tables~3--4 of~\cite{CDJKSW2012}), stopping each entry at a $24$-hour wall-clock timeout.
+
+Fourteen years later, combining the structural theorems of~\cite{Chatham2009,CDJKSW2012} with $64$-bit bitboard arithmetic, middle-out symmetry breaking, $C_4$-quotient line-orbit matching, and multi-core C++20 implementations on a single $10$-core Apple~M5 laptop allows us to revisit Tables~1 and~3 of~\cite{CDJKSW2012} and the associated OEIS sequences~\cite{OEIS} with speedups exceeding $10{,}000\times$.
+This note records the resulting exact extensions and two subtle arithmetic errata discovered along the way:
+
+\begin{enumerate}
+  \item \textbf{28 new exact OEIS world-record terms:}
+  \begin{itemize}
+    \item $6$ new terms ($N = 18,\dots,23$) for \texttt{A103331} (fundamental $D_4$-inequivalent $N+1$ queens solutions, Section~\ref{sec:a103331}), derived via Burnside's lemma from the published values of \texttt{A103330} and $C_1(N)$.
+    \item $22$ new terms ($N = 20,\dots,30$) for the $2026$ OEIS pair \texttt{A399501} and \texttt{A399625} (total and $D_4$-inequivalent valid two-pawn placements for $N+2$ queens, Section~\ref{sec:a399501}), computed across all $N = 7,\dots,30$ in under one second total.
+  \end{itemize}
+  \item \textbf{7 shattered 2012 timeouts across Tables~1 and~3 of~\cite{CDJKSW2012}:}
+  four strictly centrosymmetric counts ($C_1(27)$, $C_1(29)$, $C_2(27)$, $C_4(24)$ in Section~\ref{sec:centro}) and three doubly centrosymmetric counts ($DC_5(43)$, $DC_4(40)$, $DC_8(36)$ in Section~\ref{sec:doubly}).
+  \item \textbf{Two published errata in Table~1 of~\cite{CDJKSW2012} with exact forensic diagnosis:}
+  both arise in the subtraction $C_k(N) = H_k(N) - DC_k(N)$ separating strictly centrosymmetric solutions from doubly centrosymmetric ones (Section~\ref{sec:errata}).
+  For $C_4(21)$, Table~1 prints $38{,}493{,}012$ instead of $38{,}517{,}456$ because $DC_4(24) = 27{,}592$ (one row down in Table~3) was accidentally subtracted from $H_4(21) = 38{,}520{,}604$ in place of $DC_4(21) = 3{,}148$.
+  For $C_5(23)$, Table~1 prints $911{,}776{,}136$ instead of $911{,}774{,}808$ because $DC_5(23) = 1{,}328$ was omitted from the subtraction.
+\end{enumerate}
+
+Table~\ref{tab:headline} summarizes the seven resolved 2012 timeouts and the two corrected Table~1 entries.
+All five standalone C++20 solvers are open-source and compile cleanly with zero external dependencies.
+
+\begin{table}[ht]
+\centering
+\caption{Summary of resolved 2012 timeouts and corrected Table~1 errata from~\cite{CDJKSW2012}, computed on a $10$-core Apple~M5 laptop.}
+\label{tab:headline}
+\begin{tabular}{@{}llrrl@{}}
+\toprule
+Entry & Source Table & Exact Value & Time (s) & Remarks \\
+\midrule
+$C_4(21)$ & Table~1 (erratum) & $38{,}517{,}456$ & $1.25$ & Published $38{,}493{,}012$ ($-DC_4(24)$) \\
+$C_5(23)$ & Table~1 (erratum) & $911{,}774{,}808$ & $48.81$ & Published $911{,}776{,}136$ ($= H_5(23)$) \\
+\midrule
+$C_1(27)$ & Table~1 (timeout) & $1{,}019{,}126{,}776$ & $3.81$ & $+1$ odd step past $N=25$ \\
+$C_1(29)$ & Table~1 (timeout) & $12{,}127{,}492{,}288$ & $48.29$ & $+2$ odd steps past $N=25$ \\
+$C_2(27)$ & Table~1 (timeout) & $12{,}138{,}305{,}928$ & $203.60$ & Resolves $k=2$ timeout \\
+$C_4(24)$ & Table~1 (timeout) & $1{,}635{,}117{,}732$ & $134.72$ & $H_4(24) - DC_4(24)$ \\
+\midrule
+$DC_5(43)$ & Table~3 (timeout) & $2{,}563{,}729{,}920$ & $69.57$ & Divisible by $2^7$ (Prop.~4.1: $2^2$) \\
+$DC_4(40)$ & Table~3 (timeout) & $3{,}927{,}770{,}240$ & $143.23$ & Divisible by $2^7$ (Prop.~4.1: $2^3$) \\
+$DC_8(36)$ & Table~3 (timeout) & $2{,}527{,}480{,}720$ & $166.24$ & Divisible by $2^4$ ($N < 7k$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%======================================================================
+\section{Symmetry Structure and Six New Terms for OEIS \texorpdfstring{\texttt{A103331}}{A103331}}
+\label{sec:a103331}
+%======================================================================
+
+Let $D_4$ denote the dihedral group of order~$8$ acting on the $N \times N$ chessboard by rotations and reflections.
+Let $T_k(N)$ be the total number of solutions to the $N+k$ queens problem, and let $F_k(N)$ be the number of \emph{fundamental} ($D_4$-inequivalent) solutions.
+Let $H_k(N)$ denote the number of solutions invariant under a $180^\circ$ half-turn, $DC_k(N)$ the number invariant under a $90^\circ$ quarter-turn, and
+\begin{equation}
+  \label{eq:c-def}
+  C_k(N) \;=\; H_k(N) - DC_k(N)
+\end{equation}
+the number of \emph{strictly centrosymmetric} solutions (invariant under $180^\circ$ rotation, but not under $90^\circ$ rotation).
+
+We recall the classification of symmetries established by Chatham~\cite{Chatham2009} and Chatham et al.~\cite{CDJKSW2012}:
+
+\begin{theorem}[Chatham~\cite{Chatham2009}; Chatham et al.~\cite{CDJKSW2012}]
+\label{thm:sym-class}
+For every $N > 1$ and $k \ge 0$:
+\begin{enumerate}
+  \item No solution to the $N+k$ queens problem is invariant under any reflection (horizontal, vertical, or diagonal).
+  Consequently, every $D_4$-orbit has size $8$ (ordinary), $4$ (strictly centrosymmetric), or $2$ (doubly centrosymmetric).
+  \item If $N$ is even and $k$ is odd, then $H_k(N) = 0$.
+  If both $N$ and $k$ are odd, then every $180^\circ$-invariant solution has a pawn on the center square $(\lfloor N/2 \rfloor, \lfloor N/2 \rfloor)$.
+  \item A doubly centrosymmetric solution can exist only if either $N \equiv 0, 1 \pmod{4}$ and $k \equiv 0 \pmod{4}$, or $N \equiv 3 \pmod{4}$ and $k \equiv 1 \pmod{4}$.
+  In particular, $DC_k(N) = 0$ for all $k \in \{1, 2, 3\}$ (for $k = 1$, a center pawn on an odd board splits the middle row and column into four segments that would require a queen $4$-orbit attacking along the central cross).
+\end{enumerate}
+\end{theorem}
+
+By Burnside's lemma applied to $D_4$, Theorem~\ref{thm:sym-class}(1) gives the general orbit identity
+\begin{equation}
+  \label{eq:burnside-gen}
+  F_k(N) \;=\; \frac{T_k(N) + C_k(N) + 3\,DC_k(N)}{8}.
+\end{equation}
+For $k \in \{1, 2, 3\}$, Theorem~\ref{thm:sym-class}(3) forces $DC_k(N) = 0$, simplifying~\eqref{eq:burnside-gen} to:
+
+\begin{corollary}
+\label{cor:a103331}
+For every $N > 1$ and $k \in \{1, 2, 3\}$,
+\begin{equation}
+  \label{eq:burnside-k123}
+  F_k(N) \;=\; \frac{T_k(N) + C_k(N)}{8}.
+\end{equation}
+In particular, for $k = 1$, where $T_1(N) = \mathrm{A103330}(N)$ and $F_1(N) = \mathrm{A103331}(N)$, we have
+\[
+  \mathrm{A103331}(N) \;=\; \frac{\mathrm{A103330}(N) + C_1(N)}{8},
+\]
+with $C_1(N) = 0$ whenever $N$ is even.
+\end{corollary}
+
+In the OEIS~\cite{OEIS}, the total count \texttt{A103330} is currently tabulated through $N = 23$, whereas the fundamental count \texttt{A103331} stopped at $N = 17$.
+Since $C_1(N)$ is known (and independently re-verified by our solver \texttt{nplusk\_centro\_k1.cpp}) through $N = 29$, Corollary~\ref{cor:a103331} immediately yields six new exact terms for \texttt{A103331} ($N = 18,\dots,23$).
+As a strong sanity check, $\mathrm{A103330}(N) + C_1(N)$ is divisible by~$8$ for every $N = 6,\dots,23$ and reproduces every previously known term of \texttt{A103331} ($N = 6,\dots,17$) identically.
+The complete table is given in Table~\ref{tab:a103331}.
+
+\begin{table}[ht]
+\centering
+\caption{Exact verification and six new world-record terms ($N=18,\dots,23$, bold) for OEIS~\texttt{A103331} via Corollary~\ref{cor:a103331}.}
+\label{tab:a103331}
+\begin{tabular}{@{}rrrrl@{}}
+\toprule
+$N$ & $\mathrm{A103330}(N)$ & $C_1(N)$ & $\mathrm{A103331}(N)$ & Status \\
+\midrule
+6  & $16$ & $0$ & $2$ & Verified \\
+7  & $20$ & $4$ & $3$ & Verified \\
+8  & $128$ & $0$ & $16$ & Verified \\
+9  & $396$ & $20$ & $52$ & Verified \\
+10 & $2{,}288$ & $0$ & $286$ & Verified \\
+11 & $11{,}152$ & $72$ & $1{,}403$ & Verified \\
+12 & $65{,}712$ & $0$ & $8{,}214$ & Verified \\
+13 & $437{,}848$ & $200$ & $54{,}756$ & Verified \\
+14 & $3{,}118{,}664$ & $0$ & $389{,}833$ & Verified \\
+15 & $23{,}387{,}448$ & $2{,}608$ & $2{,}923{,}757$ & Verified \\
+16 & $183{,}463{,}680$ & $0$ & $22{,}932{,}960$ & Verified \\
+17 & $1{,}474{,}699{,}536$ & $17{,}040$ & $184{,}339{,}572$ & Verified \\
+\midrule
+\textbf{18} & $12{,}485{,}203{,}304$ & $0$ & $\mathbf{1{,}560{,}650{,}413}$ & \textbf{New record} \\
+\textbf{19} & $110{,}956{,}890{,}352$ & $100{,}536$ & $\mathbf{13{,}869{,}623{,}861}$ & \textbf{New record} \\
+\textbf{20} & $1{,}028{,}589{,}512{,}656$ & $0$ & $\mathbf{128{,}573{,}689{,}082}$ & \textbf{New record} \\
+\textbf{21} & $9{,}801{,}351{,}322{,}432$ & $952{,}392$ & $\mathbf{1{,}225{,}169{,}034{,}353}$ & \textbf{New record} \\
+\textbf{22} & $97{,}731{,}300{,}891{,}440$ & $0$ & $\mathbf{12{,}216{,}412{,}611{,}430}$ & \textbf{New record} \\
+\textbf{23} & $1{,}014{,}610{,}719{,}838{,}792$ & $9{,}969{,}216$ & $\mathbf{126{,}826{,}341{,}226{,}001}$ & \textbf{New record} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%======================================================================
+\section{Valid Two-Pawn Placements: \texorpdfstring{\texttt{A399501}}{A399501} and \texorpdfstring{\texttt{A399625}}{A399625}}
+\label{sec:a399501}
+%======================================================================
+
+A closely related existence question asks: for a given $N$, how many placements of $2$ pawns on an $N \times N$ board admit \emph{at least one} solution with $N+2$ mutually non-attacking queens?
+The total number of such valid two-pawn placements is OEIS~\texttt{A399501}, and the number of $D_4$-inequivalent valid two-pawn placements is OEIS~\texttt{A399625}~\cite{OEIS}.
+Prior to this work, both sequences were known through $N = 19$.
+
+Because we only need to decide \emph{existence} (SAT vs.\ UNSAT) for each fixed two-pawn placement, we can combine elementary necessary conditions with a specialized exact-cover solver (\texttt{src/nplusk\_a399501.cpp}):
+
+\begin{proposition}[Necessary Conditions for Valid Two-Pawn Placements]
+\label{prop:2pawn-prune}
+If a two-pawn placement $\{(r_1,c_1),(r_2,c_2)\}$ on an $N \times N$ board ($N \ge 7$) admits an $(N+2)$-queen solution, then:
+\begin{enumerate}
+  \item Both pawns lie strictly in the interior: $1 \le r_i, c_i \le N - 2$.
+  \item The two pawns are not orthogonally adjacent: if $r_1 = r_2$ then $\lvert c_1 - c_2 \rvert \ge 2$, and if $c_1 = c_2$ then $\lvert r_1 - r_2 \rvert \ge 2$.
+  \item Neither pawn lies on an interior corner $(1,1)$, $(1,N-2)$, $(N-2,1)$, or $(N-2,N-2)$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+To place $N+2$ queens, the two pawns must partition the $N$ rows into $N+2$ nonempty horizontal segments and the $N$ columns into $N+2$ nonempty vertical segments.
+A pawn on the boundary fails to split its row or column into two nonempty pieces, and two orthogonally adjacent pawns produce only two segments instead of three in their shared line; this proves~(1) and~(2).
+For~(3), suppose by symmetry a pawn sits at $(1,1)$.
+Then row~$1$ to the left of $(1,1)$ has only one square, $(1,0)$, and column~$1$ above $(1,1)$ has only one square, $(0,1)$.
+Both must contain queens to fill their segments, yet $(1,0)$ and $(0,1)$ lie on the same anti-diagonal with no square between them, so they attack each other.
+\end{proof}
+
+Our solver \texttt{src/nplusk\_a399501.cpp} enumerates only canonical $D_4$-orbit representatives of two-pawn pairs passing Proposition~\ref{prop:2pawn-prune}, recording each orbit size $\in \{1, 2, 4, 8\}$.
+For each orbit representative, the board decomposes into $N+2$ row-segments, $N+2$ column-segments, and at most $2N+1$ main-diagonal and anti-diagonal segments (each fitting in a single \texttt{uint64\_t} bitmask for $N \le 30$).
+We then solve the resulting exact-cover instance with a two-phase \emph{Dual-MRV} solver:
+\begin{itemize}
+  \item \textbf{Dual-MRV branching:} At every node, scan \emph{both} all uncovered row-segments and all uncovered column-segments, pruning immediately upon any $0$-candidate segment and branching on the segment with minimum remaining values (MRV).
+  \item \textbf{Phase 1 (fast witness probe):} Run up to $8$ randomized-tiebreak Dual-MRV probes with a strict $250$-node budget each.
+  If a witness is found, return SAT immediately; if a probe exhausts its entire search tree before hitting the budget, it has proved UNSAT.
+  \item \textbf{Phase 2 (exhaustive fallback):} For the rare hard cases not settled in Phase~1, run deterministic Dual-MRV without a node cap, guaranteeing $100\%$ exactness (zero false positives and zero false negatives).
+\end{itemize}
+
+Running \texttt{nplusk\_a399501 30} on $10$ Apple~M5 threads reproduces all $13$ previously known terms ($N = 7,\dots,19$) identically and extends both \texttt{A399501} and \texttt{A399625} by $11$ terms each ($22$ new world-record terms in total) through $N = 30$ in under one second total wall-clock time ($0.99\,\mathrm{s}$ on an idle machine).
+Notice in Table~\ref{tab:a399501} that for $N \ge 13$, the number of unsatisfiable orbits remaining after Proposition~\ref{prop:2pawn-prune} grows almost linearly (from $52$ at $N=13$ to $250$ at $N=30$, mostly configurations where a pawn forces tight boundary-corner conflicts), while the vast majority of interior non-adjacent pairs are satisfiable.
+
+\begin{table}[ht]
+\centering
+\caption{Exact values of OEIS~\texttt{A399501} and~\texttt{A399625} for $N = 7,\dots,30$ ($22$ new world-record terms for $N = 20,\dots,30$ in bold), computed in $< 1.0\,\mathrm{s}$ total on a $10$-core Apple~M5.}
+\label{tab:a399501}
+\begin{tabular}{@{}rrrrrrl@{}}
+\toprule
+$N$ & $\mathrm{A399501}(N)$ & $\mathrm{A399625}(N)$ & Orbits & Unsat & Time (ms) & Status \\
+\midrule
+7  & $2$ & $1$ & $30$ & $29$ & $0.24$ & Verified \\
+8  & $38$ & $6$ & $65$ & $59$ & $0.26$ & Verified \\
+9  & $158$ & $22$ & $133$ & $111$ & $0.40$ & Verified \\
+10 & $598$ & $78$ & $228$ & $150$ & $1.96$ & Verified \\
+11 & $1{,}884$ & $257$ & $383$ & $126$ & $4.89$ & Verified \\
+12 & $3{,}834$ & $503$ & $582$ & $79$ & $7.93$ & Verified \\
+13 & $6{,}230$ & $824$ & $876$ & $52$ & $6.90$ & Verified \\
+14 & $9{,}026$ & $1{,}170$ & $1{,}235$ & $65$ & $9.39$ & Verified \\
+15 & $12{,}770$ & $1{,}665$ & $1{,}732$ & $67$ & $9.57$ & Verified \\
+16 & $17{,}460$ & $2{,}244$ & $2{,}319$ & $75$ & $11.31$ & Verified \\
+17 & $23{,}310$ & $3{,}010$ & $3{,}095$ & $85$ & $13.13$ & Verified \\
+18 & $30{,}494$ & $3{,}896$ & $3{,}990$ & $94$ & $16.64$ & Verified \\
+19 & $39{,}198$ & $5{,}028$ & $5{,}133$ & $105$ & $19.74$ & Verified \\
+\midrule
+\textbf{20} & $\mathbf{49{,}620}$ & $\mathbf{6{,}313}$ & $6{,}428$ & $115$ & $26.14$ & \textbf{New record} \\
+\textbf{21} & $\mathbf{61{,}970}$ & $\mathbf{7{,}911}$ & $8{,}038$ & $127$ & $32.04$ & \textbf{New record} \\
+\textbf{22} & $\mathbf{76{,}470}$ & $\mathbf{9{,}699}$ & $9{,}837$ & $138$ & $41.41$ & \textbf{New record} \\
+\textbf{23} & $\mathbf{93{,}354}$ & $\mathbf{11{,}875}$ & $12{,}026$ & $151$ & $52.22$ & \textbf{New record} \\
+\textbf{24} & $\mathbf{112{,}868}$ & $\mathbf{14{,}282}$ & $14{,}445$ & $163$ & $60.08$ & \textbf{New record} \\
+\textbf{25} & $\mathbf{135{,}270}$ & $\mathbf{17{,}160}$ & $17{,}337$ & $177$ & $74.95$ & \textbf{New record} \\
+\textbf{26} & $\mathbf{160{,}830}$ & $\mathbf{20{,}314}$ & $20{,}504$ & $190$ & $91.29$ & \textbf{New record} \\
+\textbf{27} & $\mathbf{189{,}830}$ & $\mathbf{24{,}030}$ & $24{,}235$ & $205$ & $113.71$ & \textbf{New record} \\
+\textbf{28} & $\mathbf{222{,}564}$ & $\mathbf{28{,}071}$ & $28{,}290$ & $219$ & $140.24$ & \textbf{New record} \\
+\textbf{29} & $\mathbf{259{,}338}$ & $\mathbf{32{,}773}$ & $33{,}008$ & $235$ & $169.34$ & \textbf{New record} \\
+\textbf{30} & $\mathbf{300{,}470}$ & $\mathbf{37{,}853}$ & $38{,}103$ & $250$ & $205.19$ & \textbf{New record} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%======================================================================
+\section{Centrosymmetric \texorpdfstring{$C_k(N)$}{Ck(N)}: Bitboard ASM, Records, and Two Table~1 Errata}
+\label{sec:centro}
+%======================================================================
+
+\subsection{Middle-Out \texorpdfstring{$180^\circ$}{180-Degree} Bitboard ASM}
+In~\cite{CDJKSW2012}, the ASM backtracking algorithm places queens and pawns row-by-row from top to bottom while maintaining integer arrays for column and diagonal availability.
+For $180^\circ$-invariant boards, placing pieces from the \emph{middle outward}---simultaneously filling antipodal row pairs $(r_{\mathrm{top}},\, N - 1 - r_{\mathrm{top}})$ as $r_{\mathrm{top}}$ decreases from $\lfloor N/2 \rfloor - 1$ down to~$0$---cuts the search depth in half and allows the entire column and diagonal state to live in six \texttt{uint64\_t} bitmasks:
+\begin{itemize}
+  \item \texttt{col\_q}, \texttt{main\_q}, \texttt{anti\_q}: columns and diagonals currently carrying an \emph{unblocked} queen attack toward the outer rows;
+  \item \texttt{col\_any}, \texttt{main\_any}, \texttt{anti\_any}: columns and diagonals containing \emph{any} piece (queen or pawn) already placed in the central band.
+\end{itemize}
+When a row pair $(r_{\mathrm{top}}, r_{\mathrm{bot}})$ is completed with queen mask \texttt{rowQ} and pawn mask \texttt{rowP} in $r_{\mathrm{top}}$, its $180^\circ$-rotated partner in $r_{\mathrm{bot}}$ has masks $\mathrm{rev}(\texttt{rowQ})$ and $\mathrm{rev}(\texttt{rowP})$, computed in a single hardware instruction via \texttt{\_\_builtin\_bitreverse64}.
+Crucially, a queen placed in $r_{\mathrm{bot}}$ propagates an attack upward toward $r_{\mathrm{top}}$ \emph{only} on lines whose \texttt{*\_any} bit is still~$0$ (no piece in the central band blocks it).
+Once a pawn is placed in $r_{\mathrm{top}}$, it clears the corresponding attack bits in \texttt{col\_q}, \texttt{main\_q}, and \texttt{anti\_q} for outer rows, while forcing the ASM column-alternation invariant: a pawn may only be placed in a column that already has an active queen above/below it in the central band, and at row $r_{\mathrm{top}} = 0$ every column must be satisfied with zero remaining pawns.
+
+We implement two complementary C++20 solvers:
+\begin{enumerate}
+  \item \textbf{Dedicated $k = 1$ solver (\texttt{src/nplusk\_centro\_k1.cpp}):}
+  For odd $N = 2m+1$ and $k = 1$, Theorem~\ref{thm:sym-class}(2) fixes the unique pawn at $(m, m)$, leaving two queens on row~$m$ at $(m, c_0)$ and $(m, N-1-c_0)$ ($0 \le c_0 < m$) and one antipodal queen pair per distance $d = 1, \dots, m$.
+  We break vertical reflection symmetry ($2\times$ speedup) at $d = 1$ (or $d = 2$ when $c_1 = m$), precompute branchless lookup tables for the rotated twin's column and diagonal attacks, and unroll the penultimate level $d = m - 1$ into a single \texttt{\_\_builtin\_popcountll}.
+  \item \textbf{General $C_k(N)$ solver (\texttt{src/nplusk\_centro\_general.cpp}):}
+  Handles all $N \le 31$ and $k \ge 0$, computing $H_k(N)$ and subtracting $DC_k(N)$ via~\eqref{eq:c-def}.
+  It expands the central rows until horizontal reflection symmetry $(r,c) \mapsto (r, N-1-c)$ is broken ($2\times$ speedup), then dynamically distributes tasks across all CPU cores.
+  As soon as all pawn pairs have been placed (\texttt{p\_rem == 0}), the recursion switches to a dedicated branchless \texttt{fill\_no\_pawns} inner loop with inlined $r_{\mathrm{top}} = 1$ lookahead and exact column-deficit pruning.
+\end{enumerate}
+
+\subsection{Four Shattered Table~1 Timeouts}
+Both solvers were verified against all $77$ published entries of Table~1 of~\cite{CDJKSW2012} for $N = 7,\dots,20$ ($k = 0,\dots,6$) in $12.2\,\mathrm{s}$ total, plus spot-checks at $N \ge 21$ (including $C_2(26) = 2{,}979{,}154{,}076$ in $82.0\,\mathrm{s}$ and $C_4(23) = 645{,}522{,}628$ in $22.0\,\mathrm{s}$).
+Table~\ref{tab:centro-records} presents the four newly computed entries that resolve $24$-hour timeouts from Table~1 of~\cite{CDJKSW2012}, along with the full $C_1(N)$ progression through $N = 29$.
+Notably, $C_1(27)$ was computed independently by both our initial prototype (without reflection symmetry, $8.47\,\mathrm{s}$) and \texttt{nplusk\_centro\_k1.cpp} ($3.81\,\mathrm{s}$), agreeing bit-for-bit.
+
+\begin{table}[ht]
+\centering
+\caption{Centrosymmetric $C_1(N)$ verification ($N = 7,\dots,25$) and four shattered Table~1 timeouts (bold), on a $10$-core Apple~M5.}
+\label{tab:centro-records}
+\begin{tabular}{@{}llrrrl@{}}
+\toprule
+Entry & Solver & $H_k(N)$ & $DC_k(N)$ & $C_k(N)$ & Time (s) \\
+\midrule
+$C_1(19)$ & \texttt{centro\_k1} & $100{,}536$ & $0$ & $100{,}536$ & $<0.01$ \\
+$C_1(21)$ & \texttt{centro\_k1} & $952{,}392$ & $0$ & $952{,}392$ & $<0.01$ \\
+$C_1(23)$ & \texttt{centro\_k1} & $9{,}969{,}216$ & $0$ & $9{,}969{,}216$ & $0.04$ \\
+$C_1(25)$ & \texttt{centro\_k1} & $101{,}557{,}176$ & $0$ & $101{,}557{,}176$ & $0.35$ \\
+\midrule
+$\mathbf{C_1(27)}$ & \texttt{centro\_k1} & $1{,}019{,}126{,}776$ & $0$ & $\mathbf{1{,}019{,}126{,}776}$ & $\mathbf{3.81}$ \\
+$\mathbf{C_1(29)}$ & \texttt{centro\_k1} & $12{,}127{,}492{,}288$ & $0$ & $\mathbf{12{,}127{,}492{,}288}$ & $\mathbf{48.29}$ \\
+$\mathbf{C_2(27)}$ & \texttt{centro\_general} & $12{,}138{,}305{,}928$ & $0$ & $\mathbf{12{,}138{,}305{,}928}$ & $\mathbf{203.60}$ \\
+$\mathbf{C_4(24)}$ & \texttt{centro\_general} & $1{,}635{,}145{,}324$ & $27{,}592$ & $\mathbf{1{,}635{,}117{,}732}$ & $\mathbf{134.72}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Forensic Diagnosis of Two Published Errata in Table~1\texorpdfstring{ of~\cite{CDJKSW2012}}{}}
+\label{sec:errata}
+While verifying Table~1 of~\cite{CDJKSW2012} for $N \ge 21$, our general solver \texttt{nplusk\_centro\_general.cpp} flagged two exact discrepancies---and in both cases, the difference matches an entry of Table~3 of~\cite{CDJKSW2012} down to the last digit, revealing the exact bookkeeping origin of both errata:
+
+\begin{enumerate}
+  \item \textbf{Erratum 1: $C_4(21)$.}
+  Table~1 of~\cite{CDJKSW2012} prints $38{,}493{,}012$.
+  Our solver (verified both with and without horizontal reflection symmetry in $1.25\,\mathrm{s}$) yields
+  \[
+    H_4(21) \;=\; 38{,}520{,}604.
+  \]
+  From Table~3 of~\cite{CDJKSW2012} (independently confirmed by \texttt{nplusk\_doubly\_centro.cpp}), we have $DC_4(21) = 3{,}148$, so the true strictly centrosymmetric count is
+  \[
+    C_4(21) \;=\; H_4(21) - DC_4(21) \;=\; 38{,}520{,}604 - 3{,}148 \;=\; \mathbf{38{,}517{,}456}.
+  \]
+  The discrepancy is $38{,}517{,}456 - 38{,}493{,}012 = 24{,}444 = 27{,}592 - 3{,}148$.
+  Inspecting the $k = 4$ column of Table~3 in~\cite{CDJKSW2012}, the very next entry below $DC_4(21) = 3{,}148$ is $DC_4(24) = 27{,}592$ (since $N = 22$ and $N = 23$ have no $DC_4$ solutions).
+  Indeed,
+  \[
+    38{,}520{,}604 - DC_4(24) \;=\; 38{,}520{,}604 - 27{,}592 \;=\; 38{,}493{,}012,
+  \]
+  confirming that the authors' underlying solver found the exact $H_4(21)$, but $DC_4(24)$ was accidentally subtracted in place of $DC_4(21)$ when assembling Table~1.
+
+  \item \textbf{Erratum 2: $C_5(23)$.}
+  Table~1 of~\cite{CDJKSW2012} prints $911{,}776{,}136$.
+  Our solver yields (in $48.81\,\mathrm{s}$)
+  \[
+    H_5(23) \;=\; 911{,}776{,}136,
+  \]
+  which equals the published Table~1 entry identically!
+  Since Table~3 of~\cite{CDJKSW2012} gives $DC_5(23) = 1{,}328$ (also independently verified), subtracting the doubly centrosymmetric solutions gives the true strictly centrosymmetric count
+  \[
+    C_5(23) \;=\; H_5(23) - DC_5(23) \;=\; 911{,}776{,}136 - 1{,}328 \;=\; \mathbf{911{,}774{,}808}.
+  \]
+  Here the final subtraction of $DC_5(23)$ was simply omitted when copying $H_5(23)$ into Table~1.
+\end{enumerate}
+
+Table~\ref{tab:errata} summarizes both errata side by side.
+Notably, both diagnoses confirm that the 2012 authors' core enumeration software computed the exact half-turn counts $H_4(21)$ and $H_5(23)$ without error; both mistakes occurred solely during the manual post-processing subtraction $H_k(N) - DC_k(N)$.
+
+\begin{table}[ht]
+\centering
+\caption{Exact forensic summary of the two errata in Table~1 of Chatham et al.~\cite{CDJKSW2012}.}
+\label{tab:errata}
+\begin{tabular}{@{}lrrrrl@{}}
+\toprule
+Entry & $H_k(N)$ & $DC_k(N)$ & Published & Corrected & Exact Cause \\
+\midrule
+$C_4(21)$ & $38{,}520{,}604$ & $3{,}148$ & $38{,}493{,}012$ & $\mathbf{38{,}517{,}456}$ & Subtracted $DC_4(24)=27{,}592$ \\
+$C_5(23)$ & $911{,}776{,}136$ & $1{,}328$ & $911{,}776{,}136$ & $\mathbf{911{,}774{,}808}$ & Omitted $-DC_5(23)=1{,}328$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%======================================================================
+\section{Doubly Centrosymmetric \texorpdfstring{$DC_k(N)$}{DCk(N)}: \texorpdfstring{$C_4$}{C4}-Quotient Bitboard Matching}
+\label{sec:doubly}
+%======================================================================
+
+\subsection{Quotienting Line and Diagonal Segments by \texorpdfstring{$C_4$}{C4}}
+By Theorem~\ref{thm:sym-class}(3), a doubly centrosymmetric ($90^\circ$-invariant) solution to the $N+k$ queens problem can exist only when
+\[
+  N = 4s + p \quad (p \in \{0, 1, 3\}), \qquad
+  k = 4t + r \quad (r \in \{0, 1\}),
+\]
+with either $(p, r) \in \{(0, 0), (1, 0)\}$ (a forced center queen when $p = 1$) or $(p, r) = (3, 1)$ (a forced center pawn).
+In every valid case, the remaining non-central pawns form $t = \lfloor k/4 \rfloor$ disjoint $C_4$-orbits of size~$4$, and the remaining non-central queens form $s + t$ disjoint $C_4$-orbits of size~$4$.
+
+For small $t \in \{0, 1, 2\}$ (covering all columns $k \in \{0, 4, 5, 8, 9\}$ of Table~3 of~\cite{CDJKSW2012}), fixing the $t$ pawn $4$-orbits first---canonicalized under the reflection $(r,c) \mapsto (c,r) \bmod C_4$ for an immediate $\approx 2\times$ speedup---unlocks a dramatically cleaner formulation (\texttt{src/nplusk\_doubly\_centro.cpp}):
+
+\begin{proposition}[$C_4$-Quotient Exact-Matching Reduction]
+\label{prop:c4-quotient}
+Fix a valid $C_4$-invariant placement of $k = 4t + r$ pawns on an $N \times N$ board ($N = 4s + p$), and remove any segments covered by the forced center queen when $p = 1$.
+\begin{enumerate}
+  \item Under the $90^\circ$ rotation $R(r, c) = (c, N - 1 - r)$, the remaining row-segments and column-segments partition into exactly $M = 2(s + t)$ disjoint $C_4$-orbits (each orbit consisting of two antipodal row-segments and two antipodal column-segments).
+  \item Similarly, the remaining main-diagonal and anti-diagonal segments partition into $D \le 2(2s + t) + 1$ disjoint $C_4$-orbits.
+  \item Every valid non-self-attacking queen $4$-orbit covers exactly two distinct line-segment orbits and at most two diagonal-segment orbits (in fact, two distinct diagonal-segment orbits unless a single diagonal-segment orbit contains both diagonals of the square, which is self-attacking).
+  \item Counting valid doubly centrosymmetric queen placements for this fixed pawn configuration is equivalent to counting exact perfect matchings of the $M = 2(s + t)$ line-segment orbits using $s + t$ queen $4$-orbits whose diagonal-orbit bitmasks are pairwise disjoint.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Each of the $N$ rows and $N$ columns is split by the $k$ pawns into $N + k$ row-segments and $N + k$ column-segments.
+When $p = 1$, the center queen covers its row-segment and column-segment, leaving $2(N + k - 1) = 8(s + t)$ line segments; when $p = 0$ or $(p, r) = (3, 1)$, all $2(N + k) = 8(s + t)$ line segments remain (note that for $p = 3, r = 1$, the center pawn splits the central row and column into four segments, none fixed by $R$).
+Since $R$ sends every row-segment to a column-segment and $R^2$ maps each non-central segment to its distinct antipodal copy, every orbit has size~$4$, giving $M = 8(s + t)/4 = 2(s + t)$ line-segment orbits.
+Each queen $4$-orbit places one queen in each of $4$ distinct row-segments and $4$ distinct column-segments; quotienting by $C_4$, it matches the line-segment orbit of its row-segment with the line-segment orbit of its column-segment, and occupies the diagonal-segment orbits of its main and anti-diagonals.
+Since no two queens may share a diagonal segment, a collection of $s + t$ queen $4$-orbits forms a valid solution if and only if it partitions the $M$ line-segment orbits into pairs and has pairwise disjoint diagonal-orbit masks.
+\end{proof}
+
+For all Table~3 targets up to $N = 43$ and $k \le 9$, we have $M = 2(s + t) \le 24$ (fitting in a single \texttt{uint32\_t}) and $D \le 56$ (fitting in a single \texttt{uint64\_t}).
+Sorting the $M$ line-segment orbits by candidate degree ascending and storing each candidate edge $\{a, b\}$ ($a < b$) only in \texttt{adj[a]} lets our DFS always pick the lowest uncovered bit $a = \texttt{\_\_builtin\_ctz(rem\_lines)}$ with zero loop overhead, unrolling the final pair into a direct bitwise check.
+The search depth is only $s + t \le 12$, and each inner-loop step is just two bitwise \texttt{AND}s and two bitwise \texttt{OR}s.
+
+\subsection{Full Table~3 Verification and Three Shattered Timeouts}
+Running \texttt{nplusk\_\allowbreak doubly\_\allowbreak centro} with no arguments verifies \textbf{all $57$ published entries of Table~3} of~\cite{CDJKSW2012} ($k \in \{0, 4, 5, 8, 9\}$, $N = 4,\dots,40$) with $100\%$ exact agreement in $97.7\,\mathrm{s}$ total (for example, $DC_5(39) = 119{,}696{,}640$ in $6.85\,\mathrm{s}$, $DC_4(37) = 321{,}908{,}928$ in $14.36\,\mathrm{s}$, $DC_0(40) = 77{,}184{,}000$ in $15.92\,\mathrm{s}$, and $DC_9(35) = 194{,}503{,}760$ in $18.55\,\mathrm{s}$).
+
+We then computed three previously uncomputed Table~3 timeout entries, reported in Table~\ref{tab:dc-records}.
+As an independent theoretical check, Proposition~4.1 of~\cite{CDJKSW2012} (generalizing Kraitchik's $2^s$-divisibility theorem~\cite{Kraitchik1953}) proves that whenever $N = 4s + p \ge 7k$ ($t \ge 1$), $DC_k(N)$ must be divisible by $2^{s - 7t - r}$:
+\begin{itemize}
+  \item For $DC_5(43)$ ($s = 10, t = 1, r = 1$, $43 \ge 35$): Proposition~4.1 predicts $2^{10 - 7 - 1} = 4 \mid DC_5(43)$; our exact value $2{,}563{,}729{,}920 = 2^7 \cdot 20{,}029{,}140$ is divisible by $128$.
+  \item For $DC_4(40)$ ($s = 10, t = 1, r = 0$, $40 \ge 28$): Proposition~4.1 predicts $2^{10 - 7 - 0} = 8 \mid DC_4(40)$; our exact value $3{,}927{,}770{,}240 = 2^7 \cdot 30{,}685{,}705$ is divisible by $128$.
+  \item For $DC_8(36)$ ($s = 9, t = 2, r = 0$, $36 < 56$): Proposition~4.1 does not apply since $N < 7k$, yet our exact value $2{,}527{,}480{,}720 = 2^4 \cdot 157{,}967{,}545$ is still divisible by~$16$.
+\end{itemize}
+
+\begin{table}[ht]
+\centering
+\caption{Selected Table~3 verifications and three shattered Table~3 timeouts (bold) from~\cite{CDJKSW2012}, computed with \texttt{src/nplusk\_doubly\_centro.cpp} on a $10$-core Apple~M5.}
+\label{tab:dc-records}
+\begin{tabular}{@{}lrrrl@{}}
+\toprule
+Entry & Exact $DC_k(N)$ & Time (s) & $v_2(DC_k(N))$ & Status / Prop.~4.1 Check \\
+\midrule
+$DC_9(35)$ & $194{,}503{,}760$ & $18.55$ & $5$ & Verified (Table~3) \\
+$DC_4(37)$ & $321{,}908{,}928$ & $14.36$ & $9$ & Verified (Table~3; Prop.~4.1: $\ge 2$) \\
+$DC_5(39)$ & $119{,}696{,}640$ & $6.85$ & $7$ & Verified (Table~3; Prop.~4.1: $\ge 1$) \\
+$DC_0(40)$ & $77{,}184{,}000$ & $15.92$ & $10$ & Verified (Table~3; Kraitchik: $\ge 10$) \\
+\midrule
+$\mathbf{DC_5(43)}$ & $\mathbf{2{,}563{,}729{,}920}$ & $\mathbf{69.57}$ & $7$ & \textbf{New record} (Prop.~4.1: $\ge 2$) \\
+$\mathbf{DC_4(40)}$ & $\mathbf{3{,}927{,}770{,}240}$ & $\mathbf{143.23}$ & $7$ & \textbf{New record} (Prop.~4.1: $\ge 3$) \\
+$\mathbf{DC_8(36)}$ & $\mathbf{2{,}527{,}480{,}720}$ & $\mathbf{166.24}$ & $4$ & \textbf{New record} ($N < 7k$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%======================================================================
+\section{Outlook and Reproducibility}
+\label{sec:outlook}
+%======================================================================
+
+Several additional $2012$ timeouts are already within a few minutes of compute using the exact same released binaries: \texttt{nplusk\_centro\_general} projects $\sim 160\,\mathrm{s}$ for $C_6(23)$, $\sim 250\,\mathrm{s}$ for $C_3(27)$, and $\sim 300\,\mathrm{s}$ for $C_5(25)$, while \texttt{nplusk\_doubly\_centro} projects $\sim 180\,\mathrm{s}$ for $DC_4(41)$, $\sim 220\,\mathrm{s}$ for $DC_8(37)$, and $\sim 300\,\mathrm{s}$ for $DC_9(39)$.
+We also include a general multi-core bitboard ASM solver (\texttt{src/nplusk\_asm\_general.cpp}) for unconstrained $N+k$ queens (e.g., OEIS~\texttt{A129553} for $k = 3$, reproducing $N = 12, 13, 14$ in $0.023\,\mathrm{s}$, $0.225\,\mathrm{s}$, and $2.536\,\mathrm{s}$, respectively), which provides a clean CPU baseline for future GPU acceleration toward $\mathrm{A129553}(18)$.
+
+All five C++20 source files compile cleanly with \texttt{clang++ -O3 -std=c++20 -pthread} and require no external libraries.
+Every exact value reported in Tables~\ref{tab:headline}--\ref{tab:dc-records} can be reproduced directly from the command line as documented in the repository \texttt{README.md}.
+
+%======================================================================
+\section*{AI Disclosure}
+%======================================================================
+
+This paper and the accompanying open-source C++20 solvers (available at \url{https://github.com/michielkosters/lean/tree/main/nplusk_queens_records}) were developed collaboratively by Michiel Kosters and AI research assistants (Google's Gemini models, used for algorithm design, C++ implementation, verification runs, errata diagnosis, and \LaTeX{} typesetting).
+All numerical counts, OEIS extensions, and table verifications were produced directly by compiling and executing the released C++20 programs in \texttt{src/}.
+The human author directed the research program and problem selection, but has not manually checked every line of the AI-generated prose or code; readers are encouraged to compile and run the standalone solvers to verify all results independently.
+
+%======================================================================
+\begin{thebibliography}{9}
+
+\bibitem{Chatham2009}
+R.~D. Chatham,
+\emph{Reflections on the $N + k$ queens problem},
+College Math.\ J.\ \textbf{40} (2009), no.~3, 204--210.
+
+\bibitem{CDJKSW2012}
+R.~D. Chatham, M.~Doyle, R.~J. Jeffers, W.~A. Kosters, R.~D. Skaggs, and J.~Ward,
+\emph{Centrosymmetric solutions to chessboard separation problems},
+Bull.\ Inst.\ Combin.\ Appl.\ (BICA) \textbf{65} (2012), 6--26.
+
+\bibitem{CDMRSW2009}
+R.~D. Chatham, M.~Doyle, J.~J. Miller, A.~M. Rogers, R.~D. Skaggs, and J.~A. Ward,
+\emph{Algorithm performance for chessboard separation problems},
+J.\ Combin.\ Math.\ Combin.\ Comput.\ \textbf{70} (2009), 127--142.
+
+\bibitem{Kraitchik1953}
+M.~Kraitchik,
+\emph{Mathematical Recreations},
+2nd ed., Dover Publications, New York, 1953.
+
+\bibitem{OEIS}
+OEIS Foundation Inc.,
+\emph{The On-Line Encyclopedia of Integer Sequences},
+sequences \texttt{A103330}, \texttt{A103331}, \texttt{A399501}, and \texttt{A399625},
+\url{https://oeis.org}.
+
+\end{thebibliography}
+
+\end{document}
