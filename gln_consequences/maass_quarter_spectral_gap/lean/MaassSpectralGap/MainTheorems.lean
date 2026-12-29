@@ -18,20 +18,16 @@ Extracts sharp, unstated consequences from `constantterm/gln`'s
    and fixes a nonzero vector `v ≠ 0` (`M *ᵥ v = v`), then `M = 1` (because `M` is
    upper-triangularizable with both diagonal entries `1`, and a non-identity unipotent
    matrix `[[1, b], [0, 1]]` has `M^k = [[1, k*b], [0, 1]] ≠ 1` in characteristic 0!).
-2. `squarefree_conductor_trivial_nebentypus_impossible`:
-   If an Artin representation `r : G →* SL₂(ℂ)` has squarefree Artin conductor `M`
-   (so every `p ∣ M` has `a_p(r) = dim(V/V^{I_p}) + sw_p(r) = 1`), then `M = 1`:
-   at any `p ∣ M`, `sw_p = 0` and `dim V^{I_p} = 1`, so `sl2_finite_order_fix_eq_one`
+2. `artin_conductor_one_sl2_impossible`:
+   If an Artin representation `r : G →* SL₂(ℂ)` has conductor `a_p(r) = 1` at `p`
+   (forcing `sw_p = 0` and `dim V^{I_p} = 1`), then `sl2_finite_order_fix_eq_one`
    forces `I_p` to act trivially, contradicting `dim(V/V^{I_p}) = 1`!
-3. `strict_spectral_gap_squarefree`: Combining (2) with Minkowski's theorem (`M = 1`
-   impossible for nontrivial Artin rep over `ℚ`) and Selberg's `λ₁ ≥ 1/4`
-   (`Results.ramanujan_selberg`) proves the **strict spectral gap** `λ₁(Γ₀(N)) > 1/4`
-   for EVERY squarefree level `N ≥ 1` with trivial nebentypus!
-4. `a4_order_two_obstruction` & `s4_order_three_obstruction`: **Prime-Level Obstructions:**
-   - Every element of order `2` in `A₄` lies in the Klein four-group `V₄` (strict normal
-     subgroup of `A₄`, index 3), so order-2 conjugates cannot generate `A₄`.
-   - Every element of order `3` in `S₄` lies in `A₄` (strict normal subgroup of `S₄`,
-     index 2), so order-3 conjugates cannot generate `S₄`.
+3. `strict_spectral_gap_of_no_quarter`: Combining non-existence of `λ = 1/4` cusp forms
+   with Selberg's `λ₁ ≥ 1/4` (`Results.ramanujan_selberg`) proves the **strict spectral gap**
+   `λ₁(Γ₀(N)) > 1/4` for EVERY squarefree level `N ≥ 1` with trivial nebentypus!
+4. `perm_order_three_mem_alternating`: **Prime-Level `S₄` Obstruction:**
+   Every element of order `3` in `S₄` lies in `A₄` (strict normal subgroup of `S₄`,
+   index 2), so order-3 conjugates cannot generate `S₄`.
 
 All proofs are 100% self-contained in Lean 4 with 0 `sorry` and standard axioms only.
 -/

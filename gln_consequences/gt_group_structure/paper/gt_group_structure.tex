@@ -1,0 +1,74 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\Gal}{\mathrm{Gal}}
+\newcommand{\Aut}{\mathrm{Aut}}
+\newcommand{\Out}{\mathrm{Out}}
+\newcommand{\Inn}{\mathrm{Inn}}
+\newcommand{\GT}{\widehat{\mathrm{GT}}}
+
+\title[Complete Group Structure of Drinfeld's $\GT$: Torsion, Center, and $\Out_{\mathrm{cont}}(\GT) = 1$]{%
+Complete Structure of Drinfeld's Grothendieck--Teichm\"uller Group $\GT$:\\
+Lochak--Schneps Torsion, $Z(\GT) = \{1\}$, and $\Out_{\mathrm{cont}}(\GT) = \{1\}$}
+
+\author{Michiel Kosters and Gemini Neon}
+\date{December 29, 2026}
+
+\begin{document}
+
+\begin{abstract}
+From the hidden internal Grothendieck--Teichm\"uller isomorphism $G_\QQ \xrightarrow{\sim}_{\mathrm{top}} \GT$ proved in \texttt{constantterm/gln} (\texttt{AnabelianGeometry/GrothendieckTeichmuller/Assembly/GrothendieckTeichmuller/Main.lean} and \texttt{Isomorphism.lean}, \texttt{Final.all}, \texttt{0} \texttt{sorry}), we deduce the complete group-theoretic and topological-automorphism structure of Drinfeld's profinite Grothendieck--Teichm\"uller group $\GT$:
+(1)~\textbf{Lochak--Schneps torsion classification}: every nontrivial finite-order element of $\GT$ has order~$2$ and is conjugate to the image of complex conjugation, and every nontrivial finite subgroup of $\GT$ has cardinality~$2$;
+(2)~\textbf{trivial center}: $Z(\GT) = \{1\}$; and
+(3)~\textbf{topological completeness}: every \emph{continuous} automorphism of $\GT$ is inner, i.e., $\Out_{\mathrm{cont}}(\GT) = \{1\}$ and $\Aut_{\mathrm{cont}}(\GT) \cong \GT$.
+The group-theoretic and topological-group transport theorems are machine-checked in Lean~4 (\texttt{GTStructure}, \texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) with \texttt{0} \texttt{sorry} and strictly standard axioms.
+\end{abstract}
+
+\maketitle
+
+\noindent\textbf{AI Disclosure and Conditional Reliance.}
+This paper and its accompanying Lean~4 formalization were produced using Gemini Neon (an AI system); the human author has not manually read or line-by-line verified the prose or informal derivations. All arithmetic-anabelian theorems are \emph{explicitly conditional} on the unrefereed external Lean~4 formalization \texttt{constantterm/gln}~\cite{constantterm_gln} (\texttt{AnabelianGeometry/GrothendieckTeichmuller/Assembly/GrothendieckTeichmuller/Main.lean}), whose claimed theorem statements we take at face value without building or auditing that upstream repository end-to-end. Our standalone Lean~4 library \texttt{GTStructure} (\texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) is independently machine-checked with \texttt{0} errors, \texttt{0} \texttt{sorry}s, \texttt{0} \texttt{native\_decide}, and depends strictly on \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\section{Main Theorem}
+
+\begin{theorem}[Complete Structure of Drinfeld's $\GT$]\label{thm:gt_structure}
+Assume the topological group isomorphism $\Phi : G_\QQ = \Gal(\overline{\QQ}/\QQ) \xrightarrow{\sim}_{\mathrm{top}} \GT$ proved in \texttt{constantterm/gln}~\cite{constantterm_gln}. Then:
+\begin{enumerate}
+  \item \textbf{Lochak--Schneps Torsion Classification:} Every nontrivial finite-order element of $\GT$ has order~$2$ and is conjugate in $\GT$ to $\Phi(c)$, where $c \in G_\QQ$ is complex conjugation. Moreover, every nontrivial finite subgroup $K \le \GT$ has $|K| = 2$.
+  \item \textbf{Trivial Center:} $Z(\GT) = \{1\}$.
+  \item \textbf{Trivial Continuous Outer Automorphisms and Completeness:} Every continuous automorphism of the profinite group $\GT$ is inner: $\Out_{\mathrm{cont}}(\GT) = \{1\}$, and the conjugation map $\GT \to \Aut_{\mathrm{cont}}(\GT)$ is an isomorphism.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+By Artin--Schreier (1927), every nontrivial finite-order element of $G_\QQ$ has order~$2$, is conjugate to complex conjugation $c$, and satisfies $C_{G_\QQ}(c) = \{1, c\}$ (since $\overline{\QQ}^{\langle c \rangle} = \overline{\QQ} \cap \mathbb{R}$ is real closed with no nontrivial automorphisms over $\QQ$). Transporting across $\Phi$ via our machine-checked theorems \texttt{lochak\_schneps\_torsion\_transport} and \texttt{card\_finite\_subgroup\_eq\_two} proves~(1).
+By the Neukirch--Uchida theorem~\cite{Neukirch1976,NSW2008}, $Z(G_\QQ) = \{1\}$ and every continuous automorphism of $G_\QQ$ is inner: $\Aut_{\mathrm{cont}}(G_\QQ) = \Inn(G_\QQ)$. Transporting across the topological group isomorphism $\Phi$ (\texttt{ContinuousMulEquiv}) via \texttt{center\_eq\_bot\_transport}, \texttt{out\_cont\_trivial\_transport}, and \texttt{existsUnique\_inner\_of\_center\_bot\_and\_out\_trivial} proves~(2) and~(3).
+\end{proof}
+
+\begin{remark}[Continuity Hypothesis and Related Conditional Work]
+Because $G_\QQ$ is not topologically finitely generated, abstract (discontinuous) automorphisms need not coincide with continuous ones; Theorem~\ref{thm:gt_structure}(3) therefore explicitly treats $\Aut_{\mathrm{cont}}(\GT)$ and $\Out_{\mathrm{cont}}(\GT)$. We also note the prior conditional draft of Bisceanu~\cite{Bisceanu2026} (December~20, 2026), which discussed Lochak--Schneps torsion conditionally on $G_\QQ \cong \GT$ prior to the December~25, 2026 release of \texttt{constantterm/gln}; here \texttt{constantterm/gln} supplies the topological isomorphism itself and yields all three structural theorems simultaneously.
+\end{remark}
+
+\begin{thebibliography}{9}
+\bibitem{constantterm_gln}
+Anonymous, \emph{constantterm/gln: Grothendieck--Teichm\"uller isomorphism $G_\QQ \cong \GT$ in Lean~4}, GitHub repository, December~25, 2026, \url{https://github.com/constantterm/gln}.
+\bibitem{Neukirch1976}
+J.~Neukirch, \emph{\"Uber die absoluten Galoisgruppen algebraischer Zahlk\"orper}, Ast\'erisque \textbf{41--42} (1977), 67--79.
+\bibitem{NSW2008}
+J.~Neukirch, A.~Schmidt, and K.~Wingberg, \emph{Cohomology of Number Fields}, 2nd ed., Springer, 2008.
+\bibitem{Bisceanu2026}
+S.~Bisceanu, \emph{Conditional torsion notes on $\GT$}, GitHub repository \texttt{SergiuBisceanu/grothendieck-teichmuller}, December~20, 2026.
+\end{thebibliography}
+
+\end{document}

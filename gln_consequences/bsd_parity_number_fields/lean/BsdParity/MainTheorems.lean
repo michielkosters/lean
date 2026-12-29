@@ -20,7 +20,7 @@ Extracts the global root-number parity theorem from `constantterm/gln`'s
    `Λ(2 - s) = η * Λ(s)` with `η ∈ {1, -1}` and `Λ(s) = (s - 1)^r * g(s)` with `g(1) ≠ 0`,
    proves `(-1 : ℂ) ^ r = η` (i.e., `(-1)^(ord_{s=1} L(A/K, s)) = w(A/K)`!).
 3. `odd_analytic_order_of_root_number_neg_one`: If `(-1 : ℂ)^r = -1`, then `Odd r` and `1 ≤ r`.
-4. `everywhere_good_odd_r2_has_odd_analytic_order`: For an everywhere-good-reduction abelian
+4. `everywhere_good_odd_r2_analytic_rank_pos`: For an everywhere-good-reduction abelian
    variety of odd dimension `g` (e.g. an elliptic curve `g = 1`) over a totally imaginary field
    (`r₁ = 0`) with `Odd r₂`, `w(A/K) = (-1)^(g * r₂) = -1`, forcing `Odd (ord_{s=1} L(A/K, s))`
    and `1 ≤ ord_{s=1} L(A/K, s)`.

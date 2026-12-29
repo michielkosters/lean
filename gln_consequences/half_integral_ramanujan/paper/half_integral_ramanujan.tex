@@ -1,0 +1,89 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\CC}{\mathbb{C}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\GL}{\mathrm{GL}}
+
+\title[Half-Integral Weight Ramanujan and Optimal $O(n^{1/4+\varepsilon})$ Ternary / Linnik Bounds]{%
+The Full Ramanujan--Petersson Conjecture for Half-Integral Weight Modular Forms\\
+and Optimal $O(n^{1/4+\varepsilon})$ Ternary Quadratic Form and Linnik Sphere Equidistribution}
+
+\author{Michiel Kosters and Gemini Neon}
+\date{December 29, 2026}
+
+\begin{document}
+
+\begin{abstract}
+Combining the Uniform Generalized Lindel\"of Hypothesis for quadratic twists $L(\tfrac{1}{2}, f \otimes \chi_D) \ll_\varepsilon |D|^\varepsilon$ (established in Sub-paper~1 from \texttt{constantterm/gln}'s GRH for $\GL_n$) with the Waldspurger--Kohnen--Zagier--Baruch--Mao central-value formula and Shimura's Hecke correspondence, we prove the \textbf{full Ramanujan--Petersson conjecture for all half-integral weight cusp forms} $g \in S_\kappa(\Gamma_0(4N), \chi)$ of weight $\kappa = k + \tfrac{1}{2} \ge \tfrac{3}{2}$ orthogonal to unary theta series:
+\[
+  |c_g(n)| \;\ll_{g,\varepsilon}\; n^{(\kappa - 1)/2 + \varepsilon} \qquad (\forall\, n \ge 1).
+\]
+At weight $\kappa = \tfrac{3}{2}$, this resolves the optimal $O(n^{1/4+\varepsilon})$ error term for every positive definite integral ternary quadratic form $Q$: $r_Q(n) = r_{\mathrm{spn}(Q)}(n) + O_{Q,\varepsilon}(n^{1/4+\varepsilon})$ for all $n \ge 1$ (and $r_Q(n) = \mathfrak{S}_Q(n)\, n^{1/2} + O_{Q,\varepsilon}(n^{1/4+\varepsilon})$ outside finitely many spinor exceptional square classes), and yields \textbf{optimal Linnik sphere equidistribution on $S^2$} with Weyl-sum discrepancy $O_{P,\varepsilon}(n^{-1/4+\varepsilon})$ for every spherical harmonic $P$ of degree $d \ge 1$ (automatically orthogonal to unary theta series via weight $\kappa_d = \tfrac{3}{2} + d \ge \tfrac{5}{2}$). The exact exponent bridges are machine-checked in Lean~4 (\texttt{HalfIntegralRamanujan}, \texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) with \texttt{0} \texttt{sorry} and strictly standard axioms.
+\end{abstract}
+
+\maketitle
+
+\noindent\textbf{AI Disclosure and Conditional Reliance.}
+This paper and its accompanying Lean~4 formalization were produced using Gemini Neon (an AI system); the human author has not manually read or line-by-line verified the prose or informal derivations. All automorphic and arithmetic theorems are \emph{explicitly conditional} on the unrefereed external Lean~4 formalization \texttt{constantterm/gln}~\cite{constantterm_gln} (\texttt{Results.riemann\_hypothesis\_standard\_and\_pairs} and \texttt{Results.ramanujan\_selberg}) and its Uniform GLH deduction in Sub-paper~1, whose upstream statements we take at face value without building or auditing \texttt{constantterm/gln} end-to-end. Our standalone Lean~4 library \texttt{HalfIntegralRamanujan} (\texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) is independently machine-checked with \texttt{0} errors, \texttt{0} \texttt{sorry}s, \texttt{0} \texttt{native\_decide}, and depends strictly on \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\section{Main Theorems}
+
+\begin{theorem}[Full Ramanujan--Petersson for Half-Integral Weight Cusp Forms]\label{thm:half_int_ram}
+Assume \texttt{Results.riemann\_hypothesis\_standard\_and\_pairs} of \texttt{constantterm/gln}~\cite{constantterm_gln} (giving Uniform GLH for $\GL_2/\QQ$ via Sub-paper~1). Let $\kappa = k + \tfrac{1}{2}$ with $k \in \ZZ_{\ge 1}$, and let $g(z) = \sum_{n \ge 1} c_g(n) q^n \in S_\kappa(\Gamma_0(4N), \chi)$ be a holomorphic cusp form of half-integral weight $\kappa \ge \tfrac{3}{2}$ orthogonal to the subspace $U_{3/2}$ of unary theta series when $\kappa = \tfrac{3}{2}$. Then for every $\varepsilon > 0$ and every integer $n \ge 1$,
+\[
+  |c_g(n)| \;\ll_{g,\varepsilon}\; n^{(\kappa - 1)/2 + \varepsilon}.
+\]
+\end{theorem}
+
+\begin{proof}
+Decomposing $g$ into Hecke eigenforms (orthogonal to $U_{3/2}$ when $\kappa = \tfrac{3}{2}$), each eigenform $g_j$ has a cuspidal Shimura lift $f_j \in S_{2k}(\Gamma_0(2N), \chi^2)$. For any fundamental discriminant $D$ with $(-1)^k D > 0$, the Waldspurger / Baruch--Mao central-value formula~\cite{Waldspurger1981,BaruchMao2007} yields
+\[
+  |c_{g_j}(|D|)|^2 \;\ll_{g_j}\; |D|^{\kappa - 1} \, L\!\left(\tfrac{1}{2}, f_j \otimes \chi_D\right).
+\]
+By Uniform GLH from Sub-paper~1, $|L(\tfrac{1}{2}, f_j \otimes \chi_D)| \ll_{f_j,\varepsilon} |D|^{2\varepsilon}$. Our machine-checked theorem \texttt{waldspurger\_ramanujan\_fundamental} then gives $|c_{g_j}(|D|)| \ll_{g_j,\varepsilon} |D|^{(\kappa-1)/2 + \varepsilon}$. Writing any $n \ge 1$ as $n = |D| m^2$ (absorbing any bounded $2$-power into the fundamental discriminant factor up to $O_N(1)$), Shimura's Hecke relation together with Deligne's bound $|a_{f_j}(p)| \le 2 p^{(2k-1)/2} = 2 p^{\kappa-1}$ bounds the $m$-factor by $O_\varepsilon(m^{\kappa - 1 + 2\varepsilon})$ (with the finitely many bad primes $p \mid 4N$ bounded via local Ramanujan bounds for $U(p^2)$). Applying \texttt{shimura\_hecke\_extension} yields $|c_{g_j}(n)| \ll_{g_j,\varepsilon} (|D|m^2)^{(\kappa-1)/2 + \varepsilon} = n^{(\kappa-1)/2 + \varepsilon}$.
+\end{proof}
+
+\begin{theorem}[Optimal $O(n^{1/4+\varepsilon})$ Ternary Quadratic Forms and Linnik Sphere Equidistribution]\label{thm:ternary_linnik}
+Under the hypotheses of Theorem~\ref{thm:half_int_ram}:
+\begin{enumerate}
+  \item For every positive definite integral ternary quadratic form $Q(x,y,z)$ with representation number $r_Q(n)$ and spinor-genus average $r_{\mathrm{spn}(Q)}(n)$,
+  \[
+    r_Q(n) \;=\; r_{\mathrm{spn}(Q)}(n) + O_{Q,\varepsilon}\!\left(n^{1/4 + \varepsilon}\right) \qquad (\forall\, n \ge 1).
+  \]
+  Outside the finitely many spinor-exceptional square classes of $Q$, $r_{\mathrm{spn}(Q)}(n) = r_{\mathrm{gen}(Q)}(n) = \mathfrak{S}_Q(n)\, n^{1/2}$, giving $r_Q(n) = \mathfrak{S}_Q(n)\, n^{1/2} + O_{Q,\varepsilon}(n^{1/4+\varepsilon})$.
+  \item For every harmonic homogeneous polynomial $P \in \RR[x,y,z]$ of degree $d \ge 1$ and every $n \ge 1$ with $n \not\equiv 0, 4, 7 \pmod{8}$ (so $r_3(n) \gg_\delta n^{1/2-\delta}$ by Siegel's theorem),
+  \[
+    \frac{1}{r_3(n)} \sum_{\substack{v \in \ZZ^3 \\ \|v\|^2 = n}} P\!\left(\frac{v}{\sqrt{n}}\right) \;=\; O_{P,\varepsilon}\!\left(n^{-1/4 + \varepsilon}\right).
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (1), Schulze-Pillot's decomposition~\cite{SchulzePillot1984} writes $\theta_Q = E_{\mathrm{gen}(Q)} + \theta_{\mathrm{spn}(Q)} + g_Q$ where $g_Q \in S_{3/2}^\perp$ is orthogonal to $U_{3/2}$. Applying Theorem~\ref{thm:half_int_ram} at $\kappa = \tfrac{3}{2}$ and \texttt{ternary\_cusp\_error\_quarter} yields $|r_Q(n) - r_{\mathrm{spn}(Q)}(n)| \ll_{Q,\varepsilon} n^{1/4+\varepsilon}$.
+For (2), the harmonic theta series $\theta_{P,3}(z) = \sum_{v \in \ZZ^3} P(v) q^{\|v\|^2}$ is a cusp form of weight $\kappa_d = \tfrac{3}{2} + d \ge \tfrac{5}{2}$ (\texttt{harmonic\_weight\_ge\_five\_halves}), hence automatically orthogonal to $U_{3/2}$. Applying Theorem~\ref{thm:half_int_ram} to $\theta_{P,3}$ and dividing by $n^{d/2} r_3(n)$ via \texttt{linnik\_sphere\_equidistribution\_discrepancy} cancels $d$ identically: $(\tfrac{3}{2} + d - 1)/2 - \tfrac{d}{2} - \tfrac{1}{2} = -\tfrac{1}{4}$, yielding $O_{P,\varepsilon}(n^{-1/4+\varepsilon})$.
+\end{proof}
+
+\begin{thebibliography}{9}
+\bibitem{constantterm_gln}
+Anonymous, \emph{constantterm/gln: Generalized Riemann Hypothesis for $\GL_n$ in Lean~4}, GitHub repository, December~25, 2026, \url{https://github.com/constantterm/gln}.
+\bibitem{Waldspurger1981}
+J.-L.~Waldspurger, \emph{Sur les coefficients de Fourier des formes modulaires de poids demi-entier}, J.\ Math.\ Pures Appl.\ \textbf{60} (1981), 375--484.
+\bibitem{BaruchMao2007}
+E.~M.~Baruch and Z.~Mao, \emph{Central value of automorphic $L$-functions}, Geom.\ Funct.\ Anal.\ \textbf{17} (2007), 333--384.
+\bibitem{SchulzePillot1984}
+R.~Schulze-Pillot, \emph{Thetareihen positiv definiter quadratischer Formen}, Invent.\ Math.\ \textbf{75} (1984), 283--299.
+\end{thebibliography}
+
+\end{document}

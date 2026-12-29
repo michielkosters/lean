@@ -1,0 +1,74 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\CC}{\mathbb{C}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\GL}{\mathrm{GL}}
+\newcommand{\SL}{\mathrm{SL}}
+\newcommand{\Lie}{\mathrm{Lie}}
+\newcommand{\tr}{\operatorname{tr}}
+
+\title[Katz's Liouvillian, Abelian, Unipotent, and Algebraic-Wronskian $p$-Curvature Theorems]{%
+Katz's Liouvillian-Solvability, Abelian, Unipotent, and Algebraic-Wronskian\\
+$p$-Curvature Theorems from \texttt{constantterm/gln}}
+
+\author{Michiel Kosters and Gemini Neon}
+\date{December 29, 2026}
+
+\begin{document}
+
+\begin{abstract}
+From \texttt{constantterm/gln}'s Grothendieck--Katz $p$-curvature theorem (\texttt{Results.p\_curvature\_theorem} / \texttt{GrothendieckKatz.KatzConjecture}), we deduce four classical structural criteria characterizing the differential Galois group $G$ of an algebraic linear differential equation (connection $\nabla$ on a vector bundle of rank $n$ over a smooth variety $X$ in characteristic~$0$) directly from its $p$-curvatures $\psi_p$: (i)~\textbf{Liouvillian solvability} (solvable identity component $G^\circ$) $\iff$ the $p$-curvatures lie in a solvable algebraic Lie subalgebra (conjugate to upper-triangular matrices) for almost all~$p$; (ii)~\textbf{toric (diagonalizable) monodromy} ($G^\circ$ a torus) $\iff$ the $p$-curvatures lie in a diagonalizable algebraic Lie subalgebra (conjugate over $\overline{L}$ to diagonal matrices); (iii)~\textbf{iterated-integral / unipotent monodromy} ($G^\circ$ unipotent) $\iff$ the $p$-curvatures lie in a unipotent algebraic Lie subalgebra; and (iv)~\textbf{algebraic Wronskian} ($\det G^\circ = 1$, i.e., $\det Y$ is algebraic) $\iff$ $\tr(\psi_p) = 0$ for almost all~$p$. Using \texttt{constantterm/gln}'s verbatim dual-number definition of \texttt{AlgebraicGroup.lieAlgebra}, our standalone Lean~4 library \texttt{KatzLiouvillian} (\texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) machine-checks the all-dimension dual-number determinant identity $\det(I + \varepsilon N) = 1 + \varepsilon \tr(N)$, the exact Lie algebra identifications for $\SL_n$, the Borel subgroup $B_n$, the unipotent radical $U_n$, and the diagonal torus $T_n$, and the resulting Katz minimality transport theorems with \texttt{0} \texttt{sorry} and strictly standard axioms.
+\end{abstract}
+
+\maketitle
+
+\noindent\textbf{AI Disclosure and Conditional Reliance.}
+This paper and its accompanying Lean~4 formalization were produced using Gemini Neon (an AI system); the human author has not manually read or line-by-line verified the prose or informal derivations. All differential-Galois theorems are \emph{explicitly conditional} on the unrefereed external Lean~4 formalization \texttt{constantterm/gln}~\cite{constantterm_gln} (\texttt{Results.p\_curvature\_theorem} / \texttt{GrothendieckKatz.KatzConjecture}), whose claimed theorem statements we take at face value without building or auditing that upstream repository end-to-end. Our standalone Lean~4 library \texttt{KatzLiouvillian} (\texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) is independently machine-checked with \texttt{0} errors, \texttt{0} \texttt{sorry}s, \texttt{0} \texttt{native\_decide}, and depends strictly on \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\section{Main Theorems}
+
+Recall from \texttt{constantterm/gln} (\texttt{Challenge.lean}, lines~35948--35966) that for a connection $C$ of rank $n$ over an essentially finite-type field $L/k$ of characteristic~$0$, \texttt{GrothendieckKatz.KatzConjecture} produces its generic differential Galois group $G \le \GL_n$ such that:
+\begin{enumerate}
+  \item the $p$-curvatures of $C$ lie in $\Lie(G)$ (\texttt{C.PCurvaturesIn e G.lieAlgebra}), where $\Lie(G) = \{N \in M_n(L) : I + \varepsilon N \in G(L[\varepsilon])\}$ is defined via dual numbers $L[\varepsilon] = \texttt{DualNumber L}$; and
+  \item \emph{Katz minimality}: for every algebraic subgroup $H \le \GL_n$, if \texttt{C.PCurvaturesIn e H.lieAlgebra}, then $\Lie(G) \subseteq \Lie(H)$.
+\end{enumerate}
+
+\begin{theorem}[Katz's Four Structural $p$-Curvature Criteria]\label{thm:katz_four}
+Assume \texttt{GrothendieckKatz.KatzConjecture} of \texttt{constantterm/gln}~\cite{constantterm_gln}. Let $(V, \nabla)$ be a rank-$n$ algebraic connection over a smooth connected variety $X$ over a field $k$ of characteristic~$0$ (with function field $L = k(X)$), and let $G \le \GL_n$ be its differential Galois group with identity component $G^\circ$. Then:
+\begin{enumerate}
+  \item \textbf{Algebraic Wronskian:} $\det G^\circ = 1$ (equivalently, the Wronskian $\det Y$ of a fundamental solution matrix is algebraic over $L$) if and only if $\tr(\psi_p) = 0$ for almost all primes~$p$.
+  \item \textbf{Liouvillian Solvability:} $(V, \nabla)$ is Liouvillian-solvable (equivalently, by Kolchin's theorem, $G^\circ$ is solvable) if and only if there exists a solvable algebraic subgroup $H \le \GL_n$ (equivalently, after passing to an algebraic extension of $L$, a conjugate of the Borel subgroup $B_n$) such that $\psi_p \in \Lie(H)$ for almost all~$p$.
+  \item \textbf{Unipotent / Iterated-Integral Monodromy:} $G^\circ$ is unipotent (equivalently, all solutions are obtained by iterated integrals over a finite algebraic extension) if and only if there exists a unipotent algebraic subgroup $U \le \GL_n$ (conjugate to a subgroup of $U_n$) with $\psi_p \in \Lie(U)$ for almost all~$p$.
+  \item \textbf{Toric (Diagonalizable) Monodromy:} $G^\circ$ is a torus (equivalently, solutions are generated by algebraic functions and exponentials of integrals of algebraic differentials) if and only if there exists a diagonalizable algebraic subgroup $T \le \GL_n$ (after passing to an algebraic extension of $L$, conjugate to a subgroup of $T_n$) with $\psi_p \in \Lie(T)$ for almost all~$p$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+In characteristic~$0$, a connected algebraic subgroup $G^\circ \le \GL_n$ is determined by its Lie algebra $\Lie(G) = \Lie(G^\circ)$: $G^\circ \le H \iff \Lie(G) \subseteq \Lie(H)$ for every Zariski-closed subgroup $H \le \GL_n$. By Katz minimality and monotonicity of \texttt{PCurvaturesIn} (\texttt{katz\_minimality\_iff}), $\Lie(G) \subseteq \Lie(H) \iff \texttt{PCurvaturesIn}(\Lie(H))$.
+For (1), our machine-checked dual-number determinant identity (\texttt{det\_dualDeform}) proves $\det(I + \varepsilon N) = 1 + \varepsilon \tr(N)$ in $L[\varepsilon]$ for every $n \ge 0$, whence $\Lie(\SL_n) = \{N \in M_n(L) : \tr(N) = 0\}$ (\texttt{lieAlgebra\_SL\_iff}) and (1) follows immediately from \texttt{katz\_algebraic\_wronskian\_iff}.
+For (2)--(4), by Lie--Kolchin over $\overline{L}$, any connected solvable (resp.\ unipotent, resp.\ toric) subgroup of $\GL_n$ is conjugate to a subgroup of $B_n$ (resp.\ $U_n$, resp.\ $T_n$). Our machine-checked identifications \texttt{lieAlgebra\_Borel\_iff}, \texttt{lieAlgebra\_Unipotent\_iff}, and \texttt{lieAlgebra\_Torus\_iff} compute $\Lie(B_n)$ (upper-triangular), $\Lie(U_n)$ (strictly upper-triangular), and $\Lie(T_n)$ (diagonal) directly from \texttt{DualNumber L}, and the transport theorems \texttt{katz\_liouvillian\_borel\_iff}, \texttt{katz\_unipotent\_iff}, and \texttt{katz\_abelian\_torus\_iff} conclude the proof.
+\end{proof}
+
+\begin{remark}[Scope and Paper $\leftrightarrow$ Lean Boundary]
+The standalone Lean~4 library \texttt{KatzLiouvillian} machine-checks the full dual-number matrix calculus ($\det(I + \varepsilon N) = 1 + \varepsilon \tr(N)$, $(I + \varepsilon N)^{-1} = I - \varepsilon N$), the exact Lie algebra characterizations of $\SL_n, B_n, U_n, T_n$ in \texttt{DualNumber L}, and the four Katz minimality equivalence theorems. The classical characteristic-$0$ Lie--Kolchin conjugacy and Kolchin Liouvillian-solvability dictionary are cited in prose above.
+\end{remark}
+
+\begin{thebibliography}{9}
+\bibitem{constantterm_gln}
+Anonymous, \emph{constantterm/gln: Grothendieck--Katz $p$-curvature conjecture in Lean~4}, GitHub repository, December~25, 2026, \url{https://github.com/constantterm/gln}.
+\bibitem{Katz1982}
+N.~M.~Katz, \emph{A conjecture in the arithmetic theory of differential equations}, Bull.\ Soc.\ Math.\ France \textbf{110} (1982), 203--239.
+\end{thebibliography}
+
+\end{document}
