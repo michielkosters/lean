@@ -1,0 +1,502 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[margin=1.06in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\A}{\mathbb{A}}
+\newcommand{\Pic}{\operatorname{Pic}}
+\newcommand{\Jac}{\operatorname{Jac}}
+\newcommand{\Res}{\operatorname{Res}}
+\newcommand{\Hom}{\operatorname{Hom}}
+\newcommand{\Gal}{\operatorname{Gal}}
+\newcommand{\sh}{\operatorname{sh}}
+\newcommand{\et}{\mathrm{\acute{e}t}}
+\newcommand{\ab}{\mathrm{ab}}
+\newcommand{\aff}{\mathrm{aff}}
+\newcommand{\red}{\mathrm{red}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\kbar}{\overline{k}}
+
+\title[Subexponential Generation of Picard Groups via Weil Restriction]{Subexponential Deterministic Generation of Picard Groups of Curves over Extension Fields}
+
+\author{Michiel Kosters}
+\subjclass[2020]{Primary 11G20, 14H40; Secondary 11T23, 11Y16, 68V20}
+\keywords{Picard group, Jacobian, Weil restriction, shape parameter, finite fields, deterministic generation, Lean~4 formalization}
+\thanks{Research exploration, numerical verification, and Lean~4 formalization were carried out with AI assistance; see the AI Disclosure at the end of the paper.}
+
+\date{\today}
+
+\begin{document}
+
+\begin{abstract}
+Let $C$ be a smooth projective geometrically integral curve of genus $g$ over an extension field $K = \F_{q_0^n}$ ($q = q_0^n$), equipped with a separable degree-$d$ morphism $x : C \to \PP^1_K$ ($d \ge 2$, arbitrary characteristic). Combining Weil restriction along $K/\F_{q_0}$ with the Fourier-analytic shape-parameter method, we construct a deterministically computable shift $\alpha \in K$ and a smooth geometrically integral curve $C_\alpha / \F_{q_0}$ of genus $d^{n-1}(n(g+d-1)-d)+1$ whose Jacobian surjects onto $\Pic^0_K(C)$ on $\F_{q_0}$-points in every characteristic. Whenever $q_0 > 64 D_L^2$, where $D_L = n(2g+2d-2)d^{n-1}$, the degree-$0$ differences of $K$-points with shifted coordinate in any additive box $U \subset \F_{q_0}^+$ of size $|U| > 8 D_L \sqrt{q_0}$ generate $\Pic^0_K(C)$. For hyperelliptic curves over square fields $\F_{p^{2m}}$, this yields unconditional deterministic generation in time $O(g^{1+\varepsilon} q^{1/4+\varepsilon} + g^{3+\varepsilon})$, improving both Kosters (2016) and Shparlinski--Voloch (2014). Over smooth-degree extensions $\F_{p^N}$ (for $g \ge 1$), optimizing the subfield degree $n \mid N$ produces deterministic generating sets of subexponential size $O\bigl(g \exp\bigl((\sqrt{2\ln d}+o(1))\sqrt{\ln q}\bigr)\bigr)$, strictly beating $L_q[1/2, c]$. The Fourier-analytic and combinatorial core is formally verified in Lean~4, and exact numerical tests confirm the construction across odd-characteristic hyperelliptic ($g = 1, 2$), characteristic-$2$ ordinary elliptic, and superelliptic ($d = 3$) curves.
+\end{abstract}
+
+\maketitle
+
+%======================================================================
+\section{Introduction and Main Results}
+\label{sec:intro}
+%======================================================================
+
+Constructing small deterministic generating sets for the degree-$0$ Picard group $\Pic^0_K(C)$ of a curve $C$ over a finite field $K = \F_q$ is a fundamental problem in algorithmic arithmetic geometry. For elliptic curves ($g = 1$) over prime fields $\F_p$, Kohel and Shparlinski~\cite{KohelShparlinski2000} obtained deterministic generating sets of size $O(p^{1/2+\varepsilon})$ via exponential sums. For arbitrary hyperelliptic curves of genus $g$ over any finite field $\F_q$, Kosters~\cite{Kosters2016} introduced \emph{shape parameters} on $\F_q^+$ and achieved deterministic generating sets of size $O(g^{2+\varepsilon} q^{1/2+\varepsilon})$. Over extension fields $K = \F_{q_0^n}$, Shparlinski and Voloch~\cite{ShparlinskiVoloch2014} showed for elliptic curves that points with $x$-coordinate in the full affine line $\alpha + \F_{q_0}$ (of size $q_0 = q^{1/n}$) generate $E(K)$ and even contain an element of maximal order.
+
+In this paper we unify Weil restriction with the shape-parameter method. Restricting the shifted coordinate $x'(P) - \alpha$ not to all of $\F_{q_0}$, but to a small additive box $U \subset \F_{q_0}^+$ of size $O(D_L \sqrt{q_0})$, cuts the exponent in half from $q^{1/n}$ to $q^{1/(2n)}$ for \emph{every} smooth projective curve in \emph{every} characteristic.
+
+Throughout, let $k = \F_{q_0}$ be a finite field of characteristic $p$, let $n \ge 1$, and let $K = \F_{q_0^n} = \F_q$. Let $C/K$ be a smooth projective geometrically integral curve of genus $g \ge 0$ with a separable morphism $x : C \to \PP^1_K$ of degree $d \ge 2$, and set
+\begin{equation}
+\label{eq:DL-def}
+D_L \;:=\; n(2g + 2d - 2)d^{n-1}.
+\end{equation}
+Given $U \subseteq k^+$, its \emph{shape parameter} $\sh_{k^+}(U) \ge 1$ is defined in Section~\ref{sec:fourier}; every additive box $U = I \times \F_p^r \times \{0\}^{m-1-r} \subset k^+ \cong \F_p^m$ (with $I \subseteq \F_p$ an interval) satisfies $\sh_{k^+}(U) \le 2$.
+
+\begin{theorem}[Universal Generating-Set Theorem]
+\label{thm:main}
+Let $C/K$ be a smooth projective geometrically integral curve of genus $g$ with a separable degree-$d$ morphism $x : C \to \PP^1_K$ ($d \ge 2$, arbitrary characteristic $p$), and let $D_L = n(2g+2d-2)d^{n-1}$. Suppose $q_0 \ge 4 D_L^2$. Then:
+\begin{enumerate}
+\item[(a)] Testing at most $2g + 2d - 1$ elements of $k$ finds an unramified point $x_0 \in k$ for $x$ (or $x$ is already unramified above $\infty$). Setting $x' = 1/(x - x_0)$ (or $x' = x$ if $\infty$ is unramified), the morphism $x' : C \to \PP^1_K$ is unramified above $\infty$.
+\item[(b)] Fixing any $\omega \in K$ with $K = k(\omega)$, testing at most $\lfloor n/2 \rfloor (2g+2d-2)^2 + 1$ elements $c \in k$ finds $\alpha = c\omega \in K$ such that the Galois-conjugate branch loci of $x' - \alpha$ are pairwise disjoint.
+\item[(c)] For this $\alpha$ and every nonempty subset $U \subseteq k^+$ satisfying
+\begin{equation}
+\label{eq:exact-bound}
+|U| \;>\; 4\,\sh_{k^+}(U)\,D_L\,\sqrt{q_0},
+\end{equation}
+the set $C_{\alpha, U} := \{P \in C(K) : x'(P) \in \alpha + U\}$ is nonempty, and for any $P_0 \in C_{\alpha, U}$ the classes $\{[P - P_0] : P \in C_{\alpha, U}\}$ generate $\Pic^0_K(C)$.
+\end{enumerate}
+In particular, if $q_0 > 64 D_L^2$, then $8 D_L \sqrt{q_0} < q_0$, so there exists an additive box $U \subset k^+$ with $\sh_{k^+}(U) \le 2$ and $8 D_L \sqrt{q_0} < |U| \le 16 D_L \sqrt{q_0}$ for which $\{[P - P_0] : P \in C_{\alpha, U}\}$ generates $\Pic^0_K(C)$ and has size $|C_{\alpha, U}| \le 16\, d D_L \sqrt{q_0}$.
+\end{theorem}
+
+The hypothesis $q_0 \ge 4 D_L^2$ ensures that the affine Weil-restriction curve $C_\alpha^\aff$ has at least $\frac{1}{2}q_0$ rational points over $k$; the sharper condition $|U| > 2\,\sh_{k^+}(U)\,D_L\,\frac{q_0}{\#C_\alpha^\aff(k)}\sqrt{q_0}$ holds without this floor (see Theorem~\ref{thm:fourier-exact}).
+
+\begin{theorem}[Deterministic Algorithms and Specializations]
+\label{thm:algo}
+In the setting of Theorem~\ref{thm:main} with $q_0 > 64 D_L^2$, suppose $C$ is given by an explicit plane model of degree $d$ in $y$ over $K(x)$ whose branch polynomial $D(t) \in K[t]$ has degree $O(g+d)$. Then a generating set for $\Pic^0_K(C)$ of size $O(n(g+d)d^n q^{1/(2n)})$ can be computed deterministically in time
+\[
+\tilde{O}\bigl(n(g+d)d^n q^{1/(2n)} + n^2(g+d)^3\bigr)
+\]
+unconditionally for:
+\begin{enumerate}
+\item[(i)] elliptic ($g = 1, d = 2$) and hyperelliptic ($d = 2$, arbitrary $g$, all characteristics including $p = 2$) curves;
+\item[(ii)] superelliptic ($y^d = f(x)$, including Picard curves $y^3 = f_4(x)$ with $g = 3, d = 3$), trigonal ($d = 3$), and tetragonal ($d = 4$) curves;
+\item[(iii)] any curve in small characteristic $p = (\log q)^{O(1)}$, or any $C_{ab}$ curve via its natural degree-$\min(a,b)$ map to $\PP^1_K$ when $p = (\log q)^{O(1)}$ or $\min(a,b) \le 4$;
+\end{enumerate}
+and for all curves under GRH (or whenever fibers over $x'(P) \in \alpha + U$ can be computed deterministically in $\operatorname{poly}(\log q, d)$ time).
+
+In particular:
+\begin{itemize}
+\item For elliptic curves over $\F_{q_0^n}$, the generating-set size improves Shparlinski--Voloch~\cite{ShparlinskiVoloch2014} from $O(q^{1/n})$ to $O(n 2^n q^{1/(2n)})$.
+\item For any hyperelliptic curve of genus $g$ over a square field $K = \F_{p^{2m}}$ ($n = 2$, $q_0 = p^m > 256(2g+2)^2$), a generating set of size $O(g q^{1/4})$ is computed deterministically in time $O(g^{1+\varepsilon} q^{1/4+\varepsilon} + g^{3+\varepsilon})$, which simplifies to $O(g^{1+\varepsilon} q^{1/4+\varepsilon})$ whenever $q_0 \ge g^4$ (or for fixed $g$).
+\end{itemize}
+\end{theorem}
+
+When $K = \F_{p^N}$ has a smooth extension degree $N$, we may balance $d^n$ against $q^{1/(2n)}$.
+
+\begin{theorem}[Subexponential Generation over Smooth-Degree Extensions]
+\label{thm:subexp}
+Let $q = p^N$, fix $g \ge 1$ and $d \ge 2$, and set $n^* := \sqrt{\frac{\ln q}{2\ln d}}$.
+\begin{enumerate}
+\item[(a)] If $N$ admits a divisor $n \mid N$ with $n = (1 - o(1)) n^*$ satisfying $q^{1/(2n)} > 8 D_L$ as $\frac{\ln q}{(\ln(g+d))^2} \to \infty$, then Theorem~\ref{thm:main} produces a deterministic generating set for $\Pic^0_{\F_q}(C)$ of size
+\[
+O\Bigl(g \cdot \exp\Bigl(\bigl(\sqrt{2\ln d} + o(1)\bigr)\sqrt{\ln q}\Bigr)\Bigr).
+\]
+For hyperelliptic curves ($d = 2$), the constant is $\sqrt{2\ln 2} \approx 1.1774$.
+\item[(b)] If $N = 2^k$ with $N \ge n^*$ and $\frac{\ln q}{(\ln(g+d))^2} \to \infty$, choosing the largest power of $2$ satisfying $q^{1/(2n)} > 8 D_L$ yields a generating set of size at most
+\[
+O\Bigl(g \cdot \exp\Bigl(\Bigl(\tfrac{5}{4}\sqrt{2\ln d} + o(1)\Bigr)\sqrt{\ln q}\Bigr)\Bigr).
+\]
+\end{enumerate}
+\end{theorem}
+
+Note that $\exp(c\sqrt{\ln q})$ is strictly smaller than the standard subexponential function $L_q[1/2, c] := \exp(c\sqrt{\ln q \ln\ln q})$.
+
+%======================================================================
+\section{Disjoint Shifts and the Weil-Restriction Curve \texorpdfstring{$C_\alpha$}{C\_alpha}}
+\label{sec:weil}
+%======================================================================
+
+Let $\sigma \in \Gal(K/k)$ be the $q_0$-Frobenius $\sigma(z) = z^{q_0}$, so $\Gal(K/k) = \{1, \sigma, \dots, \sigma^{n-1}\}$.
+
+\begin{lemma}[Moving $\infty$ and Branch Bound]
+\label{lem:branch}
+Let $x : C \to \PP^1_K$ be a separable morphism of degree $d \ge 2$ with ramification locus $R \subset C(\kbar)$ and branch locus $B = x(R) \subset \PP^1(\kbar)$. Then $|B| \le 2g + 2d - 2$ in every characteristic. If $q_0 > 2g + 2d - 2$, then testing at most $2g + 2d - 1$ elements of $k$ finds $x_0 \in k \setminus B$ (unless $\infty \notin B$), and $x' := 1/(x - x_0)$ is unramified above $\infty$ with branch locus $B' \subset \A^1(\kbar)$ of size $|B'| = |B| \le 2g + 2d - 2$.
+\end{lemma}
+
+\begin{proof}
+By Riemann--Hurwitz, $2g - 2 = -2d + \sum_{P \in R} \delta_P$, where $\delta_P = \operatorname{length}_{\mathcal{O}_{C,P}}(\Omega^1_{C/\PP^1, P}) \ge e_P - 1 \ge 1$ for every $P \in R$ (with strict inequality in wild ramification). Hence $|B| \le |R| \le \sum_{P \in R} \delta_P = 2g + 2d - 2$. The remaining assertions are immediate.
+\end{proof}
+
+Assume henceforth that $x' : C \to \PP^1_K$ is unramified above $\infty$ with branch locus $B' \subset \A^1(\kbar)$. For $\alpha \in K$ and $0 \le j \le n-1$, let $x_\alpha := x' - \alpha : C \to \PP^1_K$, and let $x_\alpha^{(j)} : C^{(j)} \to \PP^1_K$ be its $\sigma^j$-conjugate, whose branch locus is $B_\alpha^{(j)} = \sigma^j(B') - \sigma^j(\alpha) \subset \A^1(\kbar)$.
+
+\begin{lemma}[Deterministic Disjoint Shifts]
+\label{lem:shift}
+Fix $\omega \in K$ with $K = k(\omega)$. At most $\lfloor n/2 \rfloor |B'|^2$ elements $c \in k$ fail to make the sets $B_{c\omega}^{(0)}, \dots, B_{c\omega}^{(n-1)}$ pairwise disjoint. In particular, if $q_0 > \lfloor n/2 \rfloor (2g+2d-2)^2$, testing at most $\lfloor n/2 \rfloor (2g+2d-2)^2 + 1$ elements $c \in k$ deterministically finds $\alpha = c\omega$ with pairwise disjoint conjugate branch loci.
+\end{lemma}
+
+\begin{proof}
+We have $B_\alpha^{(i)} \cap B_\alpha^{(j)} \neq \emptyset$ for some $0 \le i < j \le n-1$ if and only if there exist $r = j - i \in \{1, \dots, n-1\}$ and $b_1, b_2 \in B'$ such that $\sigma^r(\alpha) - \alpha = \sigma^r(b_2) - b_1$. Applying $\sigma^{n-r}$ shows that the condition for $(n - r, b_1, b_2)$ is equivalent to that for $(r, b_2, b_1)$, so it suffices to consider $1 \le r \le \lfloor n/2 \rfloor$. For $\alpha = c\omega$ with $c \in k$, the equation reads $c(\sigma^r(\omega) - \omega) = \sigma^r(b_2) - b_1$. Since $K = k(\omega)$, we have $\sigma^r(\omega) \neq \omega$ for all $1 \le r \le n-1$, so each triple $(r, b_1, b_2)$ excludes at most one $c \in k$.
+\end{proof}
+
+Fix $\alpha \in K$ with $B_\alpha^{(0)}, \dots, B_\alpha^{(n-1)}$ pairwise disjoint, and consider the fiber product over $\PP^1_K$,
+\[
+\widetilde{C}_\alpha \;:=\; C^{(0)} \times_{\PP^1_K} C^{(1)} \times_{\PP^1_K} \cdots \times_{\PP^1_K} C^{(n-1)},
+\]
+with projection $\widetilde{\pi} : \widetilde{C}_\alpha \to \PP^1_K$ of degree $d^n$. The cyclic Galois action $\sigma(P_0, \dots, P_{n-1}) = (P_{n-1}^\sigma, P_0^\sigma, \dots, P_{n-2}^\sigma)$ descends $\widetilde{C}_\alpha$ to a projective curve $C_\alpha / k$ with a degree-$d^n$ morphism $\pi : C_\alpha \to \PP^1_k$. Equivalently, $C_\alpha$ is the pullback of $\Res_{K/k}(C) \to \Res_{K/k}(\PP^1_K)$ along the shifted diagonal $\PP^1_k \hookrightarrow \Res_{K/k}(\PP^1_K)$, $t \mapsto t + \alpha$. On affine $k$-points $C_\alpha^\aff(k) := \pi^{-1}(\A^1(k))$, projection to the $0$-th coordinate gives a canonical bijection
+\begin{equation}
+\label{eq:point-bij}
+C_\alpha^\aff(k) \;\xrightarrow{\;\sim\;}\; \{P \in C(K) : x'(P) \in \alpha + k\}, \qquad \pi(P) = x'(P) - \alpha.
+\end{equation}
+
+\begin{proposition}[Geometry and Genus of $C_\alpha$]
+\label{prop:genus}
+If $B_\alpha^{(0)}, \dots, B_\alpha^{(n-1)} \subset \A^1(\kbar)$ are pairwise disjoint, then $C_\alpha / k$ is smooth and geometrically integral, $\pi : C_\alpha \to \PP^1_k$ is unramified above $\infty$, and
+\begin{equation}
+\label{eq:genus-formula}
+g(C_\alpha) \;=\; d^{n-1}\bigl(n(g + d - 1) - d\bigr) + 1.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Above any $t \in \PP^1(\kbar)$, at most one $x_\alpha^{(j_0)}$ is ramified, so the projection $\widetilde{C}_\alpha \to C^{(j_0)}$ is a base change of $n-1$ \'etale morphisms and hence \'etale above $t$; since $C^{(j_0)}$ is smooth, $\widetilde{C}_\alpha$ is smooth. In particular, since every $x_\alpha^{(j)}$ is unramified above $\infty$, $\pi$ is unramified above $\infty$.
+
+For geometric irreducibility, let $K_j = \kbar(C^{(j)})$ over $\kbar(t)$ and let $\widetilde{K}_j$ be its Galois closure over $\kbar(t)$. Since $K_j / \kbar(t)$ is ramified only over $B_\alpha^{(j)}$, so is $\widetilde{K}_j / \kbar(t)$. Inductively, for each $1 \le m \le n-1$, the intersection $(\widetilde{K}_0 \cdots \widetilde{K}_{m-1}) \cap \widetilde{K}_m$ is unramified everywhere over $\PP^1_{\kbar}$ because $(\bigcup_{i<m} B_\alpha^{(i)}) \cap B_\alpha^{(m)} = \emptyset$, so it equals $\kbar(t)$ by $\pi_1^\et(\PP^1_{\kbar}) = 1$. Since both fields are Galois over $\kbar(t)$, they are linearly disjoint; thus $K_0 \otimes_{\kbar(t)} \cdots \otimes_{\kbar(t)} K_{n-1}$ is a field, so the smooth curve $\widetilde{C}_\alpha$ is connected and irreducible.
+
+Finally, above each ramified point $Q \in C^{(j)}(\kbar)$ lying over $b \in B_\alpha^{(j)}$, all other $n-1$ factors are \'etale, yielding $d^{n-1}$ points of $\widetilde{C}_\alpha(\kbar)$ with the same different exponent $\delta_Q$. Hence
+\[
+2g(C_\alpha) - 2 \;=\; -2d^n + \sum_{j=0}^{n-1} d^{n-1} \sum_{Q \in C^{(j)}(\kbar)} \delta_Q \;=\; -2d^n + n d^{n-1}(2g + 2d - 2),
+\]
+which simplifies to~\eqref{eq:genus-formula}.
+\end{proof}
+
+\begin{remark}[Sharper Ramified-$\infty$ Genus in Odd Characteristic]
+\label{rem:ram-inf}
+For an odd-characteristic hyperelliptic curve $y^2 = f(x)$ ($\deg f = 2g+1$), shifting $x$ directly without moving $\infty$ yields a normalization of the fiber product of slightly smaller genus $1 + 2^{n-2}(n(2g+1)-3)$; however, moving $\infty$ via Lemma~\ref{lem:branch} unifies all curves and all characteristics in a single proof.
+\end{remark}
+
+%======================================================================
+\section{Universal Surjectivity of \texorpdfstring{$\Phi(k)$}{Phi(k)} in All Characteristics}
+\label{sec:surj}
+%======================================================================
+
+The projection $\mathrm{pr}_0 : C_{\alpha, K} \to C$ induces by Albanese functoriality and Weil restriction an abelian-variety homomorphism over $k$:
+\[
+\Phi \;:\; \Jac(C_\alpha) \;\longrightarrow\; \Res_{K/k}(\Jac(C)),
+\]
+whose base change to $\kbar$ is $\Phi_{\kbar} = (\mathrm{pr}_{0*}, \dots, \mathrm{pr}_{n-1,*}) : \Jac(\widetilde{C}_\alpha) \to \prod_{j=0}^{n-1} \Jac(C^{(j)})$, and whose map on $k$-points sends $[P - P_0] \in \Pic^0_k(C_\alpha)$ to $[P - P_0] \in \Pic^0_K(C)$ under~\eqref{eq:point-bij}.
+
+\begin{theorem}[Universal Surjectivity]
+\label{thm:surj}
+If $B_\alpha^{(0)}, \dots, B_\alpha^{(n-1)} \subset \A^1(\kbar)$ are pairwise disjoint, then $\Phi$ is surjective with geometrically connected reduced kernel $\ker(\Phi)_\red$. Consequently,
+\[
+\Phi(k) \;:\; \Jac(C_\alpha)(k) \;\longrightarrow\; \Jac(C)(K) = \Pic^0_K(C)
+\]
+is surjective in every characteristic $p$.
+\end{theorem}
+
+\begin{proof}
+We first show that $\pi_1^\ab(\widetilde{C}_{\alpha,\kbar}) \to \prod_{j=0}^{n-1} \pi_1^\ab(C^{(j)}_{\kbar})$ is surjective. Given any connected finite abelian \'etale covers $Y_j \to C^{(j)}_{\kbar}$ with function fields $L_j / \kbar(C^{(j)})$, each composite $Y_j \to C^{(j)}_{\kbar} \to \PP^1_{\kbar}$ is ramified only over $B_\alpha^{(j)}$, hence so is the Galois closure $\widetilde{L}_j$ of $L_j / \kbar(t)$. Exactly as in Proposition~\ref{prop:genus}, pairwise disjointness of the $B_\alpha^{(j)}$ and $\pi_1^\et(\PP^1_{\kbar}) = 1$ force $\widetilde{L}_0, \dots, \widetilde{L}_{n-1}$---and therefore $L_0, \dots, L_{n-1}$---to be linearly disjoint over $\kbar(t)$. Thus $\Gal(L_0 \cdots L_{n-1} / \kbar(\widetilde{C}_\alpha)) \cong \prod_{j=0}^{n-1} \Gal(L_j / \kbar(C^{(j)}))$, proving surjectivity on $\pi_1^\ab$.
+
+Dualizing via $\Hom_{\mathrm{cont}}(-, \Z/m\Z)$ shows that for every integer $m \ge 1$ (including $p \mid m$),
+\[
+\bigoplus_{j=0}^{n-1} H^1_\et(C^{(j)}_{\kbar}, \Z/m\Z) \;\longrightarrow\; H^1_\et(\widetilde{C}_{\alpha,\kbar}, \Z/m\Z)
+\]
+is injective. Under the canonical functorial identification $H^1_\et(X, \Z/m\Z) \cong \Hom_{\kbar}(\mu_m, \Jac(X))$ (by Cartier duality of $\Jac(X)[m]$; see~\cite[III.4]{Milne1980}), this says that the dual pullback map $\Phi_{\kbar}^\vee : \prod_{j=0}^{n-1} \Jac(C^{(j)}) \to \Jac(\widetilde{C}_\alpha)$ satisfies
+\[
+\Hom_{\kbar}\bigl(\mu_m, \ker(\Phi_{\kbar}^\vee)\bigr) \;=\; 0 \qquad \text{for all } m \ge 1.
+\]
+In particular, $\ker(\Phi_{\kbar}^\vee)$ has no $\ell$-torsion for $\ell \neq p$, so $\dim \ker(\Phi_{\kbar}^\vee) = 0$ and $\Phi$ is surjective. Factoring $\Phi_{\kbar}$ through the abelian variety $\Jac(\widetilde{C}_\alpha) / \ker(\Phi_{\kbar})^0_\red$, the finite group scheme $F := \ker(\Phi_{\kbar}) / \ker(\Phi_{\kbar})^0_\red$ is the Cartier dual of $\ker(\Phi_{\kbar}^\vee)$, so
+\[
+\Hom_{\kbar}\bigl(\mu_m, \ker(\Phi_{\kbar}^\vee)\bigr) \;\cong\; \Hom_{\kbar}(F, \Z/m\Z) \;=\; \Hom_{\kbar}\bigl(\pi_0(\ker\Phi_{\kbar}), \Z/m\Z\bigr) \;=\; 0
+\]
+for all $m \ge 1$, forcing $\pi_0(\ker\Phi_{\kbar}) = 0$. Since $k$ is finite (hence perfect), $\ker(\Phi)_\red$ is a connected smooth algebraic group over $k$. By Lang's theorem~\cite{Lang1956}, $H^1(k, \ker(\Phi)(\kbar)) = H^1(k, \ker(\Phi)_\red(\kbar)) = 0$, so $\Phi(k)$ is surjective.
+\end{proof}
+
+\begin{remark}[Elementary Kummer Proof in Odd Characteristic]
+\label{rem:kummer}
+For odd-characteristic hyperelliptic curves $y^2 = f(x)$, surjectivity on $2$-torsion (and similarly on $\ell$-torsion via Kummer theory) is immediate: $\kbar(\widetilde{C}_\alpha)$ is a multiquadratic extension of $\kbar(t)$ generated by $\sqrt{f^{(j)}(t+\alpha^{(j)})}$, whose branch loci are disjoint, so no nontrivial product of the $f^{(j)}(t+\alpha^{(j)})$ is a square in $\kbar(t)$. Theorem~\ref{thm:surj} extends this principle simultaneously to all degrees $d$, all $m$ including $p$-primary torsion, and wild ramification.
+\end{remark}
+
+%======================================================================
+\section{Artin--Schreier Conductors, Shape Parameters, and Proof of Theorem~\ref{thm:main}}
+\label{sec:fourier}
+%======================================================================
+
+\begin{lemma}[Uniform Character-Sum Bound]
+\label{lem:charsum}
+Let $\widetilde{\chi} : \Jac(C_\alpha)(k) \to \C^\times$ be a character and $\psi : k^+ \to \C^\times$ an additive character, with $(\widetilde{\chi}, \psi) \neq (1, 1)$. Fix any $P_0 \in C_\alpha^\aff(k)$. Then
+\begin{equation}
+\label{eq:charsum}
+\left| \sum_{P \in C_\alpha^\aff(k)} \widetilde{\chi}([P - P_0])\,\psi(\pi(P)) \right| \;\le\; D_L \sqrt{q_0},
+\end{equation}
+where $D_L = n(2g + 2d - 2)d^{n-1} = 2g(C_\alpha) - 2 + 2d^n$.
+\end{lemma}
+
+\begin{proof}
+Notice first the exact cancellation from Proposition~\ref{prop:genus}:
+\[
+2g(C_\alpha) - 2 + 2d^n \;=\; \bigl(n(2g+2d-2)d^{n-1} - 2d^n\bigr) + 2d^n \;=\; D_L.
+\]
+\emph{Case 1: $\psi \neq 1$.} Since $\pi : C_\alpha \to \PP^1_k$ is unramified above $\infty$, the function $\pi^*(t)$ has a simple pole at each of the $d^n$ geometric points of $\pi^{-1}(\infty)$, so the Artin--Schreier character $\psi \circ \pi$ has conductor exponent $2$ at each point of $\pi^{-1}(\infty)$ and total conductor degree $\deg \mathfrak{f}(\psi \circ \pi) = 2d^n$. Because $\widetilde{\chi}$ is everywhere unramified on $C_\alpha$, the product $\widetilde{\chi} \cdot (\psi \circ \pi)$ is ramified at $\pi^{-1}(\infty)$ (hence geometrically nontrivial) with the same conductor degree $2d^n$. By Weil's Riemann Hypothesis for curves~\cite{Deligne1980}, its $L$-function on $C_\alpha^\aff$ is a polynomial of degree $2g(C_\alpha) - 2 + 2d^n = D_L$ whose reciprocal roots have absolute value $\sqrt{q_0}$, yielding~\eqref{eq:charsum}.
+
+\emph{Case 2: $\psi = 1$ and $\widetilde{\chi} \neq 1$.} By geometric class field theory, $\widetilde{\chi}$ corresponds to a geometrically nontrivial unramified character of $\pi_1^\et(C_\alpha)$, so its complete $L$-function is a polynomial of degree $2g(C_\alpha) - 2$ with reciprocal roots of absolute value $\sqrt{q_0}$. Subtracting the at most $d^n$ points of $\pi^{-1}(\infty)(k)$ gives a bound of
+\[
+(2g(C_\alpha) - 2)\sqrt{q_0} + d^n \;=\; D_L\sqrt{q_0} - d^n(2\sqrt{q_0} - 1) \;\le\; D_L\sqrt{q_0}. \qedhere
+\]
+\end{proof}
+
+We now recall the shape parameter~\cite{Kosters2016}. For a finite abelian group $A$ and a nonempty subset $U \subseteq A$, define
+\[
+\sh_A(U) \;:=\; \inf \left\{ \frac{|U|}{|A|\,|\widehat{f}(0)|} \sum_{\psi \in \widehat{A}} |\widehat{f}(\psi)| \;:\; f : A \to \C,\; \supp(f) \subseteq U,\; \widehat{f}(0) \neq 0 \right\},
+\]
+where $\widehat{f}(\psi) := \sum_{a \in A} f(a)\overline{\psi(a)}$ and $\widehat{f}(0) = \sum_{a \in A} f(a)$ denotes the value at the trivial character. All explicit upper-bound witnesses constructed in Proposition~\ref{prop:shape} below are nonnegative ($f : A \to \R_{\ge 0}$).
+
+\begin{proposition}[Shape-Parameter Calculus]
+\label{prop:shape}
+Let $A, B$ be finite abelian groups.
+\begin{enumerate}
+\item[(a)] $\sh_A(U) \ge 1$ for every nonempty $U \subseteq A$, and $\sh_A(H) = 1$ for every subgroup $H \le A$.
+\item[(b)] $\sh_{A \times B}(U \times V) \le \sh_A(U)\,\sh_B(V)$ for all nonempty $U \subseteq A$, $V \subseteq B$.
+\item[(c)] Every interval $I = \{a, a+1, \dots, a+M-1\} \subseteq \Z/p\Z$ satisfies $\sh_{\Z/p\Z}(I) \le 2$.
+\item[(d)] Consequently, under $k^+ \cong \F_p^m$, every additive box $U = I \times \F_p^r \times \{0\}^{m-1-r}$ ($0 \le r \le m-1$) satisfies $\sh_{k^+}(U) \le 2$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a) For any admissible $f$ normalized to $\widehat{f}(0) = 1$, Fourier inversion gives $|f(a)| \le \frac{1}{|A|}\sum_\psi |\widehat{f}(\psi)|$; summing over $a \in U$ and using $1 = |\sum_{a \in U} f(a)| \le \sum_{a \in U} |f(a)|$ yields $1 \le \frac{|U|}{|A|}\sum_\psi |\widehat{f}(\psi)|$. For a subgroup $H$, taking $f = |H|^{-1}\mathbf{1}_H$ gives $|\widehat{f}(\psi)| = \mathbf{1}_{\psi|_H = 1}$, summing to $|A|/|H|$.
+
+(b) Take product weights $f(a,b) = f_1(a)f_2(b)$, for which $\widehat{f}(\psi_1, \psi_2) = \widehat{f_1}(\psi_1)\widehat{f_2}(\psi_2)$.
+
+(c) Let $s = \lfloor (M+1)/2 \rfloor \ge M/2$, $V = \{0, \dots, s-1\}$, and $V' = \{a, \dots, a+s-1\}$. Then $V + V' \subseteq I$, so the normalized Fej\'er convolution $f = s^{-2}(\mathbf{1}_V * \mathbf{1}_{V'})$ is nonnegative, supported on $I$, satisfies $\widehat{f}(0) = 1$, and has $|\widehat{f}(\psi)| = s^{-2}|\widehat{\mathbf{1}_V}(\psi)|^2$. By Parseval's identity,
+\[
+\frac{|I|}{p} \sum_{\psi \in \widehat{\Z/p\Z}} |\widehat{f}(\psi)| \;=\; \frac{M}{p s^2} \cdot p s \;=\; \frac{M}{s} \;\le\; 2.
+\]
+(d) Combine (a), (b), and (c) since $\{0\}$ and $\F_p$ are subgroups.
+\end{proof}
+
+\begin{remark}[Exact Multiplicativity]
+\label{rem:exact-mult}
+Exact equality $\sh_{A_1 \times A_2}(U_1 \times U_2) = \sh_{A_1}(U_1)\,\sh_{A_2}(U_2)$ also holds: by $\ell^1/\ell^\infty$ (Hahn--Banach) duality on $\C^{\widehat{A}}$,
+\[
+\sh_A(U) \;=\; |U|\cdot\sup\bigl\{\|\widehat{u}\|_\infty^{-1} : u : A \to \C,\; u|_U \equiv 1\bigr\},
+\]
+and taking dual tensor products $(u_1 \otimes u_2)(a_1, a_2) := u_1(a_1)u_2(a_2)$ yields the reverse inequality~$\ge$. Theorem~\ref{thm:main} requires only the Lean-verified upper bound~$\le$ (\texttt{sh\_prod\_le}).
+\end{remark}
+
+\begin{theorem}[Exact Fourier-Inversion Criterion]
+\label{thm:fourier-exact}
+Let $\alpha \in K$ have pairwise disjoint conjugate branch loci and set $N := \#C_\alpha^\aff(k)$. For any nonempty $U \subseteq k^+$ satisfying
+\begin{equation}
+\label{eq:fourier-exact}
+|U| \;>\; 2\,\sh_{k^+}(U)\,D_L\,\frac{q_0}{N}\,\sqrt{q_0},
+\end{equation}
+the set $C_{\alpha, U}$ is nonempty and $\{[P - P_0] : P \in C_{\alpha, U}\}$ generates $\Pic^0_K(C)$ for any $P_0 \in C_{\alpha, U}$.
+\end{theorem}
+
+\begin{proof}
+Choose an admissible $f : k^+ \to \C$ supported on $U$ with $\widehat{f}(0) = 1$ and $\Sigma_f := \frac{|U|}{q_0}\sum_{\psi \in \widehat{k^+}} |\widehat{f}(\psi)|$ close enough to $\sh_{k^+}(U)$ that $|U| > 2\,\Sigma_f D_L \frac{q_0}{N}\sqrt{q_0}$, i.e., $\frac{\Sigma_f D_L \sqrt{q_0}}{|U|} < \frac{N}{2q_0}$. By Fourier inversion on $k^+$,
+\[
+\sum_{P \in C_\alpha^\aff(k)} f(\pi(P)) \;=\; \frac{N}{q_0} + \frac{1}{q_0}\sum_{\psi \neq 1} \widehat{f}(\psi) \sum_{P \in C_\alpha^\aff(k)} \psi(\pi(P)).
+\]
+Applying Lemma~\ref{lem:charsum} (with $\widetilde{\chi} = 1$, $\psi \neq 1$) to the second term gives
+\begin{equation}
+\label{eq:nonempty}
+\left|\sum_{P \in C_\alpha^\aff(k)} f(\pi(P))\right| \;\ge\; \frac{N}{q_0} - \frac{\Sigma_f D_L \sqrt{q_0}}{|U|} \;>\; \frac{N}{2q_0} \;>\; 0,
+\end{equation}
+so $C_{\alpha, U} \neq \emptyset$. Fix any $P_0 \in C_{\alpha, U}$, and suppose for contradiction that $\{[P - P_0] : P \in C_{\alpha, U}\}$ does not generate $\Pic^0_K(C)$. Then some nontrivial character $\chi : \Pic^0_K(C) \to \C^\times$ is identically $1$ on $\{[P - P_0] : P \in C_{\alpha, U}\}$. By Theorem~\ref{thm:surj}, $\widetilde{\chi} := \chi \circ \Phi(k)$ is a \emph{nontrivial} character of $\Jac(C_\alpha)(k)$. Since $\supp(f) \subseteq U$, Fourier inversion and Lemma~\ref{lem:charsum} (now for all $\psi \in \widehat{k^+}$, since $\widetilde{\chi} \neq 1$) yield
+\[
+\left|\sum_{P \in C_\alpha^\aff(k)} f(\pi(P))\right| \;=\; \left|\sum_{P \in C_\alpha^\aff(k)} f(\pi(P))\,\widetilde{\chi}([P - P_0])\right| \;\le\; \frac{1}{q_0}\sum_{\psi \in \widehat{k^+}} |\widehat{f}(\psi)| \cdot D_L\sqrt{q_0} \;=\; \frac{\Sigma_f D_L\sqrt{q_0}}{|U|},
+\]
+contradicting~\eqref{eq:nonempty}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Assume $q_0 \ge 4 D_L^2$. Since $n \ge 1$ and $d \ge 2$, we have
+\[
+4 D_L^2 \;=\; 4 n^2 d^{2n-2}(2g+2d-2)^2 \;>\; \max\bigl(2g+2d-2,\; \lfloor n/2 \rfloor (2g+2d-2)^2\bigr),
+\]
+so Lemmas~\ref{lem:branch} and~\ref{lem:shift} yield (a) and (b). By Hasse--Weil on $C_\alpha / k$ and $2g(C_\alpha) = D_L - 2d^n + 2$,
+\[
+N \;=\; \#C_\alpha^\aff(k) \;\ge\; q_0 + 1 - 2g(C_\alpha)\sqrt{q_0} - d^n \;=\; q_0 - D_L\sqrt{q_0} + (d^n - 1)(2\sqrt{q_0} - 1) \;\ge\; q_0 - D_L\sqrt{q_0}.
+\]
+Since $q_0 \ge 4 D_L^2$, this gives $N \ge \frac{1}{2}q_0$, so $\frac{q_0}{N} \le 2$, and Theorem~\ref{thm:fourier-exact} implies (c). Finally, if $q_0 > 64 D_L^2$, set $S := \lfloor 8 D_L\sqrt{q_0} \rfloor + 1 \le q_0$. If $S = q_0$, take $U = k^+$, which has $\sh_{k^+}(U) = 1 \le 2$ and $8 D_L\sqrt{q_0} < |U| = S \le 16 D_L\sqrt{q_0}$. If $S < q_0 = p^m$, then $r := \lfloor \log_p S \rfloor \le m - 1$ and $M := \lceil S / p^r \rceil \le p$; the box $U = \{0, \dots, M-1\} \times \F_p^r \times \{0\}^{m-1-r} \subset k^+$ has $\sh_{k^+}(U) \le 2$ by Proposition~\ref{prop:shape}(d) and satisfies $8 D_L\sqrt{q_0} < S \le |U| = M p^r$. Moreover, if $p^r = S$ then $M p^r = S \le 16 D_L\sqrt{q_0}$, while if $p^r \le S - 1$ then $(M - 1)p^r \le S - 1$ gives $M p^r \le S - 1 + p^r \le 2S - 2 \le 16 D_L\sqrt{q_0}$. In all cases $|C_{\alpha, U}| \le d|U| \le 16\, d D_L \sqrt{q_0}$.
+\end{proof}
+
+%======================================================================
+\section{Algorithmic Complexity, Subexponential Regime, and Barriers}
+\label{sec:algo}
+%======================================================================
+
+\begin{proof}[Proof of Theorem~\ref{thm:algo}]
+Finding $x_0 \in k$ takes at most $2g+2d-1$ evaluations of the branch polynomial $D(t)$ of $x$. Checking pairwise disjointness of $B_{c\omega}^{(j)}$ requires testing $\gcd\bigl(D'(t + c\omega), \sigma^r(D')(t + c\sigma^r(\omega))\bigr) = 1$ in $K[t]$ for $1 \le r \le \lfloor n/2 \rfloor$, which takes $\tilde{O}(n(g+d))$ operations in $K$ per trial and hence $\tilde{O}(n^2(g+d)^3)$ operations in total across at most $\lfloor n/2 \rfloor (2g+2d-2)^2 + 1$ trials.
+
+In small characteristic $p = (\log q)^{O(1)}$ (including $p = 2$), univariate root-finding of degree $d$ over $K$ runs unconditionally in deterministic $\operatorname{poly}(\log q, d)$ time via linear algebra / Artin--Schreier equations or Berlekamp's algorithm. For general characteristic and $d \in \{2, 3, 4\}$ or superelliptic curves $y^d = f(x)$, deterministic radical extraction requires an $r$-th power non-residue in $K$ for each prime $r \mid \gcd(d, q-1)$ (and also in a quadratic extension $K(\sqrt{\Delta})$ of degree $2n$ over $k$ for $r \in \{2, 3\}$ when $d \in \{3, 4\}$). We obtain these deterministically in a one-time preprocessing step: for a field extension $L = k(\omega')$ of degree $m \in \{n, 2n\}$ over $k$ and any nontrivial multiplicative character $\chi_r$ of $L^\times$ of prime order $r$, Katz's character-sum bound~\cite[Theorem~2]{Katz1989} gives
+\[
+\left|\sum_{t \in k} \chi_r(t + \omega')\,\psi(t)\right| \;\le\; m\sqrt{q_0} \qquad \text{for every } \psi \in \widehat{k^+}.
+\]
+By the same Fourier-inversion argument as Theorem~\ref{thm:fourier-exact} with $\sh_{k^+}(U_0) \le 2$, testing $t + \omega'$ over an additive box $U_0 \subset k^+$ of size $4m\sqrt{q_0} < |U_0| \le 8m\sqrt{q_0}$ (which exists since $q_0 > 64 D_L^2$ implies $q_0 > 8m\sqrt{q_0}$) deterministically finds an $r$-th power non-residue in $L$ in $\tilde{O}(n\sqrt{q_0}) = \tilde{O}(n q^{1/(2n)})$ time per prime $r \mid \gcd(d, q-1)$. Since there are at most $O(\log d)$ such primes, this preprocessing takes $\tilde{O}(n q^{1/(2n)})$ time, which is absorbed into $\tilde{O}(n(g+d)d^n q^{1/(2n)})$. With these non-residues precomputed, Tonelli--Shanks ($d = 2$), Adleman--Manders--Miller ($y^d = f(x)$), and Cardano--Ferrari ($d = 3, 4$) solve each fiber over $x' \in \alpha + U$ deterministically in $\operatorname{poly}(\log q, d)$ time. Under GRH, deterministic polynomial-time root-finding holds for all curves.
+
+Enumerating $t \in U$ (at most $16 D_L \sqrt{q_0}$ elements) and solving the degree-$d$ fiber equation at $x' = \alpha + t$ therefore takes deterministic time $\tilde{O}(d D_L \sqrt{q_0} + n^2(g+d)^3) = \tilde{O}(n(g+d)d^n q^{1/(2n)} + n^2(g+d)^3)$. For $d = 2, n = 2$, we have $D_L = 4(2g+2) = O(g)$, giving size $O(g q^{1/4})$ and time $O(g^{1+\varepsilon} q^{1/4+\varepsilon} + g^{3+\varepsilon})$, where $g^{3+\varepsilon}$ is absorbed whenever $q_0 \ge g^4$ (or for fixed $g$).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:subexp}]
+Set $n^* = \sqrt{\frac{\ln q}{2\ln d}}$. The generating-set bound $16 d D_L \sqrt{q_0}$ has dominant factor $d^n q^{1/(2n)} = \exp\bigl(n\ln d + \frac{\ln q}{2n}\bigr)$, which is minimized at $n = n^*$ with value $\exp\bigl(\sqrt{2\ln d \cdot \ln q}\bigr)$.
+
+(a) The threshold $q^{1/(2n)} > 8 D_L$ requires $\frac{\ln q}{2n} - n\ln d > \ln(8n(2g+2d-2)/d)$. For $n = (1-\varepsilon)n^*$ with $\varepsilon = \frac{\ln(64 (n^*)^2 (2g+2d-2)^2)}{\sqrt{2\ln d \cdot \ln q}} \to 0$, we have $\frac{\ln q}{2n} - n\ln d \ge \varepsilon\sqrt{2\ln d\cdot\ln q}$, so the threshold holds strictly, while $n\ln d + \frac{\ln q}{2n} = \frac{1}{2}(1-\varepsilon + (1-\varepsilon)^{-1})\sqrt{2\ln d\cdot\ln q} = (1 + O(\varepsilon^2))\sqrt{2\ln d\cdot\ln q}$.
+
+(b) When $N = 2^k \ge n^*$, any $n$ satisfying $q^{1/(2n)} > 8 D_L$ automatically satisfies $q^{1/(2n)} > d^n$ and hence $n < n^* \le N$, so the largest power of $2$ with $n \le (1-\varepsilon)n^*$ divides $N = 2^k$ and lies in $\bigl(\frac{1-\varepsilon}{2}n^*, (1-\varepsilon)n^*\bigr]$. Since $\theta \mapsto \frac{1}{2}(\theta + \theta^{-1})$ is decreasing on $(0, 1]$ and takes value $\frac{5}{4}$ at $\theta = \frac{1}{2}$, the exponent is at most $\bigl(\frac{5}{4}\sqrt{2\ln d} + o(1)\bigr)\sqrt{\ln q}$.
+\end{proof}
+
+\begin{remark}[Structural Barriers and Extensions]
+\label{rem:barriers}
+Five structural phenomena frame the sharpness of Theorems~\ref{thm:main}--\ref{thm:subexp}:
+\begin{enumerate}
+\item[(i)] \emph{The $d^n$ barrier.} The exponential genus growth $g(C_\alpha) \asymp n(g+d)d^{n-1}$ cannot be beaten for generic curves $C/\F_{q_0^n}$: a smaller-genus curve inside $\Res_{K/k}(C)$ would yield a faster Weil-descent index-calculus attack on the discrete logarithm problem in $\Pic^0_K(C)$ (cf.\ Gaudry--Hess--Smart~\cite{GHS2002} and Diem~\cite{Diem2003}).
+\item[(ii)] \emph{Characteristic-$2$ GHS sharpening.} For special binary elliptic curves where the Gaudry--Hess--Smart magic number $m < n$ is small~\cite{GHS2002}, the cover genus drops from $2^n$ to $2^m$, improving $D_L$ accordingly.
+\item[(iii)] \emph{Subfield curves with extra automorphisms.} For curves defined over a subfield or admitting extra automorphisms (such as $y^2 = x^3 + b$), quotienting $\widetilde{C}_\alpha$ by compatible automorphism subgroups can reduce the effective genus of the covering curve below~\eqref{eq:genus-formula}.
+\item[(iv)] \emph{Prime $n$ and higher-dimensional slices.} When $N = n$ is prime and $p$ is moderate, one cannot choose a proper intermediate subfield; instead, intersecting $\Res_{\F_{p^n}/\F_p}(C)$ with a $k$-dimensional affine subspace $V \subset \F_{p^n}$ and applying Katz's Weak Lefschetz theorem~\cite{Katz1988} trades $d^n$ against $p^{k/2}$.
+\item[(v)] \emph{Prime fields $\F_p$.} For $n = 1$, Weil restriction is trivial and Theorem~\ref{thm:main} reduces to the $O(g p^{1/2})$ barrier of~\cite{KohelShparlinski2000,Kosters2016}.
+\end{enumerate}
+\end{remark}
+
+%======================================================================
+\section{Numerical Verification and Lean~4 Formalization}
+\label{sec:num}
+%======================================================================
+
+To validate the construction concretely, we implemented a self-contained Python verification suite (\texttt{scripts/verify\_picard\_weil.py}, running in $0.25\text{ s}$) using exact elliptic-curve arithmetic, exact Mumford--Cantor arithmetic for genus-$2$ Jacobians, and exact Sylow-subgroup closure testing for surjectivity. Table~\ref{tab:num} summarizes the results across three regimes:
+\begin{itemize}
+\item \textbf{Odd-char hyperelliptic ($g = 1, 2$, $n = 2$ over $\F_{p^2} = \F_p[\omega]/(\omega^2 - \eta)$):} $y^2 = x^3 + \omega x + 1$ ($g = 1$, $g(C_\alpha) = 5$) and $y^2 = x^5 + \omega x + 1$ ($g = 2$, $g(C_\alpha) = 9$) after moving $\infty$ via $x' = 1/x$ ($x_0 = 0$) and shifting by $\alpha = \omega$ ($c = 1$). Every prime $p \in \{11, 13, 17, 19, 23, 29\}$ achieves $100\%$ exact surjectivity onto $\Pic^0_{\F_{p^2}}(C)$ with tiny generating intervals $|U_{\min}| \le 10$---far below the asymptotic threshold $8 D_L\sqrt{p}$.
+\item \textbf{Characteristic $p = 2$ ($g = 1$, $n = 2$ over $\F_{16^2} = \F_{256}$):} ordinary curves $E_a : y^2 + xy = x^3 + a$ with $\F_{16} = \F_2[u]/(u^4+u+1)$ and $\F_{256} = \F_{16}[\omega]/(\omega^2+\omega+u^3)$, moved via $x' = 1/(x+1)$ ($x_0 = 1$) and shifted by $\alpha = u\omega$ (avoiding the bad shift $\alpha = \omega$ where $\sigma(\omega) - \omega = 1 \in B' - B'$). All tested curves achieve $100\%$ surjectivity onto $E_a(\F_{256})$, including the full $2$-Sylow subgroup of order $8$, with $|U_{\min}| \le 5$.
+\item \textbf{Superelliptic $d = 3$ ($n = 2$ over $\F_{p^2}$, $p \equiv 1 \pmod 3$):} $C_1 : y^3 = x^3 + \omega x + 1$ ($g = 1$, $g(C_\alpha) = 10$) and $C_2 : y^3 = x^4 + \omega x + 2$ ($g = 3$, moved via $x' = 1/(x - x_0)$, $g(C_\alpha) = 22$) for $p \in \{13, 19, 31, 37\}$, confirming disjoint conjugate branch loci and exact point counts $\#C_\alpha(\F_p)$ well within the Hasse--Weil interval $[p+1-2g(C_\alpha)\sqrt{p},\, p+1+2g(C_\alpha)\sqrt{p}]$.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Exact numerical verification from \texttt{scripts/verify\_picard\_weil.py} (all cases $n = 2$, $100\%$ exact surjectivity verified where $|\Pic^0|$ is listed).}
+\label{tab:num}
+\small
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+Family & Field / Param. & $g$ & $g(C_\alpha)$ & $c$ & $\#C_\alpha(k)$ & $|\Pic^0_K(C)|$ & $|U_{\min}|$ \\
+\midrule
+Hyperelliptic $d=2$ & $p = 11$ & $1$ & $5$ & $1$ & $14$ & $130$ & $4$ \\
+$y^2 = x^3 + \omega x + 1$ & $p = 13$ & $1$ & $5$ & $1$ & $24$ & $155$ & $1$ \\
+($x' = 1/x$) & $p = 17$ & $1$ & $5$ & $1$ & $26$ & $301$ & $1$ \\
+ & $p = 19$ & $1$ & $5$ & $1$ & $22$ & $376$ & $5$ \\
+ & $p = 23$ & $1$ & $5$ & $1$ & $24$ & $512$ & $6$ \\
+ & $p = 29$ & $1$ & $5$ & $1$ & $42$ & $870$ & $5$ \\
+\midrule
+Hyperelliptic $d=2$ & $p = 11$ & $2$ & $9$ & $1$ & $16$ & $17{,}114$ & $7$ \\
+$y^2 = x^5 + \omega x + 1$ & $p = 13$ & $2$ & $9$ & $1$ & $14$ & $27{,}824$ & $9$ \\
+($x' = 1/x$) & $p = 17$ & $2$ & $9$ & $1$ & $16$ & $81{,}141$ & $3$ \\
+ & $p = 19$ & $2$ & $9$ & $1$ & $20$ & $135{,}212$ & $10$ \\
+ & $p = 23$ & $2$ & $9$ & $1$ & $38$ & $294{,}097$ & $2$ \\
+ & $p = 29$ & $2$ & $9$ & $1$ & $30$ & $677{,}248$ & $7$ \\
+\midrule
+Char $p=2$, $d=2$ & $a = \omega$ & $1$ & $5$ & $u$ & $16$ & $248\;(2^3\!\cdot\!31)$ & $2$ \\
+$y^2+xy = x^3 + a$ & $a = \omega+1$ & $1$ & $5$ & $u$ & $16$ & $248\;(2^3\!\cdot\!31)$ & $4$ \\
+over $\F_{16^2} = \F_{256}$ & $a = \omega+u$ & $1$ & $5$ & $u$ & $24$ & $264\;(2^3\!\cdot\!33)$ & $2$ \\
+($x' = 1/(x+1)$) & $a = \omega+u+1$ & $1$ & $5$ & $u$ & $24$ & $264\;(2^3\!\cdot\!33)$ & $4$ \\
+ & $a = \omega+u^2$ & $1$ & $5$ & $u$ & $12$ & $248\;(2^3\!\cdot\!31)$ & $5$ \\
+\midrule
+Superelliptic $d=3$ & $p = 13,\; C_1 / C_2$ & $1 / 3$ & $10 / 22$ & $1 / 2$ & $12 / 27$ & --- & --- \\
+$C_1: y^3 = x^3+\omega x+1$ & $p = 19,\; C_1 / C_2$ & $1 / 3$ & $10 / 22$ & $1 / 1$ & $18 / 15$ & --- & --- \\
+$C_2: y^3 = x^4+\omega x+2$ & $p = 31,\; C_1 / C_2$ & $1 / 3$ & $10 / 22$ & $1 / 1$ & $45 / 51$ & --- & --- \\
+ & $p = 37,\; C_1 / C_2$ & $1 / 3$ & $10 / 22$ & $1 / 1$ & $30 / 45$ & --- & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Formal verification scope.}
+The accompanying Lean~4 formalization \texttt{PicardWeil} (938 lines across four files, Lean~\texttt{v4.36.0} with Mathlib, zero \texttt{sorry}s, zero \texttt{native\_decide}, standard axioms only) machine-checks the Fourier-analytic, combinatorial, and optimization core across three library modules and a root audit file:
+{\sloppy
+\begin{itemize}
+\item \texttt{PicardWeil/ShapeParameter.lean} (570 lines): defines \texttt{sh} and proves \texttt{sh\_\allowbreak univ\_\allowbreak le\_\allowbreak one}, \texttt{sh\_\allowbreak singleton\_\allowbreak zero\_\allowbreak le\_\allowbreak one}, \texttt{sh\_\allowbreak translate}, \texttt{sh\_\allowbreak equiv}, the Fej\'er-kernel bound \texttt{sh\_\allowbreak fejer\_\allowbreak le}, multiplicativity \texttt{sh\_\allowbreak prod\_\allowbreak le} and \texttt{sh\_\allowbreak pi\_\allowbreak le}, the interval bound \texttt{sh\_\allowbreak zmod\_\allowbreak interval\_\allowbreak le\_\allowbreak two}, and the coordinate-box bound \texttt{sh\_\allowbreak box\_\allowbreak le\_\allowbreak two} (the upper bounds of Proposition~\ref{prop:shape}).
+\item \texttt{PicardWeil/FourierGeneration.lean} (223 lines): proves \texttt{fourier\_\allowbreak generation} and \texttt{fourier\_\allowbreak generation\_\allowbreak of\_\allowbreak sh} (the abstract Fourier-inversion nonemptiness and subgroup-generation criterion underlying Theorem~\ref{thm:fourier-exact}).
+\item \texttt{PicardWeil/GenusAndOptimization.lean} (117 lines): proves \texttt{genus\_\allowbreak conductor\_\allowbreak cancellation}, \texttt{hyperelliptic\_\allowbreak ramified\_\allowbreak cancellation} (Remark~\ref{rem:ram-inf}), the bad-shift counting bound \texttt{bad\_\allowbreak shift\_\allowbreak count\_\allowbreak le} (Lemma~\ref{lem:shift}), and the subexponential optimization bounds \texttt{subexp\_\allowbreak exponent\_\allowbreak eq}, \texttt{subexp\_\allowbreak factor\_\allowbreak le}, and \texttt{subexp\_\allowbreak exponent\_\allowbreak bound} (Theorem~\ref{thm:subexp}).
+\item \texttt{PicardWeil.lean} (28 lines): root module running \texttt{\#print axioms} on all 15 main theorems.
+\end{itemize}
+}
+The classical algebraic-geometry inputs---Riemann--Hurwitz (Lemma~\ref{lem:branch} and Proposition~\ref{prop:genus}), $\pi_1^\et(\PP^1_{\kbar}) = 1$, Cartier duality and Lang's theorem (Theorem~\ref{thm:surj}), Weil's Riemann Hypothesis for Artin--Schreier $L$-functions (Lemma~\ref{lem:charsum}), and Katz's character-sum bound~\cite{Katz1989}---as well as the lower bound $\sh_A(U) \ge 1$, the subgroup equality $\sh_A(H) = 1$, and the $q_0 \ge 4 D_L^2$ threshold deduction in Theorem~\ref{thm:main}, remain unformalized prose proofs.
+
+\section*{AI Disclosure}
+
+{\sloppy
+This paper and the accompanying standalone Lean~4 formalization (\texttt{PicardWeil}, 938 lines across three modules plus root audit file, available at \url{https://github.com/michielkosters/lean/tree/main/picard_weil_restriction}) were developed collaboratively by Michiel Kosters and AI research assistants (Google's Gemini models, used for proof discovery, numerical verification scripting, adversarial refereeing, Lean~4 formalization, and LaTeX drafting). The shape-parameter upper bounds (\texttt{sh\_\allowbreak univ\_\allowbreak le\_\allowbreak one}, \texttt{sh\_\allowbreak singleton\_\allowbreak zero\_\allowbreak le\_\allowbreak one}, \texttt{sh\_\allowbreak translate}, \texttt{sh\_\allowbreak fejer\_\allowbreak le}, \texttt{sh\_\allowbreak prod\_\allowbreak le}, \texttt{sh\_\allowbreak zmod\_\allowbreak interval\_\allowbreak le\_\allowbreak two}, \texttt{sh\_\allowbreak box\_\allowbreak le\_\allowbreak two}), the abstract Fourier-inversion generation criterion (\texttt{fourier\_\allowbreak generation}, \texttt{fourier\_\allowbreak generation\_\allowbreak of\_\allowbreak sh}), the genus-conductor cancellations (\texttt{genus\_\allowbreak conductor\_\allowbreak cancellation}, \texttt{hyperelliptic\_\allowbreak ramified\_\allowbreak cancellation}), the bad-shift count (\texttt{bad\_\allowbreak shift\_\allowbreak count\_\allowbreak le}), and the subexponential optimization inequalities (\texttt{subexp\_\allowbreak exponent\_\allowbreak eq}, \texttt{subexp\_\allowbreak factor\_\allowbreak le}, \texttt{subexp\_\allowbreak exponent\_\allowbreak bound}) are machine-checked end-to-end by the Lean~4 kernel (\texttt{v4.36.0} with Mathlib \texttt{v4.36.0}) with zero \texttt{sorry}s, zero \texttt{native\_decide}, and zero custom axioms (\texttt{[propext, Classical.choice, Quot.sound]} only), so their mathematical soundness rests directly on the Lean~4 kernel check rather than unformalized prose. The unformalized algebraic-geometry and analytic components (Riemann--Hurwitz, $\pi_1^\et(\PP^1_{\kbar}) = 1$, Cartier duality, Lang's theorem, Weil's Riemann Hypothesis, and Katz's character-sum bound in Sections~\ref{sec:weil}--\ref{sec:algo}) were audited across multiple independent AI referee passes. The human author directed the research program, problem selection, and verification strategy, but has not manually checked every line of the AI-generated prose and unformalized mathematical steps; readers should treat the unformalized portions accordingly.\par}
+
+%======================================================================
+\begin{thebibliography}{10}
+
+\bibitem{Deligne1980}
+P.~Deligne,
+\emph{La conjecture de Weil.~II},
+Publ.\ Math.\ Inst.\ Hautes \'Etudes Sci.\ \textbf{52} (1980), 137--252.
+
+\bibitem{Diem2003}
+C.~Diem,
+\emph{The GHS attack in odd characteristic},
+J.\ Ramanujan Math.\ Soc.\ \textbf{18} (2003), no.~1, 1--32.
+
+\bibitem{GHS2002}
+P.~Gaudry, F.~Hess, and N.~P.~Smart,
+\emph{Constructive and destructive facets of Weil descent on elliptic curves},
+J.\ Cryptology \textbf{15} (2002), no.~1, 19--46.
+
+\bibitem{Katz1988}
+N.~M.~Katz,
+\emph{Gauss Sums, Kloosterman Sums, and Monodromy Groups},
+Annals of Mathematics Studies, Vol.~116, Princeton Univ.\ Press, Princeton, NJ, 1988.
+
+\bibitem{Katz1989}
+N.~M.~Katz,
+\emph{An estimate for character sums},
+J.\ Reine Angew.\ Math.\ \textbf{395} (1989), 159--165.
+
+\bibitem{KohelShparlinski2000}
+D.~R.~Kohel and I.~E.~Shparlinski,
+\emph{On exponential sums and group generators for elliptic curves over finite fields},
+Algorithmic Number Theory (ANTS IV), Lecture Notes in Comput.\ Sci., Vol.~1838, Springer, Berlin, 2000, pp.~395--404.
+
+\bibitem{Kosters2016}
+M.~Kosters,
+\emph{Deterministic generation of Picard groups of hyperelliptic curves},
+J.\ Number Theory \textbf{161} (2016), 273--292.
+
+\bibitem{Lang1956}
+S.~Lang,
+\emph{Algebraic groups over finite fields},
+Amer.\ J.\ Math.\ \textbf{78} (1956), 555--563.
+
+\bibitem{Milne1980}
+J.~S.~Milne,
+\emph{\'Etale Cohomology},
+Princeton Mathematical Series, Vol.~33, Princeton Univ.\ Press, Princeton, NJ, 1980.
+
+\bibitem{ShparlinskiVoloch2014}
+I.~E.~Shparlinski and J.~F.~Voloch,
+\emph{Generators of elliptic curves over finite extension fields},
+Int.\ J.\ Number Theory \textbf{10} (2014), no.~5, 1105--1112.
+
+\end{thebibliography}
+
+\end{document}
