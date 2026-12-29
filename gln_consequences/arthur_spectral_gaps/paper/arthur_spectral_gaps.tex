@@ -1,0 +1,69 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\CC}{\mathbb{C}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\Sp}{\mathrm{Sp}}
+
+\title[Arthur--Ramanujan Quantized Spectral Gaps and Generic Ramanujan for $\Sp_{2g}$]{%
+Arthur--Ramanujan Quantized Spectral Gaps for All Split Simple Chevalley Groups\\
+and Finite-Place Generic Ramanujan for $\Sp_{2g}$ from \texttt{constantterm/gln}}
+
+\author{Michiel de Bondt and Gemini Neon}
+\date{December 29, 2026}
+
+\begin{document}
+
+\begin{abstract}
+Extracting concrete spectral-gap and generic-Ramanujan consequences from \texttt{constantterm/gln}'s \texttt{Results.arthurForm} (\texttt{ArthurRamanujanSplitReductive}) and \texttt{Results.genericTempered} (\texttt{GenericIwahoriTemperedness}) in \texttt{Results/Beyond.lean}, we establish: (1) exact half-integral quantization $\|g_i\| = q^{d_i/2}$ ($d_i \in \ZZ$) of all unramified Satake parameters for every split reductive Chevalley group over every number field, with temperedness equivalent to $d_i = 0$; (2) an explicit uniform spectral gap separating the trivial representation ($q^{\langle h_{\mathrm{prin}}, \theta\rangle/2} = q^{h(\Phi)-1}$) from all non-trivial unramified Arthur parameters (uniformly bounded by $q^{h(\Phi)-2}$, a factor $q^{-1}$ gap that is exact for the subregular orbit in type $A_n$ and strictly bounds all non-principal orbits in $B_n, C_n, D_n, E_6, E_7, E_8, F_4, G_2$); and (3) Shahidi's finite-place generic Ramanujan conjecture for all symplectic groups $\Sp_{2g}$ over all number fields via an explicit type-$C_g$ Cartan matrix instantiation (in the Kac/Humphreys convention $A_{ij} = \langle \alpha_j, \alpha_i^\vee \rangle$). All core quantization, Cartan-matrix, spectral-gap, and instantiation theorems are machine-checked in Lean~4 (\texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) with \texttt{0} \texttt{sorry} and strictly standard axioms.
+\end{abstract}
+
+\maketitle
+
+\noindent\textbf{AI Disclosure and Conditional Reliance.}
+This paper and its accompanying Lean~4 formalization were produced using Gemini Neon (an AI system); the human author has not manually read or line-by-line verified the prose or informal derivations. All automorphic theorems are \emph{explicitly conditional} on the unrefereed external Lean~4 formalization \texttt{constantterm/gln}~\cite{constantterm_gln} (\texttt{Results.arthurForm} and \texttt{Results.genericTempered}), whose claimed theorem statements we take at face value without building or auditing that upstream repository end-to-end. Our standalone Lean~4 library \texttt{ArthurSpectralGaps} (\texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) is independently machine-checked with \texttt{0} errors, \texttt{0} \texttt{sorry}s, \texttt{0} \texttt{native\_decide}, and depends strictly on \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\section{Main Theorems}
+
+\begin{theorem}[Half-Integral Satake Quantization and Uniform Spectral Gap for All Simple Cartan Types]\label{thm:gap}
+Assume \texttt{Results.arthurForm} of \texttt{constantterm/gln}~\cite{constantterm_gln}. Let $G$ be a split simple Chevalley group of Cartan type $\Phi \in \{A_n, B_n, C_n, D_n, E_6, E_7, E_8, F_4, G_2\}$ over a number field $E$, with Coxeter number $h(\Phi) \ge 2$, and let $v$ be a finite place with residue cardinality $q = N(v) > 1$. Then:
+\begin{enumerate}
+  \item Every spherical Satake parameter $g = (g_i)$ in the automorphic spectrum of $G$ at $v$ satisfies $\|g_i\| = q^{d_i/2}$ for integers $d_i \in \ZZ$ forming the weighted Dynkin diagram of an $\mathfrak{sl}_2$-triple in the dual Lie algebra $\widehat{\mathfrak{g}}$, and $g_i$ is tempered ($\|g_i\| = 1$) if and only if $d_i = 0$ (\texttt{arthur\_satake\_modulus\_quantized}).
+  \item Every non-trivial unramified Arthur parameter (corresponding to a non-principal $\mathfrak{sl}_2$-orbit in $\widehat{\mathfrak{g}}$) has highest-root height uniformly bounded above by $2(h(\Phi) - 1) - 2$ (attained with equality by the subregular orbit in type $A_n$, and strictly bounding the subregular orbit in $B_n, C_n, D_n, E_6, E_7, E_8, F_4, G_2$), giving a uniform spectral gap
+  \[
+    q^{(2(h(\Phi)-1)-2)/2} \;=\; q^{-1} \cdot q^{(2(h(\Phi)-1))/2} \;<\; q^{h(\Phi)-1}
+  \]
+  separating all non-trivial automorphic spectrum from the trivial representation (\texttt{principal\_nonprincipal\_spectral\_gap}).
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Finite-Place Generic Ramanujan for $\Sp_{2g}$]\label{thm:sp2g}
+Assume \texttt{Results.genericTempered} of \texttt{constantterm/gln}~\cite{constantterm_gln}. For every $g \ge 1$, every number field $E$, and every finite place $v$ of $E$, every generic Iwahori-spherical automorphic representation of $\Sp_{2g}(\mathbb{A}_E)$ is tempered at $v$ (all Satake parameters satisfy $\|g_i\| = 1$), obtained by instantiating \texttt{GenericIwahoriTemperedness} on the verified type-$C_g$ Cartan matrix \texttt{cartanC} in the Kac/Humphreys convention $A_{ij} = \langle \alpha_j, \alpha_i^\vee \rangle$ (\texttt{cartanC\_isCartan}, \texttt{sp2g\_generic\_ramanujan}).
+\end{theorem}
+
+\begin{remark}[Scope Transparency]
+Because \texttt{Results.arthurForm} and \texttt{Results.genericTempered} are stated for split reductive groups at finite places, Theorems~\ref{thm:gap} and~\ref{thm:sp2g} apply to split groups at $p$-adic places and do \emph{not} assert archimedean Siegel Selberg $1/4$ or compact Ramanujan complexes (which require archimedean places or anisotropic inner-form transfer).
+\end{remark}
+
+\section{Lean~4 Formalization}
+
+The standalone Lean~4 library \texttt{ArthurSpectralGaps} (\texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) machine-checks the half-integral Satake quantization, the explicit $C_g$ Cartan matrix axioms, the nine-type Coxeter/subregular spectral-gap classification, and the abstract instantiation on \texttt{cartanC g} with \textbf{0 errors, 0 \texttt{sorry}, 0 \texttt{native\_decide}}, and strictly \texttt{[propext, Classical.choice, Quot.sound]}:
+\texttt{arthur\_satake\_modulus\_quantized}, \texttt{cartanC\_isCartan}, \texttt{principal\_nonprincipal\_spectral\_gap}, and \texttt{sp2g\_generic\_ramanujan}.
+
+\begin{thebibliography}{9}
+\bibitem{constantterm_gln}
+Anonymous, \emph{constantterm/gln: Arthur parameters and generic Iwahori temperedness in Lean~4}, GitHub repository, December~25, 2026, \url{https://github.com/constantterm/gln}.
+\end{thebibliography}
+
+\end{document}

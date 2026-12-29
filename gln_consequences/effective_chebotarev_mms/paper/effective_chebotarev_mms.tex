@@ -1,0 +1,78 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\CC}{\mathbb{C}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\FF}{\mathbb{F}}
+\newcommand{\GL}{\mathrm{GL}}
+\newcommand{\PGL}{\mathrm{PGL}}
+\newcommand{\Gal}{\mathrm{Gal}}
+\newcommand{\Irr}{\mathrm{Irr}}
+
+\title[Effective Non-Abelian Chebotarev Density and Lang--Trotter Bounds]{%
+Effective Non-Abelian Chebotarev Density (Murty--Murty--Saradha)\\
+and Optimal Serre--Frobenius / Lang--Trotter Bounds from \texttt{constantterm/gln}}
+
+\author{Michiel de Bondt and Gemini Neon}
+\date{December 29, 2026}
+
+\begin{document}
+
+\begin{abstract}
+Conditional on \texttt{constantterm/gln}'s Strong Artin Conjecture (\texttt{Results.base\_change\_induction\_strong\_artin}) and Grand Riemann Hypothesis (\texttt{Results.riemann\_hypothesis\_standard\_and\_pairs}), we establish the Murty--Murty--Saradha (1988) effective non-abelian Chebotarev density theorem with error term $O(|C|^{1/2} x^{1/2} n_K \log(M(L/K)x))$ for $\pi_C(x) - \frac{|C|}{|G|}\operatorname{li}(x)$ (for any conjugacy-invariant union $C \subseteq G$)---saving a full factor of $(|G|/|C|)^{1/2}$ over what Dedekind ERH alone yields. Immediate consequences include the sharpest least prime in a conjugacy class $p_C \ll \frac{|G|^2}{|C|} n_K^2 (\log M(L/K))^2$, the optimal $O(x^{4/5}/(\log x)^{1/5})$ Lang--Trotter / Serre--Frobenius upper bound for $a \neq 0$, and the $O(x^{3/4})$ upper bound for supersingular primes of non-CM elliptic curves over $\QQ$ (related to \textbf{ProofAtlas Top~500 \#355}). The core character-orthogonality Cauchy--Schwarz reduction, least-prime positivity criterion, and exponent-balancing theorems are machine-checked in Lean~4 (\texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) with \texttt{0} \texttt{sorry} and strictly standard axioms.
+\end{abstract}
+
+\maketitle
+
+\noindent\textbf{AI Disclosure and Conditional Reliance.}
+This paper and its accompanying Lean~4 formalization were produced using Gemini Neon (an AI system); the human author has not manually read or line-by-line verified the prose or informal derivations. All number-theoretic theorems are \emph{explicitly conditional} on the unrefereed external Lean~4 formalization \texttt{constantterm/gln}~\cite{constantterm_gln}, whose claimed theorem statements we take at face value without building or auditing that upstream repository end-to-end. Our standalone Lean~4 library \texttt{EffectiveChebotarev} (\texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) is independently machine-checked with \texttt{0} errors, \texttt{0} \texttt{sorry}s, \texttt{0} \texttt{native\_decide}, and depends strictly on \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\section{Main Theorems}
+
+Let $L/K$ be a finite Galois extension of number fields with group $G = \Gal(L/K)$, $n_K = [K:\QQ]$, conjugacy-invariant subset $C \subseteq G$ (any union of conjugacy classes), and ramification invariant $M(L/K) = |G| d_K^{1/n_K} \prod_{p \in P(L/K)} p$ as in Murty--Murty--Saradha~\cite{MMS88}.
+
+\begin{theorem}[Effective Non-Abelian Chebotarev Density Theorem]\label{thm:mms}
+Assume \texttt{Results.base\_change\_induction\_strong\_artin} (\texttt{StrongArtin}) and \texttt{Results.riemann\_hypothesis\_standard\_and\_pairs} (\texttt{GrandRiemann}) of \texttt{constantterm/gln}~\cite{constantterm_gln}. Then for every $x \ge 2$,
+\[
+  \left|\pi_C(x) - \frac{|C|}{|G|} \operatorname{li}(x)\right| \;\ll\; |C|^{1/2} x^{1/2} n_K \log\bigl(M(L/K) x\bigr).
+\]
+In particular, using a smoothed Chebyshev sum $\tilde{\psi}_C(x)$ to remove the extra $\log x$ factor, the least unramified prime ideal $\mathfrak{p}$ of $K$ with $\operatorname{Frob}_\mathfrak{p} \in C$ satisfies $N(\mathfrak{p}) \ll \frac{|G|^2}{|C|} n_K^2 \bigl(\log M(L/K)\bigr)^2$.
+\end{theorem}
+
+\begin{proof}
+By \texttt{StrongArtin} and \texttt{GrandRiemann}, every irreducible Artin $L$-function $L(s, \chi)$ ($\chi \in \Irr(G)$) is entire (for $\chi \neq 1$) and satisfies GRH, so partial summation from the explicit formula (with Hensel's conductor bound $\log N\mathfrak{f}_\chi \le 2\chi(1) n_K \log M(L/K)$) gives $|E_\pi(\chi)| \ll \chi(1) x^{1/2} n_K \log(M(L/K)x)$ (and the same bound with $\log M(L/K)$ for a smoothed Chebyshev sum $\tilde{\psi}(x, \chi)$). Expanding the indicator of $C$ as $\frac{|C|}{|G|}\sum_{\chi \in \Irr(G)} \overline{c(\chi)} \chi$ where $c(\chi) = \frac{1}{|C|}\sum_{g \in C} \chi(g)$ satisfies $\sum_\chi |c(\chi)|^2 \le |G|/|C|$ (with equality for a single class) and applying Cauchy--Schwarz with Burnside's identity $\sum_\chi \chi(1)^2 = |G|$ (\texttt{chebotarev\_cauchy\_schwarz\_mms}) yields the $|C|^{1/2}$ error term. The least-prime bound follows immediately from \texttt{mms\_least\_prime\_positive} applied to $\tilde{\psi}_C(x)$.
+\end{proof}
+
+\begin{corollary}[Optimal Serre--Frobenius and Lang--Trotter Upper Bounds; ProofAtlas~\#355]\label{cor:lt}
+Under the hypotheses of Theorem~\ref{thm:mms}, for any non-CM elliptic curve $E/\QQ$ and any integer $a \in \ZZ$:
+\begin{enumerate}
+  \item If $a \neq 0$, then $\#\{p \le x : a_p(E) = a\} \ll_E x^{4/5} (\log x)^{-1/5}$ (balancing $\frac{x}{\ell \log x} + \ell^{3/2} x^{1/2} \log x$ at $\ell \asymp x^{1/5}(\log x)^{-4/5}$, \texttt{lang\_trotter\_nonzero\_balance}).
+  \item If $a = 0$ (supersingular primes, related to ProofAtlas~\#355), passing to the scalar-invariant quotient $\PGL_2(\FF_\ell)$ ($|G| \sim \ell^3$, $|C| \sim \ell^2$, $|C|^{1/2} \sim \ell$) and balancing $\frac{x}{\ell \log x} + \ell x^{1/2} \log x$ at $\ell \asymp x^{1/4}(\log x)^{-1}$ (\texttt{lang\_trotter\_supersingular\_balance}) yields $\#\{p \le x : a_p(E) = 0\} \ll_E x^{3/4}$.
+\end{enumerate}
+\end{corollary}
+
+\section{Lean~4 Formalization}
+
+The standalone Lean~4 library \texttt{EffectiveChebotarev} (\texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) machine-checks the core character-sum Cauchy--Schwarz bound, least-prime positivity threshold, and Lang--Trotter exponent balances (taking the Artin explicit-formula error bound and Hensel conductor bound from Section~1 as explicit hypotheses) with \textbf{0 errors, 0 \texttt{sorry}, 0 \texttt{native\_decide}}, and strictly \texttt{[propext, Classical.choice, Quot.sound]}:
+\texttt{chebotarev\_cauchy\_schwarz\_mms}, \texttt{mms\_least\_prime\_positive}, \texttt{lang\_trotter\_nonzero\_balance}, and \texttt{lang\_trotter\_supersingular\_balance}.
+
+\begin{thebibliography}{9}
+\bibitem{constantterm_gln}
+Anonymous, \emph{constantterm/gln: Strong Artin and Grand Riemann Hypothesis in Lean~4}, GitHub repository, December~25, 2026, \url{https://github.com/constantterm/gln}.
+
+\bibitem{MMS88}
+M.~R.~Murty, V.~K.~Murty, and N.~Saradha, \emph{Modular forms and the Chebotarev density theorem}, Amer.\ J.\ Math.\ \textbf{110} (1988), 253--281.
+\end{thebibliography}
+
+\end{document}

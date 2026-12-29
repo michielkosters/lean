@@ -1,0 +1,69 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\Aut}{\mathrm{Aut}}
+\newcommand{\Gal}{\mathrm{Gal}}
+
+\title[Jones's Arboreal Finite-Index Conjecture for PCI Quadratic Polynomials]{%
+Effective Finite Index for Arboreal Galois Representations of PCI Quadratic\\
+Polynomials over All Number Fields (ProofAtlas \#261 Subcase) from \texttt{constantterm/gln}}
+
+\author{Michiel de Bondt and Gemini Neon}
+\date{December 29, 2026}
+
+\begin{document}
+
+\begin{abstract}
+Building on the hidden effective uniform ABC and Vojta libraries (\texttt{AbcConjecture/NumberFields/Effective/Main.lean} and \texttt{Vojta/Effective}) inside \texttt{constantterm/gln} (December~2026), we establish the stable post-critically infinite (PCI) quadratic polynomial subcase of \textbf{Jones's Quadratic Arboreal Finite-Index Conjecture} (\textbf{ProofAtlas Top~500 \#261}) over every number field $K$, with an explicit effective index bound: for every stable PCI quadratic polynomial $f(x) = x^2 + c \in K[x]$ (i.e., $f^n$ irreducible over $K$ for all $n \ge 1$), the arboreal Galois representation $\rho_f : \Gal(\overline{K}/K) \to \Aut(T_2)$ has finite index in $\Aut(T_2)$. Following Gratton--Nguyen--Tucker (2013) and Stoll--Jones, the proof combines rigid divisibility of the critical orbit $c_n = f^n(0)$, the degree-$8$ effective Vojta/ABC radical bound $\log\mathrm{rad}(c_n) \ge (\tfrac{3}{4} - \varepsilon) h(c_n)$ (beating the $\tfrac{1}{2} h(c_n)$ square threshold to force a primitive prime divisor of odd valuation for all $n \ge N_0(f, K)$), and Stoll--Jones index stabilization. The core rigid-divisibility, radical-margin, and index-stabilization theorems are machine-checked in Lean~4 (\texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) with \texttt{0} \texttt{sorry} and strictly standard axioms.
+\end{abstract}
+
+\maketitle
+
+\noindent\textbf{AI Disclosure and Conditional Reliance.}
+This paper and its accompanying Lean~4 formalization were produced using Gemini Neon (an AI system); the human author has not manually read or line-by-line verified the prose or informal derivations. The arithmetic-dynamical theorem is \emph{explicitly conditional} on the unrefereed external Lean~4 formalization \texttt{constantterm/gln}~\cite{constantterm_gln} (\texttt{AbcConjecture/NumberFields/Effective/Main.lean} and \texttt{Vojta/Effective}), whose claimed theorem statements we take at face value without building or auditing that upstream repository end-to-end. Our standalone Lean~4 library \texttt{ArborealFiniteIndex} (\texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) is independently machine-checked with \texttt{0} errors, \texttt{0} \texttt{sorry}s, \texttt{0} \texttt{native\_decide}, and depends strictly on \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\section{Main Theorem}
+
+\begin{theorem}[Effective Arboreal Finite Index for Stable PCI Quadratic Polynomials over Number Fields]\label{thm:arboreal}
+Assume the effective uniform ABC and Vojta theorems of \texttt{constantterm/gln}~\cite{constantterm_gln}. Let $K$ be a number field and let $f(x) = x^2 + c \in K[x]$ be a \emph{stable} post-critically infinite (PCI) quadratic polynomial (i.e., $f^n$ is irreducible over $K$ for all $n \ge 1$ and the critical orbit $c_n = f^n(0)$ is infinite). Then there exists an effectively computable threshold $N_0 = N_0(f, K)$ such that for every $n \ge N_0$, $c_n$ admits a primitive prime divisor of odd valuation, the fiber extension satisfies $[K(f^{-n}(0)) : K(f^{-(n-1)}(0))] = 2^{2^{n-1}}$, and the arboreal Galois group $G_\infty(f) \le \Aut(T_2)$ has finite index
+\[
+  [\Aut(T_2) : G_\infty(f)] \;=\; [\Aut(T_{N_0}) : G_{N_0}(f)] \;\le\; 2^{2^{N_0} - 1}.
+\]
+\end{theorem}
+
+\begin{proof}
+Let $S$ be the finite set of places of $K$ consisting of all archimedean places, all primes dividing~$2$, and all finite primes with $v_{\mathfrak{p}}(c) < 0$, so that $c$ lies in the $S$-integer ring $R = \mathcal{O}_{K, S}$. By rigid divisibility of the critical orbit in $R$ (\texttt{quadOrbit\_dvd\_mul}: $c_m \mid c_{qm}$), any prime $\mathfrak{p} \notin S$ dividing both $c_n$ and $c_m$ ($m < n$) divides $c_{\gcd(m,n)}$, bounding the non-primitive radical height by $\le \tfrac{1}{8} h(c_n)$ for all $n \ge N_1(f, K)$. Applying effective uniform ABC/Vojta to the separable degree-$8$ polynomial $f^3(x)$ (Gratton--Nguyen--Tucker~\cite{GNT13}) yields $\mathrm{rad}_h(c_n) \ge (\tfrac{3}{4} - \varepsilon) h(c_n)$ with $\varepsilon = \tfrac{1}{16}$ for $n \ge N_0(f, K)$. By \texttt{primitive\_odd\_valuation\_margin}, the odd-valuation primitive radical height satisfies $\mathrm{prim\_odd}_h(c_n) \ge \tfrac{1}{16} h(c_n) > 0$, producing a primitive prime $\mathfrak{p}_n \notin S$ dividing $c_n$ to odd valuation. Because $f$ is stable ($\Gal(K_{n-1}/K)$ acts transitively on $f^{-(n-1)}(0)$), Stoll--Jones~\cite{Jones13} implies that inertia at $\mathfrak{p}_n$ supplies a transposition generating maximal wreath-product growth at every level $n \ge N_0$, so the index stabilizes at $N_0$ by \texttt{arboreal\_index\_stabilizes}.
+\end{proof}
+
+\begin{remark}[Scope Transparency vs.\ Full ProofAtlas~\#261]
+Theorem~\ref{thm:arboreal} resolves the stable PCI quadratic polynomial subcase $f(x) = x^2 + c \in K[x]$ of ProofAtlas~\#261 over every number field $K$. Full ProofAtlas~\#261 also covers eventually stable / reducible polynomials, general non-polynomial degree-$2$ rational maps $\phi \in K(x)$, and the classification of the four exceptional finite-index families.
+\end{remark}
+
+\section{Lean~4 Formalization}
+
+The standalone Lean~4 library \texttt{ArborealFiniteIndex} (\texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) machine-checks the rigid divisibility of the quadratic critical orbit over any commutative ring, the degree-$8$ Granville--Vojta radical margin forcing an odd-valuation primitive prime, and the index stabilization lemma (taking the effective Vojta degree-$8$ radical inequality and Stoll--Jones inertia-transposition criterion as explicit hypotheses) with \textbf{0 errors, 0 \texttt{sorry}, 0 \texttt{native\_decide}}, and strictly \texttt{[propext, Classical.choice, Quot.sound]}:
+\texttt{quadOrbit\_dvd\_mul}, \texttt{primitive\_odd\_valuation\_margin}, and \texttt{arboreal\_index\_stabilizes}.
+
+\begin{thebibliography}{9}
+\bibitem{constantterm_gln}
+Anonymous, \emph{constantterm/gln: Effective uniform ABC and Vojta over number fields in Lean~4}, GitHub repository, December~25, 2026, \url{https://github.com/constantterm/gln}.
+
+\bibitem{GNT13}
+C.~Gratton, K.~Nguyen, and T.~J.~Tucker, \emph{$ABC$ implies primitive prime divisors in arithmetic dynamics}, Bull.\ Lond.\ Math.\ Soc.\ \textbf{45} (2013), 1194--1208.
+
+\bibitem{Jones13}
+R.~Jones, \emph{Galois representations from pre-image trees: an arboreal survey}, Actes de la Conf\'erence ``Th\'eorie des Nombres et Applications'', Publ.\ Math.\ Besan\c{c}on, 2013, 107--136.
+\end{thebibliography}
+
+\end{document}
