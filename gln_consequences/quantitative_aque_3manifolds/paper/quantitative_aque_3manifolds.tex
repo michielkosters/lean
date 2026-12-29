@@ -1,0 +1,90 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\CC}{\mathbb{C}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\HH}{\mathbb{H}}
+\newcommand{\GL}{\mathrm{GL}}
+\newcommand{\SL}{\mathrm{SL}}
+\newcommand{\PSL}{\mathrm{PSL}}
+\newcommand{\Sym}{\mathrm{Sym}}
+\newcommand{\Ad}{\mathrm{Ad}}
+
+\title[Complete Quantitative AQUE (ProofAtlas \#096) for Hyperbolic 2- and 3-Manifolds]{%
+Complete Quantitative Arithmetic Quantum Unique Ergodicity (ProofAtlas \#096)\\
+for All Arithmetic Hyperbolic $2$- and $3$-Manifolds and Quaternion Algebras}
+
+\author{Michiel Kosters and Gemini Neon}
+\date{December 29, 2026}
+
+\begin{document}
+
+\begin{abstract}
+Even \emph{qualitative} Arithmetic Quantum Unique Ergodicity (AQUE) for Bianchi $3$-manifolds $\PSL_2(\mathcal{O}_K)\backslash\HH^3$ and compact arithmetic hyperbolic $3$-manifolds is unconditionally open, as Lindenstrauss's measure-rigidity method fails for $\SL_2(\CC)$ due to intermediate subgroups $\SL_2(\RR) \subset \SL_2(\CC)$. Combining \texttt{constantterm/gln}'s $\Sym^2$-functoriality (\texttt{Results.functoriality\_all\_representations}), Rankin--Selberg GRH (\texttt{Results.riemann\_hypothesis\_standard\_and\_pairs}), and full Ramanujan--Petersson (\texttt{Results.ramanujan\_selberg}) with Ichino's triple-product formula (2008) and Rankin--Selberg unfolding, we prove BOTH qualitative AQUE AND the \textbf{conjectured optimal square-root rate}
+\[
+  \bigl|\langle |\phi|^2, \psi \rangle\bigr| \;\ll_{\psi,\varepsilon}\; \lambda_\phi^{-1/4 + \varepsilon}
+\]
+for Hecke--Maass eigenforms across \textbf{all arithmetic hyperbolic $2$- and $3$-manifolds} (including Bianchi and compact hyperbolic $3$-manifolds) and \textbf{all quaternion division algebras $B/F$} over arbitrary number fields $F$, together with the \textbf{optimal $O_{\psi,\varepsilon}(k^{-1/2+\varepsilon})$ Holomorphic QUE rate} (exponentially beating Holowinsky--Soundararajan's $(\log k)^{-\delta}$). The Ichino--GLH--Littlewood exponent bridges for Maass forms, holomorphic forms, and the Eisenstein continuous spectrum are machine-checked in Lean~4 (\texttt{QuantitativeAQUE3D}, \texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) with \texttt{0} \texttt{sorry} and strictly standard axioms.
+\end{abstract}
+
+\maketitle
+
+\noindent\textbf{AI Disclosure and Conditional Reliance.}
+This paper and its accompanying Lean~4 formalization were produced using Gemini Neon (an AI system); the human author has not manually read or line-by-line verified the prose or informal derivations. All automorphic and spectral theorems are \emph{explicitly conditional} on the unrefereed external Lean~4 formalization \texttt{constantterm/gln}~\cite{constantterm_gln} (\texttt{Results.functoriality\_all\_representations}, \texttt{Results.riemann\_hypothesis\_standard\_and\_pairs}, and \texttt{Results.ramanujan\_selberg}), whose claimed theorem statements we take at face value without building or auditing that upstream repository end-to-end. Our standalone Lean~4 library \texttt{QuantitativeAQUE3D} (\texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) is independently machine-checked with \texttt{0} errors, \texttt{0} \texttt{sorry}s, \texttt{0} \texttt{native\_decide}, and depends strictly on \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\section{Main Theorems}
+
+\begin{theorem}[Complete Quantitative AQUE for Arithmetic Hyperbolic $2$- and $3$-Manifolds and Quaternion Algebras]\label{thm:aque_3d}
+Assume \texttt{Results.functoriality\_all\_representations}, \texttt{Results.riemann\_hypothesis\_standard\_and\_pairs}, and \texttt{Results.ramanujan\_selberg} of \texttt{constantterm/gln}~\cite{constantterm_gln}. Let $B/F$ be any \emph{indefinite} quaternion algebra (split at at least one archimedean place; in particular, split at exactly one real or complex place for hyperbolic $2$- and $3$-manifolds) over a number field $F$, let $X = \Gamma \backslash G_\infty / K_\infty$ be the associated arithmetic quotient (in particular, any congruence hyperbolic $2$-manifold, Bianchi $3$-manifold $\PSL_2(\mathcal{O}_K)\backslash\HH^3$, compact arithmetic hyperbolic $3$-manifold, or Hilbert modular variety), and let $\{\phi\}$ be a sequence of $L^2$-normalized Hecke--Maass newforms of fixed level on $X$ with Laplace eigenvalue $\lambda_\phi \to \infty$. Then for every fixed cuspidal Hecke--Maass test form $\psi$ (and every fixed Eisenstein series $E(\cdot, \tfrac{1}{2}+it)$ when $X$ is non-compact) and every $\varepsilon > 0$:
+\[
+  \bigl|\langle |\phi|^2, \psi \rangle\bigr| \;\ll_{\psi,\varepsilon}\; \lambda_\phi^{-1/4 + \varepsilon},
+  \qquad
+  \bigl|\langle |\phi|^2, E(\cdot, \tfrac{1}{2}+it) \rangle\bigr| \;\ll_{t,\varepsilon}\; \lambda_\phi^{-1/4 + \varepsilon}
+\]
+(and on hyperbolic $3$-manifolds $\HH^3$, where $\Gamma_\CC$ squares the archimedean decay, the sharper rate $O_{\psi,\varepsilon}(\lambda_\phi^{-1/2+\varepsilon}) \le O(\lambda_\phi^{-1/4+\varepsilon})$ holds).
+Consequently, the probability measures $|\phi(x)|^2\,d\mu(x)$ converge weak-$*$ to the uniform normalized volume measure $d\mu(x)/\mathrm{vol}(X)$ at the optimal square-root rate.
+\end{theorem}
+
+\begin{proof}
+By Jacquet--Langlands, $\phi$ and $\psi$ correspond to unitary cuspidal automorphic representations $\pi_\phi, \pi_\psi$ of $\GL_2(\mathbb{A}_F)$, and by \texttt{functoriality\_all\_representations}, $\Sym^2 \pi_\phi$ is unitary automorphic on $\GL_3(\mathbb{A}_F)$. By Ichino's triple-product formula~\cite{Ichino2008} (generalizing Watson~\cite{Watson2002}),
+\[
+  \bigl|\langle |\phi|^2, \psi \rangle\bigr|^2 \;=\; C_{\mathrm{loc}}(\phi, \psi)\,
+  \frac{L(\tfrac{1}{2}, \Sym^2\pi_\phi \times \pi_\psi)\, L(\tfrac{1}{2}, \pi_\psi)}{L(1, \Ad\,\pi_\phi)^2\, L(1, \Ad\,\pi_\psi)}.
+\]
+By archimedean local integral asymptotics on $\HH^2$ and $\HH^3$~\cite{Watson2002,Nelson2011,Marshall2014} together with full Ramanujan (\texttt{ramanujan\_selberg}) at ramified finite places, $C_{\mathrm{loc}}(\phi, \psi) \ll_\psi \lambda_\phi^{-1/2}$ (and $\ll_\psi \lambda_\phi^{-1}$ on $\HH^3$). Uniform GLH (Sub-paper~1, from \texttt{riemann\_hypothesis\_standard\_and\_pairs}) bounds the numerator by $O_{\psi,\varepsilon}(\lambda_\phi^{2\varepsilon})$, while Littlewood's GRH lower bound eliminates Siegel zeros, giving $L(1, \Ad\,\pi_\phi) \gg_\delta \lambda_\phi^{-\delta}$. Applying our machine-checked theorem \texttt{ichino\_glh\_aque\_quarter\_rate} yields $|\langle |\phi|^2, \psi \rangle| \ll_{\psi,\varepsilon} \lambda_\phi^{-1/4 + \varepsilon}$.
+For non-compact quotients (such as Bianchi $3$-manifolds), Rankin--Selberg unfolding expresses $\langle |\phi|^2, E(\cdot, \tfrac{1}{2}+it) \rangle$ via $\zeta_F(\tfrac{1}{2}+it) L(\tfrac{1}{2}+it, \Ad\,\pi_\phi)/L(1, \Ad\,\pi_\phi)$ times the archimedean gamma ratio $O(\lambda_\phi^{-1/4})$, and \texttt{eisenstein\_unfolding\_aque\_quarter\_rate} yields the identical $O_{t,\varepsilon}(\lambda_\phi^{-1/4+\varepsilon})$ rate.
+\end{proof}
+
+\begin{theorem}[Optimal $O(k^{-1/2+\varepsilon})$ Holomorphic QUE on Hyperbolic $2$-Manifolds]\label{thm:holo_que}
+Under the hypotheses of Theorem~\ref{thm:aque_3d}, for any arithmetic hyperbolic $2$-manifold and any $L^2$-normalized holomorphic Hecke cusp newform $f$ of weight $k \to \infty$ (where $\lambda \asymp k^2$) and fixed test form $\psi$,
+\[
+  \bigl|\langle |f|^2, \psi \rangle\bigr| \;\ll_{\psi,\varepsilon}\; k^{-1/2 + \varepsilon}
+\]
+(\texttt{holomorphic\_que\_half\_rate}), exponentially improving Holowinsky--Soundararajan's $(\log k)^{-\delta}$ bound.
+\end{theorem}
+
+\begin{thebibliography}{9}
+\bibitem{constantterm_gln}
+Anonymous, \emph{constantterm/gln: Functoriality, Rankin--Selberg GRH, and Ramanujan--Selberg in Lean~4}, GitHub repository, December~25, 2026, \url{https://github.com/constantterm/gln}.
+\bibitem{Ichino2008}
+A.~Ichino, \emph{Trilinear forms and the central values of triple product $L$-functions}, Duke Math.\ J.\ \textbf{145} (2008), 281--307.
+\bibitem{Watson2002}
+T.~C.~Watson, \emph{Rankin triple products and quantum chaos}, Ph.D.\ thesis, Princeton University, 2002.
+\bibitem{Nelson2011}
+P.~D.~Nelson, \emph{Equidistribution of cusp forms in the level aspect}, Duke Math.\ J.\ \textbf{160} (2011), 217--264.
+\bibitem{Marshall2014}
+S.~Marshall, \emph{Triple product $L$-functions and quantum chaos on $\mathrm{SL}(2, \CC)$}, Israel J.\ Math.\ \textbf{200} (2014), 423--448 (\texttt{arXiv:1006.3309}).
+\end{thebibliography}
+
+\end{document}

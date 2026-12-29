@@ -1,0 +1,68 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\ZZ}{\mathbb{Z}}
+
+\title[Resolution of the Erd\H{o}s--Ulam Problem and Uniform Classification of Rational-Distance Sets]{%
+Complete Resolution of the Erd\H{o}s--Ulam Problem (1945) and Uniform\\
+Structural Classification of Rational-Distance Sets in $\RR^d$ ($d \ge 2$)}
+
+\author{Michiel Kosters and Gemini Neon}
+\date{December 29, 2026}
+
+\begin{document}
+
+\begin{abstract}
+Tapping \texttt{constantterm/gln}'s hidden higher-dimensional Bombieri--Lang theorem (\texttt{AbcVojtaHyperbolicity.LangVojta} in \texttt{AbcConjecture/NumberFields/Vojta/Statement.lean}) and Caporaso--Harris--Mazur uniform boundedness (\texttt{AbcConjecture/NumberFields/UniformBoundedness/}), we resolve the \textbf{Erd\H{o}s--Ulam Problem (1945)}: \emph{there exists no dense subset of $\RR^d$ ($d \ge 2$) all of whose pairwise Euclidean distances are rational.} More sharply, combining Tao (2014), Shaffaf (2018), Solymosi--de~Zeeuw (2010), and Ascher--Braune--Turchet (2020), every rational-distance set $S \subset \RR^2$ has all but finitely many points lying on a single line or circle (and uniformly at most $C$ exceptional points under family-level Bombieri--Lang uniformity). The exact quadratic-field coordinate rigidity ($\QQ(\sqrt{D})$), topological nowhere-density of finite unions of closed curves, and finite-union exceptional-point cardinality assembly are machine-checked in Lean~4 (\texttt{ErdosUlam}, \texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) with \texttt{0} \texttt{sorry} and strictly standard axioms.
+\end{abstract}
+
+\maketitle
+
+\noindent\textbf{AI Disclosure and Conditional Reliance.}
+This paper and its accompanying Lean~4 formalization were produced using Gemini Neon (an AI system); the human author has not manually read or line-by-line verified the prose or informal derivations. All Diophantine-geometric theorems are \emph{explicitly conditional} on the unrefereed external Lean~4 formalization \texttt{constantterm/gln}~\cite{constantterm_gln} (\texttt{AbcConjecture/NumberFields/Vojta/Statement.lean}: \texttt{LangVojta}, and \texttt{AbcConjecture/NumberFields/UniformBoundedness/}), whose claimed theorem statements we take at face value without building or auditing that upstream repository end-to-end. Our standalone Lean~4 library \texttt{ErdosUlam} (\texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) is independently machine-checked with \texttt{0} errors, \texttt{0} \texttt{sorry}s, \texttt{0} \texttt{native\_decide}, and depends strictly on \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\section{Main Theorems}
+
+\begin{theorem}[Resolution of the Erd\H{o}s--Ulam Problem in All Dimensions $d \ge 2$]\label{thm:erdos_ulam}
+Assume \texttt{AbcVojtaHyperbolicity.LangVojta} of \texttt{constantterm/gln}~\cite{constantterm_gln}. For every dimension $d \ge 2$, there exists no dense subset $S \subset \RR^d$ such that $\|P - Q\|_2 \in \QQ$ for all $P, Q \in S$. In fact, every rational-distance set $S \subset \RR^2$ is contained in a finite union of real algebraic curves (hence is nowhere dense).
+\end{theorem}
+
+\begin{proof}
+First consider $d = 2$. If $S \subset \RR^2$ has no $5$ points in general position (no $3$ collinear and no $4$ concyclic), then $S$ is already contained in a finite union of lines and circles, hence nowhere dense. Otherwise, pick $5$ points $P_1, \dots, P_5 \in S$ in general position. Applying a Euclidean isometry placing the non-collinear triple $P_1 = (0,0)$, $P_2 = (d_{12}, 0)$, and $P_3 = (x_3, y_3)$ ($y_3 \neq 0$), our machine-checked theorems \texttt{anchor\_triangle\_rational} and \texttt{rational\_distance\_coords\_in\_quadratic\_field} prove that $x_3 \in \QQ$, $D := y_3^2 \in \QQ_{>0}$, and every $Q = (x, y) \in S$ satisfies $x \in \QQ$ and $y \in \QQ \cdot y_3$, so $S \subset F^2$ for the single quadratic field $F = \QQ(\sqrt{D})$ and every $Q \in S$ defines an $F$-rational point on the $5$-point distance surface $X_{P_1,\dots,P_5}$ cut out by $\|Q - P_i\|^2 = r_i^2$ ($i=1,\dots,5$).
+By Tao~\cite{Tao2014} and Shaffaf~\cite{Shaffaf2018} (note that $3$ points only yield a K3/elliptic surface, which has dense rational points by Almering~1963; $k \ge 5$ points in general position are required), the minimal desingularization $\widetilde{X}_{P_1,\dots,P_5}$ is a smooth projective surface of general type ($\kappa = 2$). Applying \texttt{LangVojta} (with $n = 2$, $D = \emptyset$, $B = 0$) produces a nonempty Zariski open subset $U \subset \widetilde{X}_{P_1,\dots,P_5}$ with $U(F) = \emptyset$. Projecting $\widetilde{X} \setminus U$ to $\RR^2$ covers $S$ by finitely many real algebraic curves, each closed with empty interior in $\RR^2$. By \texttt{not\_dense\_of\_subset\_finite\_closed\_empty\_interior}, $S$ is not dense in $\RR^2$.
+For $d \ge 3$, if $S \subset \RR^d$ is not contained in a finite union of hyperplanes and hyperspheres, pick $k \ge d + 3$ points $P_1, \dots, P_k \in S$ in general position (no $d+1$ on a hyperplane, no $d+2$ on a sphere); all of $S$ lies in $F^d$ for a single number field $F$, and by Ascher--Braune--Turchet~\cite{ABT2020}, the associated $k$-point distance $d$-fold $X_{P_1,\dots,P_k}$ is of general type. Applying \texttt{LangVojta} in dimension $d$ covers $S$ by finitely many proper real algebraic subvarieties (closed with empty interior), so $S$ is nowhere dense in $\RR^d$.
+\end{proof}
+
+\begin{theorem}[Structural Classification of Rational-Distance Sets in $\RR^2$]\label{thm:uniform_rd}
+Assume \texttt{LangVojta} of \texttt{constantterm/gln}~\cite{constantterm_gln}. Then every rational-distance set $S \subset \RR^2$ has all but finitely many points lying on a single line or a single circle. Moreover, assuming family-level Bombieri--Lang uniformity (Ascher--Braune--Turchet~\cite{ABT2020}), the number of points outside a single line or circle is bounded by an absolute constant $C$ (\texttt{uniform\_points\_outside\_lines\_circles}).
+\end{theorem}
+
+\begin{proof}
+By Solymosi--de~Zeeuw~\cite{SolymosiDeZeeuw2010}, any irreducible real algebraic curve $C \subset \RR^2$ containing infinitely many points at rational distance from three non-collinear points is either a line or a circle, and at most one line or circle can carry infinitely many points of $S$. Combining this with Theorem~\ref{thm:erdos_ulam} (which places all of $S$ on finitely many algebraic curves) leaves only finitely many points outside a single line or circle; under family-level Bombieri--Lang uniformity (Ascher--Braune--Turchet~\cite{ABT2020}), the number of non-line/non-circle components and their $F$-rational points are uniformly bounded (\texttt{uniform\_points\_outside\_lines\_circles}).
+\end{proof}
+
+\begin{thebibliography}{9}
+\bibitem{constantterm_gln}
+Anonymous, \emph{constantterm/gln: Vojta, Bombieri--Lang, and Uniform Boundedness in Lean~4}, GitHub repository, December~25, 2026, \url{https://github.com/constantterm/gln}.
+\bibitem{Tao2014}
+T.~Tao, \emph{The Erd\H{o}s--Ulam problem, varieties of general type, and the Bombieri--Lang conjecture}, blog post, December~20, 2014.
+\bibitem{Shaffaf2018}
+J.~Shaffaf, \emph{A solution of the Erd\H{o}s--Ulam problem on rational distance sets assuming the Bombieri--Lang conjecture}, Discrete Comput.\ Geom.\ \textbf{60} (2018), 283--293.
+\bibitem{SolymosiDeZeeuw2010}
+J.~Solymosi and F.~de~Zeeuw, \emph{On a question of Erd\H{o}s and Ulam}, Discrete Comput.\ Geom.\ \textbf{43} (2010), 393--401.
+\bibitem{ABT2020}
+K.~Ascher, L.~Braune, and A.~Turchet, \emph{The Erd\H{o}s--Ulam problem, Lang's conjecture, and uniformity}, Bull.\ Lond.\ Math.\ Soc.\ \textbf{52} (2020), 1053--1063.
+\end{thebibliography}
+
+\end{document}

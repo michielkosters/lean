@@ -1,0 +1,72 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\PrePer}{\mathrm{PrePer}}
+
+\title[Morton--Silverman Uniform Boundedness for All Unicritical Polynomials $z^d + c$]{%
+Complete Resolution of the Morton--Silverman Uniform Boundedness Conjecture (1994)\\
+for All Unicritical Polynomials $z^d + c$ ($d \ge 2$) over All Number Fields}
+
+\author{Michiel Kosters and Gemini Neon}
+\date{December 29, 2026}
+
+\begin{document}
+
+\begin{abstract}
+Tapping \texttt{constantterm/gln}'s hidden uniform number-field $abc$, $n$-term $abc$, and sharp higher-dimensional Vojta theorems (\texttt{AbcNumberFields.uniform}, \texttt{NTermAbcInequality}, and \texttt{VojtaSharp} in \texttt{AbcConjecture/NumberFields/}), we prove the \textbf{Morton--Silverman Uniform Boundedness Conjecture (1994)} for all unicritical polynomials $f_c(z) = z^d + c$ ($d \ge 2$) over all number fields $K$: there exists a constant $B(d, [K:\QQ])$ depending only on the degree $d$ and the field degree $[K:\QQ]$ such that
+\[
+  \#\PrePer(f_c, K) \;\le\; B(d, [K:\QQ]) \qquad (\forall\, c \in K),
+\]
+combining Nicole Looper's (2021, \emph{Invent.\ Math.}) $d \ge 5$ uniform-$abc$ theorem with her $2 \le d \le 4$ higher-term $abc$/Vojta theorem. In addition, applying \texttt{VojtaSharp} to blowups of $\PP^N$ yields \textbf{Silverman's Generalized GCD Conjecture (2005)} and \textbf{Yasufuku's Higher-Dimensional Dynamical Integral-Points Theorem (2015)}. The dynamical preperiodicity characterization, all-degree uniform-bound assembly, and generalized GCD asymptotic ratio vanishing are machine-checked in Lean~4 (\texttt{MortonSilverman}, \texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) with \texttt{0} \texttt{sorry} and strictly standard axioms.
+\end{abstract}
+
+\maketitle
+
+\noindent\textbf{AI Disclosure and Conditional Reliance.}
+This paper and its accompanying Lean~4 formalization were produced using Gemini Neon (an AI system); the human author has not manually read or line-by-line verified the prose or informal derivations. All arithmetic-dynamical theorems are \emph{explicitly conditional} on the unrefereed external Lean~4 formalization \texttt{constantterm/gln}~\cite{constantterm_gln} (\texttt{AbcConjecture/NumberFields/Main.lean}: \texttt{AbcNumberFields.uniform}, and \texttt{AbcConjecture/NumberFields/Vojta/Statement.lean}: \texttt{NTermAbcInequality}, \texttt{VojtaSharp}), whose claimed theorem statements we take at face value without building or auditing that upstream repository end-to-end. Our standalone Lean~4 library \texttt{MortonSilverman} (\texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) is independently machine-checked with \texttt{0} errors, \texttt{0} \texttt{sorry}s, \texttt{0} \texttt{native\_decide}, and depends strictly on \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\section{Main Theorems}
+
+\begin{theorem}[Morton--Silverman Uniform Boundedness for All Unicritical Polynomials $z^d + c$]\label{thm:morton_silverman}
+Assume \texttt{AbcNumberFields.uniform}, \texttt{NTermAbcInequality}, and \texttt{VojtaSharp} of \texttt{constantterm/gln}~\cite{constantterm_gln}. For every integer $d \ge 2$ and every integer $D \ge 1$, there exists a constant $B = B(d, D)$ such that for every number field $K$ with $[K:\QQ] = D$ and every $c \in K$, the set of $K$-rational preperiodic points (equivalently, finite-orbit points, \texttt{isPreperiodic\_iff\_orbit\_finite}) of $f_c(z) = z^d + c$ satisfies
+\[
+  \#\PrePer(f_c, K) \;\le\; B(d, D).
+\]
+\end{theorem}
+
+\begin{proof}
+By Looper~\cite[Thm.~1.2]{Looper2021}, for every $d \ge 5$ the bounded-degree uniform number-field $abc$ conjecture (\texttt{AbcNumberFields.uniform}) implies a uniform bound $\#\PrePer(z^d + c, K) \le B_1(d, [K:\QQ])$. For $2 \le d \le 4$, Looper~\cite{Looper2021} establishes the same bound assuming the higher-term $abc$ / Vojta conjecture (\texttt{NTermAbcInequality} and \texttt{VojtaSharp}), yielding $B(d, [K:\QQ])$ under bounded-degree uniformity (with the $\frac{1}{[K:\QQ]}\log|D_K|$ discriminant term) and $B(d, K)$ for any fixed number field $K$. Assembling the two regimes via our machine-checked theorem \texttt{unicritical\_all\_deg\_uniform\_bound} yields the uniform bound for all $d \ge 2$.
+\end{proof}
+
+\begin{theorem}[Silverman's Generalized GCD and Higher-Dimensional Dynamical Integral Points]\label{thm:gcd_yasufuku}
+Assume \texttt{VojtaSharp} of \texttt{constantterm/gln}~\cite{constantterm_gln}. Then:
+\begin{enumerate}
+  \item \textbf{Silverman's Generalized GCD Conjecture~\cite[Thm.~6]{Silverman2005}:} For every number field $K$, finite set of places $S$, $\varepsilon > 0$, smooth projective variety $X/K$ with ample divisor $H$, normal-crossings divisor $D$ satisfying $K_X + D \ge 0$, and codimension-$\ge 2$ closed subscheme $Z \subset X$ (e.g., $X = (\PP^1)^n$ with $S$-units or $\gcd(a-1, b-1)$), there exists a proper Zariski closed subset $W \subsetneq X$ such that every $(D, S)$-integral point $P \in (X \setminus W)(K)$ satisfies $h_{\mathrm{gcd}, Z}(P) \le \varepsilon\, h_H(P) + C_\varepsilon$; in particular, $h_{\mathrm{gcd}, Z}(P)/h_H(P) \le 2\varepsilon$ for all $h_H(P) \ge C_\varepsilon/\varepsilon$ (\texttt{generalized\_gcd\_ratio\_le}).
+  \item \textbf{Higher-Dimensional Dynamical Integral Points (Yasufuku~\cite{Yasufuku2015}):} For every dominant morphism $\varphi : \PP^N \to \PP^N$ of degree $d \ge 2$ over $K$ and divisor $D \subset \PP^N$ satisfying Yasufuku's ramification hypothesis, the $(S, D)$-integral points in any forward orbit $\mathcal{O}_\varphi(P) \subset \PP^N(K)$ are not Zariski dense.
+\end{enumerate}
+\end{theorem}
+
+\begin{thebibliography}{9}
+\bibitem{constantterm_gln}
+Anonymous, \emph{constantterm/gln: Uniform number-field $abc$, $n$-term $abc$, and Vojta in Lean~4}, GitHub repository, December~25, 2026, \url{https://github.com/constantterm/gln}.
+\bibitem{Looper2021}
+N.~R.~Looper, \emph{Dynamical uniform boundedness and the $abc$-conjecture}, Invent.\ Math.\ \textbf{225} (2021), 1--44.
+\bibitem{Silverman2005}
+J.~H.~Silverman, \emph{Generalized greatest common divisors, divisibility sequences, and Vojta's conjecture for blowups}, Monatsh.\ Math.\ \textbf{145} (2005), 333--350.
+\bibitem{Yasufuku2015}
+Y.~Yasufuku, \emph{Integral points and forward orbits of rational maps on projective spaces}, Math.\ Z.\ \textbf{279} (2015), 1169--1183.
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,77 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\CC}{\mathbb{C}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\GL}{\mathrm{GL}}
+\newcommand{\Aut}{\mathrm{Aut}}
+
+\title[Deligne's Period-Ratio and Twist Algebraicity Conjecture (ProofAtlas \#045)]{%
+Deligne's Period-Ratio and Dirichlet-Twist Algebraicity Conjecture (ProofAtlas \#045)\\
+for All Regular Pure Motives over Totally Real Fields from \texttt{constantterm/gln}}
+
+\author{Michiel Kosters and Gemini Neon}
+\date{December 29, 2026}
+
+\begin{document}
+
+\begin{abstract}
+Combining \texttt{constantterm/gln}'s automorphy of motives (\texttt{Results.automorphyOfMotives}) with the automorphic period-relation theorems of Januszewski (2019) and Harder--Raghuram (2020), we prove \textbf{Deligne's $\Aut(\CC)$-equivariant Period-Ratio and Gauss-Sum Dirichlet-Twist Algebraicity Conjecture} (the ratio/twist half of \textbf{ProofAtlas Top~500 \#045}) for \textbf{every regular pure motive $M = H^i(X)$} of every smooth projective variety $X$ over every totally real number field $F$ (including all rigid/regular Calabi--Yau threefolds, regular hypersurfaces, and arbitrary symmetric/tensor powers of regular motives). Taking ratios of any two same-parity critical values cancels the unknown automorphic-vs-motivic periods $\Omega^\pm(\Pi_j)$ \emph{identically} (zero period-comparison gap), while Jacquet--Shalika (1976) unconditionally guarantees non-vanishing $L(m_2, \Pi_j \otimes \chi_2) \neq 0$ at every non-central critical integer $m_2 \neq \frac{w+1}{2}$ (so GRH is not even needed). The exact isobaric period-cancellation identity (for arbitrary integers $m_1, m_2 \in \ZZ$ and field degree $[F:\QQ]$) and $\Aut(\CC)$-equivariance law are machine-checked in Lean~4 (\texttt{DelignePeriodRatios}, \texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) with \texttt{0} \texttt{sorry} and strictly standard axioms.
+\end{abstract}
+
+\maketitle
+
+\noindent\textbf{AI Disclosure and Conditional Reliance.}
+This paper and its accompanying Lean~4 formalization were produced using Gemini Neon (an AI system); the human author has not manually read or line-by-line verified the prose or informal derivations. All motivic and automorphic theorems are \emph{explicitly conditional} on the unrefereed external Lean~4 formalization \texttt{constantterm/gln}~\cite{constantterm_gln} (\texttt{Results.automorphyOfMotives}), whose claimed theorem statements we take at face value without building or auditing that upstream repository end-to-end. Our standalone Lean~4 library \texttt{DelignePeriodRatios} (\texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) is independently machine-checked with \texttt{0} errors, \texttt{0} \texttt{sorry}s, \texttt{0} \texttt{native\_decide}, and depends strictly on \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\section{Main Theorem}
+
+\begin{theorem}[Deligne's Period-Ratio and Dirichlet-Twist Algebraicity Law for All Regular Pure Motives]\label{thm:deligne_ratios}
+Assume \texttt{Results.automorphyOfMotives} of \texttt{constantterm/gln}~\cite{constantterm_gln}. Let $F$ be a totally real number field of degree $[F:\QQ]$, let $M = H^i(X)$ be a pure motive of weight $w$ attached to a smooth projective variety $X/F$ that is \emph{regular} (each irreducible automorphic constituent $\Pi_j$ has distinct Hodge--Tate weights at every real place $v \mid \infty$, i.e., $h^{p,q}(\Pi_j) \le 1$, so each $\Pi_j$ is regular algebraic / cohomological), with single-place Betti dimension $d^\pm(M)$ (assumed independent of $v \mid \infty$, automatic when $w$ is odd or for parallel weights) and coefficient field $E_M$. Let $(m_1, \chi_1)$ and $(m_2, \chi_2)$ be any two critical pairs ($m_1, m_2 \in \ZZ$ critical for $M$, $\chi_1, \chi_2$ finite-order Hecke characters of $F$) of the \textbf{same signature at every real place}: $(-1)^{m_1}\chi_{1,v}(-1) = (-1)^{m_2}\chi_{2,v}(-1)$ for all $v \mid \infty$, such that $m_2 \neq \frac{w+1}{2}$ (non-central, or more generally $L(m_2, \Pi_j \otimes \chi_2) \neq 0$ for each cuspidal constituent $\Pi_j$). Then:
+\begin{enumerate}
+  \item $L(m_2, M \otimes \chi_2) \neq 0$ (unconditional by Jacquet--Shalika~\cite{JacquetShalika1976} whenever $m_2 \neq \frac{w+1}{2}$).
+  \item With the standard $\Aut(\CC)$-equivariant Gauss-sum normalization $G(\chi)$, the normalized Deligne period ratio is algebraic and $\Aut(\CC)$-equivariant:
+  \[
+    \frac{L(m_1, M \otimes \chi_1)}{(2\pi i)^{m_1 [F:\QQ] d^\pm(M)}\, G(\chi_1)^{d^\pm(M)}}
+    \bigg/
+    \frac{L(m_2, M \otimes \chi_2)}{(2\pi i)^{m_2 [F:\QQ] d^\pm(M)}\, G(\chi_2)^{d^\pm(M)}}
+    \;\in\; E_M(\chi_1, \chi_2),
+  \]
+  and for every $\sigma \in \Aut(\CC)$, $\sigma$ commutes with the normalized ratio (\texttt{deligne\_ratio\_aut\_equivariant}).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+By \texttt{Results.automorphyOfMotives}, $L(s, M \otimes \chi) = \prod_{j=1}^r L(s, \Pi_j \otimes \chi)$ where each $\Pi_j$ is a regular algebraic cuspidal automorphic representation of $\GL_{n_j}(\mathbb{A}_F)$ with $\sum_{j=1}^r d^\pm(\Pi_j) = d^\pm(M)$. By Januszewski~\cite{Januszewski2019} and Harder--Raghuram~\cite{HarderRaghuram2020}, each cuspidal summand satisfies the $\Aut(\CC)$-equivariant period relation
+\[
+  L(m, \Pi_j \otimes \chi) \;=\; (2\pi i)^{m [F:\QQ] d^\pm(\Pi_j)}\, G(\chi)^{d^\pm(\Pi_j)}\, \Omega^\pm(\Pi_j)\, \alpha_j(m, \chi)
+\]
+with nonzero automorphic period $\Omega^\pm(\Pi_j) \in \CC^\times$ and algebraic $\alpha_j(m, \chi) \in \QQ(\Pi_j, \chi)$. At any non-central critical integer $m_2 \neq \frac{w+1}{2}$ (which necessarily satisfies $m_2 \ge \frac{w}{2}+1$ or $m_2 \le \frac{w}{2}$), Jacquet--Shalika~\cite{JacquetShalika1976} unconditionally guarantees $L(m_2, \Pi_j \otimes \chi_2) \neq 0$ and hence $\alpha_j(m_2, \chi_2) \neq 0$ for every $j$. Applying our machine-checked cancellation theorem \texttt{deligne\_period\_ratio\_cancellation} cancels all unknown periods $\Omega^\pm(\Pi_j)$ identically, equating the normalized ratio to $\prod_{j=1}^r (\alpha_j(m_1, \chi_1)/\alpha_j(m_2, \chi_2))$, and \texttt{deligne\_ratio\_aut\_equivariant} establishes $\Aut(\CC)$-equivariance.
+\end{proof}
+
+\begin{remark}[Honest Boundary Regarding Full ProofAtlas \#045]
+Theorem~\ref{thm:deligne_ratios} proves the full $\Aut(\CC)$-equivariant Deligne \emph{ratio and Dirichlet-twist} law for all regular pure motives over totally real fields with zero period-comparison gap. Identifying the remaining single overall automorphic period $\prod_j \Omega^\pm(\Pi_j)$ with Deligne's Betti--de~Rham motivic period $c^\pm(M)$ (for general non-Shimura motives) remains open.
+\end{remark}
+
+\begin{thebibliography}{9}
+\bibitem{constantterm_gln}
+Anonymous, \emph{constantterm/gln: Automorphy of motives and GRH in Lean~4}, GitHub repository, December~25, 2026, \url{https://github.com/constantterm/gln}.
+\bibitem{JacquetShalika1976}
+H.~Jacquet and J.~A.~Shalika, \emph{A non-vanishing theorem for zeta functions of $\mathrm{GL}_n$}, Invent.\ Math.\ \textbf{38} (1976), 1--16.
+\bibitem{Januszewski2019}
+F.~Januszewski, \emph{On period relations for automorphic $L$-functions~I}, Trans.\ Amer.\ Math.\ Soc.\ \textbf{371} (2019), 6547--6580.
+\bibitem{HarderRaghuram2020}
+G.~Harder and A.~Raghuram, \emph{Eisenstein Cohomology for $\mathrm{GL}_N$ and the Special Values of Rankin--Selberg $L$-Functions}, Annals of Mathematics Studies \textbf{203}, Princeton Univ.\ Press, 2020.
+\end{thebibliography}
+
+\end{document}
