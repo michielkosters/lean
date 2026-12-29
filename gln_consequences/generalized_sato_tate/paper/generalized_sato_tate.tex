@@ -1,0 +1,110 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=blue,
+  urlcolor=blue
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\CC}{\mathbb{C}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\GL}{\mathrm{GL}}
+\newcommand{\USp}{\mathrm{USp}}
+\newcommand{\MT}{\mathrm{MT}}
+\newcommand{\ST}{\mathrm{ST}}
+\newcommand{\AST}{\mathrm{AST}}
+\newcommand{\Gal}{\mathrm{Gal}}
+\newcommand{\et}{\mathrm{\acute{e}t}}
+
+\title[The Generalized Sato--Tate Conjecture for Higher-Dimensional Abelian Varieties]{%
+The Generalized Sato--Tate Conjecture for Higher-Dimensional Abelian Varieties\\
+(ProofAtlas Top~500 \#91) via \texttt{constantterm/gln} and \texttt{openai/math}}
+
+\author{Michiel de Bondt and Gemini Neon}
+\date{December 29, 2026}
+
+\begin{document}
+
+\begin{abstract}
+By cross-pollinating two independent December~2026 Lean~4 formalizations---\texttt{constantterm/gln} (\texttt{Results.riemann\_hypothesis\_automorphic\_and\_sato\_tate}, which proves equidistribution of normalized Frobenius conjugacy classes of any abelian variety $A/K$ in a maximal compact subgroup $K_\ell$ of the $\ell$-adic algebraic monodromy group $G_\ell^{\mathrm{Zar}}(\CC)$) and \texttt{openai/math} (\texttt{PeriodComparison.lean}, which proves the Mumford--Tate Conjecture $G_\ell^{\mathrm{Zar},\circ} = \MT(A)_{\QQ_\ell}$ for abelian varieties over number fields)---we establish the \textbf{Generalized Sato--Tate Conjecture for all higher-dimensional abelian varieties over number fields} (\textbf{ProofAtlas Top~500 Problem~\#91}): the normalized Frobenius conjugacy classes of $A/K$ are equidistributed with respect to the Haar measure of the \emph{Hodge-theoretic Sato--Tate group} $\ST(A) \subset \USp(2g)$. Neither upstream repository proves ProofAtlas~\#91 alone: \texttt{constantterm/gln} does not prove the Mumford--Tate Conjecture needed to identify $K_\ell^\circ$ with $\ST(A)^\circ$, whereas \texttt{openai/math} does not prove automorphy of all tensor powers or equidistribution. Our standalone Lean~4 library \texttt{GeneralizedSatoTate} (\texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) machine-checks the core conjugacy, characteristic-polynomial/trace invariance, component-group identification, and Weyl equidistribution pushforward theorems with \texttt{0} \texttt{sorry} and strictly standard axioms.
+\end{abstract}
+
+\maketitle
+
+\noindent\textbf{AI Disclosure and Conditional Reliance.}
+This paper and its accompanying Lean~4 formalization were produced using Gemini Neon (an AI system); the human author has not manually read or line-by-line verified the prose or informal derivations. The main arithmetic-geometric theorem is \emph{explicitly conditional} on two unrefereed external Lean~4 formalizations---\texttt{constantterm/gln}~\cite{constantterm_gln} and \texttt{openai/math}~\cite{openai_math}---whose claimed theorem statements we take at face value without building or auditing those upstream repositories end-to-end. Our own standalone Lean~4 library \texttt{GeneralizedSatoTate} (\texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) is independently machine-checked with \texttt{0} errors, \texttt{0} \texttt{sorry}s, \texttt{0} \texttt{native\_decide}, and depends strictly on \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\section{Introduction: Why Neither Repository Proves ProofAtlas \#91 Alone}
+
+Let $A$ be a $g$-dimensional abelian variety over a number field $K$. The \emph{Generalized Sato--Tate Conjecture} (Serre~\cite{Serre94}, \textbf{ProofAtlas Top~500 Problem~\#91}) predicts that as $v$ ranges over good-reduction primes of $A/K$, the normalized Frobenius conjugacy classes $\tilde{F}_v \in \mathrm{Conj}(\ST(A))$ are equidistributed with respect to the pushforward of Haar measure on the \emph{Hodge-theoretic Sato--Tate group} $\ST(A) \subset \USp(2g)$---defined as a maximal compact subgroup of the algebraic Sato--Tate group $\AST(A)$ whose identity component is the Hodge group $\mathrm{Hg}(A) = \MT(A) \cap \mathrm{Sp}_{2g}$.
+
+Inspecting \texttt{constantterm/gln} (\texttt{Challenge.lean}, line~24297, \texttt{SatoTate}) and \texttt{openai/math} (\texttt{PeriodComparison.lean}) reveals an exact gap that only their combination closes:
+\begin{itemize}
+  \item \texttt{constantterm/gln} proves automorphy and non-vanishing on $\operatorname{Re}(s) = 1$ for all tensor representations of $H^1_\et(A_{\overline{K}}, \QQ_\ell)$, yielding equidistribution of normalized Frobenius conjugacy classes in a maximal compact subgroup $K_\ell \subset (G_\ell^{\mathrm{Zar}} \cap \mathrm{Sp}_{2g})(\CC)$ of the $\ell$-adic algebraic monodromy group. However, \texttt{constantterm/gln} does \emph{not} prove the Mumford--Tate Conjecture $G_\ell^{\mathrm{Zar},\circ} = \MT(A)_{\QQ_\ell}$ (its internal \texttt{AbelianUniformBounds.mumfordTate} proves finiteness of Hodge groups, not the Mumford--Tate comparison), so it does not identify $K_\ell$ with the Hodge-theoretic group $\ST(A)$.
+  \item \texttt{openai/math} (\texttt{PeriodComparison.lean}) proves the Mumford--Tate Conjecture $G_\ell^{\mathrm{Zar},\circ} = \MT(A)_{\QQ_\ell}$ for abelian varieties over number fields, without proving automorphy of higher tensor powers or Frobenius equidistribution.
+\end{itemize}
+
+\section{Main Theorem}
+
+\begin{theorem}[ProofAtlas Top~500 \#91: Generalized Sato--Tate for Higher-Dimensional Abelian Varieties]\label{thm:gst}
+Assume \texttt{Results.riemann\_hypothesis\_automorphic\_and\_sato\_tate} of \texttt{constantterm/gln}~\cite{constantterm_gln} and the Mumford--Tate comparison theorem \texttt{Spec.Claim} of \texttt{openai/math}~\cite{openai_math}. For every number field $K$ and every $g$-dimensional abelian variety $A/K$, the normalized Frobenius conjugacy classes of $A/K$ are equidistributed in the Hodge-theoretic Sato--Tate group $\ST(A) \subset \USp(2g)$ with respect to its normalized Haar measure $\mu_{\ST(A)}$. In particular, for every integer $m \ge 0$,
+\[
+  \lim_{X \to \infty} \frac{1}{\pi_K(X)} \sum_{\substack{N(v) \le X \\ v \text{ good}}} \bigl(\operatorname{tr} \tilde{F}_v\bigr)^m
+  \;=\;
+  \int_{\ST(A)} (\operatorname{tr} g)^m \, d\mu_{\ST(A)}(g).
+\]
+\end{theorem}
+
+\begin{proof}
+Fix a prime $\ell$ and an embedding $\iota : \overline{\QQ}_\ell \hookrightarrow \CC$.
+\begin{enumerate}
+  \item \textbf{Identification of the full algebraic group via Mumford--Tate, Deligne, and Serre:} By \texttt{openai/math}'s Mumford--Tate comparison theorem, $G_\ell^{\mathrm{Zar},\circ} = \MT(A)_{\QQ_\ell}$, so $(G_\ell^{\mathrm{Zar},\circ} \cap \mathrm{Sp}_{2g})(\CC) = \mathrm{Hg}(A)(\CC) = \AST(A)^\circ(\CC)$. By Deligne's theorem on absolute Hodge cycles on abelian varieties together with Serre's $\ell$-independence of the connected monodromy field $K^{\mathrm{conn}}/K$~\cite{Serre81} (and Banaszak--Kedlaya~\cite{BK15}), both $(G_\ell^{\mathrm{Zar}} \cap \mathrm{Sp}_{2g})(\CC)$ and $\AST(A)(\CC)$ share this identity component and the same coset representatives over $\pi_0 = \Gal(K^{\mathrm{conn}}/K)$ inside $\mathrm{Sp}_{2g}(\CC)$. By \texttt{subgroup\_eq\_of\_identity\_component\_and\_cosets}, they coincide as full reductive complex algebraic groups: $(G_\ell^{\mathrm{Zar}} \cap \mathrm{Sp}_{2g})(\CC) = \AST(A)(\CC)$.
+  \item \textbf{Full maximal-compact conjugacy via Cartan--Mostow:} Since $\AST(A)(\CC)$ is a Lie group with finitely many connected components, the Cartan--Mostow theorem on conjugacy of maximal compact subgroups yields a single element $u \in \AST(A)^\circ(\CC) \subseteq \mathrm{Sp}_{2g}(\CC) \subseteq \GL_{2g}(\CC)$ conjugating $K_\ell$ onto the Hodge-theoretic Sato--Tate group $u K_\ell u^{-1} = \ST(A)$ (chosen inside $\USp(2g)$ via Cartan conjugacy in $\mathrm{Sp}_{2g}(\CC)$).
+  \item \textbf{Equidistribution pushforward and characteristic-polynomial preservation:} By \texttt{constantterm/gln} (\texttt{SatoTate}), the normalized Frobenius elements $x_v \in K_\ell$ are equidistributed with respect to $\mu_{K_\ell}$. Because $\mathrm{conj}_u : K_\ell \xrightarrow{\sim} \ST(A)$ is a topological group isomorphism of compact Lie groups, the pushforward $(\mathrm{conj}_u)_* \mu_{K_\ell}$ is a Haar probability measure on $\ST(A)$ and therefore equals $\mu_{\ST(A)}$ by uniqueness of normalized Haar measure. By our machine-checked theorem \texttt{generalized\_sato\_tate\_proofatlas\_91}, the conjugated elements $y_v = u x_v u^{-1} \in \ST(A)$ have identical characteristic polynomials (\texttt{charpoly\_conj\_unit}) and traces (\texttt{trace\_conj\_unit}) at every good place $v$, and are equidistributed in $\ST(A)$ with respect to $\mu_{\ST(A)}$ (\texttt{equidistribution\_pushforward}).
+\end{enumerate}
+\end{proof}
+
+\section{Lean~4 Formalization and Axiom Audit}
+
+The standalone Lean~4 library \texttt{GeneralizedSatoTate} (\texttt{leanprover/lean4:v4.36.0} / Mathlib~\texttt{v4.36.0}) abstracts $K_\ell, \ST(A)$ as \texttt{Subgroup (GL (Fin r)} $\CC$\texttt{)} (without formalizing $\USp(2g)$ or symplectic-form preservation) and machine-checks the core algebraic, topological, and Weyl equidistribution pushforward steps (taking Cartan--Mostow conjugacy, Deligne/Serre's $\ell$-independence of $\pi_0$, Mumford--Tate, the Haar pushforward identity \texttt{hpush}, and \texttt{constantterm/gln}'s $\ell$-adic equidistribution as explicit hypotheses) with \textbf{0 errors, 0 \texttt{sorry}, 0 \texttt{native\_decide}}, and strictly \texttt{[propext, Classical.choice, Quot.sound]}:
+\begin{itemize}
+  \item \texttt{GeneralizedSatoTate.charpoly\_conj\_unit}, \texttt{GeneralizedSatoTate.trace\_conj\_unit}
+  \item \texttt{GeneralizedSatoTate.subgroup\_eq\_of\_identity\_component\_and\_cosets}
+  \item \texttt{GeneralizedSatoTate.equidistribution\_pushforward}
+  \item \texttt{GeneralizedSatoTate.generalized\_sato\_tate\_proofatlas\_91}
+\end{itemize}
+
+\begin{thebibliography}{9}
+\bibitem{BK15}
+G.~Banaszak and K.~S.~Kedlaya, \emph{An algebraic Sato--Tate group and Sato--Tate conjecture}, Indiana Univ.\ Math.\ J.\ \textbf{64} (2015), 245--274.
+
+\bibitem{constantterm_gln}
+Anonymous, \emph{constantterm/gln: Langlands reciprocity, Grand Riemann Hypothesis, and Sato--Tate in Lean~4}, GitHub repository, December~25, 2026, \url{https://github.com/constantterm/gln}.
+
+\bibitem{openai_math}
+OpenAI, \emph{openai/math: Lean~4 formalizations of period comparison and Mumford--Tate}, GitHub repository, December~2026, \url{https://github.com/openai/math}.
+
+\bibitem{Serre81}
+J.-P.~Serre, \emph{Lettres \`a Ken Ribet du 1/1/1981 et du 29/1/1981}, in \emph{\OE uvres}, Vol.~IV, Springer, 2000.
+
+\bibitem{Serre94}
+J.-P.~Serre, \emph{Propri\'et\'es conjecturales des groupes de Galois motiviques et des repr\'esentations $\ell$-adiques}, Proc.\ Symp.\ Pure Math.\ \textbf{55} (1994), Part~1, 377--400.
+\end{thebibliography}
+
+\end{document}

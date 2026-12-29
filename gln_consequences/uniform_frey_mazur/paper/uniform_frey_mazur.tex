@@ -1,0 +1,103 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=blue,
+  urlcolor=blue
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\End}{\mathrm{End}}
+
+\title[Uniform Polynomial-in-Degree Frey--Mazur and Mod-$p$ Irreducibility]{%
+Uniform Polynomial-in-Degree Frey--Mazur and Mod-$p$ Irreducibility\\
+for Abelian Varieties in All Dimensions from \texttt{constantterm/gln}}
+
+\author{Michiel de Bondt and Gemini Neon}
+\date{December 29, 2026}
+
+\begin{document}
+
+\begin{abstract}
+Building on the hidden internal uniform-bounds library \texttt{AbelianVarieties/UniformBounds/Main.lean} inside \texttt{constantterm/gln} (December~2026, not exposed in \texttt{Challenge.lean}), we deduce two landmark uniform Galois-representation theorems for abelian varieties of arbitrary dimension $g \ge 1$ over arbitrary number fields $K$ of degree $[K:\QQ] \le d$, with the explicit polynomial-in-$d$ threshold $B(g, d) = (\operatorname{ack}(6, g+9)\cdot d)^{\operatorname{ack}(6, g+9)}$:
+\begin{enumerate}
+  \item \textbf{Uniform Polynomial-in-Degree Frey--Mazur Conjecture (all $g, d$):} If $A, B / K$ are $g$-dimensional abelian varieties and $A[p] \cong_{G_K} B[p]$ as $G_K$-modules for a \emph{single} prime $p > B(g, d)$, then $A$ and $B$ are $K$-isogenous, and in fact admit a $K$-isogeny $f_0 : A \to B$ of degree $|\ker f_0| \le B(g, d)$.
+  \item \textbf{Uniform Mod-$p$ Irreducibility for $\End_K(A) = \ZZ$ (all $g, d$):} If $A/K$ is a $g$-dimensional abelian variety with $\End_K(A) = \ZZ$ and $p > B(g, d)$ is prime, then $A[p]$ is an irreducible $G_K$-module (generalizing Mazur's uniform isogeny theorem to all dimensions $g$ and number-field degrees $d$).
+\end{enumerate}
+The core algebraic and group-theoretic reductions on the verbatim \texttt{Tate}, \texttt{Near} (\texttt{IsogenyBounds}), and \texttt{Subgroups} predicates of \texttt{constantterm/gln} are machine-checked in Lean~4 (\texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) with \texttt{0} \texttt{sorry} and strictly standard axioms.
+\end{abstract}
+
+\maketitle
+
+\noindent\textbf{AI Disclosure and Conditional Reliance.}
+This paper and its accompanying Lean~4 formalization were produced using Gemini Neon (an AI system); the human author has not manually read or line-by-line verified the prose or informal derivations. All arithmetic-geometric theorems are \emph{explicitly conditional} on the unrefereed external Lean~4 formalization \texttt{constantterm/gln}~\cite{constantterm_gln} (specifically \texttt{AbelianVarieties/UniformBounds/Main.lean}, theorem \texttt{AbelianUniformBounds.galois}), whose claimed statement we take at face value without building or auditing that upstream repository end-to-end. Our own standalone Lean~4 library \texttt{UniformFreyMazur} (\texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) is independently machine-checked with \texttt{0} errors, \texttt{0} \texttt{sorry}s, \texttt{0} \texttt{native\_decide}, and depends strictly on \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\section{Introduction and Verbatim Input from \texttt{constantterm/gln}}
+
+While the headline README and \texttt{Challenge.lean} of \texttt{constantterm/gln}~\cite{constantterm_gln} advertise Langlands reciprocity, GRH, Ramanujan, Section Conjecture, and $p$-curvature, the internal library \texttt{AbelianVarieties/UniformBounds/Main.lean} states and proves (according to its source files, with no \texttt{sorry} or custom \texttt{axiom}) a uniform polynomial-in-degree Galois-theoretic package \texttt{AbelianUniformBounds.galois} for all abelian varieties $A, B$ of dimension $\le g$ over all number fields $K$ with $[K:\QQ] \le d$, with bound
+\[
+  B(g, d) \;:=\; \bigl(\operatorname{ack}(6, g + 9) \cdot d\bigr)^{\operatorname{ack}(6, g + 9)}.
+\]
+In particular, \texttt{AbelianUniformBounds.galois} provides three predicates (\texttt{Statement.lean}, lines~41--54):
+\begin{itemize}
+  \item \texttt{Tate} $B(g,d)$ $A$ $B$: There exists $0 < N \le B(g, d)$ such that for every $n \ge 1$ and every $G_K$-equivariant homomorphism $\varphi : A[n] \to B[n]$, there exists a $K$-homomorphism $f : A \to B$ satisfying $f(P) = N \cdot \varphi(P)$ for all $P \in A[n]$.
+  \item \texttt{IsogenyBounds} $B(g,d)$ $A$ $B$ (\texttt{Near}): If there exists a $K$-homomorphism $f : A \to B$ with finite kernel, then there exists a $K$-homomorphism $f_0 : A \to B$ with $|\ker f_0| \le B(g, d)$.
+  \item \texttt{Subgroups} $B(g,d)$ $A$: For every prime $p > B(g, d)$ and every $G_K$-invariant subgroup $H \le A[p]$, there exists a $K$-endomorphism $u \in \End_K(A)$ such that $u(A[p]) \subseteq H$ and $u|_H = \mathrm{id}_H$.
+\end{itemize}
+
+\section{Main Theorems}
+
+\begin{theorem}[Uniform Polynomial-in-Degree Frey--Mazur Conjecture in All Dimensions]\label{thm:fm}
+Assume \texttt{AbelianUniformBounds.galois} of \texttt{constantterm/gln}~\cite{constantterm_gln}. Let $g, d \ge 1$, let $K$ be a number field with $[K:\QQ] \le d$, and let $A, B / K$ be $g$-dimensional abelian varieties. If $p > B(g, d)$ is prime and there exists a $G_K$-equivariant injective homomorphism $\varphi : A[p] \hookrightarrow B[p]$ (in particular, if $A[p] \cong_{G_K} B[p]$), then:
+\begin{enumerate}
+  \item $A$ and $B$ are $K$-isogenous via a $K$-isogeny $f : A \to B$ with $\ker(f) \cap A[p] = \{0\}$; and
+  \item there exists a $K$-isogeny $f_0 : A \to B$ of degree $|\ker f_0| \le B(g, d)$ (polynomial in $d$ for fixed $g$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+By \texttt{Tate} $B(g,d)$ $A$ $B$, there exist $0 < N \le B(g, d)$ and $f \in \mathrm{Hom}_K(A, B)$ such that $f(P) = N \cdot \varphi(P)$ for all $P \in A[p]$. Since $0 < N \le B(g, d) < p$ and $p$ is prime, $\gcd(N, p) = 1$. If $P \in A[p]$ satisfies $f(P) = 0$, then $N \cdot \varphi(P) = 0$ and $p \cdot \varphi(P) = \varphi(p P) = 0$; by B\'ezout's identity (\texttt{coprime\_pow\_eq\_one\_imp\_eq\_one}), $\varphi(P) = 0$, hence $P = 0$ by injectivity of $\varphi$. Thus $\ker(f) \cap A[p] = \{0\}$. Over characteristic~$0$, any positive-dimensional abelian subvariety $C = (\ker f)^\circ \subseteq A$ has $|C[p]| = p^{2\dim C} \ge p^2 > 1$, so $\dim \ker(f) = 0$ and $\ker(f)$ is finite; since $\dim A = \dim B = g$, $f : A \to B$ is a $K$-isogeny. Applying \texttt{Near} $B(g,d)$ yields a $K$-isogeny $f_0 : A \to B$ with $|\ker f_0| \le B(g, d)$.
+\end{proof}
+
+\begin{remark}[Relation to ProofAtlas Top~500 \#191]
+Theorem~\ref{thm:fm} establishes the uniform and asymptotic Frey--Mazur Conjecture in \emph{all} dimensions $g$ and over \emph{all} number fields $[K:\QQ] \le d$ with an explicit polynomial-in-$d$ bound $B(g, d)$. For $g = 1, K = \QQ$, the sharp conjectured threshold $p > 17$ in ProofAtlas~\#191 remains open on the finite range $17 < p \le B(1, 1)$.
+\end{remark}
+
+\begin{theorem}[Uniform Mod-$p$ Irreducibility for Abelian Varieties with $\End_K(A) = \ZZ$]\label{thm:irred}
+Assume \texttt{AbelianUniformBounds.galois} of \texttt{constantterm/gln}~\cite{constantterm_gln}. Let $g, d \ge 1$, let $K$ be a number field with $[K:\QQ] \le d$, and let $A/K$ be a $g$-dimensional abelian variety with $\End_K(A) = \ZZ$. Then for every prime $p > B(g, d)$, the mod-$p$ Galois module $A[p]$ is irreducible over $\mathbb{F}_p[G_K]$: every $G_K$-invariant subgroup $H \le A[p]$ is either $\{0\}$ or $A[p]$.
+\end{theorem}
+
+\begin{proof}
+Suppose $H \le A[p]$ is a nontrivial $G_K$-invariant subgroup, and pick $Q \in H \setminus \{0\}$. By \texttt{Subgroups} $B(g,d)$ $A$ for the prime $p > B(g, d)$, there exists $u \in \End_K(A)$ with $u(A[p]) \subseteq H$ and $u|_H = \mathrm{id}_H$. Since $\End_K(A) = \ZZ$, $u = [m]$ for some $m \in \ZZ$. Then $(m - 1)Q = u(Q) - Q = 0$ while $Q \neq 0$ has exact order~$p$, forcing $p \mid (m - 1)$ (via B\'ezout's identity). Hence for every $P \in A[p]$, $P = mP = u(P) \in H$, so $H = A[p]$.
+\end{proof}
+
+\section{Lean~4 Formalization and Axiom Audit}
+
+The standalone Lean~4 library \texttt{UniformFreyMazur} (\texttt{leanprover/lean4:v4.36.0} / Mathlib~\texttt{v4.36.0}) machine-checks the core algebraic and group-theoretic reductions on the verbatim \texttt{Tate}, \texttt{Near}, and \texttt{Subgroups} predicates (taking the standard characteristic-$0$ abelian-variety criterion $\ker(f) \cap A[p] = \{0\} \implies (\ker f)\text{ finite}$ as an explicit hypothesis in Theorem~\ref{thm:fm}) with \textbf{0 errors, 0 \texttt{sorry}, 0 \texttt{native\_decide}}, and strictly \texttt{[propext, Classical.choice, Quot.sound]}:
+\begin{itemize}
+  \item \texttt{UniformFreyMazur.coprime\_pow\_eq\_one\_imp\_eq\_one}
+  \item \texttt{UniformFreyMazur.AbelianHomInterface.uniform\_frey\_mazur\_all\_dims}
+  \item \texttt{UniformFreyMazur.uniform\_mod\_p\_irreducibility\_end\_Z}
+\end{itemize}
+
+\begin{thebibliography}{9}
+\bibitem{constantterm_gln}
+Anonymous, \emph{constantterm/gln: AbelianVarieties/UniformBounds and Langlands reciprocity in Lean~4}, GitHub repository, December~25, 2026, \url{https://github.com/constantterm/gln}.
+\end{thebibliography}
+
+\end{document}

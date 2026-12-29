@@ -1,6 +1,6 @@
 # The Full Analytic Tate Conjecture for Divisors and All Varieties of Dimension $\le 3$
 
-Cross-pollinating [`constantterm/gln`](https://github.com/constantterm/gln) (`Results.hasse_weil_smooth_proper` → `IsAnalytic` + `IsTateMultiplicity` / `Occurs`) with [`openai/math`](https://github.com/openai/math) (`PeriodComparison.lean`, via [`char0_tate_brauer`](../char0_tate_brauer/README.md) Theorem A), this standalone package establishes and machine-checks:
+Cross-pollinating [`constantterm/gln`](https://github.com/constantterm/gln) (`Results.hasse_weil_smooth_proper` → `IsAnalytic` + `IsTateMultiplicity` / `Occurs`) with [`openai/math`](https://github.com/openai/math) (`PeriodComparison.lean`, via [`char0_tate_brauer`](../../char0_tate_brauer/README.md) Theorem A), this standalone package establishes and machine-checks:
 
 1. **Full Analytic Tate Conjecture for Divisors (`analytic_tate_divisors`):**
    $$-\operatorname{ord}_{s=2} L(H^2(X), s) = \operatorname{rk}\mathrm{NS}(X)$$
