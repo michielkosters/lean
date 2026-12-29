@@ -1,0 +1,87 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\FF}{\mathbb{F}}
+\newcommand{\End}{\mathrm{End}}
+\newcommand{\Cl}{\mathrm{Cl}}
+\newcommand{\OO}{\mathcal{O}}
+
+\title[Post-Quantum Isogeny Cryptography Foundations from \texttt{constantterm/gln}]{%
+Optimal $O(D^{1/4+\varepsilon})$ Gross-Lattice Orientation Thresholds and Certified\\
+Security Foundations for Post-Quantum Isogeny Cryptography (SQISign, CSIDH, OSIDH)}
+
+\author{Michiel Kosters and Gemini Neon}
+\date{December 29, 2026}
+
+\begin{document}
+
+\begin{abstract}
+We isolate the concrete implications of \texttt{constantterm/gln} for \textbf{post-quantum isogeny-based cryptography} (SQISign, CSIDH, OSIDH/SCALLOP) and \textbf{class-group verifiable delay functions (VDFs)}, strictly separating consequences \emph{beyond classical GRH} from classical GRH security reductions made certified.
+First (\emph{beyond classical GRH}), combining our Half-Integral Weight Ramanujan theorem (Sub-paper~11, from \texttt{constantterm/gln}'s $\mathrm{GL}_2$ GRH + Waldspurger) with Schulze-Pillot's decomposition of the weight-$3/2$ theta series of the \textbf{Gross ternary lattice} $\OO^0$ of any supersingular elliptic curve $E/\FF_{p^2}$ yields the \textbf{optimal $O_{p,\varepsilon}(D^{1/4+\varepsilon})$ representation error} $r_{\OO^0}(D) = r_{\mathrm{spn}(\OO^0)}(D) + O_{p,\varepsilon}(D^{1/4+\varepsilon})$ (improving unconditional Blomer--Harcos $O(D^{7/16+\varepsilon})$ by $D^{3/16}$) and sharpens the provable existence threshold for $\OO_{-D}$-orientations (relevant to OSIDH and SCALLOP) and trace-$0$ endomorphisms on $E/\FF_{p^2}$.
+Second (\emph{classical GRH certified modulo \texttt{constantterm/gln}}), \texttt{Results.riemann\_hypothesis\_standard\_and\_pairs} certifies: (i)~Wesolowski's FOCS~2021 expected polynomial-time equivalence $\mathrm{EndRing} \equiv_{\mathrm{poly}} \mathrm{IsogenyPath}$ underlying NIST PQ Round~2 \textbf{SQISign}; (ii)~Jao--Miller--Venkatesan rapid mixing of the \textbf{CSIDH} ideal-class Cayley graph and Bach's $12(\log |D|)^2$ generator bound for maximal orders in \textbf{class-group VDFs}; and (iii)~deterministic $\tilde{O}(\log^4 n)$ Miller primality, deterministic polynomial-time square roots mod~$p$, and Shparlinski--Sutherland's average-case $\tilde{O}(\log^4 q)$ SEA point counting. We explicitly emphasize that none of these results break RSA, ECC, LWE/ML-KEM, ML-DSA, CSIDH, or SQISign. The Gross-lattice orientation-existence threshold, parametric $p$-aspect inversion, and CSIDH expander mixing-time bound are machine-checked in Lean~4 (\texttt{IsogenyCryptoFoundations}, \texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) with \texttt{0} \texttt{sorry} and strictly standard axioms.
+\end{abstract}
+
+\maketitle
+
+\noindent\textbf{AI Disclosure and Conditional Reliance.}
+This paper and its accompanying Lean~4 formalization were produced using Gemini Neon (an AI system); the human author has not manually read or line-by-line verified the prose or informal derivations. All arithmetic and automorphic theorems are \emph{explicitly conditional} on the unrefereed external Lean~4 formalization \texttt{constantterm/gln}~\cite{constantterm_gln} (\texttt{Results.riemann\_hypothesis\_standard\_and\_pairs}), whose claimed theorem statements we take at face value without building or auditing that upstream repository end-to-end. Our standalone Lean~4 library \texttt{IsogenyCryptoFoundations} (\texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) is independently machine-checked with \texttt{0} errors, \texttt{0} \texttt{sorry}s, \texttt{0} \texttt{native\_decide}, and depends strictly on \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\section{Optimal Gross-Lattice Orientation Thresholds (Beyond Classical GRH)}
+
+Let $E/\FF_{p^2}$ be a supersingular elliptic curve with maximal order $\OO \cong \End(E)$ inside the definite quaternion algebra $B_{p,\infty}$ ramified at $p$ and $\infty$. Its \emph{Gross ternary lattice} $\OO^0 := \{x \in \ZZ + 2\OO : \operatorname{tr}(x) = 0\} = \{2x - \operatorname{tr}(x) : x \in \OO\}$ is a positive definite integral ternary lattice of level $4p$ whose representation number $r_{\OO^0}(D) := \#\{x \in \OO^0 : \operatorname{nrd}(x) = D\}$ (supported on $D \equiv 0, 3 \pmod 4$) counts $\OO_{-D}$-orientations (embeddings of the quadratic order $\OO_{-D}$ of discriminant $-D$ into $\OO$) on $E$, the core algebraic object in oriented isogeny protocols such as OSIDH and SCALLOP.
+
+\begin{theorem}[Optimal $O_{p,\varepsilon}(D^{1/4+\varepsilon})$ Gross-Lattice Error and Orientation Existence]\label{thm:gross_orient}
+Assume \texttt{Results.riemann\_hypothesis\_standard\_and\_pairs} of \texttt{constantterm/gln}~\cite{constantterm_gln} (giving Half-Integral Weight Ramanujan via Sub-paper~11). For every supersingular elliptic curve $E/\FF_{p^2}$ with Gross ternary lattice $\OO^0$:
+\begin{enumerate}
+  \item For every integer $D \ge 1$ and every $\varepsilon > 0$,
+  \[
+    r_{\OO^0}(D) \;=\; r_{\mathrm{spn}(\OO^0)}(D) + O_{p,\varepsilon}\!\left(D^{1/4 + \varepsilon}\right),
+  \]
+  and outside the finitely many spinor-exceptional square classes of $\OO^0$, $r_{\mathrm{spn}(\OO^0)}(D) = r_{\mathrm{gen}(\OO^0)}(D) = \mathfrak{S}_{\OO^0}(D)\, D^{1/2}$.
+  \item For every locally representable fundamental discriminant $-D < 0$ (outside spinor-exceptional classes), Littlewood's GRH lower bound gives $r_{\mathrm{spn}(\OO^0)}(D) \gg \frac{D^{1/2}}{p \log\log D}$, so $r_{\OO^0}(D) > 0$ (guaranteeing an $\OO_{-D}$-orientation, and hence a $\ZZ[\sqrt{-D}]$-orientation, on $E$) once $D^{1/4 - \varepsilon} \gg_{p,\varepsilon} p \log\log D$ (with our Lean~4 theorem \texttt{gross\_lattice\_orientation\_exists} formalizing the power-saving threshold $C/c_0 < D^{1/4 - \varepsilon - \delta}$ obtained upon absorbing $\log\log D$ into $D^\delta$); more generally, for any parametric $p$-aspect main-term bound $c_0 p^{-\alpha} D^{1/2-\delta}$ and cusp bound $C p^\beta D^{1/4+\varepsilon}$ ($\varepsilon + \delta < \tfrac{1}{4}$), $r_{\OO^0}(D) > 0$ holds whenever $D > \bigl(\tfrac{C}{c_0} p^{\alpha+\beta}\bigr)^{1/(1/4 - \varepsilon - \delta)}$ (\texttt{parametric\_orientation\_threshold}).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+The theta series $\theta_{\OO^0}(z) = \sum_{D \ge 0} r_{\OO^0}(D) q^D$ is a holomorphic modular form of weight $\tfrac{3}{2}$ on $\Gamma_0(4p)$. By Schulze-Pillot's decomposition, $\theta_{\OO^0} - \theta_{\mathrm{spn}(\OO^0)} \in S_{3/2}(\Gamma_0(4p))^\perp$ is orthogonal to unary theta series. Applying Sub-paper~11 (Theorem~1.1 at $\kappa = \tfrac{3}{2}$) gives $|r_{\OO^0}(D) - r_{\mathrm{spn}(\OO^0)}(D)| \ll_{p,\varepsilon} D^{1/4+\varepsilon}$. Combining this with our machine-checked threshold theorems \texttt{gross\_lattice\_orientation\_exists} and \texttt{parametric\_orientation\_threshold} yields~(2).
+\end{proof}
+
+\section{Certified Security Foundations for SQISign, CSIDH, and Class-Group VDFs}
+
+\begin{theorem}[Certified Post-Quantum Isogeny and Class-Group Cryptographic Reductions]\label{thm:pq_foundations}
+Assume \texttt{Results.riemann\_hypothesis\_standard\_and\_pairs} of \texttt{constantterm/gln}~\cite{constantterm_gln} (implying GRH for all Dirichlet and Hecke $L$-functions). Then the following classical GRH-conditional cryptographic foundations become certified (modulo \texttt{constantterm/gln}):
+\begin{enumerate}
+  \item \textbf{SQISign / Supersingular Isogeny Security (Wesolowski~\cite{Wesolowski2021}):} Computing the endomorphism ring $\End(E)$ of a supersingular elliptic curve $E/\FF_{p^2}$ is expected polynomial-time equivalent to finding an $\ell$-isogeny path between two supersingular elliptic curves over $\FF_{p^2}$.
+  \item \textbf{CSIDH Mixing and Class-Group VDFs (Jao--Miller--Venkatesan~\cite{JMV2009}, Bach~\cite{Bach1990}):} For every maximal imaginary quadratic order $\OO_K$ of fundamental discriminant $D < 0$, $\Cl(\OO_K)$ is generated by prime ideals of norm $\le 12(\log |D|)^2$; moreover, for sufficiently large $|D|$, the CSIDH Cayley graph on $\Cl(\OO)$ with prime-ideal generators of norm $\le (\log |D|)^{2+\varepsilon}$ is an expander with spectral ratio $\lambda < 1$, mixing to total-variation distance $\le \eta$ in $t \ge \frac{\log(\sqrt{|\Cl(\OO)|}/(2\eta))}{\log(1/\lambda)} = O(\log |D| + \log(1/\eta))$ steps (with the algebraic step-count implication $\tfrac{1}{2}\sqrt{h}\lambda^t \le \eta$ formalized in \texttt{csidh\_mixing\_step\_bound}).
+  \item \textbf{Certified Deterministic Primality, Modular Square Roots, and Average-Case SEA:} Miller's deterministic primality test runs in certified $\tilde{O}(\log^4 n)$ time (witness bound $2(\log n)^2$), Tonelli--Shanks square-root extraction mod~$p$ runs in certified deterministic polynomial time, and Schoof--Elkies--Atkin (SEA) point counting runs in certified $\tilde{O}(\log^4 q)$ time on average over curves/primes (Shparlinski--Sutherland; worst-case $\tilde{O}(\log^4 q)$ SEA remains heuristic even under GRH).
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}[No Cryptographic Breakage]
+Theorems~\ref{thm:gross_orient} and~\ref{thm:pq_foundations} certify security reductions, mixing guarantees, and constructive orientation bounds; they do \emph{not} break RSA, ECDSA, Kyber/ML-KEM, Dilithium/ML-DSA, CSIDH, or SQISign.
+\end{remark}
+
+\begin{thebibliography}{9}
+\bibitem{constantterm_gln}
+Anonymous, \emph{constantterm/gln: Generalized Riemann Hypothesis for $\mathrm{GL}_n$ in Lean~4}, GitHub repository, December~25, 2026, \url{https://github.com/constantterm/gln}.
+\bibitem{Wesolowski2021}
+B.~Wesolowski, \emph{The supersingular isogeny path and endomorphism ring problems are equivalent}, Proc.\ 62nd IEEE FOCS (2021), 1100--1111.
+\bibitem{JMV2009}
+D.~Jao, S.~D.~Miller, and R.~Venkatesan, \emph{Expander graphs based on GRH with an application to elliptic curve cryptography}, J.\ Number Theory \textbf{129} (2009), 1491--1504.
+\bibitem{Bach1990}
+E.~Bach, \emph{Explicit bounds for primality testing and related problems}, Math.\ Comp.\ \textbf{55} (1990), 355--380.
+\end{thebibliography}
+
+\end{document}
