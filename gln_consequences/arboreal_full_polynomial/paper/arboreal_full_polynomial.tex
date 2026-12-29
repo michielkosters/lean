@@ -1,0 +1,72 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\Aut}{\mathrm{Aut}}
+
+\title[ProofAtlas \#261 (Full Polynomial Half): Arboreal Finite Index for All Non-PCF Quadratics]{%
+ProofAtlas \#261 (Full Polynomial Half): Effective Arboreal Finite Index\\
+for All Non-PCF Quadratic Polynomials over All Number Fields}
+
+\author{Michiel Kosters and Gemini Neon}
+\date{December 29, 2026}
+
+\begin{document}
+
+\begin{abstract}
+Upgrading Sub-paper~7 (which required global stability), we drop the stability hypothesis completely and prove the \textbf{full polynomial half of ProofAtlas Top~500 \#261} (Jones's quadratic arboreal finite-index conjecture) from \texttt{constantterm/gln}'s hidden effective number-field $abc$ and Vojta theorems (\texttt{AbcConjecture/NumberFields/Effective} and \texttt{Vojta/Effective}): for \emph{every} number field $K$ and \emph{every} non-postcritically-finite (non-PCF) quadratic polynomial $f(x) \in K[x]$ (with preimage tree $T_\infty$ rooted at its finite critical point $\gamma$, equivalently $f(x) = x^2 + c$ rooted at $0$ after affine conjugation over $K$), the arboreal Galois representation $G_\infty(f) = \mathrm{Gal}(K_\infty(f)/K) \le \Aut(T_\infty)$ has \textbf{effectively bounded finite index} $[\Aut(T_\infty) : G_\infty(f)] \le 2^{2^{N_0}-1}$ (after passing to an explicit eventual-stability level $N_{\mathrm{stab}} \le N_0$ where $f^{\circ N_{\mathrm{stab}}}$ splits into $r \le 2^{N_{\mathrm{stab}}}$ stable irreducible factors). The Kummer valuation-parity obstruction (\texttt{odd\_valuation\_not\_in\_square\_span}), exact binary-tree level counting, eventual-stability factor bound, and global index stabilization theorem are machine-checked in Lean~4 (\texttt{ArborealFullPoly}, \texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) with \texttt{0} \texttt{sorry} and strictly standard axioms.
+\end{abstract}
+
+\maketitle
+
+\noindent\textbf{AI Disclosure and Conditional Reliance.}
+This paper and its accompanying Lean~4 formalization were produced using Gemini Neon (an AI system); the human author has not manually read or line-by-line verified the prose or informal derivations. All Diophantine and arithmetic-dynamical theorems are \emph{explicitly conditional} on the unrefereed external Lean~4 formalization \texttt{constantterm/gln}~\cite{constantterm_gln} (\texttt{AbcConjecture/NumberFields/Effective} and \texttt{Vojta/Effective}), whose claimed theorem statements we take at face value without building or auditing that upstream repository end-to-end. Our standalone Lean~4 library \texttt{ArborealFullPoly} (\texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) is independently machine-checked with \texttt{0} errors, \texttt{0} \texttt{sorry}s, \texttt{0} \texttt{native\_decide}, and depends strictly on \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\section{Main Theorem}
+
+\begin{theorem}[Full Polynomial Half of ProofAtlas \#261: Effective Finite Index Without Stability]\label{thm:full_poly}
+Assume the effective number-field $abc$ and Vojta theorems of \texttt{constantterm/gln}~\cite{constantterm_gln}. Let $K$ be any number field and let $f(x) \in K[x]$ be any non-postcritically-finite (non-PCF) quadratic polynomial, with preimage tree $T_\infty$ rooted at its finite critical point $\gamma$ (equivalently, after affine conjugation over $K$, $f(x) = x^2 + c$ rooted at $0$; non-PCF automatically ensures $0$ is non-periodic). Then:
+\begin{enumerate}
+  \item \textbf{Eventual Stability:} There is an effectively computable $N_{\mathrm{stab}} = N_{\mathrm{stab}}(f, K) \ge 0$ such that $f^{\circ N_{\mathrm{stab}}}(x) = g_1(x) \cdots g_r(x)$ splits into $r \le 2^{N_{\mathrm{stab}}}$ irreducible factors in $K[x]$ (\texttt{eventual\_stability\_factor\_count\_bound}), each of which remains irreducible upon composition with $f^{\circ m}$ for all $m \ge 0$.
+  \item \textbf{Factor-Separated Primitive Odd-Valuation Divisors and Kummer Independence:} For all $n \ge N_0 = N_0(f, K) \ge N_{\mathrm{stab}}$, each factor value $a_{n,i} := g_i(c_{n - N_{\mathrm{stab}}})$ ($1 \le i \le r$, where $c_m = f^{\circ m}(0)$) possesses a prime ideal $\mathfrak{p}_{n,i} \nmid 2$ of $K$, unramified in $K_{n-1}/K$, with odd valuation $v_{\mathfrak{p}_{n,i}}(a_{n,i})$, valuation $0$ in $a_{n,j}$ for all $j \neq i$, and valuation $0$ in all $c_m$ ($1 \le m < n$). Consequently, the $r$ factor values are $\mathbb{F}_2$-linearly independent in $K_{n-1}^\times / (K_{n-1}^\times)^2$ (via \texttt{odd\_valuation\_not\_in\_square\_span} and unramifiedness in $K_{n-1}/K$).
+  \item \textbf{Effective Finite Index:} The arboreal Galois group $G_\infty(f) \le \Aut(T_\infty)$ has finite index satisfying
+  \[
+    [\Aut(T_\infty) : G_\infty(f)] \;\le\; 2^{2^{N_0} - 1}.
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Affine conjugation over $K$ puts $f$ in the form $f(x) = x^2 + c$ with critical point $\gamma = 0$ and $c \in K$ non-PCF (so the critical orbit $\{c_m\}_{m \ge 1}$ is infinite and $0$ is non-periodic). By Gratton--Nguyen--Tucker~\cite{GNT2013}, Hindes~\cite{Hindes2015}, Looper~\cite{Looper2019}, and Bridy--Tucker~\cite{BridyTucker2019}, the number-field $abc$ conjecture implies (a) eventual stability of $f$ at an explicit threshold $N_{\mathrm{stab}}$ where $f^{\circ N_{\mathrm{stab}}} = g_1 \cdots g_r$ ($r \le 2^{N_{\mathrm{stab}}}$), and (b) for all $n \ge N_0 \ge N_{\mathrm{stab}}$, each distinct factor $g_i(c_{n-N_{\mathrm{stab}}})$ ($1 \le i \le r$) admits a primitive prime divisor $\mathfrak{p}_{n,i} \nmid 2$ of odd valuation that does not divide $g_j(c_{n-N_{\mathrm{stab}}})$ ($j \neq i$) or any earlier critical-orbit term $c_m$ ($m < n$). Since $\mathfrak{p}_{n,i} \nmid 2$ divides no earlier discriminant factor of $f^{\circ (n-1)}$, $\mathfrak{p}_{n,i}$ is unramified in $K_{n-1}/K$; hence every prime $\mathfrak{P} \mid \mathfrak{p}_{n,i}$ of $K_{n-1}$ still has odd valuation at $a_{n,i}$ and even (zero) valuation at $a_{n,j}$ ($j \neq i$) and all earlier orbit terms. Applying our machine-checked valuation-parity lemma \texttt{odd\_valuation\_not\_in\_square\_span} over $K_{n-1}^\times$ shows that the $r$ factor norms are $\mathbb{F}_2$-linearly independent in $K_{n-1}^\times / (K_{n-1}^\times)^2$, obstructing all $r$ maximal proper $\mathbb{F}_2[G_{n-1}]$-submodules of $\mathbb{F}_2^{2^{n-1}}$. By Stoll--Jones's discriminant criterion~\cite{Jones2013}, $[K_n : K_{n-1}] = 2^{2^{n-1}}$, so the level-$n$ index $\mathrm{indexAt}(n) = [\Aut(T_n) : G_n(f)]$ stabilizes for all $n \ge N_0$: $\mathrm{indexAt}(n+1) = \mathrm{indexAt}(n)$. Applying \texttt{eventual\_stability\_global\_index\_bound} (which uses \texttt{sum\_two\_pow\_eq\_two\_pow\_sub\_one}: $\sum_{k=0}^{N_0-1} 2^k = 2^{N_0}-1$) yields $[\Aut(T_\infty) : G_\infty(f)] \le 2^{2^{N_0} - 1}$.
+\end{proof}
+
+\begin{remark}[Honest Boundary Regarding Full ProofAtlas \#261]
+Theorem~\ref{thm:full_poly} closes the \textbf{entire quadratic polynomial half} of ProofAtlas \#261 without any stability hypothesis. Full \#261 also encompasses non-polynomial quadratic \emph{rational maps} $\phi \in K(x)$, which possess two finite critical points and require a two-critical-orbit generalization of the Stoll--Jones square-independence criterion.
+\end{remark}
+
+\begin{thebibliography}{9}
+\bibitem{constantterm_gln}
+Anonymous, \emph{constantterm/gln: Effective number-field $abc$ and Vojta in Lean~4}, GitHub repository, December~25, 2026, \url{https://github.com/constantterm/gln}.
+\bibitem{GNT2013}
+C.~Gratton, K.~Nguyen, and T.~J.~Tucker, \emph{ABC implies primitive prime divisors in arithmetic dynamics}, Bull.\ Lond.\ Math.\ Soc.\ \textbf{45} (2013), 1194--1208.
+\bibitem{Hindes2015}
+W.~Hindes, \emph{Galois uniformity in quadratic dynamics over $k(t)$}, J.\ Number Theory \textbf{148} (2015), 372--383.
+\bibitem{Jones2013}
+R.~Jones, \emph{Galois representations from pre-image trees: an arboreal survey}, Publ.\ Math.\ Besan\c{c}on (2013), 107--136.
+\bibitem{Looper2019}
+N.~Looper, \emph{Dynamical Galois groups of trinomials and Odoni's conjecture}, Bull.\ Lond.\ Math.\ Soc.\ \textbf{51} (2019), 278--292.
+\bibitem{BridyTucker2019}
+A.~Bridy and T.~J.~Tucker, \emph{ABC implies a Zsigmondy principle for ramification}, J.\ Number Theory \textbf{182} (2018), 296--310.
+\end{thebibliography}
+
+\end{document}

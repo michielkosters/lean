@@ -1,0 +1,80 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\CC}{\mathbb{C}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\et}{\mathrm{\acute{e}t}}
+\newcommand{\Hdg}{\mathrm{Hdg}}
+\newcommand{\Alg}{\mathrm{Alg}}
+
+\title[All-Codimension Hodge = Tate = Analytic Pole-Order Theorem]{%
+The All-Codimension Hodge = Tate = Analytic Pole-Order Theorem\\
+from \texttt{constantterm/gln} $\times$ \texttt{openai/math} (ProofAtlas \#012 / \#003)}
+
+\author{Michiel Kosters and Gemini Neon}
+\date{December 29, 2026}
+
+\begin{document}
+
+\begin{abstract}
+Extending Sub-paper~2 (which resolved the Analytic Tate Conjecture for divisors and all varieties of dimension $\le 3$) to \textbf{arbitrary dimension $d$ and every codimension $0 \le p \le d$}, we cross-pollinate \texttt{constantterm/gln} (\texttt{Results.hasse\_weil\_smooth\_proper}, \texttt{Results.purity\_and\_riemann\_hypothesis}, \texttt{Results.automorphyOfMotives}) with \texttt{openai/math} (\texttt{PeriodComparison.lean}: Mumford--Tate for all smooth projective varieties over number fields) to prove that for every smooth projective variety $X/F$ over a number field $F$ and every $0 \le p \le \dim X$, after passing to a finite extension $F'/F$:
+\[
+  -\operatorname{ord}_{s=p+1} L(H^{2p}(X/F'), s)
+  \;=\; \dim_{\QQ_\ell} H^{2p}_{\et}(X_{\overline{F}}, \QQ_\ell(p))^{G_{F'}}
+  \;=\; \dim_{\QQ} \Hdg^{2p}(X_{\CC}).
+\]
+Consequently, in every codimension $0 \le p \le \dim X$, the \textbf{Hodge Conjecture (ProofAtlas \#003)}, the \textbf{Tate Conjecture (ProofAtlas \#012)}, and the \textbf{Analytic Tate Conjecture} are unconditionally equivalent (modulo the two upstream Lean~4 repositories); moreover, for $2p \le d$, Hard Lefschetz unconditionally gives pole-order equality and the one-way implication $(\text{codim } p) \implies (\text{codim } d - p)$ (with the converse holding under Grothendieck's Lefschetz Standard Conjecture $B(X)$). We explicitly emphasize that this does \emph{not} prove algebraicity of codimension $\ge 2$ Hodge/Tate classes, but collapses all three conjectures into a single algebraicity problem. The finite-dimensional subspace equivalences and Hard Lefschetz duality are machine-checked in Lean~4 (\texttt{AllCodimHodgeTate}, \texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) with \texttt{0} \texttt{sorry} and strictly standard axioms.
+\end{abstract}
+
+\maketitle
+
+\noindent\textbf{AI Disclosure and Conditional Reliance.}
+This paper and its accompanying Lean~4 formalization were produced using Gemini Neon (an AI system); the human author has not manually read or line-by-line verified the prose or informal derivations. All arithmetic-geometric theorems are \emph{explicitly conditional} on the unrefereed external Lean~4 formalizations \texttt{constantterm/gln}~\cite{constantterm_gln} (\texttt{Results.hasse\_weil\_smooth\_proper}, \texttt{Results.automorphyOfMotives}) and \texttt{openai/math}~\cite{openai_math} (\texttt{PeriodComparison.lean}), whose claimed theorem statements we take at face value without building or auditing those upstream repositories end-to-end. Our standalone Lean~4 library \texttt{AllCodimHodgeTate} (\texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) is independently machine-checked with \texttt{0} errors, \texttt{0} \texttt{sorry}s, \texttt{0} \texttt{native\_decide}, and depends strictly on \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\section{Main Theorems}
+
+\begin{theorem}[All-Codimension 3-Way Identity: $-\operatorname{ord} L = \dim \mathrm{Tate} = \dim \Hdg$]\label{thm:three_way}
+Assume \texttt{Results.hasse\_weil\_smooth\_proper} and \texttt{Results.automorphyOfMotives} of \texttt{constantterm/gln}~\cite{constantterm_gln} and the Mumford--Tate comparison theorem of \texttt{openai/math}~\cite{openai_math} (\texttt{PeriodComparison.lean}). Let $X/F$ be any smooth projective variety of dimension $d$ over a number field $F$, let $\ell$ be any prime, and fix an embedding $F \hookrightarrow \CC$. Then there exists a finite extension $F'/F$ (trivializing the finite component group $\pi_0(G_\ell^{\mathrm{Zar}})$) such that for \emph{every} codimension $0 \le p \le d$:
+\begin{enumerate}
+  \item \textbf{3-Way Dimension Identity:}
+  \[
+    -\operatorname{ord}_{s=p+1} L(H^{2p}(X/F'), s)
+    \;=\; \dim_{\QQ_\ell} H^{2p}_{\et}(X_{\overline{F}}, \QQ_\ell(p))^{G_{F'}}
+    \;=\; \dim_{\QQ} \Hdg^{2p}(X_{\CC}).
+  \]
+  \item \textbf{Universal Algebraic-Cycle Lower Bound:}
+  \[
+    \dim_{\QQ} \Alg^p_{\mathrm{hom}}(X_{F'}) \;\le\; -\operatorname{ord}_{s=p+1} L(H^{2p}(X/F'), s).
+  \]
+  \item \textbf{3-Way Equivalence of Hodge (\#003), Tate (\#012), and Analytic Tate:}
+  In every codimension $0 \le p \le d$, the Hodge Conjecture for $X_{\CC}$ in codimension~$p$, the Tate Conjecture for $X/F'$ in codimension~$p$, and the Analytic Tate Conjecture ($\dim_{\QQ} \Alg^p_{\mathrm{hom}}(X_{F'}) = -\operatorname{ord}_{s=p+1} L(H^{2p}(X/F'), s)$) are equivalent.
+  \item \textbf{Hard Lefschetz Codimension Transport ($2p \le d$):} For $2p \le d$, the analytic pole orders in codimension $p$ and $d - p$ coincide unconditionally, and the three equivalent conjectures in codimension $p$ \emph{imply} those in codimension $d - p$ (\texttt{hard\_lefschetz\_codim\_implication}). Under Grothendieck's Lefschetz Standard Conjecture $B(X)$, the converse also holds (\texttt{hard\_lefschetz\_codim\_duality}).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+By \texttt{automorphyOfMotives}, the $\ell$-adic Galois representation $H^{2p}_{\et}(X_{\overline{F}}, \QQ_\ell(p))$ is semisimple and corresponds to a finite isobaric sum $\boxplus_i \pi_i$ of unitary cuspidal automorphic representations of $\mathrm{GL}_{n_i}(\mathbb{A}_{F'})$. By Jacquet--Shalika's non-vanishing on $\operatorname{Re}(s) = 1$ (and simple pole at $s = 1$ exclusively for the trivial representation $\mathbf{1}$), the pole order $-\operatorname{ord}_{s=p+1} L(H^{2p}(X/F'), s)$ equals the multiplicity of the trivial representation in $H^{2p}_{\et}(X_{\overline{F}}, \QQ_\ell(p))$, which by semisimplicity equals $\dim_{\QQ_\ell} H^{2p}_{\et}(X_{\overline{F}}, \QQ_\ell(p))^{G_{F'}}$.
+By \texttt{PeriodComparison.lean} (Mumford--Tate for $H^{2p}(X)$) after passing to $F'/F$ so that $G_\ell^{\mathrm{Zar}}$ is connected, the $\QQ_\ell$-invariants coincide under Artin comparison with the Mumford--Tate invariants $\Hdg^{2p}(X_{\CC}) \otimes_\QQ \QQ_\ell$, giving $\dim_{\QQ_\ell} H^{2p}_{\et}(X_{\overline{F}}, \QQ_\ell(p))^{G_{F'}} = \dim_{\QQ} \Hdg^{2p}(X_{\CC})$.
+Furthermore, any algebraic cycle on $X_{\CC}$ specializes to a cohomologous cycle on $X_{\overline{F}}$ defined over some finite Galois extension $E/F'$; its $\ell$-adic class is fixed by $G_E$ and hence by $(G_\ell^{\mathrm{Zar}})^\circ = G_\ell^{\mathrm{Zar}}(F')$, so averaging over $\mathrm{Gal}(E/F')$ produces a cohomologous cycle defined over $F'$, justifying $\dim_\QQ \Alg^p_{\mathrm{hom}}(X_{F'}) = \dim_\QQ \Alg^p_{\mathrm{hom}}(X_{\CC})$ (\texttt{hAlgCompat}).
+For $2p \le d$, cupping with $h^{d-2p}$ maps $\Alg^p_{\mathrm{hom}}$ injectively into $\Alg^{d-p}_{\mathrm{hom}}$, giving $\dim_\QQ \Alg^p_{\mathrm{hom}} \le \dim_\QQ \Alg^{d-p}_{\mathrm{hom}}$ unconditionally (with equality under Standard Conjecture $B(X)$).
+Feeding these equalities into our machine-checked theorems \texttt{hodge\_eq\_tate\_eq\_analytic\_all\_codim}, \texttt{cycle\_dim\_le\_analytic\_pole\_order}, \texttt{hodge\_iff\_tate\_iff\_analytic\_tate\_all\_codim}, \texttt{hard\_lefschetz\_codim\_implication}, and \texttt{hard\_lefschetz\_codim\_duality} proves (1)--(4).
+\end{proof}
+
+\begin{thebibliography}{9}
+\bibitem{constantterm_gln}
+Anonymous, \emph{constantterm/gln: Hasse--Weil and automorphy of motives in Lean~4}, GitHub repository, December~25, 2026, \url{https://github.com/constantterm/gln}.
+\bibitem{openai_math}
+OpenAI, \emph{openai/math: Period comparison and Mumford--Tate in Lean~4}, GitHub repository, December~2026, \url{https://github.com/openai/math}.
+\end{thebibliography}
+
+\end{document}

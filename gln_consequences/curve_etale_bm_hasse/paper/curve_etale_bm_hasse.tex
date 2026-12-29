@@ -1,0 +1,77 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\AAk}{\mathbb{A}_k}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\Br}{\mathrm{Br}}
+\newcommand{\et}{\mathrm{\acute{e}t}}
+\newcommand{\fcov}{\mathrm{f\text{-}cov}}
+
+\title[Finite-Descent and \'Etale Brauer--Manin Hasse Principle for Curves of Genus $\ge 2$]{%
+The Full Finite-Descent and \'Etale Brauer--Manin Hasse Principle\\
+for Curves of Genus $\ge 2$ and Open Hyperbolic Curves (ProofAtlas \#141)}
+
+\author{Michiel Kosters and Gemini Neon}
+\date{December 29, 2026}
+
+\begin{document}
+
+\begin{abstract}
+Combining \texttt{constantterm/gln}'s Grothendieck Section Conjecture (\texttt{Results.section\_conjecture\_theorem} / \texttt{SectionsAndComplements.SectionConjecture} and \texttt{OpenConjecture}) with the Harari--Stix finite-descent theorem (2012) and Skorobogatov's inclusion $C(\AAk)_\bullet^{\et,\Br} \subseteq C(\AAk)_\bullet^{\fcov}$, we prove the \textbf{full Finite-Descent and \'Etale Brauer--Manin Hasse Principle} for every smooth projective geometrically connected curve $C/k$ of genus $g \ge 2$ over every number field~$k$:
+\[
+  C(\AAk)_\bullet^{\et,\Br} \neq \emptyset \;\Longrightarrow\; C(\AAk)_\bullet^{\fcov} \neq \emptyset \;\Longrightarrow\; C(k) \neq \emptyset,
+\]
+together with exact equality $C(k) = C(\AAk)_\bullet^{\et,\Br} = C(\AAk)_\bullet^{\fcov}$ (identifying every finite-descent adelic packet with a unique rational point). We also establish the analogous finite-descent and \'etale Brauer--Manin Hasse principle for open hyperbolic curves $U = X \setminus D$ ($2g + \deg D > 2$) having no $k$-rational cusps ($D(k) = \emptyset$), conditional on a finite-descent adelic point inducing a global section of $\pi_1(U) \to G_k$. This resolves the stronger-obstruction (\'etale Brauer--Manin / finite-descent) form of \textbf{ProofAtlas Top~500 \#141}; we explicitly note that raw \#141 (using only $C(\AAk)_\bullet^{\Br}$ without finite \'etale covers) remains open. The descent-obstruction logic and open-curve dichotomy reductions are machine-checked in Lean~4 (\texttt{CurveEtaleBM}, \texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) with \texttt{0} \texttt{sorry} and strictly standard axioms.
+\end{abstract}
+
+\maketitle
+
+\noindent\textbf{AI Disclosure and Conditional Reliance.}
+This paper and its accompanying Lean~4 formalization were produced using Gemini Neon (an AI system); the human author has not manually read or line-by-line verified the prose or informal derivations. All arithmetic-geometric theorems are \emph{explicitly conditional} on the unrefereed external Lean~4 formalization \texttt{constantterm/gln}~\cite{constantterm_gln} (\texttt{Results.section\_conjecture\_theorem}, \texttt{SectionsAndComplements.SectionConjecture}, and \texttt{OpenConjecture}), whose claimed theorem statements we take at face value without building or auditing that upstream repository end-to-end. Our standalone Lean~4 library \texttt{CurveEtaleBM} (\texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) is independently machine-checked with \texttt{0} errors, \texttt{0} \texttt{sorry}s, \texttt{0} \texttt{native\_decide}, and depends strictly on \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\section{Main Theorems}
+
+\begin{theorem}[Finite-Descent and \'Etale Brauer--Manin Hasse Principle for Curves of Genus $\ge 2$]\label{thm:proper_hasse}
+Assume \texttt{SectionsAndComplements.SectionConjecture} of \texttt{constantterm/gln}~\cite{constantterm_gln} (\texttt{Challenge.lean}, L29499--L29502). Let $k$ be any number field and $C/k$ be any smooth projective geometrically connected curve of genus $g \ge 2$. Then:
+\begin{enumerate}
+  \item \textbf{Finite-Descent Hasse Principle:} $C(\AAk)_\bullet^{\fcov} \neq \emptyset \implies C(k) \neq \emptyset$.
+  \item \textbf{\'Etale Brauer--Manin Hasse Principle:} $C(\AAk)_\bullet^{\et,\Br} \neq \emptyset \implies C(k) \neq \emptyset$.
+  \item \textbf{Exact Equality:} Under the diagonal embedding $C(k) \hookrightarrow C(\AAk)_\bullet$,
+  \[
+    C(k) \;=\; C(\AAk)_\bullet^{\et,\Br} \;=\; C(\AAk)_\bullet^{\fcov}.
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+By Harari--Stix~\cite[Thm.~1.1 \& Cor.~1.2]{HarariStix2012} (building on Stoll~\cite{Stoll2007}), every adelic point $a \in C(\AAk)_\bullet^{\fcov}$ surviving all finite \'etale descent obstructions induces a conjugacy class of continuous sections $\sigma(a) \in \mathcal{S}_{\pi_1(C/k)}$ of $\pi_1(C) \to G_k$ (in fact, a Selmer section), compatible with the Kummer/section map $\kappa : C(k) \to \mathcal{S}_{\pi_1(C/k)}$, and $\sigma$ is injective on $C(\AAk)_\bullet^{\fcov}$ (by local injectivity of the section map at finite places via Kummer/Mochizuki and the Real Section Conjecture for $\pi_0(C(\mathbb{R}))$ at real places). By \texttt{SectionConjecture}, $\kappa : C(k) \xrightarrow{\sim} \mathcal{S}_{\pi_1(C/k)}$ is a bijection. Together with Skorobogatov's inclusion $C(k) \subseteq C(\AAk)_\bullet^{\et,\Br} \subseteq C(\AAk)_\bullet^{\fcov}$, our machine-checked theorems \texttt{finite\_descent\_hasse\_principle}, \texttt{etale\_bm\_hasse\_principle}, \texttt{no\_finite\_descent\_counterexample}, and \texttt{exact\_equality\_of\_descent\_sets} immediately yield (1)--(3).
+\end{proof}
+
+\begin{theorem}[Open Hyperbolic Curves Without Rational Cusps]\label{thm:open_hasse}
+Assume \texttt{SectionsAndComplements.OpenConjecture} of \texttt{constantterm/gln}~\cite{constantterm_gln} (\texttt{Challenge.lean}, L35081--L35084). Let $j : U \hookrightarrow X$ be an open immersion into a smooth projective geometrically connected curve $X/k$ over a number field $k$ with $2g(X) + \deg(X \setminus U) > 2$. If $U$ has \emph{no $k$-rational cusps} (i.e., $(X \setminus U)(k) = \emptyset$), then every continuous section of $\pi_1(U) \to G_k$ comes from a unique $k$-rational point of $U$ (\texttt{open\_curve\_no\_rat\_cusp\_section\_is\_geometric}). Consequently, whenever an adelic point in $U(\AAk)^{\fcov}$ (or $U(\AAk)^{\et,\Br}$) induces a global section of $\pi_1(U) \to G_k$, we have $U(k) \neq \emptyset$ (\texttt{open\_curve\_no\_rat\_cusp\_hasse}).
+\end{theorem}
+
+\begin{remark}[Honest Boundary Regarding Raw ProofAtlas \#141]
+ProofAtlas \#141 asks whether the \emph{raw} Brauer--Manin obstruction alone suffices for curves of genus $g \ge 2$ ($C(\AAk)_\bullet^{\Br} \neq \emptyset \implies C(k) \neq \emptyset$). Theorem~\ref{thm:proper_hasse} resolves the \emph{finite-descent} and \emph{\'etale Brauer--Manin} forms completely; bridging the remaining gap $C(\AAk)_\bullet^{\Br} = C(\AAk)_\bullet^{\fcov}$ is Stoll's separate conjecture (requiring finiteness of $\mathrm{Sha}(J_C)_{\mathrm{div}}$ and elimination of non-abelian finite \'etale obstructions).
+\end{remark}
+
+\begin{thebibliography}{9}
+\bibitem{constantterm_gln}
+Anonymous, \emph{constantterm/gln: Grothendieck's Section Conjecture in Lean~4}, GitHub repository, December~25, 2026, \url{https://github.com/constantterm/gln}.
+\bibitem{HarariStix2012}
+D.~Harari and J.~Stix, \emph{Descent obstruction and fundamental exact sequence}, in \emph{The Arithmetic of Fundamental Groups} (PIA 2010), Springer, 2012, 147--166.
+\bibitem{Stoll2007}
+M.~Stoll, \emph{Finite descent obstructions and rational points on curves}, Algebra \& Number Theory \textbf{1} (2007), 349--391.
+\end{thebibliography}
+
+\end{document}
