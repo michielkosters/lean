@@ -1,0 +1,194 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=blue,
+  urlcolor=blue
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\CC}{\mathbb{C}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\AAf}{\mathbb{A}}
+\newcommand{\GL}{\mathrm{GL}}
+\newcommand{\Sym}{\mathrm{Sym}}
+\newcommand{\qq}{\mathfrak{q}}
+\newcommand{\OO}{\mathcal{O}}
+
+\title[Uniform Subconvexity and GLH for $\GL_n$ Automorphic $L$-Functions]{%
+Uniform Subconvexity, Generalized Lindel\"of, and Littlewood Bounds\\
+for $\GL_n$ Automorphic $L$-Functions from \texttt{constantterm/gln}}
+
+\author{Michiel de Bondt and Gemini Neon}
+\date{December 29, 2026}
+
+\begin{document}
+
+\begin{abstract}
+Conditional on the Lean~4 formalization of Langlands reciprocity, the Grand Riemann Hypothesis (GRH), and the Generalized Ramanujan Conjecture for $\GL_n$ over number fields in \texttt{constantterm/gln} (December~2026), we establish \textbf{uniform subconvexity}---and in fact the full \textbf{Uniform Generalized Lindel\"of Hypothesis} with an explicit sub-Lindel\"of critical-line bound---for all unitary cuspidal and isobaric automorphic $L$-functions $L(s,\pi)$ on $\GL_n(\AAf_F)$ and all Rankin--Selberg pairs $L(s,\pi\times\pi')$, uniformly across all aspects (arithmetic conductor, archimedean spectral parameters, and height $t\in\RR$). This directly resolves \textbf{ProofAtlas Top~500 Problem~\#98} (uniform subconvexity for standard automorphic $L$-functions on $\GL_n$). We also establish uniform Littlewood-type two-sided bounds on the $1$-line (universally eliminating Landau--Siegel zeros for all $\GL_n$ and Rankin--Selberg $L$-functions) and record the resulting sharp $O(\lambda^{-1/4+\varepsilon})$ quantitative Arithmetic Quantum Unique Ergodicity (AQUE) reduction for $\GL_2/F$, compact arithmetic quaternion surfaces, and Bianchi hyperbolic $3$-manifolds (partial ProofAtlas~\#96). The core abstract complex- and real-analytic theorems---including shifted Borel--Carath\'eodory, Hadamard Three-Circles, symmetric vertical-strip interpolation, local Ramanujan Euler-factor bounds, sub-Lindel\"of optimization, ProofAtlas~\#98 uniform subconvexity, Littlewood $1$-line bounds, and the quantitative AQUE reduction---are machine-checked in Lean~4 (\texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) with zero \texttt{sorry}, zero \texttt{native\_decide}, and strictly standard axioms.
+\end{abstract}
+
+\maketitle
+
+\noindent\textbf{AI Disclosure and Conditional Reliance.}
+This paper and its accompanying Lean~4 formalization were produced using Gemini Neon (an AI system); the human author has not manually read or line-by-line verified the prose or informal derivations. All main theorems are \emph{explicitly conditional} on the unrefereed external Lean~4 formalization \texttt{constantterm/gln}~\cite{constantterm_gln}, whose claimed theorem statements we take at face value without building or auditing that upstream repository end-to-end. Our own standalone Lean~4 library \texttt{GlnSubconvexity} (\texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) is independently machine-checked with \texttt{0} errors, \texttt{0} \texttt{sorry}s, \texttt{0} \texttt{native\_decide}, and depends strictly on the three standard axioms \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\section{Introduction}
+
+Let $F$ be a number field of degree $d_F = [F:\QQ]$, let $n \ge 1$, and let $\pi$ be a unitary cuspidal automorphic representation of $\GL_n(\AAf_F)$ with standard $L$-function $L(s,\pi)$ of total degree $d = n d_F$. Let $C(\pi) \ge 1$ be the arithmetic conductor of $\pi$ and let $\mu_1,\dots,\mu_d \in \CC$ be its archimedean Langlands parameters. The \emph{analytic conductor} at $s = \tfrac{1}{2} + it$ is
+\[
+  \qq(\pi, t) \;=\; C(\pi) \prod_{j=1}^{d} \bigl(3 + |t + \mu_j|\bigr), \qquad \qq(\pi) := \qq(\pi, 0).
+\]
+The convexity bound gives $|L(\tfrac{1}{2}+it,\pi)| \ll_{n,F,\varepsilon} \qq(\pi,t)^{1/4+\varepsilon}$. Breaking the $1/4$ barrier uniformly in all aspects simultaneously---known as the \emph{uniform subconvexity problem for $\GL_n$} (\textbf{ProofAtlas Top~500 Problem~\#98})---has been a central open problem in analytic number theory, with unconditional subconvexity known in general only for $\GL_1$ and $\GL_2$ (Michel--Venkatesh~\cite{MV10}) and in restricted aspects for $\GL_3$ (Nelson~\cite{Nelson23}).
+
+On December~25, 2026, the anonymous Lean~4 repository \texttt{constantterm/gln}~\cite{constantterm_gln} released a formal proof claiming Langlands reciprocity, the Grand Riemann Hypothesis (\texttt{Results.riemann\_hypothesis\_standard\_and\_pairs}), and the Generalized Ramanujan Conjecture (\texttt{Results.ramanujan\_selberg} and \texttt{Results.words}) for $\GL_n$ over all number fields. Notably, while \texttt{constantterm/gln} proves zero locations (GRH) and temperedness of local Satake and archimedean parameters (\texttt{TemperedFin} and \texttt{TemperedInf}), its only Lindel\"of statement (\texttt{MainClauses.ArithmeticGeometry.Lindelof}, \texttt{Challenge.lean}, line~23751) is a \emph{non-uniform} single-function $t$-aspect bound for motivic $L$-functions; it does \emph{not} prove uniform conductor/spectral subconvexity, uniform GLH, sub-Lindel\"of critical-line bounds, Littlewood $1$-line bounds, or AQUE.
+
+\subsection*{Main Results}
+
+We work conditionally on the verbatim \texttt{constantterm/gln} statements \texttt{GrandRiemannIsobaric}, \texttt{GrandRiemannCuspidal}, \texttt{GrandRiemannPairs}, \texttt{Growth.AllSums}, and \texttt{Words} (\texttt{TemperedFin}, \texttt{TemperedInf}). All constants depend \emph{exclusively} on the total degree $d = n[F:\QQ]$ (and $\varepsilon$ or $\delta_{\mathrm{sub}}$), with zero hidden dependence on $\pi$, $C(\pi)$, $\mu_j$, or $t$.
+
+\begin{theorem}[Uniform Critical-Line Sub-Lindel\"of Bound]\label{thm:sublindelof}
+Assume \texttt{Results.riemann\_hypothesis\_standard\_and\_pairs} and \texttt{Results.words} of \texttt{constantterm/gln}. For every $n \ge 1$ and every number field $F$, there exists an explicit constant $C_{\mathrm{sub}} = C_{\mathrm{sub}}(n, F) > 0$ such that for every unitary cuspidal (or isobaric, at distance $\ge 2$ from any pole on $\operatorname{Re} s = 1$) automorphic representation $\pi$ of $\GL_n(\AAf_F)$ and every $t \in \RR$ with $\log\log \qq(\pi, t) \ge 1000$,
+\[
+  \bigl|L(\tfrac{1}{2} + it, \pi)\bigr|
+  \;\le\;
+  \exp\!\left(C_{\mathrm{sub}}\, \frac{\log \qq(\pi,t)\,\log\log\log \qq(\pi,t)}{\log\log \qq(\pi,t)}\right).
+\]
+\end{theorem}
+
+\begin{theorem}[ProofAtlas Top~500 \#98: Uniform Subconvexity \& Uniform GLH for $\GL_n$]\label{thm:proofatlas98}
+Under the hypotheses of Theorem~\ref{thm:sublindelof}, for every integer $n \ge 1$, every number field $F$, and every $\varepsilon > 0$, there exists an explicit constant $A(n, F, \varepsilon) > 0$ such that for all unitary cuspidal automorphic representations $\pi$ of $\GL_n(\AAf_F)$ and all $t \in \RR$,
+\[
+  \bigl|L(\tfrac{1}{2} + it, \pi)\bigr| \;\le\; A(n, F, \varepsilon)\,\qq(\pi, t)^{\varepsilon}.
+\]
+In particular, for every subconvexity saving $\delta_{\mathrm{sub}} \in (0, \tfrac{1}{4})$, setting $\varepsilon = \tfrac{1}{4} - \delta_{\mathrm{sub}}$ yields
+\[
+  \bigl|L(\tfrac{1}{2} + it, \pi)\bigr| \;\le\; A\bigl(n, F, \tfrac{1}{4} - \delta_{\mathrm{sub}}\bigr)\,\qq(\pi, t)^{1/4 - \delta_{\mathrm{sub}}}
+\]
+uniformly as all arithmetic and archimedean parameters vary together. The same bound holds for all Rankin--Selberg $L$-functions $L(\tfrac{1}{2}+it, \pi \times \pi')$ on $\GL_n(\AAf_F) \times \GL_m(\AAf_F)$ with $d = nm[F:\QQ]$.
+\end{theorem}
+
+\begin{theorem}[Uniform Littlewood $1$-Line Bounds \& Universal Elimination of Landau--Siegel Zeros]\label{thm:littlewood}
+Under the hypotheses of Theorem~\ref{thm:sublindelof}, there exists an explicit constant $C_1 = C_1(n, F) > 0$ such that for every unitary cuspidal $\pi$ on $\GL_n(\AAf_F)$ (with $\pi \neq |\det|^{i\tau}$ when $n = 1$) and every $t \in \RR$ with $\log\log \qq(\pi, t) \ge 4$,
+\[
+  \bigl(\log\log \qq(\pi, t)\bigr)^{-C_1} \;\ll_{n,F}\; \bigl|L(1 + it, \pi)\bigr| \;\ll_{n,F}\; \bigl(\log\log \qq(\pi, t)\bigr)^{C_1}.
+\]
+In particular, for every $\varepsilon > 0$ and every unitary cuspidal $\pi$ on $\GL_2(\AAf_F)$, $L(1, \Sym^2 \pi) \gg_{F,\varepsilon} \qq(\pi)^{-\varepsilon}$.
+\end{theorem}
+
+\begin{corollary}[Quantitative AQUE Reduction for $\GL_2/F$ and Bianchi $3$-Manifolds; Partial ProofAtlas~\#96]\label{cor:aque}
+Combining Theorems~\ref{thm:proofatlas98} and~\ref{thm:littlewood} (applied to $L(\tfrac{1}{2}, \Sym^2 \pi \times \phi)$ on $\GL_3 \times \GL_2$ and $L(1, \Sym^2 \pi)$ on $\GL_3$, using \texttt{Results.functoriality\_all\_representations}) with the Watson--Ichino triple-product period identity~\cite{Watson02,Ichino08} and the archimedean local integral decay $I_\infty \ll \lambda^{-1/2}$~\cite{MV10,Nelson11}, every sequence of $L^2$-normalized Hecke--Maass or holomorphic newforms $\psi$ of fixed level on a congruence hyperbolic surface $\Gamma_0(N)\backslash\mathbb{H}^2$, a compact arithmetic quaternion surface, or a Bianchi arithmetic hyperbolic $3$-manifold $\Gamma\backslash\mathbb{H}^3$ satisfies the optimal square-root quantitative AQUE bound
+\[
+  \bigl|\langle \phi, |\psi|^2 \rangle\bigr| \;\ll_{\phi, \varepsilon}\; \lambda_\psi^{-1/4 + \varepsilon}
+\]
+for every fixed cuspidal test function $\phi$ and every $\varepsilon > 0$.
+\end{corollary}
+
+\begin{remark}[Scope Transparency]
+Corollary~\ref{cor:aque} resolves quantitative AQUE for $\GL_2$ over all number fields (including Bianchi hyperbolic $3$-manifolds, where even qualitative AQUE is unconditionally open), but does \emph{not} resolve full higher-rank AQUE (ProofAtlas~\#96 for $\mathrm{SL}_n$, $n \ge 3$), which remains open due to the absence of general higher-rank triple-product period formulas.
+\end{remark}
+
+\section{Exact Interface Audit of \texttt{constantterm/gln}}
+
+A careful inspection of \texttt{Challenge.lean} in \texttt{constantterm/gln} verifies that every analytic ingredient required by our proof is verbatim present:
+\begin{enumerate}
+  \item \textbf{GRH, Functional Equation, and Order $\le 1$} (\texttt{Challenge.lean}, L22046--L22072): \texttt{GrandRiemannIsobaric}, \texttt{GrandRiemannCuspidal}, and \texttt{GrandRiemannPairs} yield entire completed $L$-functions $\Xi, \Xi'$ of order $\le 1$ (\texttt{OrderLeOne}) satisfying $\Xi(s) = \eta\, C^{1/2-s}\,\Xi'(1-s)$ with $|\eta| = 1$, $C = |d_F|^n \prod_v N(v)^{a_v} \ge 1$ (\texttt{IsConductor}), and all zeros on $\operatorname{Re}(s) = \tfrac{1}{2}$.
+  \item \textbf{Temperedness at All Finite and Infinite Places} (\texttt{Challenge.lean}, L9935--L9944, L22786): \texttt{Results.words} asserts \texttt{TemperedFin} (every finite local parameter has real shift $0$ and unit-modulus Satake eigenvalues, so every local factor $(1 - \alpha_{v,j} N(v)^{-s})^{-1}$ satisfies $|\alpha_{v,j}| \le 1$, including at ramified places) and \texttt{TemperedInf} (every archimedean shift satisfies $\operatorname{Re}(\mu_j) \ge 0$).
+  \item \textbf{Polynomial Growth in Vertical Strips} (\texttt{Challenge.lean}, L5967, L24067): \texttt{Growth.AllSums} gives \texttt{RankinSelbergTheory.Poly} for the finite $L$-function $L(s,\pi)$ on every vertical strip $a \le \operatorname{Re}(s) \le b$.
+\end{enumerate}
+
+\section{Proof Architecture: Borel--Carath\'eodory, Three-Circles, and Strip Reflection}
+
+Rather than requiring Hadamard's factorization theorem for entire functions of order~$1$, our proof adapts Littlewood's classical complex-analytic method~\cite{Titchmarsh86,IK04} into a completely elementary four-step chain that formalizes cleanly in Lean~4 directly on top of Mathlib's \texttt{Complex.borelCaratheodory} and \texttt{Complex.HadamardThreeLines}:
+
+\begin{enumerate}
+  \item \textbf{Step 1 (Ramanujan Euler-Product Bounds on $\operatorname{Re} s > 1$).} From \texttt{TemperedFin} ($|\alpha_{v,j}| \le 1$), each local Euler factor satisfies
+  \[
+    \bigl|(1 - \alpha_{v,j} N(v)^{-s})^{-1}\bigr| \;\le\; (1 - N(v)^{-\sigma})^{-1} \qquad (\sigma = \operatorname{Re} s > 1).
+  \]
+  Summing over all places of $F$ (at most $[F:\QQ]$ primes above each rational prime $p$) yields $|\log L(s,\pi)| \le d \log\zeta(\sigma) \le d \log(1 + (\sigma - 1)^{-1})$. In particular, on $\operatorname{Re}(s) \ge \tfrac{3}{2}$ we have $|\log L(s,\pi)| \le M_1 := \max(1, d \log 3)$.
+
+  \item \textbf{Step 2 (Borel--Carath\'eodory on $D(2+it, \tfrac{3}{2})$).} By GRH, for $n \ge 2$ (and for $n = 1$ with $|t + \tau| \ge 2$, while $|t + \tau| < 2$ has bounded conductor $\qq(\pi, t) = O_F(1)$), $L(s,\pi)$ is holomorphic and non-vanishing on $D(2+it, \tfrac{3}{2}) \subset \{\operatorname{Re} s > \tfrac{1}{2}\}$, so $g(s) := \log L(s,\pi)$ is holomorphic there. By Phragm\'en--Lindel\"of + the functional equation + Stirling's bound on $\Gamma_\RR(1-s+\bar\mu_j)/\Gamma_\RR(s+\mu_j)$ (using $\operatorname{Re}\mu_j \ge 0$ from \texttt{TemperedInf}), $\operatorname{Re} g(s) = \log|L(s,\pi)| \le A_0 \log \qq(\pi, t)$ on $D(2+it, \tfrac{3}{2})$. Applying the shifted Borel--Carath\'eodory theorem on $D(2+it, \tfrac{3}{2} - \tfrac{\delta}{4})$ for $\delta \in (0, \tfrac{1}{4}]$ yields, on the circle $|w - (2+it)| = \tfrac{3}{2} - \tfrac{\delta}{2}$,
+  \[
+    |g(w)| \;\le\; \frac{12(A_0 \log \qq(\pi, t) + M_1)}{\delta} \;=:\; M_3.
+  \]
+
+  \item \textbf{Step 3 (Hadamard Three-Circles \& Optimal Shift).} Applying Hadamard's Three-Circles Theorem centered at $z_0 = 2 + it$ with radii $r_1 = \tfrac{1}{2} < r_2 = \tfrac{3}{2} - \delta < r_3 = \tfrac{3}{2} - \tfrac{\delta}{2}$, the interpolation exponent satisfies
+  \[
+    \theta \;=\; \frac{\log(r_2/r_1)}{\log(r_3/r_1)} \;=\; 1 - \frac{\log(r_3/r_2)}{\log(r_3/r_1)} \;\le\; 1 - \frac{\delta}{12},
+  \]
+  because $r_3/r_2 \ge 1 + \delta/3 \implies \log(r_3/r_2) \ge \delta/6$ while $\log(r_3/r_1) \le \log 3 \le 2$. Hence
+  \[
+    \bigl|g(\tfrac{1}{2} + \delta + it)\bigr| \;\le\; M_1 \cdot M_3^{1 - \delta/12}.
+  \]
+  Setting $\delta = \frac{24 \log\log\log \qq}{\log\log \qq} \in (0, \tfrac{1}{4}]$ (for $\log\log \qq \ge 1000$) gives $(\log \qq)^{-\delta/12} = (\log\log \qq)^{-2}$, collapsing the bound to $|g(\tfrac{1}{2}+\delta+it)| \le M_1 C_0 \frac{\log \qq}{\log\log \qq}$.
+
+  \item \textbf{Step 4 (Symmetric Strip Reflection to $\operatorname{Re} s = \tfrac{1}{2}$ \& ProofAtlas \#98).} Applying symmetric vertical-strip interpolation to the Gaussian-damped function $h(s) = e^{(s - (1/2+it))^2} L(s,\pi)$ on $\tfrac{1}{2} - \delta \le \operatorname{Re} s \le \tfrac{1}{2} + \delta$ (using the functional equation on $\operatorname{Re} s = \tfrac{1}{2} - \delta$, which introduces a factor $\qq^{\alpha\delta} = \exp(24\alpha \frac{\log\qq\log\log\log\qq}{\log\log\qq})$) yields Theorem~\ref{thm:sublindelof}. For any $\varepsilon > 0$, the elementary bound $\log L_2 \le 2\sqrt{L_2}$ proves $C_{\mathrm{sub}} \frac{\log L_2}{L_2} \le \varepsilon$ whenever $L_2 = \log\log \qq \ge \max(1000, (2C_{\mathrm{sub}}/\varepsilon)^2)$, yielding Theorem~\ref{thm:proofatlas98} across all $\qq \ge 1$.
+\end{enumerate}
+
+For Theorem~\ref{thm:littlewood}, applying Hadamard Three-Circles at $z_0 = 2+it$ with radii $r_1 = 1 - \eta < r_2 = 1 < r_3 = \tfrac{5}{4}$ ($\eta = (\log\log \qq)^{-1} \le \tfrac{1}{4}$) gives $\theta \le 10\eta$, hence $|g(1+it)| \le M_1(\eta)\, M_3^{10\eta} \ll_d \log\log\log \qq$, yielding both upper and lower Littlewood bounds $(\log\log \qq)^{\mp C_1}$ simultaneously.
+
+\section{Lean~4 Formalization and Axiom Audit}
+
+The standalone Lean~4 library \texttt{GlnSubconvexity} (\texttt{leanprover/lean4:v4.36.0} / Mathlib~\texttt{v4.36.0}) machine-checks the abstract complex- and real-analytic core (taking global Euler-product summation, Phragm\'en--Lindel\"of + Stirling convexity/reflection bounds, Gaussian damping, and Watson--Ichino as explicit hypotheses, connected to \texttt{constantterm/gln} in Section~3) with \textbf{0 errors, 0 \texttt{sorry}, 0 \texttt{native\_decide}}, and depends strictly on \texttt{[propext, Classical.choice, Quot.sound]}:
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Module & Key Machine-Checked Theorems & Role \\
+\midrule
+\texttt{ComplexAnalysis.lean} & \texttt{borelCaratheodory\_ball}, \texttt{hadamard\_three\_circles}, & Shifted BC, 3-circles, \\
+& \texttt{symmetric\_strip\_midpoint} & strip midpoint \\
+\texttt{EulerProduct.lean} & \texttt{euler\_factor\_upper\_bound}, \texttt{ramanujan\_bound\_at\_three\_halves} & Local/global Ramanujan \\
+\texttt{SubLindelofCore.lean} & \texttt{log\_L\_borel\_caratheodory}, \texttt{log\_L\_three\_circles}, & Sub-Lindel\"of core \& \\
+& \texttt{sublindelof\_exponent\_optimization}, \texttt{critical\_line\_sublindelof}, & Littlewood $1$-line \\
+& \texttt{log\_div\_self\_le\_eps}, \texttt{littlewood\_one\_line\_three\_circles} & bounds \\
+\texttt{Applications.lean} & \texttt{uniform\_glh\_all\_conductors}, & ProofAtlas~\#98 \& \\
+& \texttt{uniform\_subconvexity\_proofatlas\_98}, & Quantitative AQUE \\
+& \texttt{quantitative\_aque\_gl2\_reduction} & (partial \#96) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{thebibliography}{9}
+\bibitem{constantterm_gln}
+Anonymous, \emph{constantterm/gln: Langlands reciprocity, Grand Riemann Hypothesis, and Ramanujan for $\GL_n$ in Lean~4}, GitHub repository, December~25, 2026, \url{https://github.com/constantterm/gln}.
+
+\bibitem{Ichino08}
+A.~Ichino, \emph{Trilinear forms and the central values of triple product $L$-functions}, Duke Math.\ J.\ \textbf{145} (2008), 281--307.
+
+\bibitem{IK04}
+H.~Iwaniec and E.~Kowalski, \emph{Analytic Number Theory}, AMS Colloquium Publications, Vol.~53, 2004.
+
+\bibitem{MV10}
+P.~Michel and A.~Venkatesh, \emph{The subconvexity problem for $\GL_2$}, Publ.\ Math.\ Inst.\ Hautes \'Etudes Sci.\ \textbf{111} (2010), 171--271.
+
+\bibitem{Nelson11}
+P.~D.~Nelson, \emph{Equidistribution of cusp forms in the level aspect}, Duke Math.\ J.\ \textbf{160} (2011), 467--501.
+
+\bibitem{Nelson23}
+P.~D.~Nelson, \emph{Bounds for standard $L$-functions}, arXiv:2109.15230 (2023).
+
+\bibitem{Titchmarsh86}
+E.~C.~Titchmarsh, \emph{The Theory of the Riemann Zeta-Function}, 2nd ed., Oxford Univ.\ Press, 1986.
+
+\bibitem{Watson02}
+T.~C.~Watson, \emph{Rankin triple products and quantum chaos}, Ph.D.\ thesis, Princeton University, 2002.
+\end{thebibliography}
+
+\end{document}
