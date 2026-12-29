@@ -156,8 +156,8 @@ theorem artin_conductor_one_sl2_impossible {I_p : Type*}
 /-- **Theorem 3 (Strict Spectral Gap Deduction):**
 If Selberg's bound gives `1/4 ≤ λ₁` and no `λ = 1/4` cusp form exists (`λ₁ ≠ 1/4`),
 then `1/4 < λ₁` strictly. -/
-theorem strict_spectral_gap_of_no_quarter {λ₁ : ℝ}
-    (hselberg : (1 / 4 : ℝ) ≤ λ₁) (hno : λ₁ ≠ 1 / 4) : (1 / 4 : ℝ) < λ₁ :=
+theorem strict_spectral_gap_of_no_quarter {lam₁ : ℝ}
+    (hselberg : (1 / 4 : ℝ) ≤ lam₁) (hno : lam₁ ≠ 1 / 4) : (1 / 4 : ℝ) < lam₁ :=
   lt_of_le_of_ne hselberg hno.symm
 
 /-- **Theorem 4 (Prime-Level `S₄` Order-3 Obstruction):**
