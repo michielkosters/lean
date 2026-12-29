@@ -1,0 +1,77 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\CC}{\mathbb{C}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\Sel}{\mathrm{Sel}}
+
+\title[Analytic--Algebraic BSD Parity over All Number Fields from \texttt{constantterm/gln}]{%
+Analytic--Algebraic BSD Parity and $p$-Parity over All Number Fields\\
+from \texttt{constantterm/gln} Alone}
+
+\author{Michiel de Bondt and Gemini Neon}
+\date{December 29, 2026}
+
+\begin{document}
+
+\begin{abstract}
+Using \emph{only} \texttt{constantterm/gln} (\texttt{Results.hasse\_weil\_smooth\_proper} and \texttt{Results.words.LocalConstantsAreDeligne}, with zero reliance on \texttt{openai/math}), we establish the exact global root-number parity identity
+\[
+  (-1)^{\operatorname{ord}_{s=1} L(A/K, s)} \;=\; w(A/K) \;=\; (-1)^{g(r_1+r_2)} \prod_{v \nmid \infty} w_v(A/K)
+\]
+for every $g$-dimensional abelian variety $A$ over every number field $K$. Combining this with unconditional published $p$-parity theorems (Nekov\'a\v{r} 2013/2018 for totally real fields, \v{C}esnavi\v{c}ius 2016 for curves with a $K$-rational $p$-isogeny, Kramer--Tunnell and Dokchitser--Dokchitser for quadratic base changes, and Dokchitser--Dokchitser 2011 conditional only on finiteness of $\mathrm{Sha}(E/K(E[2]))[2^\infty]$) yields the analytic--algebraic BSD parity relation $(-1)^{\operatorname{rk}_p \Sel_{p^\infty}(E/K)} = (-1)^{\operatorname{ord}_{s=1} L(E/K, s)}$ and forced odd analytic rank $\ge 1$ for everywhere-good-reduction odd-dimensional abelian varieties over totally imaginary fields with $r_2$ odd. The core archimedean sign identity, holomorphic functional-equation parity theorem, and odd-order deductions are machine-checked in Lean~4 (\texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) with \texttt{0} \texttt{sorry} and strictly standard axioms.
+\end{abstract}
+
+\maketitle
+
+\noindent\textbf{AI Disclosure and Conditional Reliance.}
+This paper and its accompanying Lean~4 formalization were produced using Gemini Neon (an AI system); the human author has not manually read or line-by-line verified the prose or informal derivations. All arithmetic-geometric theorems are \emph{explicitly conditional} on the unrefereed external Lean~4 formalization \texttt{constantterm/gln}~\cite{constantterm_gln} (\texttt{Results.hasse\_weil\_smooth\_proper} and \texttt{LocalConstantsAreDeligne}), whose claimed theorem statements we take at face value without building or auditing that upstream repository end-to-end. Our standalone Lean~4 library \texttt{BsdParity} (\texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) is independently machine-checked with \texttt{0} errors, \texttt{0} \texttt{sorry}s, \texttt{0} \texttt{native\_decide}, and depends strictly on \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\section{Main Theorems}
+
+\begin{theorem}[Global Root-Number Analytic Parity for All Abelian Varieties over All Number Fields]\label{thm:an_parity}
+Assume \texttt{Results.hasse\_weil\_smooth\_proper} and \texttt{Results.words.LocalConstantsAreDeligne} of \texttt{constantterm/gln}~\cite{constantterm_gln}. For every number field $K$ with $r_1$ real and $r_2$ complex places and every $g$-dimensional abelian variety $A/K$, the completed $L$-function $\Lambda(A/K, s)$ is entire, satisfies $\Lambda(A/K, 2 - s) = w(A/K)\,\Lambda(A/K, s)$ with $w(A/K) = (-1)^{g(r_1+r_2)} \prod_{v \nmid \infty} w_v(A/K) \in \{\pm 1\}$, and obeys
+\[
+  (-1)^{\operatorname{ord}_{s=1} L(A/K, s)} \;=\; w(A/K) \;=\; (-1)^{g(r_1+r_2)} \prod_{v \nmid \infty} w_v(A/K).
+\]
+In particular, if $A/K$ has everywhere good reduction, $g$ is odd, $r_1 = 0$, and $r_2$ is odd, then $\operatorname{ord}_{s=1} L(A/K, s)$ is odd and $\ge 1$ (\texttt{everywhere\_good\_odd\_r2\_analytic\_rank\_pos}).
+\end{theorem}
+
+\begin{proof}
+At weight $w = 1$, \texttt{IsLFunctionOfCohomology.equation} and \texttt{IsCompleted.rootNumber} (\texttt{Challenge.lean}, L24162, L24274) give an entire $\Lambda(s)$ satisfying $\Lambda(2-s) = \eta\,\Lambda(s)$ with $\eta = D.\mathrm{epsInf}(1)\prod_v D.\mathrm{eps}_v(1) \in \{\pm 1\}$. By \texttt{archimedean\_root\_number\_sign} (matching \texttt{LocalFactors.epsInf}, L19560--L19562), $D.\mathrm{epsInf}(1) = (-1)^{g(r_1+r_2)}$, and \texttt{LocalConstantsAreDeligne} identifies each $D.\mathrm{eps}_v(1)$ with Deligne's local root number $w_v(A/K)$. Since $\Gamma_\CC(1) = 1/\pi \neq 0$, $\operatorname{ord}_{s=1}\Lambda(A/K, s) = \operatorname{ord}_{s=1} L(A/K, s)$, and \texttt{functional\_equation\_analytic\_parity} yields $(-1)^{\operatorname{ord}_{s=1} L(A/K, s)} = w(A/K)$.
+\end{proof}
+
+\begin{corollary}[Analytic--Algebraic $p$-Parity and BSD Parity over Number Fields]\label{cor:p_parity}
+Combining Theorem~\ref{thm:an_parity} with published unconditional $p$-parity theorems gives $(-1)^{\operatorname{rk}_p \Sel_{p^\infty}(E/K)} = (-1)^{\operatorname{ord}_{s=1} L(E/K, s)}$ for: (i) every elliptic curve $E$ over every totally real number field $K$ (Nekov\'a\v{r}~\cite{Nekovar18}); (ii) every elliptic curve $E/K$ over any number field with a $K$-rational $p$-isogeny (\v{C}esnavi\v{c}ius~\cite{Cesnavicius16}); and (iii) every elliptic curve base-changed to a quadratic extension $L/K$ ($p = 2$, Dokchitser--Dokchitser~\cite{DD11}). Moreover, conditional only on finiteness of $\mathrm{Sha}(E/K(E[2]))[2^\infty]$ (Dokchitser--Dokchitser~\cite{DD11}), $(-1)^{\operatorname{rk} E(K)} = (-1)^{\operatorname{ord}_{s=1} L(E/K, s)}$ holds for every elliptic curve over every number field $K$.
+\end{corollary}
+
+\section{Lean~4 Formalization}
+
+The standalone Lean~4 library \texttt{BsdParity} (\texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) machine-checks \texttt{archimedean\_root\_number\_sign}, \texttt{functional\_equation\_analytic\_parity}, \texttt{odd\_analytic\_order\_of\_root\_number\_neg\_one}, and \texttt{everywhere\_good\_odd\_r2\_analytic\_rank\_pos} with \textbf{0 errors, 0 \texttt{sorry}, 0 \texttt{native\_decide}}, and strictly \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\begin{thebibliography}{9}
+\bibitem{Cesnavicius16}
+K.~\v{C}esnavi\v{c}ius, \emph{The $p$-parity conjecture for elliptic curves with a $p$-isogeny}, J.\ Reine Angew.\ Math.\ \textbf{719} (2016), 45--73.
+
+\bibitem{constantterm_gln}
+Anonymous, \emph{constantterm/gln: Hasse--Weil for smooth proper varieties in Lean~4}, GitHub repository, December~25, 2026, \url{https://github.com/constantterm/gln}.
+
+\bibitem{DD11}
+T.~Dokchitser and V.~Dokchitser, \emph{Root numbers and parity of ranks of elliptic curves}, J.\ Reine Angew.\ Math.\ \textbf{658} (2011), 39--64.
+
+\bibitem{Nekovar18}
+J.~Nekov\'a\v{r}, \emph{Eichler--Shimura relations and semisimplicity of \'etale cohomology of quaternionic Shimura varieties}, Ann.\ Sci.\ \'Ec.\ Norm.\ Sup\'er.\ \textbf{51} (2018), 1179--1252.
+\end{thebibliography}
+
+\end{document}

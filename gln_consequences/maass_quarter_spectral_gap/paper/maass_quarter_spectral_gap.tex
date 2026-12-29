@@ -1,0 +1,66 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\CC}{\mathbb{C}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\SL}{\mathrm{SL}}
+\newcommand{\PGL}{\mathrm{PGL}}
+\newcommand{\Gal}{\mathrm{Gal}}
+
+\title[Strict Spectral Gap $\lambda_1(\Gamma_0(N)) > 1/4$ for Squarefree Levels]{%
+Strict Spectral Gap $\lambda_1^{\mathrm{cusp}}(\Gamma_0(N)) > 1/4$ for All Squarefree Levels\\
+and Prime-Level Obstructions for $\lambda = 1/4$ Maass Newforms from \texttt{constantterm/gln}}
+
+\author{Michiel de Bondt and Gemini Neon}
+\date{December 29, 2026}
+
+\begin{document}
+
+\begin{abstract}
+Combining \texttt{constantterm/gln}'s Selberg $1/4$ theorem (\texttt{Results.ramanujan\_selberg}) with its $\lambda = 1/4$ Maass-to-Artin theorem (\texttt{Results.eigenvalue\_one\_quarter\_implies\_artin}), we prove that \emph{no} nonzero $\lambda = 1/4$ Maass cusp form on $\Gamma_0(N)$ with trivial nebentypus exists for any \textbf{squarefree} level $N \ge 1$, upgrading Selberg's weak inequality $\lambda_1 \ge 1/4$ to the \textbf{strict spectral gap} $\lambda_1^{\mathrm{cusp}}(\Gamma_0(N), \chi = 1) > 1/4$ for every squarefree $N \ge 1$. More generally, for arbitrary nebentypus $\chi$ of conductor $f_\chi$, every prime $p \mid N$ with $p \nmid f_\chi$ must satisfy $p^2 \mid N$. We also record the complete Klein--Dickson classification (totally real projective splitting field, exact binary polyhedral eigenvalue alphabets for $2T, 2O, 2I$) and prime-level generation obstructions for $A_4$ and $S_4$. The core $\SL_2(\CC)$ finite-order rigidity lemma, Artin-conductor-$1$ impossibility, strict spectral gap deduction, and permutation-group obstructions are machine-checked in Lean~4 (\texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) with \texttt{0} \texttt{sorry} and strictly standard axioms.
+\end{abstract}
+
+\maketitle
+
+\noindent\textbf{AI Disclosure and Conditional Reliance.}
+This paper and its accompanying Lean~4 formalization were produced using Gemini Neon (an AI system); the human author has not manually read or line-by-line verified the prose or informal derivations. All automorphic theorems are \emph{explicitly conditional} on the unrefereed external Lean~4 formalization \texttt{constantterm/gln}~\cite{constantterm_gln} (\texttt{Results.ramanujan\_selberg} and \texttt{Results.eigenvalue\_one\_quarter\_implies\_artin}), whose claimed theorem statements we take at face value without building or auditing that upstream repository end-to-end. Our standalone Lean~4 library \texttt{MaassSpectralGap} (\texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) is independently machine-checked with \texttt{0} errors, \texttt{0} \texttt{sorry}s, \texttt{0} \texttt{native\_decide}, and depends strictly on \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\section{Main Theorems}
+
+\begin{theorem}[Strict Spectral Gap $\lambda_1^{\mathrm{cusp}}(\Gamma_0(N), \chi = 1) > 1/4$ for All Squarefree Levels]\label{thm:strict_gap}
+Assume \texttt{Results.ramanujan\_selberg} and \texttt{Results.eigenvalue\_one\_quarter\_implies\_artin} of \texttt{constantterm/gln}~\cite{constantterm_gln}. For every squarefree integer $N \ge 1$, there exists no nonzero $\lambda = 1/4$ Maass cusp form on $\Gamma_0(N)$ with trivial nebentypus $\chi = 1$. Consequently, the first cuspidal Laplace eigenvalue satisfies the strict inequality
+\[
+  \lambda_1^{\mathrm{cusp}}(\Gamma_0(N), \chi = 1) \;>\; \frac{1}{4}.
+\]
+More generally, for any nebentypus $\chi$ of conductor $f_\chi$, every prime $p \mid N$ with $p \nmid f_\chi$ dividing the level of a $\lambda = 1/4$ Maass newform satisfies $p^2 \mid N$.
+\end{theorem}
+
+\begin{proof}
+Suppose $f \neq 0$ is a $\lambda = 1/4$ Maass cusp form on $\Gamma_0(N)$ with $\chi = 1$ and $N$ squarefree. Passing to its underlying newform of level $M \mid N$ (still squarefree, $\chi = 1$), \texttt{eigenvalue\_one\_quarter\_implies\_artin} attaches an irreducible $2$-dimensional Artin representation $r : \Gal(\overline{\QQ}/\QQ) \to \SL_2(\CC)$ ($\det r = \chi = 1$) of Artin conductor $M$. If $p \mid M$, then $v_p(M) = 1$ implies $a_p(r) = \dim(V/V^{I_p}) + \mathrm{sw}_p(r) = 1$, forcing $\mathrm{sw}_p(r) = 0$ and $\dim V^{I_p} = 1$. Thus there exists $v \neq 0$ fixed by every $\sigma \in I_p$. Since every $r(\sigma)$ has finite order and determinant~$1$, our machine-checked lemma \texttt{sl2\_finite\_order\_fix\_eq\_one} forces $r(\sigma) = I_2$ for all $\sigma \in I_p$, contradicting $\dim(V/V^{I_p}) = 1$ (\texttt{artin\_conductor\_one\_sl2\_impossible}). Hence $M = 1$, so $r$ is everywhere unramified over $\QQ$, contradicting Minkowski's theorem. Combining non-existence with Selberg's $\lambda_1 \ge 1/4$ (\texttt{strict\_spectral\_gap\_of\_no\_quarter}) yields $\lambda_1^{\mathrm{cusp}}(\Gamma_0(N), \chi = 1) > 1/4$.
+\end{proof}
+
+\begin{theorem}[Klein--Dickson Classification and Prime-Level Obstructions]\label{thm:prime_level}
+Under the hypotheses of Theorem~\ref{thm:strict_gap}, every $\lambda = 1/4$ Maass newform over $\QQ$ has totally real projective splitting field $L/\QQ$ and projective image $\overline{G} \in \{D_n\,(n\ge 2), A_4, S_4, A_5\}$. At prime level $N = p$, $\operatorname{cond}(\chi) = p$ and the inertia group $I_p$ acts by pseudoreflections of order $e = \operatorname{ord}(\chi) \mid (p-1)$ whose conjugates generate $\overline{G}$ (by Minkowski). Consequently: (i) $e \notin \{2,3,4,5\} \implies \overline{G}$ is dihedral; (ii) $\overline{G} = A_4 \implies e = 3$ (since order-$2$ elements lie in $V_4 \trianglelefteq A_4$); and (iii) $\overline{G} = S_4 \implies e \in \{2,4\}$ (since order-$3$ elements lie in $A_4 \trianglelefteq S_4$, \texttt{perm\_order\_three\_mem\_alternating}).
+\end{theorem}
+
+\section{Lean~4 Formalization}
+
+The standalone Lean~4 library \texttt{MaassSpectralGap} (\texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) machine-checks \texttt{sl2\_finite\_order\_fix\_eq\_one}, \texttt{artin\_conductor\_one\_sl2\_impossible}, \texttt{strict\_spectral\_gap\_of\_no\_quarter}, and \texttt{perm\_order\_three\_mem\_alternating} with \textbf{0 errors, 0 \texttt{sorry}, 0 \texttt{native\_decide}}, and strictly \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\begin{thebibliography}{9}
+\bibitem{constantterm_gln}
+Anonymous, \emph{constantterm/gln: Selberg $1/4$ and $\lambda = 1/4$ Maass forms in Lean~4}, GitHub repository, December~25, 2026, \url{https://github.com/constantterm/gln}.
+\end{thebibliography}
+
+\end{document}
