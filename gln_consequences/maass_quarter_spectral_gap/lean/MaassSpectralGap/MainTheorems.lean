@@ -80,7 +80,7 @@ theorem sl2_finite_order_fix_eq_one (M : Matrix (Fin 2) (Fin 2) ℂ) {k : ℕ} (
         rw [hP0 0, hP0 1, hP0 i]
         exact hi
       intro i
-      change (Q * (M * P)) i 0 = _
+      rw [show U = Q * (M * P) by simp only [U, Matrix.mul_assoc]]
       rw [Matrix.mul_apply, Fin.sum_univ_two, hMP0 0, hMP0 1]
       have hQPi := congr_fun (congr_fun hQP i) 0
       simpa [Matrix.mul_apply, Fin.sum_univ_two] using hQPi
