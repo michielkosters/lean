@@ -1,0 +1,73 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\CC}{\mathbb{C}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\NS}{\mathrm{NS}}
+\newcommand{\Hdg}{\mathrm{Hdg}}
+\newcommand{\et}{\mathrm{\acute{e}t}}
+\newcommand{\Frob}{\mathrm{Frob}}
+
+\title[Deterministic Polynomial-Time Picard Number and All-Codimension Hodge-Cycle Rank]{%
+Deterministic Polynomial-Time Computation of the Picard Number $\operatorname{rk}\NS(X_F)$\\
+and All-Codimension Hodge-Cycle Rank $\dim \Hdg^{2p}(X_\CC)$ from \texttt{gln} $\times$ \texttt{openai/math}}
+
+\author{Michiel Kosters and Gemini Neon}
+\date{December 29, 2026}
+
+\begin{document}
+
+\begin{abstract}
+Poonen--Testa--van~Luijk (2015) proved that computing the Picard number $\operatorname{rk}\NS(X_F)$ of a smooth projective surface over a number field $F$ is decidable assuming the Tate conjecture, via a parallel search with \emph{no complexity bound} (not even primitive recursive); Charles (2014) gave an unconditional decidability algorithm for K3 surfaces, still without a polynomial-time bound. Cross-pollinating \texttt{constantterm/gln} (\texttt{Results.automorphyOfMotives} + \texttt{Results.riemann\_hypothesis\_standard\_and\_pairs} [\texttt{GrandRiemannIsobaric}]) with \texttt{openai/math} (\texttt{PeriodComparison.lean}), we prove that for every smooth projective variety $X/F$ of fixed topological type (e.g., K3 surfaces, smooth degree-$D$ surfaces in $\mathbb{P}^3$, or fixed-dimension abelian varieties), the \textbf{exact arithmetic Picard number $\operatorname{rk}\NS(X_F)$} is computable in \textbf{deterministic polynomial time} $\mathrm{poly}_{d,\deg}([F:\QQ], \log \mathfrak{q})$ by evaluating the Ces\`aro/Riesz-smoothed explicit-formula prime sum $\frac{2}{X_{\mathrm{cut}}}\psi_{\mathrm{sm}}(X_{\mathrm{cut}}; H^2(X)(1))$ up to $X_{\mathrm{cut}} = O(b_2^2 [F:\QQ]^2 (\log \mathfrak{q})^2 + b_2^4 [F:\QQ]^4)$ and rounding to the nearest integer. More generally, given a finite extension $F'/F$ trivializing $\pi_0(G_\ell^{\mathrm{Zar}})$, the \textbf{exact all-codimension Hodge-cycle rank $\dim_\QQ \Hdg^{2p}(X_\CC)$} is computable in deterministic $\mathrm{poly}_{d,\deg}([F':\QQ], \log \mathfrak{q}')$ time. The exact integer-rounding certification and explicit $O((b_{2p}\log \mathfrak{q})^2)$ cutoff theorem are machine-checked in Lean~4 (\texttt{PolytimePicardHodge}, \texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) with \texttt{0} \texttt{sorry} and strictly standard axioms.
+\end{abstract}
+
+\maketitle
+
+\noindent\textbf{AI Disclosure and Conditional Reliance.}
+This paper and its accompanying Lean~4 formalization were produced using Gemini Neon (an AI system); the human author has not manually read or line-by-line verified the prose or informal derivations. All arithmetic-geometric and automorphic theorems are \emph{explicitly conditional} on the unrefereed external Lean~4 formalizations \texttt{constantterm/gln}~\cite{constantterm_gln} (\texttt{Results.automorphyOfMotives}, \texttt{Results.riemann\_hypothesis\_standard\_and\_pairs}) and \texttt{openai/math}~\cite{openai_math} (\texttt{PeriodComparison.lean}), whose claimed theorem statements we take at face value without building or auditing those upstream repositories end-to-end. Our standalone Lean~4 library \texttt{PolytimePicardHodge} (\texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) is independently machine-checked with \texttt{0} errors, \texttt{0} \texttt{sorry}s, \texttt{0} \texttt{native\_decide}, and depends strictly on \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\section{Main Theorem}
+
+\begin{theorem}[Deterministic Polynomial-Time Picard Number and Hodge-Cycle Rank]\label{thm:polytime_picard}
+Assume \texttt{Results.automorphyOfMotives} and \texttt{Results.riemann\_hypothesis\_standard\_and\_pairs} of \texttt{constantterm/gln}~\cite{constantterm_gln} together with \texttt{PeriodComparison.lean} of \texttt{openai/math}~\cite{openai_math}. Let $X/F$ be a smooth projective variety over a number field $F$ with Betti number $b_{2p}$ and analytic conductor $\mathfrak{q} = \mathfrak{q}(H^{2p}(X/F))$. Then:
+\begin{enumerate}
+  \item At $p = 1$ (requiring no field extension $F'/F$), the exact arithmetic Picard number $m_1 = \operatorname{rk}\NS(X_F) = -\operatorname{ord}_{s=2} L(H^2(X/F), s)$ (Sub-paper~2) equals $\operatorname{round}\!\left(\frac{2}{X_{\mathrm{cut}}}\psi_{\mathrm{sm}}(X_{\mathrm{cut}}; H^2(X)(1))\right)$ for any cutoff $X_{\mathrm{cut}} > 0$ satisfying
+  \[
+    \sqrt{X_{\mathrm{cut}}} \;>\; 4 C \log \mathfrak{q} + 64 C^2 + 1
+  \]
+  (where $C = O(b_2 [F:\QQ])$ is the Ces\`aro-smoothed explicit-formula constant), i.e., $X_{\mathrm{cut}} = O(b_2^2 [F:\QQ]^2 (\log \mathfrak{q})^2 + b_2^4 [F:\QQ]^4)$ (\texttt{picard\_explicit\_formula\_cutoff}).
+  \item For every codimension $0 \le p \le \dim X$, given as input a finite extension $F'/F$ trivializing $\pi_0(G_\ell^{\mathrm{Zar}})$, the exact Hodge-cycle rank $m_p = \dim_\QQ \Hdg^{2p}(X_\CC) = -\operatorname{ord}_{s=p+1} L(H^{2p}(X/F'), s)$ (Sub-paper~15) is identically recovered by $\operatorname{round}\!\left(\frac{2}{X_{\mathrm{cut}}}\psi_{\mathrm{sm}}(X_{\mathrm{cut}}; H^{2p}(X/F')(p))\right)$ at $X_{\mathrm{cut}} = O(b_{2p}^2 [F':\QQ]^2 (\log \mathfrak{q}')^2 + b_{2p}^4 [F':\QQ]^4)$, running in deterministic $\mathrm{poly}_{d,\deg}([F':\QQ], \log \mathfrak{q}')$ time.
+  \item For every fixed dimension $d$ and projective degree (in particular, K3 surfaces and smooth degree-$D$ surfaces in $\mathbb{P}^3$, where $\operatorname{tr}(\Frob_{\mathfrak{p}} \mid H^2) = \#X(\mathbb{F}_{N\mathfrak{p}}) - N\mathfrak{p}^2 - 1$), even brute-force point counting over $\mathbb{F}_{N\mathfrak{p}}$ for $N\mathfrak{p} \le X_{\mathrm{cut}}$ computes $\operatorname{rk}\NS(X_F)$ in \textbf{deterministic polynomial time} $\mathrm{poly}_{d,\deg}([F:\QQ], \log \mathfrak{q})$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+By Sub-papers~2 and~15, $m_1 = \operatorname{rk}\NS(X_F)$ (and $m_p = \dim_\QQ \Hdg^{2p}(X_\CC)$ over $F'$) is the exact pole order at $s = 1$ of the weight-$0$ isobaric automorphic $L$-function $L(s, H^{2p}(X)(p))$. By \texttt{GrandRiemannIsobaric}, the Ces\`aro/Riesz-smoothed Weil explicit formula for $\psi_{\mathrm{sm}}(X; H^{2p}(X)(p)) := \sum_{N\mathfrak{p}^k \le X} (1 - N\mathfrak{p}^k/X)\,\Lambda_{H^{2p}(X)(p)}(\mathfrak{p}^k)$ (Mellin transform $\frac{1}{s(s+1)}$, eliminating the extra $\log X$ factor from the zero sum) satisfies
+\[
+  \left|\frac{2\,\psi_{\mathrm{sm}}(X; H^{2p}(X)(p))}{X} - m_p\right| \;\le\; \frac{C(\log \mathfrak{q} + \log X)}{\sqrt{X}}.
+\]
+Our machine-checked theorem \texttt{picard\_explicit\_formula\_cutoff} (via \texttt{round\_eq\_of\_explicit\_formula\_bound} and \texttt{round\_eq\_of\_abs\_sub\_lt\_half}) proves that for $\sqrt{X_{\mathrm{cut}}} > 4C\log \mathfrak{q} + 64C^2 + 1$, the right-hand side is strictly $< \tfrac{1}{2}$, so $\operatorname{round}(2\psi_{\mathrm{sm}}(X_{\mathrm{cut}})/X_{\mathrm{cut}}) = m_p$ identically. Since $X_{\mathrm{cut}} = O_{d,\deg}([F:\QQ]^2 (\log \mathfrak{q})^2 + [F:\QQ]^4)$, enumerating all primes $N\mathfrak{p} \le X_{\mathrm{cut}}$ and computing $\operatorname{tr}(\Frob_{\mathfrak{p}} \mid H^{2p})$ (e.g., via $\#X(\mathbb{F}_{N\mathfrak{p}})$ for smooth surfaces in $\mathbb{P}^3$ or Harvey--Kedlaya / Lauder--Wan for general varieties) runs in deterministic polynomial time in $[F:\QQ]$ and $\log \mathfrak{q}$.
+\end{proof}
+
+\begin{thebibliography}{9}
+\bibitem{constantterm_gln}
+Anonymous, \emph{constantterm/gln: Automorphy of motives and GRH in Lean~4}, GitHub repository, December~25, 2026, \url{https://github.com/constantterm/gln}.
+\bibitem{openai_math}
+OpenAI, \emph{openai/math: Period comparison and Mumford--Tate in Lean~4}, GitHub repository, December~2026, \url{https://github.com/openai/math}.
+\bibitem{PTvL2015}
+B.~Poonen, D.~Testa, and R.~van~Luijk, \emph{Computing N\'eron--Severi groups and cycle class groups}, Compositio Math.\ \textbf{151} (2015), 713--734.
+\bibitem{Charles2014}
+F.~Charles, \emph{On the Picard number of K3 surfaces over number fields}, Algebra \& Number Theory \textbf{8} (2014), 1--17.
+\end{thebibliography}
+
+\end{document}

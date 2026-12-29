@@ -1,0 +1,80 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\ZZ}{\mathbb{Z}}
+
+\title[Universal Mestre--Brumer Analytic Rank Bounds for All Abelian Varieties]{%
+Universal Mestre--Brumer Analytic Rank Bounds for All Elliptic Curves\\
+and Higher-Genus Jacobians over All Number Fields from \texttt{constantterm/gln}}
+
+\author{Michiel Kosters and Gemini Neon}
+\date{December 29, 2026}
+
+\begin{document}
+
+\begin{abstract}
+From \texttt{constantterm/gln}'s Hasse--Weil analytic continuation, automorphy, and Generalized Riemann Hypothesis for smooth projective varieties (\texttt{Results.hasse\_weil\_smooth\_proper}, \texttt{Results.galois\_to\_automorphic}, and \texttt{Results.riemann\_hypothesis\_automorphic\_and\_sato\_tate}), we establish the \textbf{universal Mestre--Brumer analytic rank upper bound}
+\[
+  \operatorname{ord}_{s=1} L(s, A/K) \;\le\; \left(\frac{1}{2} + o(1)\right) \frac{\log Q(A/K)}{\log\log Q(A/K)}
+\]
+for \emph{every} $g$-dimensional abelian variety $A$ over \emph{every} number field $K$ (including elliptic curves over non-totally-real number fields and all higher-genus Jacobians $J(C)/K$, for which even analytic continuation to $s = 1$ was previously open). Computationally, this certifies Mestre--Bober explicit-formula analytic-rank upper bounds in $\mathrm{poly}(\log Q)$ time across LMFDB, PARI/GP, and Magma (including high-rank curves such as Elkies's rank-28/29 records). We explicitly note that bounding algebraic Mordell--Weil rank for $r \ge 2$ additionally requires BSD. The positive-definite Weil explicit-formula rank drop, exact Fej\'er-kernel bandwidth optimization $\Delta = 2\log(\frac{\log Q}{\log\log Q})$, and asymptotic $(\tfrac{1}{2}+\varepsilon)\frac{\log Q}{\log\log Q}$ reduction are machine-checked in Lean~4 (\texttt{MestreBrumerRank}, \texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) with \texttt{0} \texttt{sorry} and strictly standard axioms.
+\end{abstract}
+
+\maketitle
+
+\noindent\textbf{AI Disclosure and Conditional Reliance.}
+This paper and its accompanying Lean~4 formalization were produced using Gemini Neon (an AI system); the human author has not manually read or line-by-line verified the prose or informal derivations. All arithmetic-geometric and automorphic theorems are \emph{explicitly conditional} on the unrefereed external Lean~4 formalization \texttt{constantterm/gln}~\cite{constantterm_gln} (\texttt{Results.hasse\_weil\_smooth\_proper}, \texttt{Results.galois\_to\_automorphic}, and \texttt{Results.riemann\_hypothesis\_automorphic\_and\_sato\_tate}), whose claimed theorem statements we take at face value without building or auditing that upstream repository end-to-end. Our standalone Lean~4 library \texttt{MestreBrumerRank} (\texttt{v4.36.0} / Mathlib~\texttt{v4.36.0}) is independently machine-checked with \texttt{0} errors, \texttt{0} \texttt{sorry}s, \texttt{0} \texttt{native\_decide}, and depends strictly on \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\section{Main Theorem}
+
+\begin{theorem}[Universal Mestre--Brumer Analytic Rank Bound in All Dimensions and Number Fields]\label{thm:mestre_brumer}
+Assume \texttt{Results.hasse\_weil\_smooth\_proper}, \texttt{Results.galois\_to\_automorphic}, and \texttt{Results.riemann\_hypothesis\_automorphic\_and\_sato\_tate} of \texttt{constantterm/gln}~\cite{constantterm_gln}. Let $A/K$ be any $g$-dimensional abelian variety over a number field $K$ with analytic conductor $Q = Q(A/K)$ (where $Q = N(\mathfrak{N}_A)\,|d_K|^{2g}$ up to archimedean constants), and let $r_{\mathrm{an}}(A/K) := \operatorname{ord}_{s=1} L(s, A/K)$. Then:
+\begin{enumerate}
+  \item For every even admissible test function $F$ with $\widehat{F}(\gamma) \ge 0$ for all $\gamma \in \RR$ and $\widehat{F}(0) > 0$,
+  \[
+    r_{\mathrm{an}}(A/K) \;\le\; \frac{F(0)\log Q + E(F)}{\widehat{F}(0)}
+  \]
+  (\texttt{mestre\_explicit\_formula\_rank\_le}), computable in $\mathrm{poly}_g([K:\QQ], \log Q)$ time whenever $\operatorname{supp}(F) \subseteq [-\Delta, \Delta]$ with $\Delta = O(\log\log Q)$.
+  \item Taking the Fej\'er kernel $F_\Delta(t) = \max(1 - |t|/\Delta, 0)$ with $\Delta = 2(\log\log Q - \log\log\log Q)$ (for $\log\log Q > 1$) and prime-sum constant $C = C(g, [K:\QQ])$ yields
+  \[
+    r_{\mathrm{an}}(A/K) \;\le\; \frac{\log Q + C \frac{\log Q}{\log\log Q}}{2(\log\log Q - \log\log\log Q)} \;=\; \left(\frac{1}{2} + o_{g,[K:\QQ]}(1)\right)\frac{\log Q}{\log\log Q}
+  \]
+  (\texttt{fejer\_rank\_bound\_explicit} and \texttt{mestre\_brumer\_asymptotic\_half\_plus\_eps}).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+By \texttt{hasse\_weil\_smooth\_proper}, \texttt{galois\_to\_automorphic}, and GRH, all nontrivial zeros of $L(s, A/K)$ lie on the critical line $\operatorname{Re}(s) = 1$, i.e., $\rho = 1 + i\gamma$ ($\gamma \in \RR$), with $\gamma = 0$ occurring with multiplicity $r_{\mathrm{an}}(A/K)$. Weil's explicit formula for $F$ with $\widehat{F} \ge 0$ gives
+\[
+  r_{\mathrm{an}}(A/K)\,\widehat{F}(0) + \sum_{\gamma \neq 0} \widehat{F}(\gamma) \;=\; F(0)\log Q + E(F),
+\]
+where the prime-sum error $E(F_\Delta)$ for the Fej\'er kernel is bounded by $C \cdot e^{\Delta/2}$ via Deligne/Ramanujan ($|\alpha_{\mathfrak{p},j}| = N\mathfrak{p}^{1/2}$) and the Prime Ideal Theorem. Dropping the nonnegative tail $\sum_{\gamma \neq 0} \widehat{F}(\gamma) \ge 0$ (\texttt{mestre\_explicit\_formula\_rank\_le}, \texttt{fejer\_rank\_bound\_general}) and setting $\Delta = 2(\log\log Q - \log\log\log Q)$ so that $e^{\Delta/2} = \frac{\log Q}{\log\log Q}$ identically (\texttt{fejer\_rank\_bound\_explicit}) yields the exact explicit bound and the sharp $(\frac{1}{2} + \varepsilon)\frac{\log Q}{\log\log Q}$ asymptotics (\texttt{mestre\_brumer\_asymptotic\_half\_plus\_eps}).
+\end{proof}
+
+\begin{remark}[Scope: Analytic vs.\ Algebraic Rank]
+Theorem~\ref{thm:mestre_brumer} bounds the \emph{analytic} rank $\operatorname{ord}_{s=1} L(s, A/K)$. Bounding the algebraic Mordell--Weil rank $\operatorname{rk} A(K)$ for ranks $\ge 2$ additionally requires the Birch--Swinnerton-Dyer conjecture (not included in \texttt{constantterm/gln}).
+\end{remark}
+
+\begin{thebibliography}{9}
+\bibitem{constantterm_gln}
+Anonymous, \emph{constantterm/gln: Hasse--Weil and GRH for smooth proper varieties in Lean~4}, GitHub repository, December~25, 2026, \url{https://github.com/constantterm/gln}.
+\bibitem{Mestre1986}
+J.-F.~Mestre, \emph{Formules explicites et minorations de conducteurs de vari\'et\'es alg\'ebriques}, Compositio Math.\ \textbf{58} (1986), 209--232.
+\bibitem{Brumer1992}
+A.~Brumer, \emph{The average rank of elliptic curves.~I}, Invent.\ Math.\ \textbf{109} (1992), 445--472.
+\bibitem{Bober2013}
+J.~W.~Bober, \emph{Conditioning on the Riemann hypothesis for elliptic curves}, LMS J.\ Comput.\ Math.\ \textbf{16} (2013), 1--15.
+\end{thebibliography}
+
+\end{document}

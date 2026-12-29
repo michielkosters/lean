@@ -1,0 +1,11 @@
+name = "PolytimePicardHodge"
+version = "0.1.0"
+defaultTargets = ["PolytimePicardHodge"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "PolytimePicardHodge"
