@@ -49,16 +49,16 @@ Classical universal approximation theorems characterize fixed-depth neural netwo
 \section{Preliminaries and Notation}
 \label{sec:prelim}
 
-Let $n, m \ge 1$, $1 \le p < \infty$, and $k \ge 0$. Throughout, $K \subset \R^n$ denotes any compact set with non-empty interior (for $C^k(K;\R^m)$, the closure of a bounded open set). A map $F : \R^r \to \R^s$ is \emph{affine} if $F(z) = Mz + b$ for some $M \in \R^{s \times r}$ and $b \in \R^s$, and \emph{affine almost everywhere (a.e.)} if it agrees with an affine map outside a Lebesgue null set.
+Let $n, m \ge 1$, $1 \le p < \infty$, and $k \ge 0$. Throughout, $K \subset \R^n$ denotes any compact set with non-empty interior. We define $C^k(K;\R^m) := \{g|_K : g \in C^k(\R^n;\R^m)\}$ equipped with the norm $\|g\|_{C^k(K)} := \max_{|\alpha| \le k} \sup_{x \in K} \|\partial^\alpha g(x)\|$ (matching Pinkus~\cite{pinkus1999}; on a compact convex set or box this coincides with the standard intrinsic $C^k$ space). A map $F : \R^r \to \R^s$ is \emph{affine} if $F(z) = Mz + b$ for some $M \in \R^{s \times r}$ and $b \in \R^s$, and \emph{affine almost everywhere (a.e.)} if it agrees with an affine map outside a Lebesgue null set.
 
 \begin{definition}[Network Classes]
-Let $f : \R \to \R$ be applied coordinatewise to vectors.
+Let $f : \R \to \R$ be applied coordinatewise to vectors, and let $F : \R^r \to \R^s$ be a vector activation.
 \begin{enumerate}
     \item \emph{Plain feedforward networks (MLPs):} $\N_{n,m}(f; L, W)$ is the class of maps $\Phi : \R^n \to \R^m$ of the form
     \[
         \Phi(x) = A_L \circ f \circ A_{L-1} \circ \cdots \circ f \circ A_0(x),
     \]
-    where each $A_\ell(z) = M_\ell z + b_\ell$ is affine and all hidden layer widths satisfy $w_\ell \le W$. We set $\N_{n,m}(f; L, \infty) := \bigcup_{W \ge 1} \N_{n,m}(f; L, W)$ and $\N_{n,m}(f; \infty, \infty) := \bigcup_{L,W \ge 1} \N_{n,m}(f; L, W)$.
+    where each $A_\ell(z) = M_\ell z + b_\ell$ is affine and all hidden layer widths satisfy $w_\ell \le W$. We set $\N_{n,m}(f; L, \infty) := \bigcup_{W \ge 1} \N_{n,m}(f; L, W)$ and $\N_{n,m}(f; \infty, \infty) := \bigcup_{L,W \ge 1} \N_{n,m}(f; L, W)$. For a vector activation $F : \R^r \to \R^s$, $\N_{n,m}(F; \infty, \infty)$ is defined identically by replacing coordinatewise $f$ at layer $\ell$ with the parallel block map $F^{\oplus w_\ell} : \R^{w_\ell r} \to \R^{w_\ell s}$.
     \item \emph{Rank-$1$ residual networks (narrow ResNets):} For $W \ge n+m$, let $\ResNet_{n,m}(f; \infty, W)$ be the class of maps $\Psi = P \circ T_L \circ \cdots \circ T_1 \circ E$ ($L \ge 1$), where $E : \R^n \to \R^W$ is the zero-padded embedding $x \mapsto (x, 0)$, $P : \R^W \to \R^m$ projects onto the $m$ output coordinates, and each layer $T_\ell : \R^W \to \R^W$ is a \emph{rank-$1$ residual update}:
     \[
         T_\ell(h) = A_\ell h + c_\ell + u_\ell f(v_\ell^\top h + b_\ell), \qquad A_\ell \in \R^{W \times W},\; u_\ell, v_\ell, c_\ell \in \R^W,\; b_\ell \in \R.
@@ -74,7 +74,7 @@ Let $f : \R \to \R$ be applied coordinatewise to vectors.
 
 \begin{theorem}[Master Characterization of Universal Activations]
 \label{thm:master}
-In each row of Table~\ref{tab:master}, the stated network class is dense in the target space $\mathcal{X}$ for every admissible compact $K$ \textbf{if and only if} the activation satisfies the stated characterization.
+In each row of Table~\ref{tab:master}, the following are equivalent: \textup{(i)}~the stated network class is dense in $\mathcal{X}$ for every admissible compact $K$ \textup{(}and, in Row~3, for every finite Borel measure $\mu$ on $K$\textup{)}; \textup{(ii)}~the activation satisfies the stated characterization.
 \end{theorem}
 
 \begin{table}[htbp]
@@ -89,15 +89,15 @@ In each row of Table~\ref{tab:master}, the stated network class is dense in the 
 \# & Architecture Regime & Activation \& Regularity & Target Space $\mathcal{X}$ & Characterization ($\iff$) & Source \\
 \midrule
 1 & Fixed depth $L \ge 1$, arb.\ width MLP & $f \in C(\R)$ & $C(K;\R^m)$ & $f$ is \textbf{not a polynomial} & Leshno et al.~\cite{leshno1993}; Pinkus~\cite{pinkus1999} \\
-2 & Fixed depth $L \ge 1$, arb.\ width MLP & $f \in L^p_{\loc}(\R)$ (singular allowed) & $L^p(K;\R^m)$ & $f$ is \textbf{not a polynomial a.e.} & Pinkus~\cite{pinkus1999} + Sec.~\ref{sec:proofs} \\
-3 & Arb.\ depth \& width MLP & $f \in C(\R)$ & $C(K;\R^m)$ \& $L^p(K,\mu;\R^m)$ & $f$ is \textbf{not affine} & Row~1 + Lem.~\ref{lem:fd} + Lusin \\
+2 & Shallow ($L = 1$), arb.\ width MLP & $f \in L^p_{\loc}(\R)$ (singular allowed) & $L^p(K;\R^m)$ & $f$ is \textbf{not a polynomial a.e.} & Pinkus~\cite{pinkus1999} + Sec.~\ref{sec:proofs} \\
+3 & Arb.\ depth \& width MLP & $f \in C(\R)$ & $C(K;\R^m)$ \& all $L^p(K,\mu;\R^m)$ & $f$ is \textbf{not affine} & Row~1 + Lem.~\ref{lem:fd} + Lusin \\
 4 & Arb.\ depth \& width MLP & $f \in L^p_{\loc}(\R)$ & $L^p(K;\R^m)$ & $f$ is \textbf{not affine a.e.} & Row~2 + Lem.~\ref{lem:fd}--\ref{lem:null} \\
-5 & Arb.\ depth \& width MLP & $f \in C^k(\R)$ & $C^k(K;\R^m)$ & $f$ is \textbf{not affine} \textit{(fixed $L$: non-poly)} & Hornik et al.~\cite{hornik1990}; Pinkus~\cite{pinkus1999} \\
+5 & Arb.\ depth \& width MLP & $f \in C^k(\R)$ & $C^k(K;\R^m)$ & $f$ is \textbf{not affine} \textit{(fixed $L$: non-poly)} & Hornik et al.~\cite{hornik1990}; Pinkus~\cite{pinkus1999} + Lem.~\ref{lem:fd} \\
 6 & Fixed width $n{+}m{+}2$ plain MLP & $f \in C(\R)$, $C^1$ at some $x_0$ with $f'(x_0)\ne 0$ & $C(K;\R^m)$ & $f$ is \textbf{not affine} & Kidger--Lyons~\cite{kidger2020}, Thm.~3.2 \\
 7 & Fixed width $n{+}m{+}2$ rank-$1$ ResNet \textit{($n{+}m$ if non-poly)} & $f \in C^k(\R)$, $k \ge 0$ \textit{(no diff.\ for $k=0$)} & $C^k(K;\R^m)$ & $f$ is \textbf{not affine} & \textbf{Theorem~\ref{thm:narrow}} \\
 8 & Fixed width $n{+}m{+}2$ rank-$1$ ResNet \textit{($n{+}m$ if non-poly a.e.)} & $f \in L^p_{\loc}(\R)$ \textit{(unbounded \& discont.)} & $L^p(K;\R^m)$ & $f$ is \textbf{not affine a.e.} & \textbf{Theorem~\ref{thm:narrow}} \\
 9 & Arb.-depth MLP or width-$(n{+}m{+}2)$ ResNet & Vector $F \in C^k(\R^r;\R^s)$ ($\softmax$, $\SwiGLU$, $\LayerNorm$) & $C^k(K;\R^m)$ & $F$ is \textbf{not affine} & \textbf{Theorem~\ref{thm:vector}} \\
-10 & Finite-rank Neural Operators $\Op_{X,Y}(f)$ & $f \in C(\R)$; $X,Y$ Banach with AP ($\dim \ge 1$) & $C(K;Y)$, compact $K \subset X$ & $f$ is \textbf{not affine} & \textbf{Theorem~\ref{thm:banach}} \\
+10 & Finite-rank Neural Operators $\Op_{X,Y}(f)$ & $f \in C(\R)$; $X,Y$ Banach with AP ($\dim \ge 1$) & $C(K;Y)$, all compact $K \subset X$ & $f$ is \textbf{not affine} & \textbf{Theorem~\ref{thm:banach}} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -124,12 +124,12 @@ Let $K \subset \R^n$ be compact with non-empty interior, $1 \le p < \infty$, and
 
 \begin{theorem}[Vector-Valued Activation Universality]
 \label{thm:vector}
-Let $F \in C^k(\R^r;\R^s)$ ($k \ge 0$). Then both arbitrary-depth/width MLPs with activation $F$ and width-$(n+m+2)$ residual networks with one evaluation of $F$ per layer are dense in $C^k(K;\R^m)$ \textbf{if and only if} $F$ is not affine. In particular, $\softmax$, $\LayerNorm$, $\SwiGLU$, $\MaxPool$, and bilinear maps $(z_1, z_2) \mapsto z_1 z_2$ are all universal at fixed width $n+m+2$.
+Let $F \in C^k(\R^r;\R^s)$ ($k \ge 0$). Then both $\N_{n,m}(F; \infty, \infty)$ and width-$(n+m+2)$ residual networks with one evaluation of $F$ per layer are dense in $C^k(K;\R^m)$ \textbf{if and only if} $F$ is not affine. In particular, $\softmax$ ($r \ge 2$), $\LayerNorm$ ($\varepsilon > 0$, $r \ge 2$), $\SwiGLU$, and bilinear maps $(z_1, z_2) \mapsto z_1 z_2$ are universal in every $C^k(K;\R^m)$ ($k \ge 0$), while $\MaxPool$ ($r \ge 2$) is universal in $C(K;\R^m)$, all at fixed width $n+m+2$.
 \end{theorem}
 
 \begin{theorem}[Banach-Space Neural Operator Universality]
 \label{thm:banach}
-Let $X, Y$ be non-trivial real Banach spaces with the approximation property (e.g., any Hilbert space, $L^p(\Omega)$, $C(M)$, or Sobolev space), and let $f \in C(\R)$. Then $\Op_{X,Y}(f)$ is dense in $C(K;Y)$ for every compact $K \subset X$ \textbf{if and only if} $f$ is not affine.
+Let $X, Y$ be non-trivial real Banach spaces with the approximation property (e.g., any Hilbert space, $L^p(\Omega)$, $C(M)$, or Sobolev space), and let $f \in C(\R)$. The following are equivalent: \textup{(i)}~for every compact $K \subset X$, $\Op_{X,Y}(f)$ is dense in $C(K;Y)$; \textup{(ii)}~$f$ is not affine.
 \end{theorem}
 
 %======================================================================
@@ -173,16 +173,18 @@ Let $F : \R^r \to \R^s$ be any map (no regularity assumed). Then $F$ is non-affi
 Sufficiency is immediate. Conversely, suppose every line restriction of $F_j$ is affine, and set $g(z) := F_j(z) - F_j(0)$. Taking $z_0 = 0$ gives $g(tv) = t g(v)$ for all $t \in \R$. Taking the line through $u, w \in \R^r$ at $t = \frac{1}{2}$ gives $g(\frac{u+w}{2}) = \frac{1}{2}(g(u) + g(w))$, whence $g(u+w) = 2g(\frac{u+w}{2}) = g(u) + g(w)$. Thus $g$ is linear and $F_j$ is affine for every $j$, so $F$ is affine.
 \end{proof}
 
-\begin{proof}[Proof of Row~2 ($L^p_{\loc}$ Extension)]
-Let $f \in L^p_{\loc}(\R)$ be non-polynomial a.e., and let $g \in L^q(K)$ ($\frac{1}{p}+\frac{1}{q}=1$) annihilate $f(w^\top x + b)$ for all $w \in \R^n \setminus \{0\}$ and $b \in \R$ (each $x \mapsto f(w^\top x + b)$ lies in $L^p(K)$ by Fubini's theorem). For any $\phi \in C_c^\infty(\R)$, Fubini's theorem gives
+\begin{proof}[Proof of Row~2 ($L = 1$, $L^p_{\loc}$ Extension)]
+By coordinatewise linearity it suffices to take $m = 1$. Let $f \in L^p_{\loc}(\R)$ be non-polynomial a.e., and let $g \in L^q(K)$ ($\frac{1}{p}+\frac{1}{q}=1$) annihilate $f(w^\top x + b)$ for all $w \in \R^n \setminus \{0\}$ and $b \in \R$ (each $x \mapsto f(w^\top x + b)$ lies in $L^p(K)$ by Fubini's theorem). For any $\phi \in C_c^\infty(\R)$, Fubini's theorem gives
 \[
     \int_K g(x)\,(f * \phi)(w^\top x + b)\,dx = 0 \qquad \forall w \ne 0,\; b \in \R,
 \]
-and by continuity of $f * \phi$ also for $w = 0$. If $f * \phi$ were a polynomial for every $\phi \in C_c^\infty(\R)$, the Baire category theorem on the Fr\'echet space $C_c^\infty([-1,1])$ would yield a uniform degree $D$ such that $(f * \phi)^{(D+1)} \equiv 0$ for all $\phi$, hence $f^{(D+1)} = 0$ in $\mathcal{D}'(\R)$, forcing $f$ to be a polynomial a.e.---a contradiction. Thus some $f * \phi \in C^\infty(\R)$ is non-polynomial, so $g = 0$ a.e.\ by Row~1.
+and by continuity of $f * \phi$ also for $w = 0$. For each $D \ge 0$, the set $F_D := \{\phi \in C_c^\infty([-1,1]) : (f*\phi)^{(D+1)} \equiv 0\}$ is a closed linear subspace of the Fr\'echet space $C_c^\infty([-1,1])$. If $f * \phi$ were a polynomial for every $\phi \in C_c^\infty([-1,1])$, then $\bigcup_{D \ge 0} F_D = C_c^\infty([-1,1])$; by the Baire category theorem some $F_D$ has non-empty interior and hence $F_D = C_c^\infty([-1,1])$. Testing against a standard mollifier sequence $\phi_j \in C_c^\infty([-1,1])$ yields $f^{(D+1)} = 0$ in $\mathcal{D}'(\R)$, forcing $f$ to be a polynomial a.e.---a contradiction. Thus some $f * \phi \in C^\infty(\R)$ is non-polynomial, so $g = 0$ a.e.\ by Row~1.
 \end{proof}
 
-\begin{proof}[Proof of Theorem~\ref{thm:narrow} (and Rows~3--5, 7--8)]
-\emph{Necessity ($\Rightarrow$).} If $f$ is affine (resp.\ affine a.e.\ off a null set $E$), induction on depth using Lemma~\ref{lem:null} shows every network is affine (resp.\ affine a.e.) and cannot approximate $x \mapsto (\|x\|^2, 0, \dots, 0)$ on $K$.
+\begin{proof}[Proof of Theorem~\ref{thm:narrow} (and Rows~1, 3--5, 7--8)]
+\emph{Fixed depth $L \ge 2$ in Rows~1 and~5.} When $f \in C^k(\R)$ is non-polynomial, $L = 1$ density~\cite{leshno1993,pinkus1999} extends to any fixed $L \ge 2$ by composing $L-1$ one-hidden-layer $C^k$-approximations of the identity map on a sufficiently large box $[-R, R]^n$ with a $1$-hidden-layer approximation of the target.
+
+\emph{Necessity ($\Rightarrow$).} If $f$ is affine (resp.\ affine a.e.\ off a null set $E$), induction on depth using Lemma~\ref{lem:null} shows every network is affine (resp.\ affine a.e.: when $v_\ell^\top h_{\ell-1} + b_\ell$ is a constant $c$ a.e., $f(c) \in \R$ is still a finite constant even if $c \in E$) and cannot approximate $x \mapsto (\|x\|^2, 0, \dots, 0)$ on $K$.
 
 \emph{Sufficiency ($\Leftarrow$).} Suppose $f$ is not affine (resp.\ not affine a.e.).
 \begin{itemize}
@@ -193,16 +195,16 @@ and by continuity of $f * \phi$ also for $w = 0$. If $f * \phi$ were a polynomia
         \item For $s = 2, \dots, r$: by Lemma~\ref{lem:fd}, $u \cdot x_{i_s}$ is a fixed linear combination of the $4(d-1)$ terms $p(\pm(u+x_{i_s}) + \tau + k)$ and $p(\pm(u-x_{i_s}) + \tau + k)$ ($0 \le k \le d-2$). Since none depends on $v$, accumulate them sequentially into $v$ using $4(d-1)$ pure rank-$1$ updates, then apply the affine reset $(u, v) \leftarrow (v, 0)$. When $u - x_{i_s} \equiv 0$, every argument is $\tau + k \notin E$ so $f = p$ everywhere; otherwise all arguments are non-constant polynomials, so Lemma~\ref{lem:null} ensures $f = p$ a.e.
         \item After $s = r$, $u = x_{i_1}\cdots x_{i_r}$ (a.e.); apply the affine update $y_j \leftarrow y_j + \beta u$, $(u, v) \leftarrow (0, 0)$.
     \end{enumerate}
-    Repeating over all monomials yields $\Psi \in \ResNet_{n,m}(f; \infty, n+m+2)$ with $\Psi = Q$ (resp.\ $\Psi = Q$ a.e.). Density of polynomials in $C^k(K;\R^m)$ and $L^p(K;\R^m)$ completes the proof. (In Row~3, density in $L^p(K,\mu;\R^m)$ for any finite Borel measure $\mu$ follows from Lusin's theorem; for plain MLPs in Rows~3--5, the same Lemma~\ref{lem:fd}--\ref{lem:null} construction works without skip connections by carrying coordinates via $\Delta^{d-1}p(z) = d! a_d z + \mathrm{const}$.) \qedhere
+    Repeating over all monomials yields $\Psi \in \ResNet_{n,m}(f; \infty, n+m+2)$ with $\Psi = Q$ (resp.\ $\Psi = Q$ a.e.). Density of polynomials in $C^k(K;\R^m)$ and $L^p(K;\R^m)$ completes the proof. (In Row~3, density in $L^p(K,\mu;\R^m)$ for every finite Borel measure $\mu$ on $K$ follows from Lusin's theorem; for plain MLPs in Rows~3--5, the same Lemma~\ref{lem:fd}--\ref{lem:null} construction works without skip connections by carrying non-constant intermediate polynomials via a shifted difference $\Delta^{d-1}p(\cdot + \tau') = d! a_d z + \mathrm{const}$ with $\tau'+k \notin E$ for $0 \le k \le d-1$.) \qedhere
 \end{itemize}
 \end{proof}
 
 \begin{proof}[Proof of Theorem~\ref{thm:vector}]
-If $F$ is affine, all networks are affine. If $F \in C^k(\R^r;\R^s)$ is non-affine, Lemma~\ref{lem:line} yields $j, z_0, v$ such that $f(t) := F_j(z_0 + tv) \in C^k(\R)$ is non-affine. Every rank-$1$ update $h \mapsto h + u_\ell f(v_\ell^\top h + b_\ell)$ is realized by a single evaluation $h \mapsto h + (u_\ell e_j^\top) F(v v_\ell^\top h + (z_0 + b_\ell v))$, and Theorem~\ref{thm:narrow}(1) applies directly.
+If $F$ is affine, all networks are affine. If $F \in C^k(\R^r;\R^s)$ is non-affine, Lemma~\ref{lem:line} yields $j, z_0, v$ such that $f(t) := F_j(z_0 + tv) \in C^k(\R)$ is non-affine. Every rank-$1$ residual layer $h \mapsto A_\ell h + c_\ell + u_\ell f(v_\ell^\top h + b_\ell)$ is realized identically by $h \mapsto A_\ell h + c_\ell + (u_\ell e_j^\top) F(v v_\ell^\top h + (z_0 + b_\ell v))$, so Theorem~\ref{thm:narrow}(1) gives the fixed-width ResNet claim. Likewise, any scalar MLP hidden layer $z \mapsto f(W z + b)$ of width $w$ is realized identically by $(I_w \otimes e_j^\top) \circ F^{\oplus w} \circ \widetilde{A}(z)$ with $\widetilde{A}(z)_i = z_0 + (Wz+b)_i v$, so Row~5 gives density of $\N_{n,m}(F; \infty, \infty)$ in $C^k(K;\R^m)$.
 \end{proof}
 
 \begin{proof}[Proof of Theorem~\ref{thm:banach}]
-If $f$ is affine, every operator in $\Op_{X,Y}(f)$ is affine and cannot approximate $u \mapsto \ell(u)^2 y_0$ ($\ell \in X^* \setminus \{0\}$, $y_0 \in Y \setminus \{0\}$) on any compact $K \subset X$ with $|\ell(K)| \ge 3$. Conversely, let $f \in C(\R)$ be non-affine, $G \in C(K;Y)$, and $\varepsilon > 0$. By Dugundji's Extension Theorem~\cite{dugundji1951}, extend $G$ to $\widetilde{G} \in C(X;Y)$. Compactness of $K$ yields $\delta > 0$ such that $u \in K, \|u'-u\|_X < \delta \implies \|\widetilde{G}(u') - \widetilde{G}(u)\|_Y < \varepsilon/3$. By the approximation property of $X$, choose a finite-rank linear map $F_n = \mathcal{R}_n \circ \mathcal{E}_n : X \to X$ (factoring through $\R^n$) with $\sup_{u \in K} \|F_n u - u\|_X < \delta$. On the compact set $\widetilde{G}(F_n(K)) \subset Y$, choose a finite-rank linear map $P_m = \mathcal{D}_m \circ \mathcal{Q}_m : Y \to Y$ (factoring through $\R^m$) with $\sup_{v \in \widetilde{G}(F_n(K))} \|P_m v - v\|_Y < \varepsilon/3$. By Theorem~\ref{thm:narrow}(1), approximate $g := \mathcal{Q}_m \circ \widetilde{G} \circ \mathcal{R}_n \in C(\mathcal{E}_n(K); \R^m)$ by $\Phi \in \ResNet_{n,m}(f; \infty, n+m+2)$ within $\frac{\varepsilon}{3(\|\mathcal{D}_m\|+1)}$. Then $\mathcal{D}_m \circ \Phi \circ \mathcal{E}_n \in \Op_{X,Y}(f)$ approximates $G$ uniformly on $K$ within $\varepsilon$.
+If $f$ is affine, every operator in $\Op_{X,Y}(f)$ is affine and cannot approximate $u \mapsto \ell(u)^2 y_0$ ($\ell \in X^* \setminus \{0\}$, $y_0 \in Y \setminus \{0\}$) on any compact $K \subset X$ with $|\ell(K)| \ge 3$ (which exists since $\dim X \ge 1$). Conversely, let $f \in C(\R)$ be non-affine, $K \subset X$ be compact, $G \in C(K;Y)$, and $\varepsilon > 0$. By Dugundji's Extension Theorem~\cite{dugundji1951}, extend $G$ to $\widetilde{G} \in C(X;Y)$. Compactness of $K$ yields $\delta > 0$ such that $u \in K, \|u'-u\|_X < \delta \implies \|\widetilde{G}(u') - \widetilde{G}(u)\|_Y < \varepsilon/3$. By the approximation property of $X$, choose a finite-rank linear map $F_n = \mathcal{R}_n \circ \mathcal{E}_n : X \to X$ factoring through $\R^n$ ($n \ge 1$) with $\sup_{u \in K} \|F_n u - u\|_X < \delta$. On the compact set $\widetilde{G}(F_n(K)) \subset Y$, choose a finite-rank linear map $P_m = \mathcal{D}_m \circ \mathcal{Q}_m : Y \to Y$ factoring through $\R^m$ ($m \ge 1$) with $\sup_{v \in \widetilde{G}(F_n(K))} \|P_m v - v\|_Y < \varepsilon/3$. Pick a compact cube $[-R, R]^n \supset \mathcal{E}_n(K)$ (which has non-empty interior); since $g := \mathcal{Q}_m \circ \widetilde{G} \circ \mathcal{R}_n \in C(\R^n;\R^m)$, Theorem~\ref{thm:narrow}(1) yields $\Phi \in \ResNet_{n,m}(f; \infty, n+m+2)$ approximating $g$ on $[-R, R]^n$ within $\frac{\varepsilon}{3(\|\mathcal{D}_m\|+1)}$. Then $\mathcal{D}_m \circ \Phi \circ \mathcal{E}_n \in \Op_{X,Y}(f)$ approximates $G$ uniformly on $K$ within $\varepsilon$.
 \end{proof}
 
 %======================================================================
@@ -213,7 +215,7 @@ Because Theorems~\ref{thm:master}--\ref{thm:narrow} pass through multivariate po
 
 \begin{proposition}[Polynomial Degree vs.\ Depth and Size]
 \label{prop:quant}
-Let $Q \in \R[x_1,\dots,x_n]$ be a polynomial of total degree $D \ge 2$ with $M$ non-zero monomials (of degree $\ge 2$) and coefficients bounded by $1$. Then on $[-1, 1]^n$, $Q$ is represented (or $\varepsilon$-uniformly approximated) with the depths and sizes in Table~\ref{tab:quant}. Moreover, for any polynomial activation $p$ of degree $d \ge 2$, depth $L \ge \lceil \log_d D \rceil$ is strictly necessary.
+Let $Q \in (\R[x_1,\dots,x_n])^m$ be a polynomial map of total degree $D \ge 2$ with $M$ non-zero monomials (of degree $\ge 2$) across its coordinates and coefficients bounded by $1$. Then on $[-1, 1]^n$, $Q$ is represented (or $\varepsilon$-uniformly approximated) with the depths and sizes in Table~\ref{tab:quant}. Moreover, for any polynomial activation $p$ of degree $d \ge 2$, depth $L \ge \lceil \log_d D \rceil$ is strictly necessary.
 \end{proposition}
 
 \begin{table}[htbp]
@@ -243,11 +245,11 @@ For $f \in C^2(\R)$ with $f''(x_0) \ne 0$, Taylor's theorem gives
 \[
     \frac{f(x_0+h(a+b)) + f(x_0-h(a+b)) - f(x_0+h(a-b)) - f(x_0-h(a-b))}{4 f''(x_0) h^2} = ab + o(1) \quad (h \to 0)
 \]
-uniformly on compacta using $4$ neurons in $1$ layer, while a nearby point $x_1$ with $f'(x_1) \ne 0$ carries ungrouped factors via $(f(x_1 + h' z) - f(x_1))/(h' f'(x_1))$. Composing in the same depth-$\lceil \log_2 D \rceil$, $O(MD)$-neuron binary tree yields uniform error $< \varepsilon$ for sufficiently small $h, h' > 0$, independent of $\varepsilon$ in architecture size. The deep and shallow $\operatorname{ReLU}$ bounds follow from Yarotsky's sawtooth squaring construction~\cite{yarotsky2017} ($O(\log(1/\delta))$ depth and neurons per multiplication) and the classical $\frac{1}{8(N+1)^2}$ piecewise-linear lower bound for $x^2$.
+uniformly on compacta using $4$ neurons in $1$ layer, while a nearby point $x_1$ with $f'(x_1) \ne 0$ carries ungrouped factors via $(f(x_1 + h' z) - f(x_1))/(h' f'(x_1))$. Composing in the same depth-$\lceil \log_2 D \rceil$, $O(MD)$-neuron binary tree yields uniform error $< \varepsilon$ for sufficiently small $h, h' > 0$, independent of $\varepsilon$ in architecture size. The deep and shallow $\operatorname{ReLU}$ bounds follow from Yarotsky's sawtooth squaring construction~\cite{yarotsky2017} ($O(\log(1/\delta))$ depth and neurons per multiplication) and the classical $\frac{1}{2(N+1)^2}$ piecewise-linear lower bound for $x^2$ on $[-1,1]$.
 \end{proof}
 
 \begin{remark}[From Polynomials to $C^s$ Functions]
-By the multivariate Jackson theorem, any $g \in C^s([-1,1]^n)$ is $\varepsilon$-approximated by a polynomial of degree $D = O(\varepsilon^{-1/s})$ with $M \le \binom{n+D}{n} = O(\varepsilon^{-n/s})$ monomials; substituting into Table~\ref{tab:quant} immediately yields quantitative $C^s$ approximation rates (e.g., depth $O(s^{-1}\log(1/\varepsilon))$ and $O(d\,\varepsilon^{-(n+1)/s})$ neurons for degree-$d$ polynomial activations).
+By the multivariate Jackson theorem, any $g \in C^s([-1,1]^n)$ is $\varepsilon$-approximated by a polynomial of degree $D = O(\varepsilon^{-1/s})$ with $M \le \binom{n+D}{n} = O(\varepsilon^{-n/s})$ monomials. Because the exact polynomial rows (Rows~1--2 of Table~\ref{tab:quant}) and the $C^2$ row (Row~3, where $h$ absorbs coefficient magnitudes) do not depend on monomial coefficient size in their depth/neuron counts, this immediately yields depth $O(s^{-1}\log(1/\varepsilon))$ and $O(d\,\varepsilon^{-(n+1)/s})$ neurons for degree-$d$ polynomial activations. (For deep $\operatorname{ReLU}$, raw Jackson monomial coefficients can grow exponentially in $D$, so achieving $O(\log(1/\varepsilon))$ depth requires localized Taylor partitions of unity as in Yarotsky~\cite{yarotsky2017}.)
 \end{remark}
 
 %======================================================================
@@ -256,15 +258,15 @@ By the multivariate Jackson theorem, any $g \in C^s([-1,1]^n)$ is $\varepsilon$-
 
 None of the following five relaxations of Theorem~\ref{thm:master} is possible:
 \begin{enumerate}
-    \item \emph{Fixed depth with ``not affine'':} For $f(x) = x^2$ at fixed depth $L$, every network has degree $\le 2^L$ and cannot approximate $x_1^{2^L+1}$.
+    \item \emph{Fixed depth with ``not affine'' (or fixed depth $L \ge 2$ with singular $L^p_{\loc}$):} For $f(x) = x^2$ at fixed depth $L$, every network has degree $\le 2^L$ and cannot approximate $x_1^{2^L+1}$. Likewise, Row~2 fails at fixed depth $L = 2$: for $\{q_k\} = \mathbb{Q}$ and distinct $\alpha_k \in (\frac{1}{4p}, \frac{1}{3p})$, $f(t) = \exp(\exp(t^2)) + \sum_{k=1}^\infty 2^{-k}|t - q_k|^{-\alpha_k} \in L^p_{\loc}(\R)$ is non-polynomial a.e., yet any non-constant layer-$1$ neuron creates uncancelled poles that $\exp(\exp(\cdot^2))$ blows up out of $L^p([-1,1])$, leaving only constants in $\N_{1,1}(f; 2, \infty) \cap L^p([-1,1])$.
     \item \emph{Width $W < \max(n, m)$:} Impossible for \emph{any} activation~\cite{cai2023} by rank/injectivity collapse.
     \item \emph{Width $W = \max(n, m)$ for general non-affine $f$:} Impossible. For $n = m = 1$ and any continuous monotone $f$ (e.g., $\operatorname{ReLU}$ or $\tanh$), every width-$1$ plain MLP is monotone and cannot approximate $x^2$ on $[-1, 1]$.
     \item \emph{Non-compact $\R^n$ in $L^p(\R^n)$ for general non-affine $f$:} Impossible. For $f(x) = x^2$, no non-zero polynomial lies in $L^p(\R^n)$.
-    \item \emph{Dropping ``almost everywhere'' or measurability:} The point indicator $f = \mathbf{1}_{\{0\}}$ is non-affine yet $0$ a.e.\ (networks are affine outside finitely many hyperplanes), and Axiom-of-Choice discontinuous additive maps $f(x+y) = f(x) + f(y)$ are non-affine yet non-measurable.
+    \item \emph{Dropping ``almost everywhere'' or measurability:} The point indicator $f = \mathbf{1}_{\{0\}}$ is non-affine yet $0$ a.e.\ (networks are affine outside finitely many hyperplanes), while Axiom-of-Choice discontinuous additive maps $f(x+y) = f(x) + f(y)$ are non-affine yet every network $\Phi$ built from $f$ is additive-plus-constant, forcing $\Phi(0) - 2\Phi(\tfrac{1}{2}) + \Phi(1) = 0$ and uniform error $\ge \tfrac{1}{8}$ for $x^2$ on $[-1, 1]$.
 \end{enumerate}
 
 \begin{remark}[LLMs and Transformers]
-Theorem~\ref{thm:vector} immediately explains why modern LLM components---$\softmax$, $\SwiGLU$, $\LayerNorm$, and bilinear attention---all individually yield universal approximation once composed with affine layers: each is a continuous non-affine map $\R^r \to \R^s$. In a standard Transformer, self-attention already provides a non-affine vector nonlinearity, while the residual FFN sublayer $x \leftarrow x + W_2 f(W_1 x + b_1) + b_2$ (which supplies the pointwise contextual mapping in Transformer universality proofs such as Yun et al.~\cite{yun2020}) is governed directly by Theorem~\ref{thm:narrow}.
+Theorem~\ref{thm:vector} immediately explains why modern LLM components---$\softmax$ ($r \ge 2$), $\SwiGLU$, $\LayerNorm$ ($\varepsilon > 0$, $r \ge 2$), and bilinear attention---all individually yield universal approximation once composed with affine layers: each is a smooth non-affine map $\R^r \to \R^s$. In a standard Transformer, self-attention already provides a non-affine vector nonlinearity, while the residual FFN sublayer $x \leftarrow x + W_2 f(W_1 x + b_1) + b_2$ (which supplies the pointwise contextual mapping in Transformer universality proofs such as Yun et al.~\cite{yun2020}) is governed directly by Theorem~\ref{thm:narrow}.
 \end{remark}
 
 %======================================================================
